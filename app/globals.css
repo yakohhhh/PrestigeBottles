@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0D1612; /* Deep Dark Green */
+  --foreground: #F2E8D5; /* Cream/Off-white */
+  
+  --card: #2C2621; /* Rich Dark Brown */
+  --card-foreground: #F2E8D5;
+  
+  --popover: #2C2621;
+  --popover-foreground: #F2E8D5;
+  
+  --primary: #D4AF37; /* Metallic Gold */
+  --primary-foreground: #0D1612;
+  
+  --secondary: #4A3B32; /* Lighter Earthy Brown */
+  --secondary-foreground: #F2E8D5;
+  
+  --muted: #1F2621; /* Muted Green-Black */
+  --muted-foreground: #9CA3AF;
+  
+  --accent: #D4AF37;
+  --accent-foreground: #0D1612;
+  
+  --destructive: #EF4444;
+  --destructive-foreground: #F2E8D5;
+  
+  --border: #4A3B32; /* Brown Border */
+  --input: #2C2621;
+  --ring: #D4AF37;
+  
+  --radius: 0.75rem;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "rlig" 1, "calt" 1;
+  /* Green to Brown/Gold Gradient background */
+  background-image: 
+    radial-gradient(circle at 50% 0%, rgba(62, 48, 37, 0.4) 0%, transparent 70%);
+  min-height: 100vh;
+}
+
+::selection {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
