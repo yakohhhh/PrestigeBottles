@@ -88,7 +88,7 @@ export function BottlesTable() {
               <TableCell className="font-medium text-white">{bottle.name}</TableCell>
               <TableCell className="text-gray-300">{bottle.vintage}</TableCell>
               <TableCell>
-                  <Badge variant="score" className="bg-prestige-gold/20 text-prestige-gold border-prestige-gold/20">
+                  <Badge variant="outline" className="bg-accent/20 text-accent-foreground border-accent/30">
                     {bottle.score}
                   </Badge>
               </TableCell>

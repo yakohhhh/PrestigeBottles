@@ -91,7 +91,7 @@ export const DesktopSidebar = ({
     <>
       <motion.div
         className={cn(
-          "h-full px-4 py-4 hidden  md:flex md:flex-col bg-neutral-100 dark:bg-prestige-charcoal/50 border-r border-neutral-200 dark:border-white/5 w-75 shrink-0",
+          "h-full px-4 py-4 hidden  md:flex md:flex-col bg-surface-bg border-r border-surface-border w-75 shrink-0",
           className
         )}
         onMouseEnter={() => setOpen(true)}
@@ -123,13 +123,13 @@ export const MobileSidebar = ({
     <>
       <motion.div
         className={cn(
-          "h-10 px-4 py-4 flex flex-row md:hidden  items-center justify-between bg-neutral-100 dark:bg-neutral-800 w-full"
+          "h-10 px-4 py-4 flex flex-row md:hidden  items-center justify-between bg-surface-bg w-full"
         )}
         {...props}
       >
         <div className="flex justify-end z-20 w-full">
           <IconMenu2
-            className="text-neutral-800 dark:text-neutral-200"
+            className="text-charcoal"
             onClick={() => setOpen(!open)}
           />
         </div>
@@ -144,12 +144,12 @@ export const MobileSidebar = ({
                 ease: "easeInOut",
               }}
               className={cn(
-                "fixed h-full w-full inset-0 bg-white dark:bg-neutral-900 p-10 z-100 flex flex-col justify-between",
+                "fixed h-full w-full inset-0 bg-white p-10 z-100 flex flex-col justify-between",
                 className
               )}
             >
               <div
-                className="absolute right-10 top-10 z-50 text-neutral-800 dark:text-neutral-200"
+                className="absolute right-10 top-10 z-50 text-charcoal"
                 onClick={() => setOpen(!open)}
               >
                 <IconX />
@@ -188,7 +188,7 @@ export const SidebarLink = ({
             opacity: animate ? (open ? 1 : 0) : 1,
           }}
           className={cn(
-            "text-neutral-700 dark:text-neutral-200 text-sm group-hover/sidebar:translate-x-1 transition duration-150 whitespace-pre inline-block p-0! m-0!",
+            "text-charcoal text-sm group-hover/sidebar:translate-x-1 transition duration-150 whitespace-pre inline-block p-0! m-0!",
             animate && !open ? "hidden" : "inline-block"
           )}
         >

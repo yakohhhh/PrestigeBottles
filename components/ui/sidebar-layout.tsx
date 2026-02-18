@@ -17,28 +17,28 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
       label: "Dashboard",
       href: "/dashboard",
       icon: (
-        <IconBrandTabler className="text-neutral-700 dark:text-neutral-200 h-5 w-5 shrink-0" />
+        <IconBrandTabler className="text-charcoal h-5 w-5 shrink-0" />
       ),
     },
     {
       label: "Profile",
       href: "/dashboard/profile",
       icon: (
-        <IconUserBolt className="text-neutral-700 dark:text-neutral-200 h-5 w-5 shrink-0" />
+        <IconUserBolt className="text-charcoal h-5 w-5 shrink-0" />
       ),
     },
     {
       label: "Settings",
       href: "/dashboard/settings",
       icon: (
-        <IconSettings className="text-neutral-700 dark:text-neutral-200 h-5 w-5 shrink-0" />
+        <IconSettings className="text-charcoal h-5 w-5 shrink-0" />
       ),
     },
     {
       label: "Logout",
       href: "#",
       icon: (
-        <IconArrowLeft className="text-neutral-700 dark:text-neutral-200 h-5 w-5 shrink-0" />
+        <IconArrowLeft className="text-charcoal h-5 w-5 shrink-0" />
       ),
     },
   ];
@@ -46,8 +46,8 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
   return (
     <div
       className={cn(
-        "rounded-md flex flex-col md:flex-row bg-gray-100 dark:bg-neutral-900 w-full flex-1 mx-auto border border-neutral-200 dark:border-white/5 overflow-hidden",
-        "h-screen" // adjusted to full screen for layout
+        "rounded-md flex flex-col md:flex-row bg-surface-bg w-full flex-1 mx-auto border border-surface-border overflow-hidden",
+        "h-screen"
       )}
     >
       <Sidebar open={open} setOpen={setOpen}>
@@ -66,7 +66,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
                 label: "Prestige Bottles",
                 href: "/",
                 icon: (
-                  <div className="h-7 w-7 shrink-0 rounded-full bg-prestige-gold dark:bg-prestige-gold/20" />
+                  <div className="h-7 w-7 shrink-0 rounded-full bg-wine" />
                 ),
               }}
             />
@@ -74,7 +74,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
         </SidebarBody>
       </Sidebar>
       <div className="flex flex-1">
-        <div className="p-2 md:p-10 rounded-tl-2xl border border-neutral-200 dark:border-white/5 bg-white dark:bg-neutral-900 flex flex-col gap-2 flex-1 w-full h-full overflow-y-auto">
+        <div className="p-2 md:p-10 rounded-tl-2xl border border-surface-border bg-white flex flex-col gap-2 flex-1 w-full h-full overflow-y-auto">
           {children}
         </div>
       </div>
@@ -88,11 +88,11 @@ export const Logo = () => {
       href="/"
       className="font-normal flex space-x-2 items-center text-sm text-black py-1 relative z-20"
     >
-      <div className="h-5 w-6 bg-black dark:bg-white rounded-br-lg rounded-tr-sm rounded-tl-lg rounded-bl-sm shrink-0" />
+      <div className="h-5 w-6 bg-wine rounded-br-lg rounded-tr-sm rounded-tl-lg rounded-bl-sm shrink-0" />
       <motion.span
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        className="font-medium text-black dark:text-white whitespace-pre"
+        className="font-medium text-charcoal whitespace-pre"
       >
         Prestige Bottles
       </motion.span>
@@ -106,7 +106,7 @@ export const LogoIcon = () => {
       href="/"
       className="font-normal flex space-x-2 items-center text-sm text-black py-1 relative z-20"
     >
-      <div className="h-5 w-6 bg-black dark:bg-white rounded-br-lg rounded-tr-sm rounded-tl-lg rounded-bl-sm shrink-0" />
+      <div className="h-5 w-6 bg-wine rounded-br-lg rounded-tr-sm rounded-tl-lg rounded-bl-sm shrink-0" />
     </Link>
   );
 };

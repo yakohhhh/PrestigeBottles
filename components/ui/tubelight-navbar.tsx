@@ -36,7 +36,7 @@ export function NavBar({ items, className }: NavBarProps) {
         className
       )}
     >
-      <div className="flex items-center gap-3 bg-black/40 border border-white/5 backdrop-blur-md py-2 px-2 rounded-full shadow-2xl">
+      <div className="flex items-center gap-3 bg-white/90 border border-surface-border backdrop-blur-md py-2 px-2 rounded-full shadow-lg">
         {items.map((item) => {
           const isActive = activeTab === item.name;
 
@@ -47,8 +47,8 @@ export function NavBar({ items, className }: NavBarProps) {
               onClick={() => setActiveTab(item.name)}
               className={cn(
                 "relative cursor-pointer text-xs sm:text-sm font-medium px-4 py-2 rounded-full transition-colors duration-300",
-                "text-zinc-400 hover:text-zinc-100",
-                isActive && "text-zinc-100 bg-white/10"
+                "text-slate hover:text-charcoal",
+                isActive && "text-wine bg-wine/8"
               )}
             >
               <span className="relative z-10 flex items-center gap-2">
@@ -59,7 +59,7 @@ export function NavBar({ items, className }: NavBarProps) {
               {isActive && (
                 <motion.div
                   layoutId="lamp"
-                  className="absolute inset-0 w-full bg-white/5 rounded-full z-0"
+                  className="absolute inset-0 w-full bg-wine/5 rounded-full z-0"
                   initial={false}
                   transition={{
                     type: "spring",
@@ -67,9 +67,9 @@ export function NavBar({ items, className }: NavBarProps) {
                     damping: 30,
                   }}
                 >
-                  <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-8 h-1 bg-primary rounded-t-full blur-sm" />
-                  <div className="absolute top-0 left-1/2 -translate-x-1/2 w-12 h-6 bg-primary/20 rounded-full blur-md" />
-                  <div className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-4 bg-primary rounded-[50%] blur-[10px]" />
+                  <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-8 h-1 bg-wine rounded-t-full blur-sm" />
+                  <div className="absolute top-0 left-1/2 -translate-x-1/2 w-12 h-6 bg-wine/20 rounded-full blur-md" />
+                  <div className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-4 bg-wine rounded-[50%] blur-[10px]" />
                 </motion.div>
               )}
             </Link>
