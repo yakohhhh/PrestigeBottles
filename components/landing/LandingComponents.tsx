@@ -7,6 +7,7 @@ import {
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
+import { Pricing } from "@/components/blocks/pricing";
 
 // Features Section
 const features = [
@@ -166,68 +167,68 @@ export function ComparisonSection() {
 
 // Pricing Section
 export function PricingSection() {
-    return (
-        <section className="py-24 bg-white border-t border-surface-border">
-             <div className="container mx-auto px-4 md:px-6">
-                <div className="text-center max-w-3xl mx-auto mb-16">
-                    <h2 className="text-3xl md:text-5xl font-bold text-charcoal mb-6">
-                        Simple, Transparent <span className="text-wine font-serif italic">Pricing</span>
-                    </h2>
-                    <p className="text-lg text-slate font-light">
-                        Choose the plan that fits your collection size and investment goals.
-                    </p>
-                </div>
+  const plans = [
+    {
+      name: "COLLECTOR",
+      price: "0",
+      yearlyPrice: "0",
+      period: "forever",
+      features: [
+        "Basic portfolio tracking",
+        "Manual valuation updates",
+        "Community access",
+      ],
+      description: "Essential tools for every collector.",
+      buttonText: "Get Started",
+      href: "/dashboard",
+      isPopular: false,
+    },
+    {
+      name: "INVESTOR",
+      price: "20",
+      yearlyPrice: "16",
+      period: "per month",
+      features: [
+        "Real-time market valuation",
+        "Advanced analytics & trends",
+        "Portfolio performance reports",
+        "Priority support",
+      ],
+      description: "For serious collectors who want real-time insights.",
+      buttonText: "Start Free Trial",
+      href: "/dashboard",
+      isPopular: true,
+    },
+    {
+      name: "INSTITUTIONAL",
+      price: "50",
+      yearlyPrice: "40",
+      period: "per month",
+      features: [
+        "Everything in Investor",
+        "Marketplace access",
+        "Insurance & inheritance valuation reports (PDF)",
+        "Dedicated support",
+        "API / data export",
+      ],
+      description: "For investors, family offices, and large portfolios.",
+      buttonText: "Contact Sales",
+      href: "/contact",
+      isPopular: false,
+    },
+  ];
 
-                <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-                    {/* Free Plan */}
-                    <div className="rounded-2xl border border-surface-border bg-surface-card p-8 flex flex-col hover:border-wine/20 transition-colors duration-300">
-                        <div className="mb-4">
-                            <h3 className="text-xl font-semibold text-charcoal">Collector</h3>
-                            <div className="text-3xl font-bold text-charcoal mt-2">Free<span className="text-sm font-normal text-slate">/forever</span></div>
-                            <p className="text-sm text-slate mt-2">Essential tools for every collector.</p>
-                        </div>
-                        <ul className="space-y-3 mb-8 flex-1">
-                            {['Basic Portfolio Tracking', 'Manual Valuation Updates', 'Community Access'].map((feat, i) => (
-                                <li key={i} className="flex items-center text-sm text-charcoal/80">
-                                    <Check className="w-4 h-4 text-olive mr-2" /> {feat}
-                                </li>
-                            ))}
-                             {['Real-time Market Data', 'Advanced Analytics'].map((feat, i) => (
-                                <li key={i} className="flex items-center text-sm text-slate/50">
-                                    <X className="w-4 h-4 text-slate/40 mr-2" /> {feat}
-                                </li>
-                            ))}
-                        </ul>
-                        <Button variant="outline" className="w-full border-surface-border text-charcoal hover:bg-surface-bg hover:border-wine/20">Get Started</Button>
-                    </div>
-
-                    {/* Pro Plan */}
-                    <div className="rounded-2xl border border-wine/30 bg-wine/3 p-8 flex flex-col relative scale-105 shadow-xl shadow-wine/5">
-                        <div className="absolute top-0 right-0 bg-wine text-white text-xs font-bold px-3 py-1 rounded-bl-xl rounded-tr-xl">RECOMMENDED</div>
-                        <div className="mb-4">
-                            <h3 className="text-xl font-semibold text-charcoal">Investor</h3>
-                            <div className="text-3xl font-bold text-charcoal mt-2">£9.99<span className="text-sm font-normal text-slate">/mo</span></div>
-                            <p className="text-sm text-slate mt-2">For serious investment portfolios.</p>
-                        </div>
-                        <ul className="space-y-3 mb-8 flex-1">
-                            {['Real-time Market Valuation', 'Advanced Analytics & Trends', 'Portfolio Performance Reports', 'Priority Support', 'Access to Marketplace'].map((feat, i) => (
-                                <li key={i} className="flex items-center text-sm text-charcoal">
-                                    <Check className="w-4 h-4 text-olive mr-2" /> {feat}
-                                </li>
-                            ))}
-                        </ul>
-                        <Button className="w-full bg-wine text-white hover:bg-wine-hover font-bold">Start Free Trial</Button>
-                    </div>
-                </div>
-                
-                <div className="max-w-4xl mx-auto mt-12 p-6 rounded-xl bg-surface-card border border-surface-border text-center">
-                    <p className="text-slate text-sm">
-                        <span className="text-charcoal font-bold">Marketplace Fee:</span> A transparent <span className="text-wine font-semibold">2.5%</span> transaction fee applies only when you successfully sell a bottle through our platform. No listing fees.
-                    </p>
-                </div>
-             </div>
-        </section>
-    )
+  return (
+    <section className="py-24 bg-white border-t border-surface-border">
+      <Pricing
+        plans={plans}
+        title="Simple, Transparent Pricing"
+        description={
+          "Choose the plan that fits your collection size and investment goals.\nAll plans include access to our platform, lead generation tools, and dedicated support."
+        }
+      />
+    </section>
+  );
 }
 
 // Footer
