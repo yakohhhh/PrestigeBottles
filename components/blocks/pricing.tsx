@@ -160,7 +160,7 @@ export function Pricing({
                       easing: "ease-out",
                     }}
                     willChange
-                    className="font-variant-numeric: tabular-nums"
+                    className="tabular-nums"
                   />
                 </span>
                 {plan.period !== "Next 3 months" && (
