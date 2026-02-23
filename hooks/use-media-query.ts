@@ -13,14 +13,14 @@ export function useMediaQuery(query: string) {
     const onChange = () => setMatches(media.matches);
     onChange();
 
-    // Safari < 14 fallback
     if (typeof media.addEventListener === "function") {
       media.addEventListener("change", onChange);
       return () => media.removeEventListener("change", onChange);
     }
 
-    media.addListener(onChange);
-    return () => media.removeListener(onChange);
+    // If support for very old browsers without `media.addEventListener`
+    // is required (for example, Safari < 14), add an explicit fallback here.
+    return;
   }, [query]);
 
   return matches;
