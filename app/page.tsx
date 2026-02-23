@@ -7,85 +7,112 @@ import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { FlipWords } from "@/components/ui/flip-words";
 import {
   FeaturesSection,
   HowItWorks,
   PricingSection,
   Footer,
   ComparisonSection,
+  TrustSection,
+  TargetUsersSection,
+  CTASection,
 } from "@/components/landing/LandingComponents";
-import DemoOne from "@/components/ui/graph";
 
 export default function HeroPage() {
+  const flipWords = ["patrimonial", "d'exception", "certifié", "prestigieux"];
+
   return (
     <ScrollExpandMedia
       mediaSrc="/image2.png"
       bgVideoSrc="/bg-vineyard.mp4"
       title="Prestige Bottles"
-      date="Certified Valuation Platform"
+      date="Valorisation Patrimoniale de Caves à Vin"
       scrollToExpand="Scroll to enter"
       textBlend={false}
     >
       <div className="flex flex-col overflow-hidden min-h-screen bg-surface-bg scroll-smooth">
         <ContainerScroll
           titleComponent={
-            <>
-              <div className="flex items-center justify-center mb-6">
-                <span className="px-3 py-1 rounded-full border border-wine/20 bg-wine/5 text-wine text-xs font-medium uppercase tracking-widest">
-                  Certified Valuation Platform
-                </span>
-              </div>
-              <h1 className="text-4xl md:text-7xl font-semibold text-charcoal mb-6 tracking-tight leading-[1.1]">
-                Turn Your Wine Cellar Into <br />
+            <div className="px-4">
+              <p className="text-xs uppercase tracking-[0.25em] text-gold font-medium mb-6">
+                Plateforme de Valorisation Certifiee
+              </p>
+              <h1 className="text-3xl sm:text-4xl md:text-6xl lg:text-7xl font-semibold text-charcoal mb-6 tracking-tight leading-[1.1]">
+                Votre cave a vin est un
+                <br />
                 <span className="font-serif italic text-wine">
-                  A Defendable Asset
+                  actif <FlipWords words={flipWords} className="text-wine" />
                 </span>
               </h1>
-              <p className="mt-4 mb-8 text-base md:text-xl font-light text-slate max-w-xl mx-auto leading-relaxed">
-                Certified secondary market valuation for inheritance, insurance, and investment portfolios.
+              <p className="mt-4 mb-10 text-sm sm:text-base md:text-lg text-slate max-w-xl mx-auto leading-relaxed">
+                Estimation certifiee basee sur le marche secondaire reel.
+                Pour succession, assurance et gestion de patrimoine.
               </p>
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-10">
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-10">
                 <Link href="/dashboard">
-                  <Button size="lg" className="rounded-full bg-wine hover:bg-wine-hover text-white font-bold text-base px-8 h-12 shadow-lg shadow-wine/20 transition-all">
-                    View Dashboard <ArrowRight className="ml-2 w-4 h-4" />
+                  <Button
+                    size="lg"
+                    className="bg-wine hover:bg-wine-hover text-white font-semibold px-8 h-12 transition-colors w-full sm:w-auto"
+                  >
+                    Acceder au Dashboard
+                    <ArrowRight className="ml-2 w-4 h-4" />
                   </Button>
                 </Link>
-                <Button variant="outline" size="lg" className="rounded-full border-surface-border text-charcoal hover:bg-surface-card hover:border-wine/20 h-12 px-8">
-                  Our Methodology
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="border-surface-border text-charcoal hover:bg-surface-bg h-12 px-8 w-full sm:w-auto"
+                >
+                  Notre Methodologie
                 </Button>
               </div>
-            </>
+            </div>
           }
         >
-          <div className="w-full h-full relative bg-surface-card rounded-2xl overflow-hidden group">
+          <div className="w-full h-full relative rounded-2xl overflow-hidden">
             <Image
               src="https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?q=80&w=2940&auto=format&fit=crop"
-              alt="Premium Wine Bottle Valuation"
+              alt="Cave a vin prestigieuse"
               fill
-              className="object-cover opacity-90 transition-transform duration-700 group-hover:scale-105"
+              className="object-cover"
               draggable={false}
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-charcoal/80 via-charcoal/30 to-transparent" />
-            <div className="absolute bottom-10 left-10 right-10 flex gap-4">
-              <div className="bg-white/90 backdrop-blur-xl border border-surface-border p-4 rounded-xl flex-1 shadow-xl">
-                <div className="text-xs text-wine uppercase tracking-wider font-bold">Asset Valuation</div>
-                <div className="text-2xl font-mono text-charcoal mt-1">€45,200</div>
-                <div className="text-xs text-slate mt-1">Domaine de la Romanée-Conti 2015</div>
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+            <div className="absolute bottom-4 left-4 right-4 sm:bottom-8 sm:left-8 sm:right-8 flex gap-3 sm:gap-4">
+              <div className="bg-white/95 backdrop-blur-sm p-3 sm:p-4 rounded-lg flex-1">
+                <div className="text-[10px] text-wine uppercase tracking-widest font-semibold">
+                  Valeur Estimee
+                </div>
+                <div className="text-xl sm:text-2xl font-semibold text-charcoal mt-1">
+                  48 750 EUR
+                </div>
+                <div className="text-[11px] sm:text-xs text-slate mt-1">
+                  326 bouteilles - 87 references
+                </div>
               </div>
-              <div className="bg-white/90 backdrop-blur-xl border border-surface-border p-4 rounded-xl flex-1 hidden md:block shadow-xl">
-                <div className="text-xs text-gold uppercase tracking-wider font-bold">Liquidity Score</div>
-                <div className="text-2xl font-mono text-olive mt-1">98/100</div>
-                <div className="text-xs text-slate mt-1">High Demand • Global Market</div>
+              <div className="bg-white/95 backdrop-blur-sm p-3 sm:p-4 rounded-lg flex-1 hidden sm:block">
+                <div className="text-[10px] text-gold uppercase tracking-widest font-semibold">
+                  Score de Confiance
+                </div>
+                <div className="text-xl sm:text-2xl font-semibold text-charcoal mt-1">
+                  87/100
+                </div>
+                <div className="text-[11px] sm:text-xs text-slate mt-1">
+                  Donnees marche secondaire verifiees
+                </div>
               </div>
             </div>
           </div>
         </ContainerScroll>
 
         <FeaturesSection />
-        <DemoOne />
+        <TrustSection />
         <HowItWorks />
+        <TargetUsersSection />
         <ComparisonSection />
         <PricingSection />
+        <CTASection />
         <Footer />
       </div>
     </ScrollExpandMedia>

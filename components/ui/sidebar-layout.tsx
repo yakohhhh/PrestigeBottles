@@ -6,6 +6,9 @@ import {
   IconBrandTabler,
   IconSettings,
   IconUserBolt,
+  IconBottle,
+  IconFileText,
+  IconShoppingCart,
 } from "@tabler/icons-react";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -21,22 +24,43 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
       ),
     },
     {
-      label: "Profile",
-      href: "/dashboard/profile",
+      label: "Bouteilles",
+      href: "/dashboard/bottle/chateau-margaux-2015",
+      icon: (
+        <IconBottle className="text-charcoal h-5 w-5 shrink-0" />
+      ),
+    },
+    {
+      label: "Rapports PDF",
+      href: "/dashboard/reports",
+      icon: (
+        <IconFileText className="text-charcoal h-5 w-5 shrink-0" />
+      ),
+    },
+    {
+      label: "Marketplace",
+      href: "/dashboard/marketplace",
+      icon: (
+        <IconShoppingCart className="text-charcoal h-5 w-5 shrink-0" />
+      ),
+    },
+    {
+      label: "Profil",
+      href: "/dashboard/settings",
       icon: (
         <IconUserBolt className="text-charcoal h-5 w-5 shrink-0" />
       ),
     },
     {
-      label: "Settings",
+      label: "Paramètres",
       href: "/dashboard/settings",
       icon: (
         <IconSettings className="text-charcoal h-5 w-5 shrink-0" />
       ),
     },
     {
-      label: "Logout",
-      href: "#",
+      label: "Déconnexion",
+      href: "/",
       icon: (
         <IconArrowLeft className="text-charcoal h-5 w-5 shrink-0" />
       ),

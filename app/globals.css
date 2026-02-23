@@ -47,6 +47,30 @@
   --radius-2xl: calc(var(--radius) + 8px);
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
+
+  /* Brand palette — Prestige Wine */
+  --color-wine: #722F37;
+  --color-wine-hover: #5A1F2A;
+  --color-wine-light: #722F3710;
+  --color-gold: #B8963E;
+  --color-gold-light: #B8963E12;
+  --color-gold-muted: #A6873A;
+  --color-olive: #6F7D4E;
+  --color-olive-light: #6F7D4E15;
+
+  /* Surfaces */
+  --color-surface-bg: #FAFAF7;
+  --color-surface-card: #FFFFFF;
+  --color-surface-border: #E8E2D9;
+
+  /* Text */
+  --color-charcoal: #1C1917;
+  --color-slate: #78716C;
+
+  /* Status */
+  --color-status-sell: #B23A48;
+  --color-status-stable: #9CA3AF;
+  --color-status-amber: #D4A373;
 }
 
 /* Light theme variables — PrestigeBottles palette */
@@ -82,10 +106,10 @@
   --sidebar-border: oklch(0.923 0.003 48.717);
   --sidebar-ring: oklch(0.709 0.01 56.259);
 
-  /* Custom semantic tokens */
-  --wine: #7A1E2C;
-  --wine-hover: #5E1622;
-  --gold: #C9A86A;
+  /* Custom semantic tokens — Prestige Wine */
+  --wine: #722F37;
+  --wine-hover: #5A1F2A;
+  --gold: #B8963E;
   --olive: #6F7D4E;
   --sell: #B23A48;
   --stable: #9CA3AF;

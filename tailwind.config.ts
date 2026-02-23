@@ -23,15 +23,16 @@ const config: Config = {
         ring: "var(--ring)",
         background: "var(--background)",
         foreground: "var(--foreground)",
-        // Brand palette
+        // Brand palette — Prestige Wine
         wine: {
-          DEFAULT: "#7A1E2C",
-          hover: "#5E1622",
-          light: "#7A1E2C10",
+          DEFAULT: "#722F37",
+          hover: "#5A1F2A",
+          light: "#722F3710",
         },
         gold: {
-          DEFAULT: "#C9A86A",
-          light: "#C9A86A15",
+          DEFAULT: "#B8963E",
+          light: "#B8963E12",
+          muted: "#A6873A",
         },
         olive: {
           DEFAULT: "#6F7D4E",
@@ -42,20 +43,20 @@ const config: Config = {
         "status-stable": "#9CA3AF",
         "status-amber": "#D4A373",
         // Surfaces
-        "surface-bg": "#F7F6F4",
-        "surface-card": "#ECE9E6",
-        "surface-border": "#E0DDD9",
+        "surface-bg": "#FAFAF7",
+        "surface-card": "#FFFFFF",
+        "surface-border": "#E8E2D9",
         // Text
-        charcoal: "#2B2B2B",
-        slate: "#6B7280",
+        charcoal: "#1C1917",
+        slate: "#78716C",
         // Legacy aliases (backward compat)
-        "prestige-dark-green": "#7A1E2C",
-        "prestige-brown": "#5E1622",
-        "prestige-charcoal": "#2B2B2B",
-        "prestige-gray": "#6B7280",
-        "prestige-off-white": "#F7F6F4",
-        "prestige-gold": "#C9A86A",
-        "prestige-gold-muted": "#B89A5A",
+        "prestige-dark-green": "#722F37",
+        "prestige-brown": "#5A1F2A",
+        "prestige-charcoal": "#1C1917",
+        "prestige-gray": "#78716C",
+        "prestige-off-white": "#FAFAF7",
+        "prestige-gold": "#B8963E",
+        "prestige-gold-muted": "#A6873A",
         primary: {
           DEFAULT: "var(--primary)",
           foreground: "var(--primary-foreground)",

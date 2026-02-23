@@ -218,9 +218,9 @@ const ScrollExpandMedia = ({
             <div className='absolute inset-0 bg-black/10' />
           </motion.div>
 
-          <div className='container mx-auto flex flex-col items-center justify-start relative z-10'>
+          <div className='w-full flex flex-col items-center justify-start relative z-10'>
             <div className='flex flex-col items-center justify-center w-full h-[100dvh] relative'>
-              {/* ❌ On masque la photo/preview si une vidéo de background est utilisée */}
+              {/* On masque la photo/preview si une video de background est utilisee */}
               {!bgVideoSrc && (
                 <div
                   className='absolute z-0 top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 transition-none rounded-2xl'
@@ -271,7 +271,7 @@ const ScrollExpandMedia = ({
                 </div>
               )}
 
-              {/* ✅ Texte au centre sur la vidéo */}
+              {/* Texte au centre sur la video */}
               <div
                 className={`flex items-center justify-center text-center w-full relative z-10 transition-none ${
                   textBlend ? 'mix-blend-difference' : 'mix-blend-normal'
@@ -282,7 +282,7 @@ const ScrollExpandMedia = ({
                   style={{
                     transform: `translateY(${scrollProgress * -10}px)`,
                     backgroundImage:
-                      "linear-gradient(90deg, rgba(255,255,255,0.95) 0%, rgba(201,168,106,0.95) 55%, rgba(122,30,44,0.95) 100%)",
+                      "linear-gradient(90deg, rgba(255,255,255,0.97) 0%, rgba(184,150,62,0.9) 50%, rgba(114,47,55,0.85) 100%)",
                     WebkitBackgroundClip: "text",
                     backgroundClip: "text",
                     color: "transparent",
@@ -292,7 +292,7 @@ const ScrollExpandMedia = ({
                 </motion.h2>
               </div>
 
-              {/* ✅ Date + scroll hint centrés (quand il n’y a pas la card) */}
+              {/* Date + scroll hint centres (quand il n'y a pas la card) */}
               {bgVideoSrc && (
                 <div className='mt-6 flex flex-col items-center text-center relative z-10 transition-none'>
                   {date && (
@@ -310,7 +310,7 @@ const ScrollExpandMedia = ({
             </div>
 
             <motion.section
-              className='flex flex-col w-full px-8 py-10 md:px-16 lg:py-20'
+              className='flex flex-col w-full'
               initial={{ opacity: 0 }}
               animate={{ opacity: showContent ? 1 : 0 }}
               transition={{ duration: 0.7 }}
