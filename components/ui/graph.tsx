@@ -23,7 +23,7 @@ export default function DemoOne() {
           </div>
 
           {/* ONE premium card */}
-          <div className="mt-14 rounded-4xl bg-white/60 border border-surface-border backdrop-blur-md shadow-xl overflow-hidden">
+          <div className="mt-14 rounded-3xl bg-white/60 border border-surface-border backdrop-blur-md shadow-xl overflow-hidden">
             <div className="grid grid-cols-1 lg:grid-cols-5">
               {/* Left media */}
               <div className="lg:col-span-2 relative min-h-[320px]">
