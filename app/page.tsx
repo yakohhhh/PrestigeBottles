@@ -65,7 +65,7 @@ export default function HeroPage() {
               className="object-cover opacity-90 transition-transform duration-700 group-hover:scale-105"
               draggable={false}
             />
-            <div className="absolute inset-0 bg-linear-to-t from-charcoal/80 via-charcoal/30 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-charcoal/80 via-charcoal/30 to-transparent" />
             <div className="absolute bottom-10 left-10 right-10 flex gap-4">
               <div className="bg-white/90 backdrop-blur-xl border border-surface-border p-4 rounded-xl flex-1 shadow-xl">
                 <div className="text-xs text-wine uppercase tracking-wider font-bold">Asset Valuation</div>
