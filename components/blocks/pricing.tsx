@@ -168,11 +168,9 @@ export function Pricing({
                     className="tabular-nums"
                   />
                 </span>
-                {plan.period !== "Next 3 months" && (
-                  <span className="text-sm font-semibold leading-6 tracking-wide text-muted-foreground">
-                    / {plan.period}
-                  </span>
-                )}
+                <span className="text-sm font-semibold leading-6 tracking-wide text-muted-foreground">
+                  / {plan.period}
+                </span>
               </div>
 
               <p className="text-xs leading-5 text-muted-foreground">
