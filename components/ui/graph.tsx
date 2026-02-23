@@ -34,7 +34,7 @@ export default function DemoOne() {
                   className="object-cover"
                   priority={false}
                 />
-                <div className="absolute inset-0 bg-linear-to-t from-charcoal/45 via-charcoal/10 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-charcoal/45 via-charcoal/10 to-transparent" />
 
                 {/* Floating KPIs */}
                 <div className="absolute bottom-5 left-5 right-5 grid grid-cols-2 gap-3">
