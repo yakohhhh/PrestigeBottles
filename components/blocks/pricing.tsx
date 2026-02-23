@@ -125,11 +125,16 @@ export function Pricing({
               "flex flex-col",
               !plan.isPopular && "mt-5",
               index === 0 || index === 2
-                ? "z-0 transform translate-x-0 translate-y-0 -translate-z-[50px] rotate-y-[10deg]"
+                ? "z-0 transform translate-x-0 translate-y-0"
                 : "z-10",
               index === 0 && "origin-right",
               index === 2 && "origin-left"
             )}
+            style={
+              index === 0 || index === 2
+                ? { transform: "translateZ(-50px) rotateY(10deg)" }
+                : undefined
+            }
           >
             {plan.isPopular && (
               <div className="absolute top-0 right-0 bg-primary py-0.5 px-2 rounded-bl-xl rounded-tr-xl flex items-center">
