@@ -149,13 +149,12 @@ export function Pricing({
                     value={
                       isMonthly ? Number(plan.price) : Number(plan.yearlyPrice)
                     }
-                    format={{
-                      style: "currency",
-                      currency: "EUR",
-                      minimumFractionDigits: 0,
-                      maximumFractionDigits: 0,
-                    }}
-                    formatter={(value) => `${value.toLocaleString("fr-FR")}€`}
+                    formatter={(value) =>
+                      `${value.toLocaleString("fr-FR", {
+                        minimumFractionDigits: 0,
+                        maximumFractionDigits: 0,
+                      })}€`
+                    }
                     transformTiming={{
                       duration: 500,
                       easing: "ease-out",
