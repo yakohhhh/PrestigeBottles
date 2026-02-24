@@ -5,10 +5,12 @@ import {
   IconArrowLeft,
   IconBrandTabler,
   IconSettings,
-  IconUserBolt,
   IconBottle,
   IconFileText,
   IconShoppingCart,
+  IconChartBar,
+  IconDroplet,
+  IconWorldSearch,
 } from "@tabler/icons-react";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -17,21 +19,42 @@ import { cn } from "@/lib/utils";
 export function SidebarLayout({ children }: { children: React.ReactNode }) {
   const links = [
     {
-      label: "Dashboard",
+      label: "Vue d'ensemble",
       href: "/dashboard",
       icon: (
         <IconBrandTabler className="text-charcoal h-5 w-5 shrink-0" />
       ),
     },
     {
-      label: "Bouteilles",
-      href: "/dashboard/bottle/chateau-margaux-2015",
+      label: "Ma cave",
+      href: "/dashboard/cave",
       icon: (
         <IconBottle className="text-charcoal h-5 w-5 shrink-0" />
       ),
     },
     {
-      label: "Rapports PDF",
+      label: "Valorisation",
+      href: "/dashboard/valorisation",
+      icon: (
+        <IconChartBar className="text-charcoal h-5 w-5 shrink-0" />
+      ),
+    },
+    {
+      label: "Liquidite",
+      href: "/dashboard/liquidite",
+      icon: (
+        <IconDroplet className="text-charcoal h-5 w-5 shrink-0" />
+      ),
+    },
+    {
+      label: "Donnees marche",
+      href: "/dashboard/marche",
+      icon: (
+        <IconWorldSearch className="text-charcoal h-5 w-5 shrink-0" />
+      ),
+    },
+    {
+      label: "Rapports",
       href: "/dashboard/reports",
       icon: (
         <IconFileText className="text-charcoal h-5 w-5 shrink-0" />
@@ -45,21 +68,14 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
       ),
     },
     {
-      label: "Profil",
-      href: "/dashboard/settings",
-      icon: (
-        <IconUserBolt className="text-charcoal h-5 w-5 shrink-0" />
-      ),
-    },
-    {
-      label: "Paramètres",
+      label: "Parametres",
       href: "/dashboard/settings",
       icon: (
         <IconSettings className="text-charcoal h-5 w-5 shrink-0" />
       ),
     },
     {
-      label: "Déconnexion",
+      label: "Deconnexion",
       href: "/",
       icon: (
         <IconArrowLeft className="text-charcoal h-5 w-5 shrink-0" />
