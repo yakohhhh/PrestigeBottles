@@ -1,6 +1,5 @@
 "use client";
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, LayoutGroup } from "framer-motion";
+import React, { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 export const FlipWords = ({
@@ -12,87 +11,77 @@ export const FlipWords = ({
   duration?: number;
   className?: string;
 }) => {
-  const [currentWord, setCurrentWord] = useState(words[0]);
-  const [isAnimating, setIsAnimating] = useState<boolean>(false);
+  const [wordIndex, setWordIndex] = useState(0);
+  const [displayText, setDisplayText] = useState(words[0]);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [maxWidth, setMaxWidth] = useState<number | null>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const measureRef = useRef<HTMLSpanElement>(null);
 
-  // thanks for the fix Julian - https://github.com/Julian-AT
-  const startAnimation = useCallback(() => {
-    const word = words[words.indexOf(currentWord) + 1] || words[0];
-    setCurrentWord(word);
-    setIsAnimating(true);
-  }, [currentWord, words]);
+  const typeSpeed = 60;
+  const deleteSpeed = 40;
+
+  // Measure the widest word on mount to lock the container width
+  useEffect(() => {
+    if (!measureRef.current) return;
+    const el = measureRef.current;
+    let widest = 0;
+    const original = el.textContent;
+    for (const word of words) {
+      el.textContent = word;
+      widest = Math.max(widest, el.offsetWidth);
+    }
+    el.textContent = original;
+    setMaxWidth(widest);
+  }, [words]);
 
   useEffect(() => {
-    if (!isAnimating)
-      setTimeout(() => {
-        startAnimation();
+    const currentFullWord = words[wordIndex];
+
+    if (!isDeleting && displayText === currentFullWord) {
+      timeoutRef.current = setTimeout(() => {
+        setIsDeleting(true);
       }, duration);
-  }, [isAnimating, duration, startAnimation]);
+      return;
+    }
+
+    if (isDeleting && displayText === "") {
+      setIsDeleting(false);
+      setWordIndex((prev) => (prev + 1) % words.length);
+      return;
+    }
+
+    const speed = isDeleting ? deleteSpeed : typeSpeed;
+
+    timeoutRef.current = setTimeout(() => {
+      if (isDeleting) {
+        setDisplayText((prev) => prev.slice(0, -1));
+      } else {
+        setDisplayText(currentFullWord.slice(0, displayText.length + 1));
+      }
+    }, speed);
+
+    return () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
+  }, [displayText, isDeleting, wordIndex, words, duration]);
 
   return (
-    <AnimatePresence
-      onExitComplete={() => {
-        setIsAnimating(false);
-      }}
+    <span
+      className={cn("inline-block text-left align-bottom", className)}
+      style={{ width: maxWidth ? `${maxWidth + 4}px` : undefined }}
     >
-      <motion.div
-        initial={{
-          opacity: 0,
-          y: 10,
-        }}
-        animate={{
-          opacity: 1,
-          y: 0,
-        }}
-        transition={{
-          type: "spring",
-          stiffness: 100,
-          damping: 10,
-        }}
-        exit={{
-          opacity: 0,
-          y: -40,
-          x: 40,
-          filter: "blur(8px)",
-          scale: 2,
-          position: "absolute",
-        }}
-        className={cn(
-          "z-10 inline-block relative text-left text-foreground px-2",
-          className
-        )}
-        key={currentWord}
+      {/* Hidden measurement span */}
+      <span
+        ref={measureRef}
+        className="invisible absolute whitespace-nowrap pointer-events-none"
+        aria-hidden="true"
       >
-        {/* edit suggested by Sajal: https://x.com/DewanganSajal */}
-        {currentWord.split(" ").map((word, wordIndex) => (
-          <motion.span
-            key={word + wordIndex}
-            initial={{ opacity: 0, y: 10, filter: "blur(8px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            transition={{
-              delay: wordIndex * 0.3,
-              duration: 0.3,
-            }}
-            className="inline-block whitespace-nowrap"
-          >
-            {word.split("").map((letter, letterIndex) => (
-              <motion.span
-                key={word + letterIndex}
-                initial={{ opacity: 0, y: 10, filter: "blur(8px)" }}
-                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                transition={{
-                  delay: wordIndex * 0.3 + letterIndex * 0.05,
-                  duration: 0.2,
-                }}
-                className="inline-block"
-              >
-                {letter}
-              </motion.span>
-            ))}
-            <span className="inline-block">&nbsp;</span>
-          </motion.span>
-        ))}
-      </motion.div>
-    </AnimatePresence>
+        {words[0]}
+      </span>
+      {/* Visible typed text */}
+      {displayText}
+      <span className="inline-block w-[2px] h-[0.7em] bg-current ml-0.5 align-baseline animate-blink" />
+    </span>
   );
 };

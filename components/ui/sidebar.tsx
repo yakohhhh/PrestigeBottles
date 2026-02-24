@@ -1,10 +1,10 @@
 "use client";
+
+import { cn } from "@/lib/utils";
+import Link, { LinkProps } from "next/link";
 import React, { useState, createContext, useContext } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { IconMenu2, IconX } from "@tabler/icons-react";
-import Link from "next/link";
-import { LinkProps } from "next/link";
-import { cn } from "@/lib/utils";
+import { Menu, X } from "lucide-react";
 
 interface Links {
   label: string;
@@ -72,11 +72,10 @@ export const Sidebar = ({
 };
 
 export const SidebarBody = (props: React.ComponentProps<typeof motion.div>) => {
-  const { children, ...restProps } = props;
   return (
     <>
-      <DesktopSidebar {...restProps} />
-      <MobileSidebar>{children as React.ReactNode}</MobileSidebar>
+      <DesktopSidebar {...props} />
+      <MobileSidebar {...(props as React.ComponentProps<"div">)} />
     </>
   );
 };
@@ -88,48 +87,40 @@ export const DesktopSidebar = ({
 }: React.ComponentProps<typeof motion.div>) => {
   const { open, setOpen, animate } = useSidebar();
   return (
-    <>
-      <motion.div
-        className={cn(
-          "h-full px-4 py-4 hidden  md:flex md:flex-col bg-surface-bg border-r border-surface-border w-75 shrink-0",
-          className
-        )}
-        onMouseEnter={() => setOpen(true)}
-        onMouseLeave={() => setOpen(false)}
-        {...props}
-      >
-        <motion.div
-          animate={{
-            width: animate ? (open ? "300px" : "60px") : "300px",
-          }}
-          className="w-full h-full"
-        >
-          {children}
-        </motion.div>
-      </motion.div>
-    </>
+    <motion.div
+      className={cn(
+        "h-full px-4 py-4 hidden md:flex md:flex-col bg-neutral-100 dark:bg-neutral-800 w-[300px] flex-shrink-0",
+        className
+      )}
+      animate={{
+        width: animate ? (open ? "300px" : "60px") : "300px",
+      }}
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      {...props}
+    >
+      {children}
+    </motion.div>
   );
 };
-
 
 export const MobileSidebar = ({
   className,
   children,
   ...props
-}: Omit<React.ComponentProps<typeof motion.div>, "children"> & { children?: React.ReactNode }) => {
+}: React.ComponentProps<"div">) => {
   const { open, setOpen } = useSidebar();
-  
   return (
     <>
-      <motion.div
+      <div
         className={cn(
-          "h-10 px-4 py-4 flex flex-row md:hidden  items-center justify-between bg-surface-bg w-full"
+          "h-10 px-4 py-4 flex flex-row md:hidden items-center justify-between bg-neutral-100 dark:bg-neutral-800 w-full"
         )}
         {...props}
       >
         <div className="flex justify-end z-20 w-full">
-          <IconMenu2
-            className="text-charcoal"
+          <Menu
+            className="text-neutral-800 dark:text-neutral-200 cursor-pointer"
             onClick={() => setOpen(!open)}
           />
         </div>
@@ -144,21 +135,21 @@ export const MobileSidebar = ({
                 ease: "easeInOut",
               }}
               className={cn(
-                "fixed h-full w-full inset-0 bg-white p-10 z-100 flex flex-col justify-between",
+                "fixed h-full w-full inset-0 bg-white dark:bg-neutral-900 p-10 z-[100] flex flex-col justify-between",
                 className
               )}
             >
               <div
-                className="absolute right-10 top-10 z-50 text-charcoal"
+                className="absolute right-10 top-10 z-50 text-neutral-800 dark:text-neutral-200 cursor-pointer"
                 onClick={() => setOpen(!open)}
               >
-                <IconX />
+                <X />
               </div>
               {children}
             </motion.div>
           )}
         </AnimatePresence>
-      </motion.div>
+      </div>
     </>
   );
 };
@@ -170,30 +161,28 @@ export const SidebarLink = ({
 }: {
   link: Links;
   className?: string;
-} & Omit<LinkProps, "href">) => {
+  props?: LinkProps;
+}) => {
   const { open, animate } = useSidebar();
   return (
     <Link
       href={link.href}
       className={cn(
-        "flex items-center justify-start gap-2  group/sidebar py-2",
+        "flex items-center justify-start gap-2 group/sidebar py-2",
         className
       )}
       {...props}
     >
-        {link.icon}
-
-        <motion.span
-          animate={{
-            opacity: animate ? (open ? 1 : 0) : 1,
-          }}
-          className={cn(
-            "text-charcoal text-sm group-hover/sidebar:translate-x-1 transition duration-150 whitespace-pre inline-block p-0! m-0!",
-            animate && !open ? "hidden" : "inline-block"
-          )}
-        >
-          {link.label}
-        </motion.span>
+      {link.icon}
+      <motion.span
+        animate={{
+          display: animate ? (open ? "inline-block" : "none") : "inline-block",
+          opacity: animate ? (open ? 1 : 0) : 1,
+        }}
+        className="text-neutral-700 dark:text-neutral-200 text-sm group-hover/sidebar:translate-x-1 transition duration-150 whitespace-pre inline-block !p-0 !m-0"
+      >
+        {link.label}
+      </motion.span>
     </Link>
   );
 };
