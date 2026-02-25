@@ -568,7 +568,7 @@ export default function MarchePage() {
           {/* Premium Gate */}
           <Card className="p-0 border-surface-border bg-white overflow-hidden">
             <div className="relative">
-              <div className="absolute inset-0 bg-gradient-to-r from-wine/5 via-gold/5 to-wine/5" />
+              <div className="absolute inset-0 bg-linear-to-r from-wine/5 via-gold/5 to-wine/5" />
               <div className="relative p-8 md:p-10">
                 <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
                   <div className="lg:max-w-xl">

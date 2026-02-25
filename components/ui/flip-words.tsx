@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 export const FlipWords = ({
@@ -22,7 +22,7 @@ export const FlipWords = ({
   const deleteSpeed = 40;
 
   // Measure the widest word on mount to lock the container width
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!measureRef.current) return;
     const el = measureRef.current;
     let widest = 0;
@@ -46,6 +46,7 @@ export const FlipWords = ({
     }
 
     if (isDeleting && displayText === "") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsDeleting(false);
       setWordIndex((prev) => (prev + 1) % words.length);
       return;

@@ -33,7 +33,7 @@ export default function HeroPage() {
       bgVideoSrc="/bg-vineyard.mp4"
       title="Prestige Bottles"
       date="Valorisation Patrimoniale de Caves a Vin"
-      scrollToExpand="Scroll to enter"
+      scrollToExpand="Scroll pour entrer"
       textBlend={false}
     >
       <div className="flex flex-col overflow-hidden min-h-screen bg-surface-bg scroll-smooth">

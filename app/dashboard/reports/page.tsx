@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import { cn } from "@/lib/utils";
 import {
-  FileText,
   Download,
   Eye,
   Shield,
@@ -15,9 +14,7 @@ import {
   Landmark,
   TrendingUp,
   Wine,
-  Droplets,
   Calendar,
-  Hash,
   BadgeCheck,
   BookOpen,
   Database,
@@ -154,7 +151,7 @@ export default function ReportsPage() {
 
           {/* Notaire mode banner */}
           {mode === "notaire" && (
-            <Card className="p-5 border-wine/20 bg-wine/[0.03]">
+            <Card className="p-5 border-wine/20 bg-wine/3">
               <div className="flex items-start gap-4">
                 <div className="w-10 h-10 bg-wine rounded-lg flex items-center justify-center shrink-0">
                   <Scale className="w-5 h-5 text-white" />

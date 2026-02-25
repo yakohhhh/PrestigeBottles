@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { Pricing } from "@/components/blocks/pricing";
 import { FeaturesSectionWithHoverEffects } from "@/components/blocks/feature-section-with-hover-effects";
@@ -549,9 +550,7 @@ export function ReportExampleSection() {
             <div className="bg-charcoal p-6 sm:p-8">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 bg-wine rounded-lg flex items-center justify-center">
-                    <Wine className="w-4 h-4 text-white" />
-                  </div>
+                  <Image src="/assets/logo.jpg" alt="Prestige Bottles" width={36} height={36} className="rounded-lg shrink-0" />
                   <div>
                     <div className="text-white font-semibold text-sm">Prestige Bottles</div>
                     <div className="text-white/40 text-[10px] uppercase tracking-wider">Rapport de valorisation certifie</div>
@@ -1188,9 +1187,7 @@ export function Footer() {
           {/* Brand column */}
           <div className="col-span-2">
             <div className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 bg-wine rounded-lg flex items-center justify-center">
-                <Wine className="w-4 h-4 text-white" />
-              </div>
+              <Image src="/assets/logo.jpg" alt="Prestige Bottles" width={32} height={32} className="rounded-lg shrink-0" />
               <h4 className="text-lg font-semibold text-white">
                 Prestige Bottles
               </h4>

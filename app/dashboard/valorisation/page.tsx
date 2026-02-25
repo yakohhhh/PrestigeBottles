@@ -15,7 +15,6 @@ import {
   Search,
   Layers,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
@@ -615,7 +614,7 @@ export default function ValorisationPage() {
               {dataSources.map((source) => (
                 <div
                   key={source.name}
-                  className="flex items-center gap-4 p-4 rounded-xl border border-surface-border hover:border-wine/20 transition-all hover:bg-wine/[0.02]"
+                  className="flex items-center gap-4 p-4 rounded-xl border border-surface-border hover:border-wine/20 transition-all hover:bg-wine/2"
                 >
                   <div className="w-11 h-11 rounded-lg bg-charcoal flex items-center justify-center shrink-0">
                     <span className="text-white text-xs font-bold tracking-tight">

@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -37,6 +38,11 @@ export function NavBar({ items, className }: NavBarProps) {
       )}
     >
       <div className="flex items-center gap-3 bg-white/90 border border-surface-border backdrop-blur-md py-2 px-2 rounded-full shadow-lg">
+        <Link href="/" className="flex items-center gap-2 pl-2 pr-1 shrink-0">
+          <Image src="/assets/logo.jpg" alt="Prestige Bottles" width={28} height={28} className="rounded-md" />
+          {!isMobile && <span className="text-sm font-semibold text-charcoal whitespace-nowrap">Prestige Bottles</span>}
+        </Link>
+        <div className="w-px h-5 bg-surface-border shrink-0" />
         {items.map((item) => {
           const isActive = activeTab === item.name;
 
