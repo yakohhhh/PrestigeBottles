@@ -17,27 +17,7 @@ const Scanner: React.FC = () => {
   const [progress, setProgress] = useState(0);
   const [statusText, setStatusText] = useState('');
 
-  const performScan = async () => {
-    setScanning(true);
-    setProgress(0);
-
-    setStatusText('Capture en cours...');
-    setProgress(10);
-
-    let rawText: string;
-    try {
-      await Camera.getPhoto({
-        quality: 80,
-        resultType: CameraResultType.Base64,
-        promptLabelHeader: 'Scanner une etiquette',
-        promptLabelPhoto: 'Depuis la galerie',
-        promptLabelPicture: 'Prendre une photo',
-      });
-      rawText = simulateCameraCapture();
-    } catch {
-      rawText = simulateCameraCapture();
-    }
-
+  const runAnalysis = async (rawText: string) => {
     setStatusText('Analyse IA de l\'etiquette...');
     setProgress(30);
 
@@ -93,6 +73,41 @@ const Scanner: React.FC = () => {
         trustBreakdown: trustResult,
       });
     }, 600);
+  };
+
+  const performRealScan = async () => {
+    setScanning(true);
+    setProgress(0);
+    setStatusText('Capture en cours...');
+    setProgress(10);
+
+    let rawText: string;
+    try {
+      await Camera.getPhoto({
+        quality: 80,
+        resultType: CameraResultType.Base64,
+        promptLabelHeader: 'Scanner une etiquette',
+        promptLabelPhoto: 'Depuis la galerie',
+        promptLabelPicture: 'Prendre une photo',
+      });
+      // Prototype: real OCR not yet integrated, simulating text extraction from captured image
+      rawText = simulateCameraCapture();
+    } catch {
+      setScanning(false);
+      return;
+    }
+
+    await runAnalysis(rawText);
+  };
+
+  const performDemoScan = async () => {
+    setScanning(true);
+    setProgress(0);
+    setStatusText('Simulation en cours...');
+    setProgress(10);
+
+    const rawText = simulateCameraCapture();
+    await runAnalysis(rawText);
   };
 
   const steps = [
@@ -153,7 +168,7 @@ const Scanner: React.FC = () => {
               </p>
 
               <button
-                onClick={performScan}
+                onClick={performRealScan}
                 style={{
                   width: '100%', padding: '16px 24px',
                   background: 'var(--pb-wine)', color: 'var(--pb-on-wine)',
@@ -167,7 +182,7 @@ const Scanner: React.FC = () => {
               </button>
 
               <button
-                onClick={performScan}
+                onClick={performDemoScan}
                 style={{
                   marginTop: 16, background: 'none', border: 'none',
                   color: 'rgba(255,255,255,0.3)', fontSize: 13,
