@@ -30,10 +30,10 @@ const ScoreGauge: React.FC<ScoreGaugeProps> = ({ score, size = 120, label, anima
   }, [score, animated]);
 
   const getColor = (s: number) => {
-    if (s >= 90) return '#22C55E';
-    if (s >= 70) return '#B8963E';
-    if (s >= 50) return '#F59E0B';
-    return '#EF4444';
+    if (s >= 90) return 'var(--pb-success)';
+    if (s >= 70) return 'var(--pb-gold)';
+    if (s >= 50) return 'var(--pb-warning)';
+    return 'var(--pb-danger)';
   };
 
   const getLabel = (s: number) => {

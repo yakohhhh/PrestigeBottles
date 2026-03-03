@@ -60,7 +60,7 @@ const Cave: React.FC = () => {
         <IonToolbar>
           <IonTitle>Ma Cave</IonTitle>
         </IonToolbar>
-        <IonToolbar style={{ '--background': 'var(--ion-toolbar-background)' }}>
+        <IonToolbar style={{ '--background': 'var(--ion-toolbar-background)', '--border-width': '0' }}>
           <IonSearchbar
             value={search}
             onIonInput={(e) => setSearch(e.detail.value || '')}
@@ -89,18 +89,24 @@ const Cave: React.FC = () => {
           </div>
         </div>
 
-        {/* Summary */}
-        <div style={{ padding: '0 16px 8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontSize: 13, color: 'var(--pb-slate)' }}>
-            {filtered.length} reference{filtered.length > 1 ? 's' : ''} · {filtered.reduce((s, b) => s + b.quantity, 0)} bouteilles
+        {/* Summary bar */}
+        <div style={{
+          padding: '0 16px 10px',
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+        }}>
+          <span style={{ fontSize: 13, color: 'var(--pb-slate)', fontWeight: 500 }}>
+            {filtered.length} ref{filtered.length > 1 ? 's' : ''} · {filtered.reduce((s, b) => s + b.quantity, 0)} bouteilles
           </span>
-          <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--pb-charcoal)' }}>
+          <span style={{
+            fontSize: 15, fontWeight: 700, color: 'var(--pb-charcoal)',
+            fontVariantNumeric: 'tabular-nums',
+          }}>
             {totalValue.toLocaleString('fr-FR')} €
           </span>
         </div>
 
         {/* Bottle list */}
-        <IonList lines="none" style={{ padding: '0 16px' }}>
+        <IonList lines="none" style={{ padding: '0 16px', background: 'transparent' }}>
           {filtered.map(bottle => (
             <IonItemSliding key={bottle.id}>
               <BottleCard
@@ -118,11 +124,22 @@ const Cave: React.FC = () => {
 
         {filtered.length === 0 && (
           <div style={{
-            textAlign: 'center', padding: '60px 32px', color: 'var(--pb-slate)',
+            textAlign: 'center', padding: '80px 32px', color: 'var(--pb-slate)',
           }}>
-            <div style={{ fontSize: 40, marginBottom: 12 }}>🍷</div>
-            <p style={{ fontSize: 15, fontWeight: 500 }}>Aucune bouteille trouvee</p>
-            <p style={{ fontSize: 13, marginTop: 4 }}>Scannez votre premiere bouteille pour commencer.</p>
+            <div style={{
+              width: 72, height: 72, borderRadius: 20, margin: '0 auto 16px',
+              background: 'rgba(var(--pb-wine-rgb), 0.06)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              border: '1px solid rgba(var(--pb-wine-rgb), 0.08)',
+            }}>
+              <span style={{ fontSize: 32 }}>🍷</span>
+            </div>
+            <p style={{ fontSize: 16, fontWeight: 600, color: 'var(--pb-charcoal)', marginBottom: 4 }}>
+              Aucune bouteille trouvee
+            </p>
+            <p style={{ fontSize: 13, marginTop: 4, lineHeight: 1.4 }}>
+              Scannez votre premiere bouteille pour commencer a construire votre cave.
+            </p>
           </div>
         )}
       </IonContent>

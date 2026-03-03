@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  IonPage, IonContent, IonFab, IonFabButton, IonIcon, IonButton,
+  IonPage, IonContent,
 } from '@ionic/react';
 import { useHistory } from 'react-router-dom';
 import { Camera, CameraResultType } from '@capacitor/camera';
@@ -21,7 +21,6 @@ const Scanner: React.FC = () => {
     setScanning(true);
     setProgress(0);
 
-    // Step 1: Capture
     setStatusText('Capture en cours...');
     setProgress(10);
 
@@ -39,7 +38,6 @@ const Scanner: React.FC = () => {
       rawText = simulateCameraCapture();
     }
 
-    // Step 2: OCR Analysis
     setStatusText('Analyse IA de l\'etiquette...');
     setProgress(30);
 
@@ -53,14 +51,12 @@ const Scanner: React.FC = () => {
     setProgress(90);
     setStatusText('Valorisation en cours...');
 
-    // Step 3: Valuation
     const valuation = estimateValue(scanData);
 
     setProgress(95);
     setStatusText('Calcul du score de confiance...');
     await new Promise(r => setTimeout(r, 500));
 
-    // Step 4: Trust Score
     const trustResult = calculateTrustScore(scanData, valuation);
 
     setProgress(100);
@@ -71,7 +67,6 @@ const Scanner: React.FC = () => {
       ([name]) => name.toLowerCase() === scanData.detectedDomain.toLowerCase()
     );
 
-    // Build result bottle
     const resultBottle: Bottle = {
       id: `scan-${Date.now()}`,
       domain: scanData.detectedDomain,
@@ -91,7 +86,6 @@ const Scanner: React.FC = () => {
       scanData,
     };
 
-    // Navigate to result page
     setTimeout(() => {
       setScanning(false);
       history.push('/tabs/scanner/result', {
@@ -101,87 +95,112 @@ const Scanner: React.FC = () => {
     }, 600);
   };
 
+  const steps = [
+    { label: 'Capture', threshold: 10 },
+    { label: 'Analyse IA', threshold: 30 },
+    { label: 'Valorisation', threshold: 90 },
+    { label: 'Score', threshold: 95 },
+  ];
+
   return (
     <IonPage>
-      <IonContent fullscreen style={{ '--background': '#0A0A0A' }}>
+      <IonContent fullscreen scrollY={false} style={{ '--background': 'var(--pb-scanner-bg)' }}>
         <div style={{
           display: 'flex', flexDirection: 'column', height: '100%',
           alignItems: 'center', justifyContent: 'center', position: 'relative',
         }}>
           {!scanning ? (
-            /* Ready state */
-            <div style={{ textAlign: 'center', padding: '0 32px' }}>
+            <div style={{ textAlign: 'center', padding: '0 32px', width: '100%', maxWidth: 360 }}>
+              {/* Scanner frame */}
               <div style={{
-                width: 280, height: 180, margin: '0 auto 32px',
+                width: 260, height: 170, margin: '0 auto 40px',
                 position: 'relative',
               }}>
-                <div className="scanner-frame">
-                  <div className="scanner-corner scanner-corner-tl" />
-                  <div className="scanner-corner scanner-corner-tr" />
-                  <div className="scanner-corner scanner-corner-bl" />
-                  <div className="scanner-corner scanner-corner-br" />
+                <div style={{
+                  position: 'absolute', inset: 0,
+                  border: '1.5px solid rgba(var(--pb-gold-rgb), 0.2)',
+                  borderRadius: 16,
+                }}>
+                  <div style={{ position: 'absolute', width: 28, height: 28, top: -1.5, left: -1.5, borderTop: '3px solid var(--pb-gold)', borderLeft: '3px solid var(--pb-gold)', borderRadius: '16px 0 0 0' }} />
+                  <div style={{ position: 'absolute', width: 28, height: 28, top: -1.5, right: -1.5, borderTop: '3px solid var(--pb-gold)', borderRight: '3px solid var(--pb-gold)', borderRadius: '0 16px 0 0' }} />
+                  <div style={{ position: 'absolute', width: 28, height: 28, bottom: -1.5, left: -1.5, borderBottom: '3px solid var(--pb-gold)', borderLeft: '3px solid var(--pb-gold)', borderRadius: '0 0 0 16px' }} />
+                  <div style={{ position: 'absolute', width: 28, height: 28, bottom: -1.5, right: -1.5, borderBottom: '3px solid var(--pb-gold)', borderRight: '3px solid var(--pb-gold)', borderRadius: '0 0 16px 0' }} />
                 </div>
+
                 <div style={{
                   position: 'absolute', top: '50%', left: '50%',
                   transform: 'translate(-50%, -50%)',
-                  fontSize: 40, opacity: 0.3,
+                  width: 60, height: 60, borderRadius: 16,
+                  background: 'rgba(var(--pb-gold-rgb), 0.06)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  border: '1px solid rgba(var(--pb-gold-rgb), 0.1)',
                 }}>
-                  🍷
+                  <span style={{ fontSize: 28, opacity: 0.4 }}>🍷</span>
                 </div>
               </div>
 
-              <h2 style={{ color: '#fff', fontSize: 20, fontWeight: 700, marginBottom: 8 }}>
+              <h2 style={{
+                color: 'var(--pb-on-wine)', fontSize: 22, fontWeight: 700,
+                marginBottom: 8, letterSpacing: -0.3,
+              }}>
                 Scanner une etiquette
               </h2>
-              <p style={{ color: '#9CA3AF', fontSize: 14, marginBottom: 32, lineHeight: 1.5 }}>
+              <p style={{
+                color: 'rgba(255,255,255,0.4)', fontSize: 14,
+                marginBottom: 36, lineHeight: 1.5,
+              }}>
                 Placez l'etiquette de la bouteille dans le cadre pour une analyse automatique.
               </p>
 
-              <IonButton
+              <button
                 onClick={performScan}
                 style={{
-                  '--background': 'var(--pb-wine)',
-                  '--border-radius': '14px',
-                  '--padding-top': '14px',
-                  '--padding-bottom': '14px',
-                  width: '100%', maxWidth: 300,
-                  fontWeight: 700, fontSize: 16,
-                } as any}
+                  width: '100%', padding: '16px 24px',
+                  background: 'var(--pb-wine)', color: 'var(--pb-on-wine)',
+                  border: 'none', borderRadius: 14,
+                  fontSize: 16, fontWeight: 700, cursor: 'pointer',
+                  boxShadow: '0 4px 20px rgba(var(--pb-wine-rgb), 0.4)',
+                  letterSpacing: -0.2,
+                }}
               >
                 Lancer le scan
-              </IonButton>
+              </button>
 
-              <div style={{ marginTop: 16 }}>
-                <button
-                  onClick={performScan}
-                  style={{
-                    background: 'none', border: 'none', color: '#9CA3AF',
-                    fontSize: 13, cursor: 'pointer',
-                  }}
-                >
-                  ou simuler un scan demo
-                </button>
-              </div>
+              <button
+                onClick={performScan}
+                style={{
+                  marginTop: 16, background: 'none', border: 'none',
+                  color: 'rgba(255,255,255,0.3)', fontSize: 13,
+                  cursor: 'pointer', padding: '8px 16px',
+                }}
+              >
+                ou simuler un scan demo
+              </button>
             </div>
           ) : (
-            /* Scanning state */
-            <div style={{ textAlign: 'center', padding: '0 32px' }}>
+            <div style={{ textAlign: 'center', padding: '0 32px', width: '100%', maxWidth: 360 }}>
+              {/* Animated scanner frame */}
               <div style={{
-                width: 280, height: 180, margin: '0 auto 32px',
+                width: 260, height: 170, margin: '0 auto 40px',
                 position: 'relative',
               }}>
-                <div className="scanner-frame">
-                  <div className="scanner-corner scanner-corner-tl" />
-                  <div className="scanner-corner scanner-corner-tr" />
-                  <div className="scanner-corner scanner-corner-bl" />
-                  <div className="scanner-corner scanner-corner-br" />
+                <div style={{
+                  position: 'absolute', inset: 0,
+                  border: '1.5px solid rgba(var(--pb-gold-rgb), 0.3)',
+                  borderRadius: 16,
+                }}>
+                  <div style={{ position: 'absolute', width: 28, height: 28, top: -1.5, left: -1.5, borderTop: '3px solid var(--pb-gold)', borderLeft: '3px solid var(--pb-gold)', borderRadius: '16px 0 0 0' }} />
+                  <div style={{ position: 'absolute', width: 28, height: 28, top: -1.5, right: -1.5, borderTop: '3px solid var(--pb-gold)', borderRight: '3px solid var(--pb-gold)', borderRadius: '0 16px 0 0' }} />
+                  <div style={{ position: 'absolute', width: 28, height: 28, bottom: -1.5, left: -1.5, borderBottom: '3px solid var(--pb-gold)', borderLeft: '3px solid var(--pb-gold)', borderRadius: '0 0 0 16px' }} />
+                  <div style={{ position: 'absolute', width: 28, height: 28, bottom: -1.5, right: -1.5, borderBottom: '3px solid var(--pb-gold)', borderRight: '3px solid var(--pb-gold)', borderRadius: '0 0 16px 0' }} />
                   <div className="scan-line-anim" />
                 </div>
               </div>
 
+              {/* Progress bar */}
               <div style={{
-                width: '100%', maxWidth: 280, height: 4, borderRadius: 2,
-                background: '#333', margin: '0 auto 16px', overflow: 'hidden',
+                width: '100%', height: 4, borderRadius: 2,
+                background: 'rgba(255,255,255,0.08)', marginBottom: 20, overflow: 'hidden',
               }}>
                 <div style={{
                   width: `${progress}%`, height: '100%', borderRadius: 2,
@@ -190,12 +209,41 @@ const Scanner: React.FC = () => {
                 }} />
               </div>
 
-              <p style={{ color: 'var(--pb-gold)', fontSize: 14, fontWeight: 500 }}>
+              <p style={{
+                color: 'var(--pb-gold)', fontSize: 15, fontWeight: 600,
+                letterSpacing: -0.2, marginBottom: 8,
+              }}>
                 {statusText}
               </p>
-              <p style={{ color: '#666', fontSize: 12, marginTop: 8 }}>
-                {progress}%
-              </p>
+
+              {/* Step indicators */}
+              <div style={{
+                display: 'flex', justifyContent: 'center', gap: 16, marginTop: 16,
+              }}>
+                {steps.map((step, i) => {
+                  const isActive = progress >= step.threshold;
+                  const isCurrent = isActive && (i === steps.length - 1 || progress < steps[i + 1].threshold);
+                  return (
+                    <div key={i} style={{
+                      display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6,
+                    }}>
+                      <div style={{
+                        width: 8, height: 8, borderRadius: 4,
+                        background: isActive ? 'var(--pb-gold)' : 'rgba(255,255,255,0.1)',
+                        transition: 'all 0.3s ease',
+                        boxShadow: isCurrent ? '0 0 8px rgba(var(--pb-gold-rgb), 0.5)' : 'none',
+                      }} />
+                      <span style={{
+                        fontSize: 10, fontWeight: 500,
+                        color: isActive ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.2)',
+                        transition: 'color 0.3s ease',
+                      }}>
+                        {step.label}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>

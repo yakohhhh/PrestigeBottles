@@ -9,7 +9,6 @@ import { MOCK_BOTTLES } from '../data/mock-bottles';
 import ScoreGauge from '../components/ui/ScoreGauge';
 import ScoreBar from '../components/ui/ScoreBar';
 import TrendBadge from '../components/ui/TrendBadge';
-import ChartCard from '../components/ui/ChartCard';
 
 const BottleDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -41,9 +40,24 @@ const BottleDetail: React.FC = () => {
     return (
       <IonPage>
         <IonContent>
-          <div style={{ padding: 32, textAlign: 'center' }}>
-            <p>Bouteille introuvable.</p>
-            <IonButton onClick={() => history.goBack()}>Retour</IonButton>
+          <div style={{
+            padding: 40, textAlign: 'center',
+            display: 'flex', flexDirection: 'column', alignItems: 'center',
+            justifyContent: 'center', height: '100%',
+          }}>
+            <div style={{
+              width: 64, height: 64, borderRadius: 16,
+              background: 'rgba(var(--pb-wine-rgb), 0.08)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              marginBottom: 16,
+            }}>
+              <span style={{ fontSize: 28 }}>🍷</span>
+            </div>
+            <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--pb-charcoal)' }}>Bouteille introuvable.</p>
+            <IonButton onClick={() => history.goBack()}
+              style={{ '--background': 'var(--pb-wine)', '--border-radius': '12px', fontWeight: 600, marginTop: 12 } as any}>
+              Retour
+            </IonButton>
           </div>
         </IonContent>
       </IonPage>
@@ -64,39 +78,49 @@ const BottleDetail: React.FC = () => {
         <div style={{ padding: '8px 16px' }}>
           {/* Hero Card */}
           <IonCard className="pb-card" style={{ margin: '0 0 12px' }}>
-            <IonCardContent style={{ padding: 20, textAlign: 'center' }}>
+            <IonCardContent style={{ padding: '24px 20px', textAlign: 'center' }}>
               <div style={{
-                width: 80, height: 80, borderRadius: 20, margin: '0 auto 16px',
-                background: 'rgba(var(--pb-wine-rgb), 0.08)',
+                width: 72, height: 72, borderRadius: 18, margin: '0 auto 16px',
+                background: 'linear-gradient(135deg, rgba(var(--pb-wine-rgb), 0.12), rgba(var(--pb-gold-rgb), 0.08))',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 36,
+                fontSize: 32, border: '1px solid rgba(var(--pb-wine-rgb), 0.08)',
               }}>
                 🍷
               </div>
-              <h2 style={{ fontSize: 20, fontWeight: 700, color: 'var(--pb-charcoal)', margin: '0 0 4px' }}>
+              <h2 style={{
+                fontSize: 22, fontWeight: 800, color: 'var(--pb-charcoal)',
+                margin: '0 0 4px', letterSpacing: -0.3,
+              }}>
                 {bottle.domain}
               </h2>
-              <div style={{ fontSize: 14, color: 'var(--pb-slate)', marginBottom: 4 }}>
+              <div style={{ fontSize: 14, color: 'var(--pb-slate)', marginBottom: 10 }}>
                 {bottle.vintage} · {bottle.appellation}
               </div>
-              <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginBottom: 4 }}>
+              <div style={{ display: 'flex', justifyContent: 'center', gap: 6, marginBottom: 4 }}>
                 <span className="pb-badge pb-badge-wine">{bottle.region}</span>
                 <span className="pb-badge pb-badge-gold">{bottle.qualityTier}</span>
               </div>
-              <div style={{ fontSize: 12, color: 'var(--pb-slate)' }}>
-                {bottle.quantity} bouteille{bottle.quantity > 1 ? 's' : ''}
-              </div>
+              {bottle.quantity > 1 && (
+                <div style={{ fontSize: 12, color: 'var(--pb-slate)', marginTop: 6 }}>
+                  {bottle.quantity} bouteilles
+                </div>
+              )}
             </IonCardContent>
           </IonCard>
 
           {/* Valuation */}
           <IonCard className="pb-card" style={{ margin: '0 0 12px' }}>
-            <IonCardContent style={{ padding: 16 }}>
+            <IonCardContent style={{ padding: 18 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
                 <div>
                   <div className="pb-label">Estimation unitaire</div>
-                  <div className="pb-value-large">{bottle.estimatedMid.toLocaleString('fr-FR')} €</div>
-                  <div style={{ fontSize: 12, color: 'var(--pb-slate)', marginTop: 2 }}>
+                  <div style={{
+                    fontSize: 28, fontWeight: 800, color: 'var(--pb-charcoal)',
+                    fontVariantNumeric: 'tabular-nums', letterSpacing: -0.5, lineHeight: 1.1, marginTop: 2,
+                  }}>
+                    {bottle.estimatedMid.toLocaleString('fr-FR')} €
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--pb-slate)', marginTop: 4 }}>
                     {bottle.estimatedLow.toLocaleString('fr-FR')} € — {bottle.estimatedHigh.toLocaleString('fr-FR')} €
                   </div>
                 </div>
@@ -105,11 +129,12 @@ const BottleDetail: React.FC = () => {
               {bottle.quantity > 1 && (
                 <div style={{
                   padding: '10px 14px', borderRadius: 12,
-                  background: 'rgba(var(--pb-gold-rgb), 0.08)',
-                  display: 'flex', justifyContent: 'space-between',
+                  background: 'rgba(var(--pb-gold-rgb), 0.06)',
+                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                  border: '1px solid rgba(var(--pb-gold-rgb), 0.08)',
                 }}>
-                  <span style={{ fontSize: 13, color: 'var(--pb-slate)' }}>Valeur totale du lot</span>
-                  <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--pb-charcoal)' }}>
+                  <span style={{ fontSize: 13, color: 'var(--pb-slate)', fontWeight: 500 }}>Valeur totale du lot</span>
+                  <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--pb-charcoal)', fontVariantNumeric: 'tabular-nums' }}>
                     {(bottle.estimatedMid * bottle.quantity).toLocaleString('fr-FR')} €
                   </span>
                 </div>
@@ -119,55 +144,64 @@ const BottleDetail: React.FC = () => {
 
           {/* Trust Score */}
           <IonCard className="pb-card" style={{ margin: '0 0 12px' }}>
-            <IonCardContent style={{ padding: 16, textAlign: 'center' }}>
+            <IonCardContent style={{ padding: '18px 18px 14px', textAlign: 'center' }}>
               <ScoreGauge score={bottle.trustScore} size={120} label="Score de confiance" />
-              <div style={{ marginTop: 16, display: 'flex', gap: 12 }}>
-                <div style={{ flex: 1 }}>
-                  <div className="pb-label">Liquidite</div>
-                  <ScoreBar score={bottle.liquidityScore} height={6} showLabel />
-                </div>
+              <div style={{ marginTop: 14 }}>
+                <div className="pb-label" style={{ marginBottom: 6 }}>Liquidite</div>
+                <ScoreBar score={bottle.liquidityScore} height={5} showLabel />
               </div>
             </IonCardContent>
           </IonCard>
 
           {/* Price Evolution */}
-          <ChartCard title="Evolution du prix">
-            <ResponsiveContainer width="100%" height={160}>
-              <AreaChart data={priceHistory}>
-                <defs>
-                  <linearGradient id="colorPrice" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#722F37" stopOpacity={0.15} />
-                    <stop offset="95%" stopColor="#722F37" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#78716C' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 10, fill: '#78716C' }} axisLine={false} tickLine={false} width={40}
-                  tickFormatter={(v: number) => `${v}`} />
-                <Tooltip
-                  contentStyle={{ background: 'var(--pb-surface)', border: '1px solid var(--pb-border)', borderRadius: 10, fontSize: 12 }}
-                  formatter={(v: number) => [`${v.toLocaleString('fr-FR')} €`, 'Prix']}
-                />
-                <Area type="monotone" dataKey="value" stroke="#722F37" strokeWidth={2} fill="url(#colorPrice)" />
-              </AreaChart>
-            </ResponsiveContainer>
-          </ChartCard>
+          <IonCard className="pb-card" style={{ margin: '0 0 12px' }}>
+            <IonCardContent style={{ padding: 16 }}>
+              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--pb-charcoal)', marginBottom: 12, letterSpacing: -0.2 }}>
+                Evolution du prix
+              </div>
+              <ResponsiveContainer width="100%" height={150}>
+                <AreaChart data={priceHistory}>
+                  <defs>
+                    <linearGradient id="colorPrice" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="var(--pb-chart-stroke)" stopOpacity={0.15} />
+                      <stop offset="95%" stopColor="var(--pb-chart-stroke)" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <XAxis dataKey="month" tick={{ fontSize: 10, fill: 'var(--pb-chart-axis)' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 10, fill: 'var(--pb-chart-axis)' }} axisLine={false} tickLine={false} width={40}
+                    tickFormatter={(v: number) => `${v}`} />
+                  <Tooltip
+                    contentStyle={{
+                      background: 'var(--pb-surface)', border: '1px solid var(--pb-border)',
+                      borderRadius: 10, fontSize: 12, boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+                    }}
+                    formatter={(v: number) => [`${v.toLocaleString('fr-FR')} €`, 'Prix']}
+                  />
+                  <Area type="monotone" dataKey="value" stroke="var(--pb-chart-stroke)" strokeWidth={2.5} fill="url(#colorPrice)" />
+                </AreaChart>
+              </ResponsiveContainer>
+            </IonCardContent>
+          </IonCard>
 
           {/* Auction History */}
           <IonCard className="pb-card" style={{ margin: '0 0 12px' }}>
-            <IonCardContent style={{ padding: 16 }}>
+            <IonCardContent style={{ padding: 18 }}>
               <div className="pb-section-title">Historique encheres</div>
               {auctionHistory.map((a, i) => (
                 <div key={i} style={{
                   display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                  padding: '8px 0',
-                  borderBottom: i < auctionHistory.length - 1 ? '1px solid var(--pb-border)' : 'none',
+                  padding: '10px 0',
+                  borderBottom: i < auctionHistory.length - 1 ? '0.5px solid var(--pb-border)' : 'none',
                 }}>
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--pb-charcoal)' }}>{a.house}</div>
-                    <div style={{ fontSize: 11, color: 'var(--pb-slate)' }}>{a.date}</div>
+                    <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--pb-charcoal)' }}>{a.house}</div>
+                    <div style={{ fontSize: 11, color: 'var(--pb-slate)', marginTop: 1 }}>{a.date}</div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--pb-charcoal)' }}>
+                    <div style={{
+                      fontSize: 14, fontWeight: 700, color: 'var(--pb-charcoal)',
+                      fontVariantNumeric: 'tabular-nums',
+                    }}>
                       {a.price.toLocaleString('fr-FR')} €
                     </div>
                     <div style={{
@@ -184,12 +218,22 @@ const BottleDetail: React.FC = () => {
 
           {/* Actions */}
           <div style={{ display: 'flex', gap: 8, marginBottom: 24 }}>
-            <IonButton expand="block" style={{ flex: 1, '--background': 'var(--pb-wine)', '--border-radius': '12px', fontWeight: 600 } as any}>
+            <button style={{
+              flex: 1, padding: '14px 16px', border: 'none', borderRadius: 12,
+              background: 'var(--pb-wine)', color: 'var(--pb-on-wine)',
+              fontSize: 14, fontWeight: 700, cursor: 'pointer',
+              boxShadow: '0 2px 8px rgba(var(--pb-wine-rgb), 0.25)',
+            }}>
               Rapport
-            </IonButton>
-            <IonButton expand="block" fill="outline" style={{ flex: 1, '--border-radius': '12px', fontWeight: 600 } as any}>
+            </button>
+            <button style={{
+              flex: 1, padding: '14px 16px',
+              background: 'transparent', border: '1px solid var(--pb-border)',
+              borderRadius: 12, fontSize: 14, fontWeight: 600,
+              color: 'var(--pb-charcoal)', cursor: 'pointer',
+            }}>
               Vendre
-            </IonButton>
+            </button>
           </div>
         </div>
       </IonContent>

@@ -49,19 +49,31 @@ const Marketplace: React.FC = () => {
       </IonHeader>
       <IonContent>
         <div style={{ padding: '8px 16px' }}>
-          {/* Coming soon banner */}
-          <IonCard className="pb-card" style={{ margin: '0 0 16px', background: 'rgba(var(--pb-gold-rgb), 0.06)' }}>
-            <IonCardContent style={{ padding: 16, textAlign: 'center' }}>
-              <div style={{ fontSize: 24, marginBottom: 8 }}>🏪</div>
-              <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--pb-charcoal)', marginBottom: 4 }}>
+          {/* Beta banner */}
+          <IonCard className="pb-card" style={{
+            margin: '0 0 16px',
+            background: 'linear-gradient(135deg, rgba(var(--pb-gold-rgb), 0.06), rgba(var(--pb-wine-rgb), 0.04))',
+            border: '1px solid rgba(var(--pb-gold-rgb), 0.12)',
+          }}>
+            <IonCardContent style={{ padding: '20px 18px', textAlign: 'center' }}>
+              <div style={{
+                width: 48, height: 48, borderRadius: 14, margin: '0 auto 12px',
+                background: 'rgba(var(--pb-gold-rgb), 0.1)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                border: '1px solid rgba(var(--pb-gold-rgb), 0.15)',
+              }}>
+                <span style={{ fontSize: 22 }}>🏪</span>
+              </div>
+              <div style={{
+                fontSize: 16, fontWeight: 700, color: 'var(--pb-charcoal)',
+                marginBottom: 6, letterSpacing: -0.2,
+              }}>
                 Marketplace Prestige Bottles
               </div>
-              <div style={{ fontSize: 12, color: 'var(--pb-slate)', lineHeight: 1.4 }}>
+              <div style={{ fontSize: 13, color: 'var(--pb-slate)', lineHeight: 1.5, marginBottom: 10 }}>
                 Vendez vos bouteilles a des collectionneurs et investisseurs verifies. Commission de 5%.
               </div>
-              <span className="pb-badge pb-badge-gold" style={{ marginTop: 8, display: 'inline-flex' }}>
-                Beta
-              </span>
+              <span className="pb-badge pb-badge-gold">Beta</span>
             </IonCardContent>
           </IonCard>
 
@@ -71,22 +83,30 @@ const Marketplace: React.FC = () => {
               <div className="pb-section-title">Mes annonces</div>
               {listings.map(l => (
                 <IonCard key={l.id} className="pb-card" style={{ margin: '0 0 8px' }}>
-                  <IonCardContent style={{ padding: 14 }}>
+                  <IonCardContent style={{ padding: 16 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                      <div>
-                        <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--pb-charcoal)' }}>{l.bottleName}</div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--pb-charcoal)', letterSpacing: -0.2 }}>{l.bottleName}</div>
                         <div style={{ fontSize: 12, color: 'var(--pb-slate)', marginTop: 2 }}>{l.appellation}</div>
                       </div>
                       {getStatusBadge(l.status)}
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 10 }}>
+                    <div style={{
+                      display: 'flex', justifyContent: 'space-between', marginTop: 12,
+                      padding: '10px 12px', borderRadius: 10,
+                      background: 'var(--pb-surface-alt)',
+                    }}>
                       <div>
                         <div className="pb-label">Prix demande</div>
-                        <div style={{ fontWeight: 600, color: 'var(--pb-charcoal)' }}>{l.askingPrice.toLocaleString('fr-FR')} €</div>
+                        <div style={{ fontWeight: 700, color: 'var(--pb-charcoal)', fontSize: 15, fontVariantNumeric: 'tabular-nums' }}>
+                          {l.askingPrice.toLocaleString('fr-FR')} €
+                        </div>
                       </div>
                       <div style={{ textAlign: 'right' }}>
                         <div className="pb-label">Commission (5%)</div>
-                        <div style={{ fontWeight: 600, color: 'var(--pb-wine)' }}>{l.commission.toLocaleString('fr-FR')} €</div>
+                        <div style={{ fontWeight: 600, color: 'var(--pb-wine)', fontSize: 15, fontVariantNumeric: 'tabular-nums' }}>
+                          {l.commission.toLocaleString('fr-FR')} €
+                        </div>
                       </div>
                     </div>
                   </IonCardContent>
@@ -96,7 +116,9 @@ const Marketplace: React.FC = () => {
           )}
 
           {/* Eligible Bottles */}
-          <div className="pb-section-title" style={{ marginTop: 16 }}>Bouteilles eligibles</div>
+          <div className="pb-section-title" style={{ marginTop: listings.length > 0 ? 16 : 0 }}>
+            Bouteilles eligibles
+          </div>
           {eligibleBottles.map(bottle => {
             const isListed = listings.some(l => l.bottleId === bottle.id);
             const suggested = getSuggestedPrice(bottle);
@@ -104,12 +126,13 @@ const Marketplace: React.FC = () => {
 
             return (
               <IonCard key={bottle.id} className="pb-card" style={{ margin: '0 0 8px' }}>
-                <IonCardContent style={{ padding: 14 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
+                <IonCardContent style={{ padding: 16 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{
-                        fontSize: 14, fontWeight: 600, color: 'var(--pb-charcoal)',
+                        fontSize: 14, fontWeight: 700, color: 'var(--pb-charcoal)',
                         overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                        letterSpacing: -0.2,
                       }}>
                         {bottle.domain}
                       </div>
@@ -120,10 +143,9 @@ const Marketplace: React.FC = () => {
                     <TrendBadge trend={bottle.marketTrend} size="sm" />
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                    <span className="pb-label" style={{ flexShrink: 0 }}>Score</span>
-                    <ScoreBar score={bottle.trustScore} height={5} />
-                    <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--pb-charcoal)', flexShrink: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                    <ScoreBar score={bottle.trustScore} height={4} />
+                    <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--pb-charcoal)', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
                       {bottle.trustScore}
                     </span>
                   </div>
@@ -131,24 +153,25 @@ const Marketplace: React.FC = () => {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
                       <div className="pb-label">Prix conseille</div>
-                      <div style={{ fontWeight: 700, fontSize: 16, color: 'var(--pb-charcoal)' }}>
+                      <div style={{ fontWeight: 700, fontSize: 17, color: 'var(--pb-charcoal)', fontVariantNumeric: 'tabular-nums' }}>
                         {suggested.toLocaleString('fr-FR')} €
                       </div>
-                      <div style={{ fontSize: 11, color: 'var(--pb-slate)' }}>
+                      <div style={{ fontSize: 11, color: 'var(--pb-slate)', marginTop: 1 }}>
                         Commission : {commission.toLocaleString('fr-FR')} €
                       </div>
                     </div>
-                    <IonButton
+                    <button
                       disabled={isListed}
                       onClick={() => handleList(bottle)}
                       style={{
-                        '--background': isListed ? 'var(--pb-border)' : 'var(--pb-wine)',
-                        '--border-radius': '10px',
-                        fontWeight: 600, fontSize: 13,
-                      } as any}
+                        padding: '10px 20px', border: 'none', borderRadius: 10,
+                        background: isListed ? 'var(--pb-surface-alt)' : 'var(--pb-wine)',
+                        color: isListed ? 'var(--pb-slate)' : 'var(--pb-on-wine)',
+                        fontSize: 13, fontWeight: 700, cursor: isListed ? 'default' : 'pointer',
+                      }}
                     >
                       {isListed ? 'Listee' : 'Vendre'}
-                    </IonButton>
+                    </button>
                   </div>
                 </IonCardContent>
               </IonCard>

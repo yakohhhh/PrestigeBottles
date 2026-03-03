@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonContent,
-  IonCard, IonCardContent, IonButton, IonInput, IonSelect,
-  IonSelectOption, IonToggle, IonItem, IonLabel,
+  IonCard, IonCardContent, IonButton, IonInput,
+  IonToggle, IonItem, IonLabel,
 } from '@ionic/react';
 import { Bottle } from '../models/Bottle';
 import { ReportType, REPORT_CONFIGS } from '../models/Report';
@@ -34,6 +34,10 @@ const Reports: React.FC = () => {
     setGenerating(false);
   };
 
+  const totalBottles = MOCK_BOTTLES.reduce((s, b) => s + b.quantity, 0);
+  const totalValue = MOCK_BOTTLES.reduce((s, b) => s + b.estimatedMid * b.quantity, 0);
+  const avgScore = Math.round(MOCK_BOTTLES.reduce((s, b) => s + b.trustScore, 0) / MOCK_BOTTLES.length);
+
   return (
     <IonPage>
       <IonHeader>
@@ -46,51 +50,64 @@ const Reports: React.FC = () => {
           {/* Report Type Selection */}
           <div className="pb-section-title">Type de rapport</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 16 }}>
-            {REPORT_CONFIGS.map(rc => (
-              <IonCard
-                key={rc.type}
-                className="pb-card"
-                button
-                onClick={() => { setSelectedType(rc.type); setGenerated(false); }}
-                style={{
-                  margin: 0,
-                  border: selectedType === rc.type ? '2px solid var(--pb-wine)' : '1px solid var(--pb-border)',
-                }}
-              >
-                <IonCardContent style={{ padding: 14 }}>
-                  <div style={{
-                    fontSize: 14, fontWeight: 600,
-                    color: selectedType === rc.type ? 'var(--pb-wine)' : 'var(--pb-charcoal)',
-                    marginBottom: 4,
-                  }}>
-                    {rc.label.replace('Rapport ', '')}
-                  </div>
-                  <div style={{ fontSize: 11, color: 'var(--pb-slate)', lineHeight: 1.4 }}>
-                    {rc.description.substring(0, 60)}...
-                  </div>
-                  {rc.requiresPremium && (
-                    <span className="pb-badge pb-badge-gold" style={{ marginTop: 6, fontSize: 10 }}>
-                      Premium
-                    </span>
-                  )}
-                </IonCardContent>
-              </IonCard>
-            ))}
+            {REPORT_CONFIGS.map(rc => {
+              const isSelected = selectedType === rc.type;
+              return (
+                <IonCard
+                  key={rc.type}
+                  className="pb-card"
+                  button
+                  onClick={() => { setSelectedType(rc.type); setGenerated(false); }}
+                  style={{
+                    margin: 0,
+                    border: isSelected ? '1.5px solid var(--pb-wine)' : '0.5px solid var(--pb-border)',
+                    background: isSelected ? 'rgba(var(--pb-wine-rgb), 0.03)' : 'var(--pb-surface)',
+                  }}
+                >
+                  <IonCardContent style={{ padding: 14 }}>
+                    <div style={{
+                      fontSize: 14, fontWeight: 700,
+                      color: isSelected ? 'var(--pb-wine)' : 'var(--pb-charcoal)',
+                      marginBottom: 4, letterSpacing: -0.2,
+                    }}>
+                      {rc.label.replace('Rapport ', '')}
+                    </div>
+                    <div style={{ fontSize: 11, color: 'var(--pb-slate)', lineHeight: 1.4 }}>
+                      {rc.description.substring(0, 60)}...
+                    </div>
+                    {rc.requiresPremium && (
+                      <span className="pb-badge pb-badge-gold" style={{ marginTop: 8, fontSize: 10 }}>
+                        Premium
+                      </span>
+                    )}
+                  </IonCardContent>
+                </IonCard>
+              );
+            })}
           </div>
 
           {/* Selected Report Detail */}
           <IonCard className="pb-card" style={{ margin: '0 0 12px' }}>
-            <IonCardContent style={{ padding: 16 }}>
-              <h3 style={{ fontSize: 16, fontWeight: 600, color: 'var(--pb-charcoal)', marginBottom: 8 }}>
+            <IonCardContent style={{ padding: 18 }}>
+              <h3 style={{
+                fontSize: 16, fontWeight: 700, color: 'var(--pb-charcoal)',
+                marginBottom: 8, letterSpacing: -0.2,
+              }}>
                 {config.label}
               </h3>
-              <p style={{ fontSize: 13, color: 'var(--pb-slate)', lineHeight: 1.5, marginBottom: 12 }}>
+              <p style={{ fontSize: 13, color: 'var(--pb-slate)', lineHeight: 1.5, marginBottom: 14 }}>
                 {config.description}
               </p>
               <div>
                 {config.features.map((f, i) => (
                   <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                    <span style={{ color: 'var(--pb-success)', fontSize: 14 }}>✓</span>
+                    <div style={{
+                      width: 18, height: 18, borderRadius: 5,
+                      background: 'var(--pb-success-bg)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    }}>
+                      <span style={{ color: 'var(--pb-success)', fontSize: 11, fontWeight: 700 }}>✓</span>
+                    </div>
                     <span style={{ fontSize: 13, color: 'var(--pb-charcoal)' }}>{f}</span>
                   </div>
                 ))}
@@ -101,9 +118,9 @@ const Reports: React.FC = () => {
           {/* Notary Mode */}
           <IonCard className="pb-card" style={{ margin: '0 0 12px' }}>
             <IonCardContent style={{ padding: 16 }}>
-              <IonItem lines="none" style={{ '--padding-start': '0', '--inner-padding-end': '0' }}>
+              <IonItem lines="none" style={{ '--padding-start': '0', '--inner-padding-end': '0', '--background': 'transparent' }}>
                 <IonLabel>
-                  <h3 style={{ fontSize: 14, fontWeight: 600, color: 'var(--pb-charcoal)' }}>Mode Notaire</h3>
+                  <h3 style={{ fontSize: 14, fontWeight: 700, color: 'var(--pb-charcoal)' }}>Mode Notaire</h3>
                   <p style={{ fontSize: 12, color: 'var(--pb-slate)' }}>Rapport adapte aux successions</p>
                 </IonLabel>
                 <IonToggle
@@ -128,46 +145,46 @@ const Reports: React.FC = () => {
           </IonCard>
 
           {/* Preview summary */}
-          <IonCard className="pb-card" style={{ margin: '0 0 12px' }}>
-            <IonCardContent style={{ padding: 16 }}>
-              <div className="pb-section-title">Apercu</div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                <span className="pb-label">Bouteilles incluses</span>
-                <span style={{ fontWeight: 600, color: 'var(--pb-charcoal)' }}>
-                  {MOCK_BOTTLES.reduce((s, b) => s + b.quantity, 0)}
-                </span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                <span className="pb-label">Valorisation totale</span>
-                <span style={{ fontWeight: 600, color: 'var(--pb-charcoal)' }}>
-                  {MOCK_BOTTLES.reduce((s, b) => s + b.estimatedMid * b.quantity, 0).toLocaleString('fr-FR')} €
-                </span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span className="pb-label">Score moyen</span>
-                <span style={{ fontWeight: 600, color: 'var(--pb-charcoal)' }}>
-                  {Math.round(MOCK_BOTTLES.reduce((s, b) => s + b.trustScore, 0) / MOCK_BOTTLES.length)}/100
-                </span>
-              </div>
+          <IonCard className="pb-card" style={{ margin: '0 0 16px' }}>
+            <IonCardContent style={{ padding: 18 }}>
+              <div className="pb-section-title" style={{ marginBottom: 10 }}>Apercu</div>
+              {[
+                { label: 'Bouteilles incluses', value: `${totalBottles}` },
+                { label: 'Valorisation totale', value: `${totalValue.toLocaleString('fr-FR')} €` },
+                { label: 'Score moyen', value: `${avgScore}/100` },
+              ].map((item, i) => (
+                <div key={i} style={{
+                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                  padding: '8px 0',
+                  borderBottom: i < 2 ? '0.5px solid var(--pb-border)' : 'none',
+                }}>
+                  <span className="pb-label">{item.label}</span>
+                  <span style={{ fontWeight: 700, fontSize: 14, color: 'var(--pb-charcoal)', fontVariantNumeric: 'tabular-nums' }}>
+                    {item.value}
+                  </span>
+                </div>
+              ))}
             </IonCardContent>
           </IonCard>
 
           {/* Generate Button */}
-          <IonButton
-            expand="block"
+          <button
             onClick={handleGenerate}
             disabled={generating}
             style={{
-              '--background': generated ? 'var(--pb-success)' : 'var(--pb-wine)',
-              '--border-radius': '14px',
-              '--padding-top': '14px',
-              '--padding-bottom': '14px',
-              fontWeight: 700, fontSize: 16,
+              width: '100%', padding: '16px 24px', border: 'none',
+              borderRadius: 14, fontSize: 16, fontWeight: 700,
+              cursor: generating ? 'wait' : 'pointer',
+              background: generated ? 'var(--pb-success)' : 'var(--pb-wine)',
+              color: 'var(--pb-on-wine)',
+              boxShadow: generated ? 'none' : '0 4px 16px rgba(var(--pb-wine-rgb), 0.3)',
               marginBottom: 24,
-            } as any}
+              transition: 'all 0.3s ease',
+              opacity: generating ? 0.7 : 1,
+            }}
           >
             {generating ? 'Generation en cours...' : generated ? '✓ Rapport genere' : 'Generer le rapport PDF'}
-          </IonButton>
+          </button>
         </div>
       </IonContent>
     </IonPage>

@@ -40,8 +40,8 @@ import '@ionic/react/css/text-transformation.css';
 import '@ionic/react/css/flex-utils.css';
 import '@ionic/react/css/display.css';
 
-/* Dark mode */
-import '@ionic/react/css/palettes/dark.system.css';
+/* Dark mode — class-based for manual toggle */
+import '@ionic/react/css/palettes/dark.class.css';
 
 /* Theme */
 import './theme/variables.css';
@@ -51,11 +51,26 @@ setupIonicReact({
   swipeBackEnabled: true,
 });
 
+/** Apply or remove dark mode on the document */
+export function applyTheme(isDark: boolean) {
+  document.body.classList.toggle('dark', isDark);
+  document.body.classList.toggle('ion-palette-dark', isDark);
+}
+
+/** Read stored preference, fall back to system preference */
+export function getStoredTheme(): boolean {
+  const stored = localStorage.getItem('pb-dark-mode');
+  if (stored !== null) return stored === 'true';
+  return window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
 const App: React.FC = () => {
   const [ready, setReady] = useState(false);
   const [onboarded, setOnboarded] = useState(false);
 
   useEffect(() => {
+    applyTheme(getStoredTheme());
+
     (async () => {
       const done = await isOnboardingComplete();
       setOnboarded(done);
@@ -69,7 +84,7 @@ const App: React.FC = () => {
       <IonApp>
         <div style={{
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          height: '100vh', background: 'var(--pb-beige)',
+          height: '100vh', background: 'var(--pb-bg)',
         }}>
           <div style={{ textAlign: 'center' }}>
             <div style={{ fontSize: 40, marginBottom: 12 }}>🍷</div>
