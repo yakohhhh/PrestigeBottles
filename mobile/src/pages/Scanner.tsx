@@ -7,7 +7,7 @@ import { Camera, CameraResultType } from '@capacitor/camera';
 import { simulateCameraCapture, analyzeWineLabel } from '../services/OcrService';
 import { estimateValue } from '../services/ValuationService';
 import { calculateTrustScore } from '../services/TrustScoreService';
-import { Bottle, ScanData } from '../models/Bottle';
+import { Bottle } from '../models/Bottle';
 import { APPELLATIONS } from '../data/wine-database';
 import { KNOWN_DOMAINS } from '../data/wine-database';
 
