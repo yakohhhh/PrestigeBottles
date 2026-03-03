@@ -17,7 +17,7 @@ const Scanner: React.FC = () => {
   const [progress, setProgress] = useState(0);
   const [statusText, setStatusText] = useState('');
 
-  const performScan = async () => {
+  const performScan = async (simulate = false) => {
     setScanning(true);
     setProgress(0);
 
@@ -25,17 +25,23 @@ const Scanner: React.FC = () => {
     setProgress(10);
 
     let rawText: string;
-    try {
-      await Camera.getPhoto({
-        quality: 80,
-        resultType: CameraResultType.Base64,
-        promptLabelHeader: 'Scanner une etiquette',
-        promptLabelPhoto: 'Depuis la galerie',
-        promptLabelPicture: 'Prendre une photo',
-      });
+    if (simulate) {
       rawText = simulateCameraCapture();
-    } catch {
-      rawText = simulateCameraCapture();
+    } else {
+      try {
+        const photo = await Camera.getPhoto({
+          quality: 80,
+          resultType: CameraResultType.Base64,
+          promptLabelHeader: 'Scanner une etiquette',
+          promptLabelPhoto: 'Depuis la galerie',
+          promptLabelPicture: 'Prendre une photo',
+        });
+        // TODO: pass photo.base64String to a real OCR service once integrated
+        void photo.base64String;
+        rawText = simulateCameraCapture();
+      } catch {
+        rawText = simulateCameraCapture();
+      }
     }
 
     setStatusText('Analyse IA de l\'etiquette...');
@@ -153,7 +159,7 @@ const Scanner: React.FC = () => {
               </p>
 
               <button
-                onClick={performScan}
+                onClick={() => performScan(false)}
                 style={{
                   width: '100%', padding: '16px 24px',
                   background: 'var(--pb-wine)', color: 'var(--pb-on-wine)',
@@ -167,7 +173,7 @@ const Scanner: React.FC = () => {
               </button>
 
               <button
-                onClick={performScan}
+                onClick={() => performScan(true)}
                 style={{
                   marginTop: 16, background: 'none', border: 'none',
                   color: 'rgba(255,255,255,0.3)', fontSize: 13,
