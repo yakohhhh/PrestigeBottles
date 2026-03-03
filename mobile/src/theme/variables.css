@@ -1,0 +1,475 @@
+/* Import Google Fonts */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+/* ======================================================
+   PrestigeBottles — Premium Mobile Theme
+   Aligned with web palette (tailwind.config.ts)
+   Dark/Light mode controlled via body.dark class
+   ====================================================== */
+
+:root {
+  /* ── Brand Colors (matches web exactly) ── */
+  --pb-wine: #722F37;
+  --pb-wine-hover: #5A1F2A;
+  --pb-wine-light: #8B3A43;
+  --pb-wine-rgb: 114, 47, 55;
+  --pb-gold: #B8963E;
+  --pb-gold-muted: #A6873A;
+  --pb-gold-light: #D4B366;
+  --pb-gold-rgb: 184, 150, 62;
+  --pb-olive: #6F7D4E;
+  --pb-olive-rgb: 111, 125, 78;
+
+  /* ── Surfaces (matches web) ── */
+  --pb-bg: #FAFAF7;
+  --pb-surface: #FFFFFF;
+  --pb-surface-alt: #F5F3F0;
+  --pb-border: #E8E2D9;
+
+  /* ── Text (matches web) ── */
+  --pb-charcoal: #1C1917;
+  --pb-slate: #78716C;
+
+  /* ── Text on colored backgrounds ── */
+  --pb-on-wine: #FFFFFF;
+  --pb-on-gold: #1C1917;
+  --pb-on-success: #FFFFFF;
+
+  /* ── Scanner / camera ── */
+  --pb-scanner-bg: #0A0A0A;
+
+  /* ── Chart colors (adapt per theme) ── */
+  --pb-chart-stroke: #722F37;
+  --pb-chart-axis: #78716C;
+
+  /* ── Status (matches web) ── */
+  --pb-sell: #B23A48;
+  --pb-stable: #9CA3AF;
+  --pb-amber: #D4A373;
+  --pb-success: #22C55E;
+  --pb-success-bg: rgba(34, 197, 94, 0.08);
+  --pb-danger: #EF4444;
+  --pb-danger-bg: rgba(239, 68, 68, 0.08);
+  --pb-warning: #F59E0B;
+  --pb-warning-bg: rgba(245, 158, 11, 0.08);
+  --pb-info: #3B82F6;
+
+  /* ── Ionic Overrides — Light ── */
+  --ion-color-primary: #722F37;
+  --ion-color-primary-rgb: 114, 47, 55;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #5A1F2A;
+  --ion-color-primary-tint: #8B3A43;
+
+  --ion-color-secondary: #B8963E;
+  --ion-color-secondary-rgb: 184, 150, 62;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+  --ion-color-secondary-shade: #A6873A;
+  --ion-color-secondary-tint: #D4B366;
+
+  --ion-color-tertiary: #6F7D4E;
+  --ion-color-tertiary-rgb: 111, 125, 78;
+  --ion-color-tertiary-contrast: #ffffff;
+  --ion-color-tertiary-contrast-rgb: 255, 255, 255;
+  --ion-color-tertiary-shade: #5C6940;
+  --ion-color-tertiary-tint: #7D8A5F;
+
+  --ion-color-success: #22C55E;
+  --ion-color-success-rgb: 34, 197, 94;
+  --ion-color-success-contrast: #ffffff;
+  --ion-color-success-contrast-rgb: 255, 255, 255;
+  --ion-color-success-shade: #1DAE53;
+  --ion-color-success-tint: #38CB6E;
+
+  --ion-color-danger: #EF4444;
+  --ion-color-danger-rgb: 239, 68, 68;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #D23C3C;
+  --ion-color-danger-tint: #F15757;
+
+  --ion-color-warning: #F59E0B;
+  --ion-color-warning-rgb: 245, 158, 11;
+  --ion-color-warning-contrast: #000000;
+  --ion-color-warning-contrast-rgb: 0, 0, 0;
+  --ion-color-warning-shade: #D88B0A;
+  --ion-color-warning-tint: #F6A823;
+
+  --ion-background-color: #FAFAF7;
+  --ion-background-color-rgb: 250, 250, 247;
+  --ion-text-color: #1C1917;
+  --ion-text-color-rgb: 28, 25, 23;
+  --ion-card-background: #FFFFFF;
+  --ion-item-background: #FFFFFF;
+  --ion-toolbar-background: #FFFFFF;
+  --ion-tab-bar-background: #FFFFFF;
+  --ion-tab-bar-color: #9CA3AF;
+  --ion-tab-bar-color-selected: #722F37;
+  --ion-tab-bar-border-color: #E8E2D9;
+  --ion-border-color: #E8E2D9;
+  --ion-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* ── Dark Mode — activated via body.dark class ──
+   Lighter, warmer dark palette for comfort & accessibility.
+   Contrast ratios: charcoal on bg = 15:1, slate on bg = 5.5:1 (WCAG AA) */
+body.dark {
+  --pb-bg: #1C1917;
+  --pb-surface: #292524;
+  --pb-surface-alt: #33302D;
+  --pb-border: rgba(255, 255, 255, 0.12);
+  --pb-charcoal: #F5F5F0;
+  --pb-slate: #A8A29E;
+
+  --pb-on-wine: #FFFFFF;
+  --pb-on-gold: #1C1917;
+  --pb-on-success: #FFFFFF;
+
+  --pb-scanner-bg: #121110;
+  --pb-chart-stroke: #D4B366;
+  --pb-chart-axis: #A8A29E;
+
+  --ion-background-color: #1C1917;
+  --ion-background-color-rgb: 28, 25, 23;
+  --ion-text-color: #F5F5F0;
+  --ion-text-color-rgb: 245, 245, 240;
+  --ion-card-background: #292524;
+  --ion-item-background: #292524;
+  --ion-toolbar-background: #252220;
+  --ion-tab-bar-background: #252220;
+  --ion-tab-bar-color: #78716C;
+  --ion-tab-bar-color-selected: #D4B366;
+  --ion-tab-bar-border-color: rgba(255, 255, 255, 0.08);
+  --ion-border-color: rgba(255, 255, 255, 0.12);
+
+  --ion-color-primary: #D4B366;
+  --ion-color-primary-rgb: 212, 179, 102;
+  --ion-color-primary-contrast: #1C1917;
+  --ion-color-primary-contrast-rgb: 28, 25, 23;
+  --ion-color-primary-shade: #B8963E;
+  --ion-color-primary-tint: #DFBF7A;
+}
+
+/* ======================================================
+   GLOBAL IONIC COMPONENT OVERRIDES
+   ====================================================== */
+
+/* ── Tab Bar ── */
+ion-tab-bar {
+  --background: var(--ion-tab-bar-background);
+  border-top: 0.5px solid var(--pb-border);
+  padding-bottom: env(safe-area-inset-bottom);
+  height: 52px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+ion-tab-button {
+  --color: var(--pb-stable);
+  --color-selected: var(--ion-tab-bar-color-selected);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  transition: all 0.2s ease;
+}
+
+ion-tab-button ion-icon {
+  font-size: 22px;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+ion-tab-button.tab-selected ion-icon {
+  transform: scale(1.15) translateY(-1px);
+}
+
+/* ── Toolbar ── */
+ion-toolbar {
+  --background: var(--ion-toolbar-background);
+  --border-color: transparent;
+  --min-height: 44px;
+}
+
+ion-header ion-toolbar:first-of-type {
+  padding-top: env(safe-area-inset-top);
+}
+
+ion-title {
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: -0.4px;
+}
+
+ion-back-button {
+  --color: var(--pb-wine);
+  font-weight: 500;
+}
+
+/* ── Cards ── */
+ion-card {
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03);
+  margin: 0;
+  border: 0.5px solid var(--pb-border);
+  overflow: hidden;
+}
+
+/* ── Content ── */
+ion-content {
+  --padding-start: 0;
+  --padding-end: 0;
+  --padding-top: 0;
+  --padding-bottom: 0;
+  --background: var(--pb-bg);
+}
+
+/* ── Refresher ── */
+ion-refresher {
+  --color: var(--pb-wine);
+}
+
+/* ── Search Bar ── */
+ion-searchbar {
+  --background: var(--pb-surface-alt);
+  --border-radius: 12px;
+  --box-shadow: none;
+  --placeholder-color: var(--pb-slate);
+  --placeholder-opacity: 0.7;
+  --icon-color: var(--pb-slate);
+  --height: 40px;
+  padding: 0 16px 8px !important;
+  font-size: 15px;
+}
+
+/* ── Alerts & Modals ── */
+ion-alert {
+  --backdrop-opacity: 0.4;
+}
+
+ion-alert .alert-wrapper {
+  border-radius: 16px !important;
+}
+
+/* ======================================================
+   UTILITY CLASSES — PREMIUM
+   ====================================================== */
+
+.pb-page-padding {
+  padding: 0 16px 24px;
+}
+
+.pb-card {
+  --background: var(--pb-surface);
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03);
+  border: 0.5px solid var(--pb-border);
+  overflow: hidden;
+}
+
+.pb-section-title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--pb-slate);
+  margin-bottom: 10px;
+  padding: 0 2px;
+}
+
+.pb-value-large {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--pb-charcoal);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.5px;
+  line-height: 1.1;
+}
+
+.pb-value-medium {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--pb-charcoal);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.3px;
+}
+
+.pb-label {
+  font-size: 12px;
+  color: var(--pb-slate);
+  font-weight: 500;
+  letter-spacing: 0.1px;
+}
+
+/* ── Badges ── */
+.pb-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1px;
+}
+
+.pb-badge-success { background: var(--pb-success-bg); color: var(--pb-success); }
+.pb-badge-danger { background: var(--pb-danger-bg); color: var(--pb-danger); }
+.pb-badge-warning { background: var(--pb-warning-bg); color: var(--pb-warning); }
+.pb-badge-wine { background: rgba(var(--pb-wine-rgb), 0.08); color: var(--pb-wine); }
+.pb-badge-gold { background: rgba(var(--pb-gold-rgb), 0.1); color: var(--pb-gold); }
+
+/* ── Chips ── */
+.pb-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  background: var(--pb-surface);
+  color: var(--pb-slate);
+  border: 1px solid var(--pb-border);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.pb-chip:active { transform: scale(0.96); }
+
+.pb-chip.active {
+  background: rgba(var(--pb-wine-rgb), 0.08);
+  color: var(--pb-wine);
+  border-color: rgba(var(--pb-wine-rgb), 0.3);
+  font-weight: 600;
+}
+
+/* ── Score Colors ── */
+.score-excellent { color: var(--pb-success); }
+.score-good { color: var(--pb-gold); }
+.score-medium { color: var(--pb-warning); }
+.score-low { color: var(--pb-danger); }
+
+/* ── Horizontal Scroll ── */
+.pb-horizontal-scroll {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 2px 0 8px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+}
+
+.pb-horizontal-scroll::-webkit-scrollbar { display: none; }
+
+.pb-horizontal-scroll > * { scroll-snap-align: start; }
+
+/* ── Premium Button ── */
+.pb-btn-primary {
+  --background: var(--pb-wine);
+  --background-hover: var(--pb-wine-hover);
+  --background-activated: var(--pb-wine-hover);
+  --border-radius: 12px;
+  --padding-top: 14px;
+  --padding-bottom: 14px;
+  --box-shadow: 0 2px 8px rgba(var(--pb-wine-rgb), 0.25);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.2px;
+  text-transform: none;
+}
+
+.pb-btn-secondary {
+  --border-radius: 12px;
+  --border-color: var(--pb-border);
+  --color: var(--pb-charcoal);
+  font-weight: 600;
+  font-size: 15px;
+  text-transform: none;
+}
+
+/* ======================================================
+   ANIMATIONS
+   ====================================================== */
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes pulse-wine {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(var(--pb-wine-rgb), 0.35); }
+  50% { box-shadow: 0 0 0 10px rgba(var(--pb-wine-rgb), 0); }
+}
+
+@keyframes scan-line {
+  0% { top: 8px; }
+  50% { top: calc(100% - 10px); }
+  100% { top: 8px; }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.45s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+}
+
+.animate-slide-in-right {
+  animation: slideInRight 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+}
+
+.animate-pulse-wine { animation: pulse-wine 2s ease infinite; }
+
+.stagger-1 { animation-delay: 0.05s; opacity: 0; }
+.stagger-2 { animation-delay: 0.1s; opacity: 0; }
+.stagger-3 { animation-delay: 0.15s; opacity: 0; }
+.stagger-4 { animation-delay: 0.2s; opacity: 0; }
+
+/* ── Scanner Overlay ── */
+.scanner-frame {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 280px; height: 180px;
+  border: 1.5px solid rgba(var(--pb-gold-rgb), 0.3);
+  border-radius: 16px;
+}
+
+.scanner-corner {
+  position: absolute;
+  width: 28px; height: 28px;
+  border-color: var(--pb-gold);
+}
+
+.scanner-corner-tl { top: -1.5px; left: -1.5px; border-top: 3px solid; border-left: 3px solid; border-radius: 16px 0 0 0; }
+.scanner-corner-tr { top: -1.5px; right: -1.5px; border-top: 3px solid; border-right: 3px solid; border-radius: 0 16px 0 0; }
+.scanner-corner-bl { bottom: -1.5px; left: -1.5px; border-bottom: 3px solid; border-left: 3px solid; border-radius: 0 0 0 16px; }
+.scanner-corner-br { bottom: -1.5px; right: -1.5px; border-bottom: 3px solid; border-right: 3px solid; border-radius: 0 0 16px 0; }
+
+.scan-line-anim {
+  position: absolute;
+  left: 10px; right: 10px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, var(--pb-gold) 30%, var(--pb-gold) 70%, transparent 100%);
+  animation: scan-line 2.5s ease-in-out infinite;
+  box-shadow: 0 0 8px rgba(var(--pb-gold-rgb), 0.5);
+}
+
+/* ── Skeleton Loading ── */
+.pb-skeleton {
+  background: linear-gradient(90deg, var(--pb-surface-alt) 25%, var(--pb-surface) 50%, var(--pb-surface-alt) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: 8px;
+}
