@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonContent,
-  IonCard, IonCardContent, IonButton, IonAlert,
+  IonCard, IonCardContent, IonAlert,
 } from '@ionic/react';
 import { MOCK_BOTTLES } from '../data/mock-bottles';
 import { Bottle } from '../models/Bottle';

@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonContent,
   IonSearchbar, IonRefresher, IonRefresherContent, IonList,
-  IonItemSliding, IonItemOptions, IonItemOption, IonCard, IonCardContent,
+  IonItemSliding, IonItemOptions, IonItemOption,
 } from '@ionic/react';
 import { useHistory } from 'react-router-dom';
 import { Bottle, Region } from '../models/Bottle';

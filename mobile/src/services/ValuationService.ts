@@ -21,12 +21,12 @@ function getQualityMultiplier(quality: string): number {
   }
 }
 
-function getVintageMultiplier(vintage: number | null): number {
+function getVintageMultiplier(vintage: number | null, seed: string): number {
   if (!vintage) return 1.0;
   if (EXCEPTIONAL_VINTAGES[vintage]) return EXCEPTIONAL_VINTAGES[vintage];
   if (WEAK_VINTAGES.includes(vintage)) return 0.6;
   const age = new Date().getFullYear() - vintage;
-  if (age > 30) return 1.8 + Math.random() * 0.5;
+  if (age > 30) return 1.8 + seededRandom(seed + 'vintage') * 0.5;
   if (age > 20) return 1.4;
   if (age > 10) return 1.2;
   return 1.0;
@@ -84,7 +84,7 @@ export function estimateValue(scanData: ScanData): ValuationResult {
     basePrice = 15 + seededRandom(seed) * 30;
   }
 
-  const vintageMultiplier = getVintageMultiplier(detectedVintage);
+  const vintageMultiplier = getVintageMultiplier(detectedVintage, seed);
   const qualityMultiplier = getQualityMultiplier(detectedQuality);
 
   const rawMid = basePrice * vintageMultiplier * qualityMultiplier;
