@@ -7,7 +7,7 @@ import { Camera, CameraResultType } from '@capacitor/camera';
 import { simulateCameraCapture, analyzeWineLabel } from '../services/OcrService';
 import { estimateValue } from '../services/ValuationService';
 import { calculateTrustScore } from '../services/TrustScoreService';
-import { Bottle, ScanData } from '../models/Bottle';
+import { Bottle } from '../models/Bottle';
 import { APPELLATIONS } from '../data/wine-database';
 import { KNOWN_DOMAINS } from '../data/wine-database';
 
@@ -18,7 +18,7 @@ const Scanner: React.FC = () => {
   const [statusText, setStatusText] = useState('');
 
   const runAnalysis = async (rawText: string) => {
-    setStatusText('Analyse IA de l\'etiquette...');
+    setStatusText('Analyse IA de l\'étiquette...');
     setProgress(30);
 
     const progressInterval = setInterval(() => {
@@ -40,7 +40,7 @@ const Scanner: React.FC = () => {
     const trustResult = calculateTrustScore(scanData, valuation);
 
     setProgress(100);
-    setStatusText('Analyse terminee !');
+    setStatusText('Analyse terminée !');
 
     const appData = APPELLATIONS[scanData.detectedAppellation];
     const knownDomain = Object.entries(KNOWN_DOMAINS).find(
@@ -86,7 +86,7 @@ const Scanner: React.FC = () => {
       await Camera.getPhoto({
         quality: 80,
         resultType: CameraResultType.Base64,
-        promptLabelHeader: 'Scanner une etiquette',
+        promptLabelHeader: 'Scanner une étiquette',
         promptLabelPhoto: 'Depuis la galerie',
         promptLabelPicture: 'Prendre une photo',
       });
@@ -158,13 +158,13 @@ const Scanner: React.FC = () => {
                 color: 'var(--pb-on-wine)', fontSize: 22, fontWeight: 700,
                 marginBottom: 8, letterSpacing: -0.3,
               }}>
-                Scanner une etiquette
+                Scanner une étiquette
               </h2>
               <p style={{
                 color: 'rgba(255,255,255,0.4)', fontSize: 14,
                 marginBottom: 36, lineHeight: 1.5,
               }}>
-                Placez l'etiquette de la bouteille dans le cadre pour une analyse automatique.
+                Placez l'étiquette de la bouteille dans le cadre pour une analyse automatique.
               </p>
 
               <button

@@ -4,7 +4,6 @@ import {
   IonCard, IonCardContent, IonButton, IonInput,
   IonToggle, IonItem, IonLabel,
 } from '@ionic/react';
-import { Bottle } from '../models/Bottle';
 import { ReportType, REPORT_CONFIGS } from '../models/Report';
 import { MOCK_BOTTLES } from '../data/mock-bottles';
 import { generateReport, shareReport } from '../services/PdfService';
