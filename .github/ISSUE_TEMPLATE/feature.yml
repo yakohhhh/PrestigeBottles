@@ -1,0 +1,64 @@
+name: "Feature Request"
+description: "Proposer une nouvelle fonctionnalité"
+title: "[FEATURE] "
+labels: ["type: feature"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci de proposer une nouvelle fonctionnalité pour PrestigeBottles !
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Décrivez la fonctionnalité souhaitée
+      placeholder: "En tant que [rôle], je souhaite [action] afin de [bénéfice]."
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Critères d'acceptation
+      description: Listez les critères d'acceptation
+      placeholder: |
+        - [ ] Critère 1
+        - [ ] Critère 2
+    validations:
+      required: true
+
+  - type: dropdown
+    id: epic
+    attributes:
+      label: Epic
+      description: "À quel epic cette fonctionnalité est-elle liée ?"
+      options:
+        - "auth"
+        - "catalog"
+        - "payment"
+        - "admin"
+        - "infra"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priorité
+      options:
+        - "critical"
+        - "high"
+        - "medium"
+        - "low"
+    validations:
+      required: true
+
+  - type: textarea
+    id: additional-context
+    attributes:
+      label: Contexte additionnel
+      description: Ajoutez des maquettes, captures d'écran ou références
+      placeholder: "Liens, screenshots, wireframes..."
+    validations:
+      required: false
