@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   Search,
   Filter,
@@ -22,6 +22,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { OcrScannerModal } from "@/components/ocr-scanner-modal";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -56,7 +57,8 @@ interface Bottle {
 // Data
 // ---------------------------------------------------------------------------
 
-const bottles: Bottle[] = [
+// Initial bottles (kept for fallback)
+const initialBottles: Bottle[] = [
   {
     id: "chateau-margaux-2015",
     nom: "Chateau Margaux",
@@ -266,11 +268,43 @@ function ScoreBar({ score }: { score: number }) {
 // ---------------------------------------------------------------------------
 
 export default function CavePage() {
+  const [bottles, setBottles] = useState<Bottle[]>(initialBottles);
   const [search, setSearch] = useState("");
   const [activeRegion, setActiveRegion] = useState<Region | "Tous">("Tous");
   const [sortField, setSortField] = useState<SortField>("valeur");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [isLoadingBottles, setIsLoadingBottles] = useState(true);
+
+  // Load bottles from API on component mount
+  useEffect(() => {
+    const loadBottles = async () => {
+      try {
+        const response = await fetch("http://localhost:3001/api/bottles");
+        if (response.ok) {
+          const data = await response.json();
+          // If API returns bottles, use them; otherwise use initial bottles
+          if (data.length > 0) {
+            setBottles(data);
+          }
+        }
+      } catch (err) {
+        console.warn("Could not load bottles from API, using initial data", err);
+      } finally {
+        setIsLoadingBottles(false);
+      }
+    };
+
+    loadBottles();
+  }, []);
+
+  // Handle successful scan
+  const handleScanSuccess = (result: any) => {
+    // Add new bottle to the list
+    const newBottle: Bottle = result.bottle;
+    setBottles((prev) => [newBottle, ...prev]);
+  };
 
   // Derived filtered + sorted list
   const filteredBottles = useMemo(() => {
@@ -474,6 +508,7 @@ export default function CavePage() {
             {/* Action buttons */}
             <div className="flex items-center gap-2 lg:ml-auto">
               <Button
+                onClick={() => setScannerOpen(true)}
                 size="sm"
                 className="bg-wine hover:bg-wine-hover text-white rounded-lg text-xs font-medium px-4 shadow-sm"
               >
@@ -771,6 +806,13 @@ export default function CavePage() {
           </Card>
         </div>
       </main>
+
+      {/* OCR Scanner Modal */}
+      <OcrScannerModal
+        isOpen={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        onSuccess={handleScanSuccess}
+      />
     </div>
   );
 }
