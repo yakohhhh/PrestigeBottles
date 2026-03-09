@@ -6,13 +6,11 @@ import {
   TouchableOpacity,
   StyleSheet,
   SafeAreaView,
-  Dimensions,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { colors, typography, spacing, radius, shadows } from '../../design-system/tokens';
+import { colors, typography, spacing, radius } from '../../design-system/tokens';
 import { KPICard } from '../../components/ui/KPICard';
 import { Card } from '../../components/ui/Card';
-import { SectionHeader } from '../../components/ui/Layout';
 import { useAppStore } from '../../store';
 import { formatCurrency, formatPercentage } from '../../utils/format';
 
@@ -26,7 +24,7 @@ const REGION_BAR_COLORS: Record<string, string> = {
 
 const CHART_BAR_MAX_HEIGHT = 120;
 
-function DashboardScreen({ navigation }: any) {
+function DashboardScreen({ navigation }: { navigation: { navigate: (screen: string, params?: Record<string, string>) => void } }) {
   const user = useAppStore((s) => s.user);
   const portfolio = useAppStore((s) => s.portfolio);
   const bottles = useAppStore((s) => s.bottles);
@@ -101,7 +99,7 @@ function DashboardScreen({ navigation }: any) {
         <View style={styles.headerSection}>
           <Text style={styles.greeting}>Bonjour, {user.firstName}</Text>
           <Text style={styles.headerSubtitle}>
-            Vue d'ensemble de votre patrimoine vinicole
+            Vue d&apos;ensemble de votre patrimoine vinicole
           </Text>
         </View>
 

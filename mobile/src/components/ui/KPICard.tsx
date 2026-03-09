@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { colors, typography, spacing, radius, shadows } from '../../design-system/tokens';
-import { formatCurrency, formatPercentage } from '../../utils/format';
+import { formatPercentage } from '../../utils/format';
 
 interface KPICardProps {
   label: string;

@@ -9,7 +9,7 @@ import {
   Alert,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { colors, typography, spacing, radius, shadows } from '../../design-system/tokens';
+import { colors, typography, spacing, radius } from '../../design-system/tokens';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -55,7 +55,7 @@ const USER_TYPES = [
   { key: 'gestionnaire' as const, label: 'Gestionnaire', icon: 'bar-chart' as const },
 ];
 
-export function ProfileScreen({ navigation }: any) {
+export function ProfileScreen() {
   const user = useAppStore((s) => s.user);
   const updateUser = useAppStore((s) => s.updateUser);
 

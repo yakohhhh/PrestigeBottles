@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -15,7 +15,6 @@ import * as Haptics from 'expo-haptics';
 import { Feather } from '@expo/vector-icons';
 import { colors, typography, spacing, radius, shadows } from '../../design-system/tokens';
 import { Button } from '../../components/ui/Button';
-import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { useAppStore } from '../../store';
 import { formatCurrency } from '../../utils/format';
@@ -57,13 +56,13 @@ const WINE_DATABASE: Record<string, Partial<Bottle>> = {
 
 type ScanState = 'scanning' | 'found' | 'not_found' | 'manual';
 
-export function ScannerScreen({ navigation }: any) {
+export function ScannerScreen({ navigation }: { navigation: { navigate: (screen: string) => void; goBack: () => void } }) {
   const [permission, requestPermission] = useCameraPermissions();
   const [scanState, setScanState] = useState<ScanState>('scanning');
   const [scannedWine, setScannedWine] = useState<Partial<Bottle> | null>(null);
   const [torchOn, setTorchOn] = useState(false);
-  const scanLineAnim = useRef(new Animated.Value(0)).current;
-  const resultSlideAnim = useRef(new Animated.Value(300)).current;
+  const scanLineAnim = useMemo(() => new Animated.Value(0), []);
+  const resultSlideAnim = useMemo(() => new Animated.Value(300), []);
   const bottles = useAppStore((s) => s.bottles);
 
   // Scan line animation
@@ -174,7 +173,7 @@ export function ScannerScreen({ navigation }: any) {
           </View>
           <Text style={styles.permissionTitle}>Acces a la camera</Text>
           <Text style={styles.permissionText}>
-            Autorisez l'acces a la camera pour scanner les etiquettes et codes-barres de vos bouteilles.
+            Autorisez l&apos;acces a la camera pour scanner les etiquettes et codes-barres de vos bouteilles.
           </Text>
         </View>
       </SafeAreaView>
@@ -190,7 +189,7 @@ export function ScannerScreen({ navigation }: any) {
           </View>
           <Text style={styles.permissionTitle}>Camera requise</Text>
           <Text style={styles.permissionText}>
-            L'acces a la camera est necessaire pour scanner vos bouteilles.
+            L&apos;acces a la camera est necessaire pour scanner vos bouteilles.
             Vous pouvez aussi saisir les informations manuellement.
           </Text>
           <View style={styles.permissionActions}>

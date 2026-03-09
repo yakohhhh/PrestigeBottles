@@ -8,7 +8,7 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { colors, typography, spacing, radius, shadows } from '../../design-system/tokens';
+import { colors, typography, spacing, radius } from '../../design-system/tokens';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -40,7 +40,7 @@ const SUCCESSION_FEATURES = [
   },
 ];
 
-export function SuccessionScreen({ navigation }: any) {
+export function SuccessionScreen({ navigation }: { navigation: { navigate: (screen: string) => void } }) {
   const portfolio = useAppStore((s) => s.portfolio);
   const user = useAppStore((s) => s.user);
   const isPremium = user.plan === 'premium' || user.plan === 'professional';
@@ -140,7 +140,7 @@ export function SuccessionScreen({ navigation }: any) {
           <View style={styles.contactRow}>
             <Feather name="phone" size={18} color={colors.text.tertiary} />
             <View style={styles.contactContent}>
-              <Text style={styles.contactTitle}>Besoin d'accompagnement ?</Text>
+              <Text style={styles.contactTitle}>Besoin d&apos;accompagnement ?</Text>
               <Text style={styles.contactDescription}>
                 Notre equipe de conseillers patrimoniaux est a votre disposition pour vous accompagner dans vos demarches de succession.
               </Text>

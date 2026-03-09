@@ -2,7 +2,6 @@ import React from 'react';
 import {
   View,
   Text,
-  FlatList,
   ScrollView,
   TouchableOpacity,
   StyleSheet,
@@ -51,7 +50,7 @@ function ClientRow({ client, onPress }: { client: NotaireClient; onPress: () => 
   );
 }
 
-export function NotaireScreen({ navigation }: any) {
+export function NotaireScreen() {
   const clients = useAppStore((s) => s.notaireClients);
   const isNotaireMode = useAppStore((s) => s.isNotaireMode);
   const setNotaireMode = useAppStore((s) => s.setNotaireMode);
