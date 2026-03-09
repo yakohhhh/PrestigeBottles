@@ -32,6 +32,7 @@ export const FlipWords = ({
       widest = Math.max(widest, el.offsetWidth);
     }
     el.textContent = original;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMaxWidth(widest);
   }, [words]);
 
