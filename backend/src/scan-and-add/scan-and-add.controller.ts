@@ -1,11 +1,10 @@
 import {
   Controller,
   Post,
-  UploadedFile,
   UseInterceptors,
-  BadRequestException,
-  Body,
+  UploadedFile,
   Query,
+  BadRequestException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ScanAndAddService } from './scan-and-add.service';
@@ -15,31 +14,16 @@ export class ScanAndAddController {
   constructor(private readonly scanAndAddService: ScanAndAddService) {}
 
   @Post()
-  @UseInterceptors(
-    FileInterceptor('image', {
-      fileFilter: (req, file, cb) => {
-        if (!file.mimetype.startsWith('image/')) {
-          cb(new BadRequestException('Only image files are allowed'));
-        } else {
-          cb(null, true);
-        }
-      },
-      limits: { fileSize: 10 * 1024 * 1024 }, // 10MB max
-    }),
-  )
-  async scanAndAddBottle(
+  @UseInterceptors(FileInterceptor('image'))
+  async scanAndAdd(
     @UploadedFile() file: Express.Multer.File,
-    @Query('quantite') quantite: string = '1',
+    @Query('quantite') quantiteStr?: string,
   ) {
     if (!file) {
-      throw new BadRequestException('No image file provided');
+      throw new BadRequestException('Un fichier image est requis (champ: image)');
     }
 
-    const qty = parseInt(quantite, 10);
-    if (isNaN(qty) || qty < 1) {
-      throw new BadRequestException('Quantite must be a positive number');
-    }
-
-    return this.scanAndAddService.scanAndAddBottle(file.buffer, qty);
+    const quantite = quantiteStr ? parseInt(quantiteStr, 10) : 1;
+    return this.scanAndAddService.scanAndAddBottle(file.buffer, quantite);
   }
 }

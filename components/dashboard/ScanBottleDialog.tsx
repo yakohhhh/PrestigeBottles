@@ -1,0 +1,565 @@
+"use client";
+
+import React, { useState, useCallback, useRef, useEffect } from "react";
+import {
+  X,
+  Upload,
+  Camera,
+  Loader2,
+  AlertTriangle,
+  CheckCircle2,
+  ScanLine,
+  MapPin,
+  Calendar,
+  Star,
+  TrendingUp,
+  TrendingDown,
+  Minus,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+import { scanLabel, createBottle, ScanResult, Bottle, Region } from "@/lib/api";
+
+type Step = "upload" | "camera" | "processing" | "result" | "error";
+
+interface Props {
+  onClose: () => void;
+  onBottleAdded: (bottle: Bottle) => void;
+}
+
+const trendIcon = (trend: string) => {
+  if (trend === "up") return <TrendingUp className="w-3.5 h-3.5 text-green-500" />;
+  if (trend === "down") return <TrendingDown className="w-3.5 h-3.5 text-red-500" />;
+  return <Minus className="w-3.5 h-3.5 text-slate-400" />;
+};
+
+export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
+  const [step, setStep] = useState<Step>("upload");
+  const [scanResult, setScanResult] = useState<ScanResult | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [quantite, setQuantite] = useState(1);
+  const [isDragging, setIsDragging] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const [videoReady, setVideoReady] = useState(false);
+
+  // Stop camera stream when dialog closes or step changes away from camera
+  useEffect(() => {
+    if (step !== "camera") {
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+      if (videoRef.current) videoRef.current.srcObject = null;
+      setVideoReady(false);
+    }
+  }, [step]);
+
+  const processFile = useCallback(async (file: File) => {
+    if (!file.type.startsWith("image/")) {
+      setError("Veuillez selectionner un fichier image (JPG, PNG, WebP...)");
+      setStep("error");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (e) => setPreview(e.target?.result as string);
+    reader.readAsDataURL(file);
+
+    setStep("processing");
+    setError(null);
+
+    try {
+      const result = await scanLabel(file);
+      setScanResult(result);
+      setStep("result");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Erreur inconnue";
+      if (msg.includes("fetch")) {
+        setError(
+          "Impossible de contacter le backend. Verifiez que le serveur NestJS est demarre sur le port 3002."
+        );
+      } else {
+        setError(msg);
+      }
+      setStep("error");
+    }
+  }, []);
+
+  const startCamera = async () => {
+    setError(null);
+    setVideoReady(false);
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error("Votre navigateur ne supporte pas l'acces a la camera");
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } },
+      }).catch(() =>
+        // Fallback: try without facingMode constraint (desktop webcam)
+        navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 1920 }, height: { ideal: 1080 } },
+        })
+      );
+      streamRef.current = stream;
+      setStep("camera");
+      // Attach stream after React renders the video element
+      setTimeout(() => {
+        const video = videoRef.current;
+        if (!video) return;
+        video.srcObject = stream;
+        video.onloadedmetadata = () => {
+          video.play()
+            .then(() => setVideoReady(true))
+            .catch(() => setVideoReady(true)); // still allow capture even if autoplay blocked
+        };
+      }, 80);
+    } catch (err: any) {
+      if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+        setError("Acces camera refuse. Autorisez la camera dans les parametres du navigateur.");
+      } else if (err.name === "NotFoundError") {
+        setError("Aucune camera detectee sur cet appareil.");
+      } else {
+        setError(err.message ?? "Impossible d'acceder a la camera");
+      }
+      setStep("error");
+    }
+  };
+
+  const capturePhoto = () => {
+    if (!videoRef.current || !canvasRef.current) return;
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    const w = video.videoWidth;
+    const h = video.videoHeight;
+    if (!w || !h) {
+      setError("La camera n'est pas encore prete. Attendez quelques secondes.");
+      return;
+    }
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0, w, h);
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) { setError("Echec de la capture. Reessayez."); return; }
+        processFile(new File([blob], "capture.jpg", { type: "image/jpeg" }));
+      },
+      "image/jpeg",
+      0.95
+    );
+  };
+
+  const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) processFile(file);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) processFile(file);
+  };
+
+  const handleRetryFromCamera = () => {
+    setStep("upload");
+    setPreview(null);
+    setScanResult(null);
+    setError(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleConfirm = async () => {
+    if (!scanResult) return;
+    setAdding(true);
+    try {
+      const { scanData, valuation } = scanResult;
+      const bottle = await createBottle({
+        nom: scanData.detectedDomain,
+        appellation:
+          scanData.detectedAppellation !== "Inconnu"
+            ? scanData.detectedAppellation
+            : scanData.detectedDomain,
+        region: scanData.detectedRegion as Region,
+        millesime: scanData.detectedVintage
+          ? String(scanData.detectedVintage)
+          : "NV",
+        quantite,
+        valeurUnitaire: valuation.estimatedMid,
+        confiance: valuation.confidence,
+        liquidite: valuation.liquidityScore,
+        tendance12m:
+          valuation.marketTrend === "up"
+            ? 8
+            : valuation.marketTrend === "down"
+            ? -3
+            : 2,
+      });
+      onBottleAdded(bottle);
+      onClose();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Erreur lors de l'ajout de la bouteille"
+      );
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  const handleRetry = () => {
+    setStep("upload");
+    setPreview(null);
+    setScanResult(null);
+    setError(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  return (
+    /* Overlay */
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 py-5 border-b border-surface-border">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 bg-wine/10 rounded-lg flex items-center justify-center">
+              <ScanLine className="w-5 h-5 text-wine" />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold text-charcoal">
+                Scanner une etiquette
+              </h2>
+              <p className="text-[11px] text-slate">
+                OCR + valorisation automatique
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-2 rounded-lg text-slate hover:bg-surface-bg hover:text-charcoal transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="p-6">
+          {/* ── STEP: UPLOAD ─────────────────────────────── */}
+          {step === "upload" && (
+            <div className="space-y-3">
+              <div
+                onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={handleDrop}
+                className={cn(
+                  "border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all",
+                  isDragging
+                    ? "border-wine bg-wine/5"
+                    : "border-surface-border bg-surface-bg/40 hover:border-wine/40 hover:bg-surface-bg"
+                )}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <div className="w-14 h-14 bg-wine/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Upload className="w-6 h-6 text-wine" />
+                </div>
+                <p className="text-sm font-medium text-charcoal mb-1">
+                  Deposez ou cliquez pour selectionner
+                </p>
+                <p className="text-xs text-slate">
+                  JPG, PNG, WebP — photo de l'etiquette de votre bouteille
+                </p>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleFileInput}
+                />
+              </div>
+              <Button
+                variant="outline"
+                className="w-full border-surface-border text-slate hover:text-charcoal gap-2"
+                onClick={startCamera}
+              >
+                <Camera className="w-4 h-4" />
+                Utiliser la camera
+              </Button>
+            </div>
+          )}
+
+          {/* ── STEP: CAMERA ─────────────────────────────── */}
+          {step === "camera" && (
+            <div className="space-y-3">
+              <div className="relative rounded-xl overflow-hidden bg-black aspect-video">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className="w-full h-full object-cover"
+                />
+                {/* Loading overlay while video is not ready */}
+                {!videoReady && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/60">
+                    <div className="flex flex-col items-center gap-2">
+                      <Loader2 className="w-7 h-7 text-white animate-spin" />
+                      <p className="text-xs text-white/80">Initialisation camera...</p>
+                    </div>
+                  </div>
+                )}
+                {/* Focus guide overlay */}
+                {videoReady && (
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                    <div className="border-2 border-white/60 rounded-lg w-3/4 h-3/4 opacity-60" />
+                  </div>
+                )}
+              </div>
+              <canvas ref={canvasRef} className="hidden" />
+              <p className="text-xs text-center text-slate">
+                {videoReady ? "Centrez l'etiquette dans le cadre puis capturez" : "Demarrage de la camera..."}
+              </p>
+            </div>
+          )}
+
+          {/* ── STEP: PROCESSING ─────────────────────────── */}
+          {step === "processing" && (
+            <div className="flex flex-col items-center py-8 gap-5">
+              {preview && (
+                <img
+                  src={preview}
+                  alt="Etiquette en cours d'analyse"
+                  className="w-28 h-28 object-cover rounded-xl border border-surface-border shadow-sm"
+                />
+              )}
+              <div className="flex items-center gap-3">
+                <Loader2 className="w-5 h-5 text-wine animate-spin" />
+                <div>
+                  <p className="text-sm font-semibold text-charcoal">
+                    Analyse OCR en cours...
+                  </p>
+                  <p className="text-xs text-slate mt-0.5">
+                    Extraction et valorisation de l'etiquette
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ── STEP: RESULT ─────────────────────────────── */}
+          {step === "result" && scanResult && (
+            <div className="space-y-5">
+              {/* Image + confidence badge */}
+              <div className="flex gap-4">
+                {preview && (
+                  <img
+                    src={preview}
+                    alt="Etiquette scannee"
+                    className="w-20 h-20 object-cover rounded-xl border border-surface-border shadow-sm shrink-0"
+                  />
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="text-base font-bold text-charcoal leading-tight">
+                      {scanResult.scanData.detectedDomain}
+                    </h3>
+                    <span
+                      className={cn(
+                        "text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0",
+                        scanResult.scanData.confidence >= 70
+                          ? "bg-green-100 text-green-700"
+                          : scanResult.scanData.confidence >= 45
+                          ? "bg-amber-100 text-amber-700"
+                          : "bg-red-100 text-red-700"
+                      )}
+                    >
+                      {scanResult.scanData.confidence}% OCR
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5">
+                    {scanResult.scanData.detectedVintage && (
+                      <span className="flex items-center gap-1 text-xs text-slate">
+                        <Calendar className="w-3 h-3" />
+                        {scanResult.scanData.detectedVintage}
+                      </span>
+                    )}
+                    {scanResult.scanData.detectedAppellation !== "Inconnu" && (
+                      <span className="flex items-center gap-1 text-xs text-slate">
+                        <MapPin className="w-3 h-3" />
+                        {scanResult.scanData.detectedAppellation}
+                      </span>
+                    )}
+                    {scanResult.scanData.detectedQuality !== "Inconnu" && (
+                      <span className="flex items-center gap-1 text-xs text-slate">
+                        <Star className="w-3 h-3" />
+                        {scanResult.scanData.detectedQuality}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Valuation card */}
+              <div className="bg-surface-bg rounded-xl p-4 grid grid-cols-3 gap-3">
+                <div className="text-center">
+                  <p className="text-[10px] text-slate uppercase tracking-wide mb-0.5">
+                    Bas
+                  </p>
+                  <p className="text-sm font-bold text-charcoal font-mono">
+                    {scanResult.valuation.estimatedLow.toLocaleString("fr-FR")}€
+                  </p>
+                </div>
+                <div className="text-center border-x border-surface-border">
+                  <p className="text-[10px] text-slate uppercase tracking-wide mb-0.5">
+                    Estime
+                  </p>
+                  <p className="text-lg font-bold text-wine font-mono">
+                    {scanResult.valuation.estimatedMid.toLocaleString("fr-FR")}€
+                  </p>
+                </div>
+                <div className="text-center">
+                  <p className="text-[10px] text-slate uppercase tracking-wide mb-0.5">
+                    Haut
+                  </p>
+                  <p className="text-sm font-bold text-charcoal font-mono">
+                    {scanResult.valuation.estimatedHigh.toLocaleString("fr-FR")}€
+                  </p>
+                </div>
+              </div>
+
+              {/* Stats row */}
+              <div className="flex items-center justify-between text-xs text-slate">
+                <span className="flex items-center gap-1">
+                  Confiance valorisation :
+                  <strong className="text-charcoal ml-0.5">
+                    {scanResult.valuation.confidence}%
+                  </strong>
+                </span>
+                <span className="flex items-center gap-1">
+                  Liquidite :
+                  <strong className="text-charcoal ml-0.5">
+                    {scanResult.valuation.liquidityScore}/100
+                  </strong>
+                </span>
+                <span className="flex items-center gap-1">
+                  Tendance :
+                  {trendIcon(scanResult.valuation.marketTrend)}
+                </span>
+              </div>
+
+              {/* Quantity */}
+              <div className="flex items-center gap-3">
+                <label className="text-xs font-medium text-charcoal whitespace-nowrap">
+                  Nombre de bouteilles :
+                </label>
+                <Input
+                  type="number"
+                  min={1}
+                  max={999}
+                  value={quantite}
+                  onChange={(e) => setQuantite(Math.max(1, parseInt(e.target.value) || 1))}
+                  className="w-24 border-surface-border text-sm"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* ── STEP: ERROR ───────────────────────────────── */}
+          {step === "error" && (
+            <div className="flex flex-col items-center py-6 gap-4 text-center">
+              <div className="w-14 h-14 bg-red-50 rounded-full flex items-center justify-center">
+                <AlertTriangle className="w-7 h-7 text-red-500" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-charcoal mb-1">
+                  Echec du scan
+                </p>
+                <p className="text-xs text-slate max-w-xs mx-auto">{error}</p>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-surface-border bg-surface-bg/40">
+          {step === "camera" ? (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleRetry}
+                className="border-surface-border text-slate text-xs"
+              >
+                Annuler
+              </Button>
+              <Button
+                size="sm"
+                onClick={capturePhoto}
+                disabled={!videoReady}
+                className="bg-wine hover:bg-wine-hover text-white text-xs px-5 shadow-sm gap-2 disabled:opacity-50"
+              >
+                <Camera className="w-3.5 h-3.5" />
+                Capturer la photo
+              </Button>
+            </>
+          ) : step === "result" ? (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleRetry}
+                className="border-surface-border text-slate text-xs"
+              >
+                Rescanner
+              </Button>
+              <Button
+                size="sm"
+                onClick={handleConfirm}
+                disabled={adding}
+                className="bg-wine hover:bg-wine-hover text-white text-xs px-5 shadow-sm"
+              >
+                {adding ? (
+                  <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
+                )}
+                Ajouter a ma cave
+              </Button>
+            </>
+          ) : step === "error" ? (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onClose}
+                className="border-surface-border text-slate text-xs"
+              >
+                Annuler
+              </Button>
+              <Button
+                size="sm"
+                onClick={handleRetry}
+                className="bg-wine hover:bg-wine-hover text-white text-xs px-5"
+              >
+                Reessayer
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onClose}
+              disabled={step === "processing"}
+              className="border-surface-border text-slate text-xs ml-auto"
+            >
+              Annuler
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

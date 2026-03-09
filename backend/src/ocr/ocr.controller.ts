@@ -8,7 +8,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { OcrService } from './ocr.service';
 
-@Controller('ocr')
+@Controller('api/ocr')
 export class OcrController {
   constructor(private readonly ocrService: OcrService) {}
 
@@ -18,6 +18,16 @@ export class OcrController {
     if (!file) {
       throw new BadRequestException('Un fichier image est requis (champ: image)');
     }
-    return this.ocrService.scanLabel(file.buffer);
+
+    console.log(`📸 Scanning wine bottle image (${file.size} bytes)...`);
+
+    const result = await this.ocrService.scanLabel(file.buffer);
+
+    return {
+      success: true,
+      message: 'Wine bottle scanned successfully',
+      scanResult: result,
+      timestamp: new Date().toISOString(),
+    };
   }
 }

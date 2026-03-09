@@ -1,3 +1,4 @@
+import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 
@@ -8,7 +9,7 @@ async function bootstrap() {
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
-  await app.listen(3001);
-  console.log('🍷 PrestigeBottles backend running on http://localhost:3001');
+  await app.listen(3002);
+  console.log('🍷 PrestigeBottles backend running on http://localhost:3002');
 }
 bootstrap();

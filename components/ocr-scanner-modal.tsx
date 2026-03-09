@@ -111,7 +111,7 @@ export function OcrScannerModal({
       formData.append("image", file);
 
       const response = await fetch(
-        `http://localhost:3001/api/scan-and-add?quantite=${quantite}`,
+        `http://localhost:3002/api/scan-and-add?quantite=${quantite}`,
         {
           method: "POST",
           body: formData,
@@ -196,27 +196,32 @@ export function OcrScannerModal({
 
       streamRef.current = stream;
 
-      // Attacher le flux vidéo à l'élément vidéo
+      // D'abord afficher l'interface caméra
+      setUsingCamera(true);
+
+      // Puis attacher le stream - petit délai pour laisser React rendre
+      await new Promise((resolve) => setTimeout(resolve, 100));
+
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
-        // Attendre que la vidéo soit prête
-        await new Promise((resolve) => {
-          if (videoRef.current) {
-            videoRef.current.onloadedmetadata = () => {
-              videoRef.current?.play().catch((err) => {
-                console.warn("Erreur lors du play vidéo:", err);
-              });
-              resolve(null);
-            };
+
+        // Essayer de jouer la vidéo immédiatement
+        try {
+          const playPromise = videoRef.current.play();
+          if (playPromise !== undefined) {
+            await playPromise;
           }
-        });
-        setUsingCamera(true);
+        } catch (playErr) {
+          console.warn("Erreur lors du play vidéo:", playErr);
+        }
       }
+
+      setCameraLoading(false);
     } catch (err) {
       const errorMessage = getErrorMessage(err);
       setError(errorMessage);
       console.error("Camera error:", err);
-    } finally {
+      setUsingCamera(false);
       setCameraLoading(false);
     }
   };
