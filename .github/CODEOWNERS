@@ -1,0 +1,7 @@
+# Default owners - tous les membres de l'équipe review par défaut
+* @yakohhhh
+
+# Infra / Config
+.github/ @yakohhhh
+next.config.* @yakohhhh
+tailwind.config.* @yakohhhh
