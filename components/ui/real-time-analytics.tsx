@@ -20,7 +20,7 @@ export function Component() {
     return initial
   })
   const [hoveredPoint, setHoveredPoint] = useState<DataPoint | null>(null)
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 })
+  const [, setMousePos] = useState({ x: 0, y: 0 })
   const svgRef = useRef<SVGSVGElement>(null)
 
   const maxPoints = 30

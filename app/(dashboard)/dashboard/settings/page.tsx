@@ -7,7 +7,6 @@ import {
   User,
   CreditCard,
   FileText,
-  Shield,
   Check,
   Mail,
   Phone,

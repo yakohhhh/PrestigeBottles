@@ -4,12 +4,11 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Feather } from '@expo/vector-icons';
-import { colors, typography, spacing, radius } from '../design-system/tokens';
+import { colors, typography, spacing } from '../design-system/tokens';
 import {
   TAB_BAR_HEIGHT,
   TAB_BAR_PADDING_BOTTOM,
   TAB_BAR_PADDING_TOP,
-  platformShadow,
 } from '../design-system/platform';
 
 // Screens
@@ -121,7 +120,7 @@ function MainTabs() {
         tabBarIconStyle: {
           marginBottom: Platform.OS === 'android' ? -spacing.xxs : 0,
         },
-        tabBarIcon: ({ color, size }) => {
+        tabBarIcon: ({ color }) => {
           let iconName: keyof typeof Feather.glyphMap = 'home';
 
           switch (route.name) {

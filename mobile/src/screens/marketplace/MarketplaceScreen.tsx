@@ -12,7 +12,7 @@ import { colors, typography, spacing, radius, shadows } from '../../design-syste
 import { Badge } from '../../components/ui/Badge';
 import { SectionHeader } from '../../components/ui/Layout';
 import { useAppStore } from '../../store';
-import { formatCurrency, formatPercentage } from '../../utils/format';
+import { formatCurrency } from '../../utils/format';
 import { MarketplaceItem, MarketplaceStatus } from '../../types';
 
 function getStatusConfig(status: MarketplaceStatus): { label: string; variant: 'success' | 'gold' | 'neutral' | 'wine' } {

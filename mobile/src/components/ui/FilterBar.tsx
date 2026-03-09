@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ViewStyle } from 'react-native';
+import { Text, TouchableOpacity, StyleSheet, ScrollView, ViewStyle } from 'react-native';
 import { colors, typography, spacing, radius } from '../../design-system/tokens';
 
 interface FilterChip {

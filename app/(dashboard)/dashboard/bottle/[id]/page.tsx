@@ -1,19 +1,13 @@
 "use client";
 
 import React from "react";
-import { cn } from "@/lib/utils";
 import {
   TrendingUp,
-  TrendingDown,
   ArrowLeft,
   Shield,
-  BarChart3,
   ExternalLink,
   Droplets,
-  Calendar,
-  Hash,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";

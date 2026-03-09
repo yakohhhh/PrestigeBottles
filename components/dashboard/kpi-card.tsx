@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { ArrowUpRight, ArrowDownRight, TrendingUp, Activity } from "lucide-react"
+import { ArrowUpRight, ArrowDownRight, Activity } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 
 interface KPICardProps {

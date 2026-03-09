@@ -16,9 +16,7 @@ import { ScoreBar } from '../../components/ui/ScoreBar';
 import { Divider } from '../../components/ui/Layout';
 import { useAppStore } from '../../store';
 import { formatCurrency, formatPercentage, formatDate, getConfidenceLabel, getLiquidityLabel } from '../../utils/format';
-import { Bottle } from '../../types';
-
-export function BottleDetailScreen({ route, navigation }: any) {
+export function BottleDetailScreen({ route }: { route: { params?: { bottleId: string } }; navigation: unknown }) {
   const bottleId = route.params?.bottleId;
   const bottles = useAppStore((s) => s.bottles);
   const bottle = bottles.find((b) => b.id === bottleId);
