@@ -1,7 +1,21 @@
-# Default owners - tous les membres de l'équipe review par défaut
-* @yakohhhh
+# CODEOWNERS - PrestigeBottles
+# Ce fichier définit les propriétaires de code pour les revues automatiques de PR.
+# Chaque ligne est un pattern de fichier suivi par un ou plusieurs propriétaires.
+# Docs: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
 
-# Infra / Config
-.github/ @yakohhhh
-next.config.* @yakohhhh
-tailwind.config.* @yakohhhh
+# Propriétaires par défaut (tout le repo)
+* @yakohhhh @paullz57
+
+# Infrastructure & Config
+/.github/                @yakohhhh @paullz57
+*.config.*               @yakohhhh @paullz57
+tsconfig.json            @yakohhhh @paullz57
+
+# Application Web (Next.js)
+/app/                    @yakohhhh @paullz57 @niedraa @matteospringmann
+/components/             @yakohhhh @paullz57 @niedraa @matteospringmann
+/hooks/                  @yakohhhh @paullz57 @niedraa @matteospringmann
+/lib/                    @yakohhhh @paullz57 @niedraa @matteospringmann
+
+# Application Mobile (React Native)
+/mobile/                 @yakohhhh @Gvbin @Kel6044
