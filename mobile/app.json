@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "PrestigeBottles Mobile",
+    "slug": "prestige-bottles-mobile",
+    "scheme": "prestigebottles",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "assetBundlePatterns": [
+      "**/*"
+    ]
+  }
+}

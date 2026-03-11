@@ -3,21 +3,28 @@ import axios from 'axios';
 
 @Injectable()
 export class HealthService {
-  private ollamaUrl = process.env.OLLAMA_URL || 'http://localhost:11434';
+  private readonly ollamaUrl = process.env.OLLAMA_URL || 'http://localhost:11434';
+  private readonly ollamaModel =
+    process.env.OLLAMA_SCAN_MODEL || process.env.OLLAMA_MODEL || 'kimi-k2.5:cloud';
 
   async checkOllama(): Promise<{ healthy: boolean; message: string; model?: string }> {
     try {
       const response = await axios.get(`${this.ollamaUrl}/api/tags`, { timeout: 5000 });
       const models = response.data.models || [];
+      const configuredModel = models.find((model: { name?: string }) => model.name === this.ollamaModel);
+
       return {
         healthy: true,
-        message: `Ollama is running with ${models.length} model(s)`,
-        model: models.length > 0 ? models[0].name : undefined,
+        message: configuredModel
+          ? `Ollama is running with ${models.length} model(s). Scan model ${this.ollamaModel} is available.`
+          : `Ollama is running with ${models.length} model(s). Scan model ${this.ollamaModel} is not installed locally.`,
+        model: this.ollamaModel,
       };
     } catch (error) {
       return {
         healthy: false,
-        message: `Ollama is not responding. Make sure Ollama server is running on ${this.ollamaUrl}. Run: ollama serve`,
+        message: `Ollama is not responding. Make sure Ollama server is running on ${this.ollamaUrl}. Configured scan model: ${this.ollamaModel}. Run: ollama serve`,
+        model: this.ollamaModel,
       };
     }
   }

@@ -2,17 +2,34 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-First, run the development server:
+First, install dependencies for the frontend and the NestJS backend:
+
+```bash
+npm install
+```
+
+Then run the development servers:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
+
+To start the mobile shell in Expo Go together with the web and backend servers, run:
+
+```bash
+npx expo start
+```
+
+The command automatically clears stale local dev processes on ports `3000` and `3001` and removes the local Next.js dev lock before starting.
+
+This starts:
+
+- Next.js on `http://localhost:3000`
+- NestJS on `http://localhost:3001`
+
+For mobile testing on the same Wi-Fi network, open the Next.js network URL shown in the terminal, for example `http://10.x.x.x:3000`. Frontend API calls are proxied through Next.js, so the phone does not need direct access to `localhost:3001`.
+
+The Expo mobile workspace embeds that same web app in a WebView and automatically targets the host machine on your local network.
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 

@@ -1,8 +1,10 @@
 /**
- * API client for the NestJS backend at http://localhost:3001
+ * API client for the NestJS backend.
  */
 
-const API_BASE = 'http://localhost:3002';
+import { getApiBase } from './api-base';
+
+const API_BASE = getApiBase();
 
 export type Region = 'Bordeaux' | 'Bourgogne' | 'Champagne' | 'Rhone' | 'Loire' | 'Alsace' | 'Languedoc' | 'Provence' | 'Autre';
 export type MarketTrend = 'up' | 'down' | 'stable';
@@ -62,24 +64,24 @@ export interface CellarStats {
 // ─── Bottles ──────────────────────────────────────────────────────────────────
 
 export async function fetchBottles(): Promise<Bottle[]> {
-  const res = await fetch(`${API_BASE}/api/bottles`);
+  const res = await fetch(`${API_BASE}/bottles`);
   if (!res.ok) throw new Error(`Failed to fetch bottles: ${res.status}`);
   return res.json();
 }
 
 export async function fetchCellarStats(): Promise<CellarStats> {
-  const res = await fetch(`${API_BASE}/api/bottles/stats`);
+  const res = await fetch(`${API_BASE}/bottles/stats`);
   if (!res.ok) throw new Error(`Failed to fetch stats: ${res.status}`);
   return res.json();
 }
 
 export async function deleteBottle(id: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/api/bottles/${id}`, { method: 'DELETE' });
+  const res = await fetch(`${API_BASE}/bottles/${id}`, { method: 'DELETE' });
   if (!res.ok) throw new Error(`Failed to delete bottle: ${res.status}`);
 }
 
 export async function createBottle(data: Omit<Bottle, 'id' | 'addedAt'>): Promise<Bottle> {
-  const res = await fetch(`${API_BASE}/api/bottles`, {
+  const res = await fetch(`${API_BASE}/bottles`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
@@ -97,7 +99,7 @@ export async function createBottle(data: Omit<Bottle, 'id' | 'addedAt'>): Promis
 export async function scanLabel(imageFile: File): Promise<ScanResult> {
   const form = new FormData();
   form.append('image', imageFile);
-  const res = await fetch(`${API_BASE}/api/ocr/scan`, { method: 'POST', body: form });
+  const res = await fetch(`${API_BASE}/ocr/scan`, { method: 'POST', body: form });
   if (!res.ok) {
     const text = await res.text().catch(() => '');
     throw new Error(`OCR failed (${res.status}): ${text}`);
@@ -112,7 +114,7 @@ export async function scanAndAdd(imageFile: File, quantite = 1): Promise<ScanAnd
   const form = new FormData();
   form.append('image', imageFile);
   form.append('quantite', String(quantite));
-  const res = await fetch(`${API_BASE}/api/scan-and-add`, { method: 'POST', body: form });
+  const res = await fetch(`${API_BASE}/scan-and-add`, { method: 'POST', body: form });
   if (!res.ok) {
     const text = await res.text().catch(() => '');
     throw new Error(`Scan-and-add failed (${res.status}): ${text}`);

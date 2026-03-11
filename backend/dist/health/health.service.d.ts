@@ -1,5 +1,6 @@
 export declare class HealthService {
-    private ollamaUrl;
+    private readonly ollamaUrl;
+    private readonly ollamaModel;
     checkOllama(): Promise<{
         healthy: boolean;
         message: string;

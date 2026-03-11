@@ -4,6 +4,9 @@ import React, { useState, useRef, useEffect } from "react";
 import { Upload, Camera, Loader2, CheckCircle, AlertCircle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { getApiBase } from "@/lib/api-base";
+
+const API_BASE = getApiBase();
 
 interface ScanResult {
   bottle: {
@@ -111,7 +114,7 @@ export function OcrScannerModal({
       formData.append("image", file);
 
       const response = await fetch(
-        `http://localhost:3002/api/scan-and-add?quantite=${quantite}`,
+        `${API_BASE}/scan-and-add?quantite=${quantite}`,
         {
           method: "POST",
           body: formData,

@@ -16,8 +16,9 @@ import { estimateValue } from '../shared/valuation';
 
 @Injectable()
 export class OcrService {
-  private ollamaUrl = process.env.OLLAMA_URL || 'http://localhost:11434';
-  private ollamaModel = process.env.OLLAMA_MODEL || 'glm-4.7-flash';
+  private readonly ollamaUrl = process.env.OLLAMA_URL || 'http://localhost:11434';
+  private readonly ollamaModel =
+    process.env.OLLAMA_SCAN_MODEL || process.env.OLLAMA_MODEL || 'kimi-k2.5:cloud';
 
   async scanLabel(imageBuffer: Buffer): Promise<ScanResult> {
     let rawText = '';
@@ -29,35 +30,10 @@ export class OcrService {
 
       console.log(`🔍 Using Ollama model: ${this.ollamaModel}`);
 
-      // Encoder l'image en base64
-      const base64Image = imageBuffer.toString('base64');
-
-      // Prompt amélioré pour la reconnaissance des bouteilles
-      const prompt = `You are a wine expert. Analyze this wine bottle image carefully and extract EXACTLY what you can see on the label.
-
-Extract and return ONLY the following information in a structured format:
-- WINE NAME / CHÂTEAU / DOMAIN: What is the name of the producer?
-- VINTAGE YEAR: What year is shown on the bottle? (format: YYYY or unknown)
-- APPELLATION: What region/appellation is written? (e.g., Bordeaux, Champagne, etc.)
-- WINE TYPE: Is it red, white, rosé, sparkling?
-- QUALITY INDICATORS: Any mentions of "Grand Cru", "Premier Cru", "AOC", "Cuvée"?
-- ALCOHOL %: If visible, what is the alcohol percentage?
-
-Be very literal - only report what you actually see on the label. If you cannot read something clearly, say "not visible" or "unreadable".`;
-
-      const response = await axios.post(
-        `${this.ollamaUrl}/api/generate`,
-        {
-          model: this.ollamaModel,
-          prompt,
-          images: [base64Image],
-          stream: false,
-          temperature: 0.3, // Lower temperature for more precise results
-        },
-        { timeout: 120000 }
-      );
-
-      rawText = (response.data.response || '').trim();
+      rawText = await this.extractTextWithOllama(imageBuffer);
+      if (this.isOllamaImageRejection(rawText)) {
+        throw new Error(`Configured Ollama model did not process the image: ${rawText}`);
+      }
       console.log('📄 OCR Result from Ollama:', rawText);
     } catch (error) {
       console.warn('⚠️ Ollama unavailable, falling back to Tesseract OCR:', error instanceof Error ? error.message : String(error));
@@ -134,11 +110,13 @@ Be very literal - only report what you actually see on the label. If you cannot 
       }
     }
 
-    const domain = this.detectDomain(rawText);
-    const vintage = this.detectVintage(rawText);
-    const appellation = this.detectAppellation(rawText);
-    const quality = this.detectQuality(rawText);
-    const region = this.detectRegion(domain, appellation);
+    const modelExtraction = await this.extractStructuredDataWithOllama(rawText);
+
+    const domain = modelExtraction?.detectedDomain || this.detectDomain(rawText);
+    const vintage = modelExtraction?.detectedVintage ?? this.detectVintage(rawText);
+    const appellation = modelExtraction?.detectedAppellation || this.detectAppellation(rawText);
+    const quality = modelExtraction?.detectedQuality || this.detectQuality(rawText);
+    const region = modelExtraction?.detectedRegion || this.detectRegion(domain, appellation);
     const confidence = this.calculateConfidence(domain, vintage, appellation, quality);
 
     const scanData: ScanData = {
@@ -154,6 +132,206 @@ Be very literal - only report what you actually see on the label. If you cannot 
 
     const valuation = estimateValue(scanData);
     return { scanData, valuation };
+  }
+
+  private async extractTextWithOllama(imageBuffer: Buffer): Promise<string> {
+    const base64Image = imageBuffer.toString('base64');
+    const prompt = `You are analyzing a wine bottle label.
+
+Transcribe only the text that is actually visible on the bottle label.
+Return plain text only.
+Keep line breaks when they help readability.
+Do not invent or infer missing words.
+If a word is unreadable, omit it instead of guessing.`;
+
+    return this.generateWithOllama({
+      prompt,
+      images: [base64Image],
+      temperature: 0.1,
+      timeout: 120000,
+    });
+  }
+
+  private async extractStructuredDataWithOllama(rawText: string): Promise<{
+    detectedDomain?: string;
+    detectedVintage?: number | null;
+    detectedAppellation?: string;
+    detectedRegion?: Region;
+    detectedQuality?: QualityTier;
+  } | null> {
+    if (!rawText.trim()) {
+      return null;
+    }
+
+    try {
+      const prompt = `You are a wine bottle label extraction assistant.
+
+Given the OCR text below, return a strict JSON object with these exact keys:
+- detectedDomain: string
+- detectedVintage: number or null
+- detectedAppellation: string
+- detectedRegion: one of Bordeaux, Bourgogne, Champagne, Rhone, Loire, Alsace, Languedoc, Provence, Autre
+- detectedQuality: one of Grand Cru Classe, Grand Cru, Premier Cru, 1er Cru, Village, Regional, Inconnu
+
+Rules:
+- Be conservative and literal.
+- If a field is unknown, use null for detectedVintage and "Inconnu" for quality.
+- If appellation is unknown, use "Inconnu".
+- If region is unknown, use "Autre".
+- Return JSON only.
+
+OCR text:
+${rawText}`;
+
+      const responseText = await this.generateWithOllama({
+        prompt,
+        temperature: 0.1,
+        timeout: 45000,
+        format: 'json',
+      });
+      const parsed = this.parseStructuredOllamaResponse(responseText);
+
+      return {
+        detectedDomain: this.normalizeDetectedDomain(parsed.detectedDomain),
+        detectedVintage: this.normalizeDetectedVintage(parsed.detectedVintage),
+        detectedAppellation: this.normalizeDetectedAppellation(parsed.detectedAppellation),
+        detectedRegion: this.normalizeDetectedRegion(parsed.detectedRegion),
+        detectedQuality: this.normalizeDetectedQuality(parsed.detectedQuality),
+      };
+    } catch (error) {
+      console.warn(
+        '⚠️ Ollama structured extraction failed, falling back to local parsing:',
+        error instanceof Error ? error.message : String(error),
+      );
+      return null;
+    }
+  }
+
+  private async generateWithOllama(options: {
+    prompt: string;
+    images?: string[];
+    temperature: number;
+    timeout: number;
+    format?: 'json';
+  }): Promise<string> {
+    const response = await axios.post(
+      `${this.ollamaUrl}/api/generate`,
+      {
+        model: this.ollamaModel,
+        prompt: options.prompt,
+        images: options.images,
+        stream: false,
+        temperature: options.temperature,
+        format: options.format,
+      },
+      { timeout: options.timeout },
+    );
+
+    return String(response.data.response || '').trim();
+  }
+
+  private isOllamaImageRejection(rawText: string): boolean {
+    const normalized = rawText.trim().toLowerCase();
+
+    if (!normalized) {
+      return true;
+    }
+
+    return [
+      "don't see an image",
+      'do not see an image',
+      "can't see an image",
+      'cannot see an image',
+      'no text is visible',
+      'no visible text',
+      'image attached',
+      'upload a photo',
+      'upload a picture',
+      'please upload',
+      'no image was provided',
+      'no image provided',
+    ].some((marker) => normalized.includes(marker));
+  }
+
+  private parseStructuredOllamaResponse(responseText: string): Record<string, unknown> {
+    const trimmed = responseText.trim();
+    const withoutCodeFence = trimmed.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+
+    try {
+      return JSON.parse(withoutCodeFence) as Record<string, unknown>;
+    } catch {
+      const firstBrace = withoutCodeFence.indexOf('{');
+      const lastBrace = withoutCodeFence.lastIndexOf('}');
+
+      if (firstBrace >= 0 && lastBrace > firstBrace) {
+        return JSON.parse(withoutCodeFence.slice(firstBrace, lastBrace + 1)) as Record<string, unknown>;
+      }
+
+      throw new Error(`Invalid JSON response from Ollama: ${responseText}`);
+    }
+  }
+
+  private normalizeDetectedDomain(value: unknown): string | undefined {
+    if (typeof value !== 'string') return undefined;
+    const trimmed = value.trim();
+    if (!trimmed || trimmed.toLowerCase() === 'unknown') return undefined;
+    return trimmed.slice(0, 80);
+  }
+
+  private normalizeDetectedVintage(value: unknown): number | null | undefined {
+    if (value === null) return null;
+    const parsed = typeof value === 'number' ? value : Number(value);
+    if (!Number.isInteger(parsed)) return undefined;
+    if (parsed < 1950 || parsed > 2035) return undefined;
+    return parsed;
+  }
+
+  private normalizeDetectedAppellation(value: unknown): string | undefined {
+    if (typeof value !== 'string') return undefined;
+    const trimmed = value.trim();
+    return trimmed ? trimmed : undefined;
+  }
+
+  private normalizeDetectedRegion(value: unknown): Region | undefined {
+    if (typeof value !== 'string') return undefined;
+
+    const normalized = value.trim().toLowerCase();
+    const regionMap: Record<string, Region> = {
+      bordeaux: 'Bordeaux',
+      bourgogne: 'Bourgogne',
+      champagne: 'Champagne',
+      rhone: 'Rhone',
+      'rhone valley': 'Rhone',
+      loire: 'Loire',
+      alsace: 'Alsace',
+      languedoc: 'Languedoc',
+      provence: 'Provence',
+      autre: 'Autre',
+      other: 'Autre',
+      inconnu: 'Autre',
+      unknown: 'Autre',
+    };
+
+    return regionMap[normalized];
+  }
+
+  private normalizeDetectedQuality(value: unknown): QualityTier | undefined {
+    if (typeof value !== 'string') return undefined;
+
+    const normalized = value.trim().toLowerCase();
+    const qualityMap: Record<string, QualityTier> = {
+      'grand cru classe': 'Grand Cru Classe',
+      'grand cru classee': 'Grand Cru Classe',
+      'grand cru': 'Grand Cru',
+      'premier cru': 'Premier Cru',
+      '1er cru': '1er Cru',
+      village: 'Village',
+      regional: 'Regional',
+      inconnu: 'Inconnu',
+      unknown: 'Inconnu',
+    };
+
+    return qualityMap[normalized];
   }
 
   private detectVintage(text: string): number | null {
