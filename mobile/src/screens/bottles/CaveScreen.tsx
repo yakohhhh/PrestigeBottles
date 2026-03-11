@@ -11,6 +11,7 @@ import { Feather } from '@expo/vector-icons';
 import { colors, typography, spacing, radius } from '../../design-system/tokens';
 import { Input } from '../../components/ui/Input';
 import { FilterBar } from '../../components/ui/FilterBar';
+import { useNavigation } from '@react-navigation/native';
 import { useAppStore } from '../../store';
 import { formatCurrency, formatPercentage } from '../../utils/format';
 import { Bottle, Region } from '../../types';
@@ -60,7 +61,8 @@ function BottleRow({ bottle, onPress }: { bottle: Bottle; onPress: () => void })
   );
 }
 
-export function CaveScreen({ navigation }: { navigation: { navigate: (screen: string, params?: Record<string, string>) => void } }) {
+export function CaveScreen() {
+  const navigation = useNavigation<any>();
   const searchQuery = useAppStore((s) => s.searchQuery);
   const setSearchQuery = useAppStore((s) => s.setSearchQuery);
   const selectedRegion = useAppStore((s) => s.selectedRegionFilter);

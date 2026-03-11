@@ -16,6 +16,7 @@ import { Feather } from '@expo/vector-icons';
 import { colors, typography, spacing, radius, shadows } from '../../design-system/tokens';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
+import { useNavigation } from '@react-navigation/native';
 import { useAppStore } from '../../store';
 import { formatCurrency } from '../../utils/format';
 import { Bottle } from '../../types';
@@ -56,7 +57,8 @@ const WINE_DATABASE: Record<string, Partial<Bottle>> = {
 
 type ScanState = 'scanning' | 'found' | 'not_found' | 'manual';
 
-export function ScannerScreen({ navigation }: { navigation: { navigate: (screen: string) => void; goBack: () => void } }) {
+export function ScannerScreen() {
+  const navigation = useNavigation<any>();
   const [permission, requestPermission] = useCameraPermissions();
   const [scanState, setScanState] = useState<ScanState>('scanning');
   const [scannedWine, setScannedWine] = useState<Partial<Bottle> | null>(null);

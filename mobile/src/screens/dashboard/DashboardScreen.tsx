@@ -8,6 +8,7 @@ import {
   SafeAreaView,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 import { colors, typography, spacing, radius } from '../../design-system/tokens';
 import { KPICard } from '../../components/ui/KPICard';
 import { Card } from '../../components/ui/Card';
@@ -24,7 +25,8 @@ const REGION_BAR_COLORS: Record<string, string> = {
 
 const CHART_BAR_MAX_HEIGHT = 120;
 
-function DashboardScreen({ navigation }: { navigation: { navigate: (screen: string, params?: Record<string, string>) => void } }) {
+function DashboardScreen() {
+  const navigation = useNavigation<any>();
   const user = useAppStore((s) => s.user);
   const portfolio = useAppStore((s) => s.portfolio);
   const bottles = useAppStore((s) => s.bottles);

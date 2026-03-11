@@ -14,6 +14,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { ScoreBar } from '../../components/ui/ScoreBar';
 import { SectionHeader, Divider } from '../../components/ui/Layout';
+import { useNavigation } from '@react-navigation/native';
 import { useAppStore } from '../../store';
 import { formatCurrency } from '../../utils/format';
 
@@ -40,7 +41,8 @@ const SUCCESSION_FEATURES = [
   },
 ];
 
-export function SuccessionScreen({ navigation }: { navigation: { navigate: (screen: string) => void } }) {
+export function SuccessionScreen() {
+  const navigation = useNavigation<any>();
   const portfolio = useAppStore((s) => s.portfolio);
   const user = useAppStore((s) => s.user);
   const isPremium = user.plan === 'premium' || user.plan === 'professional';

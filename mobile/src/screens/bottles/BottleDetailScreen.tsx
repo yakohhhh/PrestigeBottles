@@ -14,9 +14,12 @@ import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { ScoreBar } from '../../components/ui/ScoreBar';
 import { Divider } from '../../components/ui/Layout';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAppStore } from '../../store';
 import { formatCurrency, formatPercentage, formatDate, getConfidenceLabel, getLiquidityLabel } from '../../utils/format';
-export function BottleDetailScreen({ route }: { route: { params?: { bottleId: string } }; navigation: unknown }) {
+export function BottleDetailScreen() {
+  const navigation = useNavigation<any>();
+  const route = useRoute<any>();
   const bottleId = route.params?.bottleId;
   const bottles = useAppStore((s) => s.bottles);
   const bottle = bottles.find((b) => b.id === bottleId);
