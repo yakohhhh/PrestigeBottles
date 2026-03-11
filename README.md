@@ -1,53 +1,116 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PrestigeBottles
 
-## Getting Started
+Plateforme d'investissement en bouteilles de vin et spiritueux de prestige. Dashboard de gestion de cave, suivi de valorisation, marketplace et application mobile.
 
-First, install dependencies for the frontend and the NestJS backend:
+## Stack technique
+
+- **Web** : Next.js 16, React 19, TypeScript 5, TailwindCSS 4
+- **UI** : Shadcn/ui, Radix UI, Framer Motion, Recharts
+- **Mobile** : React Native / Expo
+- **Linting** : ESLint 9
+
+## Prérequis
+
+- [Node.js](https://nodejs.org/) >= 18
+- [pnpm](https://pnpm.io/) (recommandé) ou npm
+
+## Installation
 
 ```bash
+# Cloner le repo
+git clone git@github.com:yakohhhh/PrestigeBottles.git
+cd PrestigeBottles
+
+# Installer les dépendances
+pnpm install
+# ou
 npm install
 ```
 
-Then run the development servers:
+## Lancer le projet
+
+### Application Web (Next.js)
 
 ```bash
+pnpm dev
+# ou
 npm run dev
 ```
 
-To start the mobile shell in Expo Go together with the web and backend servers, run:
+Ouvrir [http://localhost:3000](http://localhost:3000) dans le navigateur.
+
+### Application Mobile (React Native / Expo)
 
 ```bash
-npx expo start
+cd mobile
+pnpm install
+pnpm start
 ```
 
-The command automatically clears stale local dev processes on ports `3000` and `3001` and removes the local Next.js dev lock before starting.
+## Structure du projet
 
-This starts:
+```
+PrestigeBottles/
+├── app/                  # Next.js App Router
+│   ├── (dashboard)/      # Pages du dashboard
+│   └── (marketing)/      # Landing page
+├── components/           # Composants React réutilisables
+│   ├── ui/               # Composants UI (Shadcn/ui)
+│   ├── dashboard/        # Composants spécifiques au dashboard
+│   ├── landing/          # Composants de la landing page
+│   └── blocks/           # Blocs de mise en page
+├── hooks/                # Hooks React custom
+├── lib/                  # Utilitaires
+├── mobile/               # Application mobile React Native
+├── public/               # Assets statiques
+└── .github/              # Config GitHub (templates, CODEOWNERS)
+```
 
-- Next.js on `http://localhost:3000`
-- NestJS on `http://localhost:3001`
+## Workflow Git
 
-For mobile testing on the same Wi-Fi network, open the Next.js network URL shown in the terminal, for example `http://10.x.x.x:3000`. Frontend API calls are proxied through Next.js, so the phone does not need direct access to `localhost:3001`.
+### Branches
 
-The Expo mobile workspace embeds that same web app in a WebView and automatically targets the host machine on your local network.
+- `main` : branche de production (protégée, merge par PR avec 1 review minimum)
+- `develop` : branche de développement (protégée, merge par PR avec 1 review minimum)
+- `feature/*` : branches de fonctionnalités (nommage : `<issue-number>-description`)
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Contribuer
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Créer une branche depuis `develop`
+2. Développer la fonctionnalité
+3. Ouvrir une Pull Request vers `develop`
+4. Obtenir au moins 1 review approuvée
+5. Merger la PR
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Convention de commits
 
-## Learn More
+```
+feat: nouvelle fonctionnalité
+fix: correction de bug
+chore: maintenance / config
+docs: documentation
+refactor: refactoring
+style: formatage, pas de changement de code
+test: ajout / modification de tests
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Labels du projet
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Catégorie | Labels |
+|-----------|--------|
+| **Priorité** | `priority: critical`, `priority: high`, `priority: medium`, `priority: low` |
+| **Type** | `type: feature`, `type: bug`, `type: chore`, `type: docs`, `type: design` |
+| **Status** | `status: todo`, `status: in-progress`, `status: review`, `status: done` |
+| **Epic** | `epic: auth`, `epic: catalog`, `epic: payment`, `epic: admin`, `epic: infra` |
+| **Sprint** | `sprint: 0` ... `sprint: 4` |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Equipe
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Membre | GitHub |
+|--------|--------|
+| Ayman | [@yakohhhh](https://github.com/yakohhhh) |
+| Paul | [@paullz57](https://github.com/paullz57) |
+| Niedra | [@niedraa](https://github.com/niedraa) |
+| Matteo | [@matteospringmann](https://github.com/matteospringmann) |
+| Gvbin | [@Gvbin](https://github.com/Gvbin) |
+| Kel | [@Kel6044](https://github.com/Kel6044) |
