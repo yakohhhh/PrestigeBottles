@@ -1,0 +1,8 @@
+{
+  "name": "prestige-bottles-expo-shim",
+  "version": "0.0.0-local",
+  "private": true,
+  "bin": {
+    "expo": "./bin/expo.js"
+  }
+}

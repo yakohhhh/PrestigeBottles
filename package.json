@@ -2,8 +2,17 @@
   "name": "web",
   "version": "0.1.0",
   "private": true,
+  "workspaces": [
+    "backend",
+    "tools/expo-shim"
+  ],
   "scripts": {
-    "dev": "next dev",
+    "predev": "node scripts/prepare-dev.mjs",
+    "dev": "concurrently --kill-others-on-fail -n frontend,backend \"npm run dev:frontend\" \"npm run dev:backend\"",
+    "dev:frontend": "next dev --port 3000",
+    "dev:backend": "npm run start:dev --workspace backend",
+    "premobile": "npm run predev",
+    "mobile": "concurrently --kill-others-on-fail -n frontend,backend,mobile \"npm run dev:frontend\" \"npm run dev:backend\" \"npm --prefix mobile run start\"",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -42,6 +51,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^5.1.4",
+    "concurrently": "^9.2.1",
     "eslint": "^9",
     "eslint-config-next": "16.1.6",
     "jsdom": "^28.1.0",
