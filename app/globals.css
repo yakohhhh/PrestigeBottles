@@ -181,3 +181,83 @@
   0%, 100% { opacity: 1; }
   50% { opacity: 0; }
 }
+
+/* ============================================================
+   MODE ACCESSIBILITÉ
+   Activé via l'attribut data-accessibility="accessible"
+   sur le wrapper du AccessibilityProvider
+   ============================================================ */
+[data-accessibility="accessible"] {
+  /* Taille de police de base augmentée */
+  font-size: 18px;
+  line-height: 1.75;
+
+  /* Espacement et lisibilité */
+  letter-spacing: 0.01em;
+}
+
+[data-accessibility="accessible"] h1,
+[data-accessibility="accessible"] h2,
+[data-accessibility="accessible"] h3,
+[data-accessibility="accessible"] h4,
+[data-accessibility="accessible"] h5,
+[data-accessibility="accessible"] h6 {
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+
+/* Textes plus grands */
+[data-accessibility="accessible"] p,
+[data-accessibility="accessible"] li,
+[data-accessibility="accessible"] span,
+[data-accessibility="accessible"] label,
+[data-accessibility="accessible"] td,
+[data-accessibility="accessible"] th {
+  font-size: 1rem;
+  line-height: 1.8;
+}
+
+/* Boutons plus grands et contrastés */
+[data-accessibility="accessible"] button,
+[data-accessibility="accessible"] [role="button"],
+[data-accessibility="accessible"] a {
+  min-height: 2.75rem;
+  font-size: 1rem;
+}
+
+/* Contrastes renforcés pour les textes secondaires */
+[data-accessibility="accessible"] .text-slate {
+  color: #444 !important;
+}
+
+/* Espacement des éléments de formulaire */
+[data-accessibility="accessible"] input,
+[data-accessibility="accessible"] select,
+[data-accessibility="accessible"] textarea {
+  font-size: 1rem;
+  padding: 0.75rem 1rem;
+  min-height: 3rem;
+}
+
+/* Focus visible renforcé */
+[data-accessibility="accessible"] *:focus-visible {
+  outline: 3px solid #722F37;
+  outline-offset: 3px;
+}
+
+/* Indicateur visuel du mode dans le coin */
+[data-accessibility="accessible"]::before {
+  content: "♿ Mode accessibilité activé";
+  position: fixed;
+  bottom: 1rem;
+  right: 1rem;
+  z-index: 9998;
+  background: #722F37;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  pointer-events: none;
+  letter-spacing: 0.02em;
+}

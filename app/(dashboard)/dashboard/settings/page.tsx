@@ -12,12 +12,15 @@ import {
   Mail,
   Phone,
   Building,
+  Eye,
+  Layers,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
+import { useAccessibility } from "@/context/accessibility-context";
 
 const userTypes = [
   { id: "particulier", label: "Particulier" },
@@ -67,6 +70,7 @@ const invoiceHistory = [
 
 export default function SettingsPage() {
   const [selectedUserType, setSelectedUserType] = useState("particulier");
+  const { mode, setMode } = useAccessibility();
 
   return (
     <div className="flex flex-col overflow-hidden h-full">
@@ -331,6 +335,99 @@ export default function SettingsPage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          </Card>
+
+          {/* Accessibility */}
+          <Card className="p-6 border-surface-border bg-white">
+            <div className="flex items-center gap-2 mb-2">
+              <Eye className="w-4 h-4 text-wine" />
+              <h3 className="text-sm font-semibold text-charcoal">
+                Accessibilité
+              </h3>
+            </div>
+            <p className="text-xs text-slate mb-6">
+              Choisissez la version du site adaptée à vos besoins. Le mode
+              accessible offre des textes plus grands, un contraste élevé et
+              une navigation simplifiée.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Version normale */}
+              <button
+                onClick={() => setMode("normal")}
+                className={cn(
+                  "group flex flex-col items-start gap-3 p-5 rounded-xl border-2 transition-all text-left focus:outline-none focus:ring-2 focus:ring-wine focus:ring-offset-2",
+                  mode === "normal"
+                    ? "border-wine bg-wine/5"
+                    : "border-surface-border hover:border-wine/30"
+                )}
+              >
+                <div className="flex items-center justify-between w-full">
+                  <div
+                    className={cn(
+                      "w-9 h-9 rounded-lg flex items-center justify-center transition-colors",
+                      mode === "normal" ? "bg-wine/10" : "bg-surface-bg"
+                    )}
+                  >
+                    <Layers
+                      className={cn(
+                        "w-4 h-4 transition-colors",
+                        mode === "normal" ? "text-wine" : "text-slate"
+                      )}
+                    />
+                  </div>
+                  {mode === "normal" && (
+                    <Badge className="bg-wine text-white text-xs">Actif</Badge>
+                  )}
+                </div>
+                <div>
+                  <p className="font-semibold text-charcoal text-sm">
+                    Version classique
+                  </p>
+                  <p className="text-xs text-slate mt-1 leading-relaxed">
+                    Interface complète avec toutes les fonctionnalités.
+                  </p>
+                </div>
+              </button>
+
+              {/* Version accessible */}
+              <button
+                onClick={() => setMode("accessible")}
+                className={cn(
+                  "group flex flex-col items-start gap-3 p-5 rounded-xl border-2 transition-all text-left focus:outline-none focus:ring-2 focus:ring-wine focus:ring-offset-2",
+                  mode === "accessible"
+                    ? "border-wine bg-wine/5"
+                    : "border-surface-border hover:border-wine/30"
+                )}
+              >
+                <div className="flex items-center justify-between w-full">
+                  <div
+                    className={cn(
+                      "w-9 h-9 rounded-lg flex items-center justify-center transition-colors",
+                      mode === "accessible" ? "bg-wine/10" : "bg-surface-bg"
+                    )}
+                  >
+                    <Eye
+                      className={cn(
+                        "w-4 h-4 transition-colors",
+                        mode === "accessible" ? "text-wine" : "text-slate"
+                      )}
+                    />
+                  </div>
+                  {mode === "accessible" && (
+                    <Badge className="bg-wine text-white text-xs">Actif</Badge>
+                  )}
+                </div>
+                <div>
+                  <p className="font-semibold text-charcoal text-sm">
+                    Version accessible
+                  </p>
+                  <p className="text-xs text-slate mt-1 leading-relaxed">
+                    Textes plus grands, contraste élevé, navigation simplifiée.
+                  </p>
+                </div>
+              </button>
             </div>
           </Card>
         </div>
