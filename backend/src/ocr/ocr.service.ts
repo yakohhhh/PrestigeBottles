@@ -18,7 +18,7 @@ import { estimateValue } from '../shared/valuation';
 export class OcrService {
   private readonly ollamaUrl = process.env.OLLAMA_URL || 'http://localhost:11434';
   private readonly ollamaModel =
-    process.env.OLLAMA_SCAN_MODEL || process.env.OLLAMA_MODEL || 'kimi-k2.5:cloud';
+    process.env.OLLAMA_SCAN_MODEL || process.env.OLLAMA_MODEL || 'llava:7b';
 
   async scanLabel(imageBuffer: Buffer): Promise<ScanResult> {
     let rawText = '';
@@ -26,6 +26,14 @@ export class OcrService {
     try {
       if (!Buffer.isBuffer(imageBuffer)) {
         throw new Error('Invalid image buffer');
+      }
+
+      // Convert to PNG to ensure compatibility with Ollama (WebP causes 500 errors)
+      try {
+        imageBuffer = await sharp(imageBuffer).png().toBuffer();
+        console.log(`🔄 Image converted to PNG (${imageBuffer.length} bytes)`);
+      } catch (convErr) {
+        console.warn('⚠️ Image conversion failed, using original:', convErr instanceof Error ? convErr.message : String(convErr));
       }
 
       console.log(`🔍 Using Ollama model: ${this.ollamaModel}`);
@@ -110,13 +118,40 @@ export class OcrService {
       }
     }
 
-    const modelExtraction = await this.extractStructuredDataWithOllama(rawText);
+    // Try vision-based identification first (sends image to Ollama for visual recognition)
+    let imageIdentification: {
+      detectedDomain?: string;
+      detectedVintage?: number | null;
+      detectedAppellation?: string;
+      detectedRegion?: Region;
+      detectedQuality?: QualityTier;
+    } | null = null;
+    try {
+      imageIdentification = await this.identifyWineFromImage(imageBuffer);
+      if (imageIdentification) {
+        console.log('🍷 Ollama image identification result:', JSON.stringify(imageIdentification));
+      }
+    } catch (err) {
+      console.warn('⚠️ Image-based identification failed:', err instanceof Error ? err.message : String(err));
+    }
 
-    const domain = modelExtraction?.detectedDomain || this.detectDomain(rawText);
-    const vintage = modelExtraction?.detectedVintage ?? this.detectVintage(rawText);
-    const appellation = modelExtraction?.detectedAppellation || this.detectAppellation(rawText);
-    const quality = modelExtraction?.detectedQuality || this.detectQuality(rawText);
-    const region = modelExtraction?.detectedRegion || this.detectRegion(domain, appellation);
+    // Then try text-based structured extraction ONLY if image identification failed or is incomplete
+    const needsTextExtraction = !imageIdentification?.detectedDomain;
+    const modelExtraction = needsTextExtraction
+      ? await this.extractStructuredDataWithOllama(rawText)
+      : null;
+    if (!needsTextExtraction) {
+      console.log('⏩ Skipping text-based extraction (image identification succeeded)');
+    }
+
+    // Merge: prefer OCR text (detectDomain parses WINE: line) > text extraction > image identification (can hallucinate)
+    const domain = this.detectDomain(rawText) !== 'Domaine Inconnu'
+      ? this.detectDomain(rawText)
+      : (modelExtraction?.detectedDomain || imageIdentification?.detectedDomain || 'Domaine Inconnu');
+    const vintage = modelExtraction?.detectedVintage ?? imageIdentification?.detectedVintage ?? this.detectVintage(rawText);
+    const appellation = modelExtraction?.detectedAppellation || imageIdentification?.detectedAppellation || this.detectAppellation(rawText);
+    const quality = modelExtraction?.detectedQuality || imageIdentification?.detectedQuality || this.detectQuality(rawText);
+    const region = modelExtraction?.detectedRegion || imageIdentification?.detectedRegion || this.detectRegion(domain, appellation);
     const confidence = this.calculateConfidence(domain, vintage, appellation, quality);
 
     const scanData: ScanData = {
@@ -136,20 +171,95 @@ export class OcrService {
 
   private async extractTextWithOllama(imageBuffer: Buffer): Promise<string> {
     const base64Image = imageBuffer.toString('base64');
-    const prompt = `You are analyzing a wine bottle label.
+    const prompt = `You are a wine expert analyzing a wine bottle photo.
 
-Transcribe only the text that is actually visible on the bottle label.
-Return plain text only.
-Keep line breaks when they help readability.
-Do not invent or infer missing words.
-If a word is unreadable, omit it instead of guessing.`;
+First, identify the wine: name of the producer/domain (e.g. Dom Perignon, Chateau Margaux, Krug, etc.).
+Then, transcribe any visible text on the label.
 
-    return this.generateWithOllama({
-      prompt,
-      images: [base64Image],
-      temperature: 0.1,
-      timeout: 120000,
-    });
+Format your response as:
+WINE: <full wine name>
+<transcribed label text>`;
+
+    // Try /api/chat first (better for multimodal with cloud models), then /api/generate
+    try {
+      return await this.chatWithOllama({
+        prompt,
+        images: [base64Image],
+        temperature: 0.1,
+        timeout: 120000,
+      });
+    } catch {
+      console.warn('⚠️ /api/chat failed for OCR, trying /api/generate...');
+      return this.generateWithOllama({
+        prompt,
+        images: [base64Image],
+        temperature: 0.1,
+        timeout: 120000,
+      });
+    }
+  }
+
+  private async identifyWineFromImage(imageBuffer: Buffer): Promise<{
+    detectedDomain?: string;
+    detectedVintage?: number | null;
+    detectedAppellation?: string;
+    detectedRegion?: Region;
+    detectedQuality?: QualityTier;
+  } | null> {
+    try {
+      const base64Image = imageBuffer.toString('base64');
+      const prompt = `You are a world-class wine expert. Identify the wine in this photo.
+
+Look at:
+- The label design, logo, crest, shield or emblem
+- The bottle shape (e.g. Champagne bottles have a distinctive shape)
+- Colors and typography on the label
+- Any visible text, even partial
+
+Based on your visual analysis, return ONLY a JSON object (no markdown, no explanation) with these keys:
+{
+  "detectedDomain": "full producer/wine name, e.g. Dom Perignon, Chateau Margaux, Krug",
+  "detectedVintage": 2015 or null,
+  "detectedAppellation": "e.g. Champagne, Pauillac, or Inconnu",
+  "detectedRegion": "one of: Bordeaux, Bourgogne, Champagne, Rhone, Loire, Alsace, Languedoc, Provence, Autre",
+  "detectedQuality": "one of: Grand Cru Classe, Grand Cru, Premier Cru, 1er Cru, Village, Regional, Inconnu"
+}`;
+
+      // Try /api/chat first (better for multimodal), then /api/generate
+      let responseText: string;
+      try {
+        responseText = await this.chatWithOllama({
+          prompt,
+          images: [base64Image],
+          temperature: 0.1,
+          timeout: 120000,
+        });
+      } catch {
+        console.warn('⚠️ /api/chat failed for identification, trying /api/generate...');
+        responseText = await this.generateWithOllama({
+          prompt,
+          images: [base64Image],
+          temperature: 0.1,
+          timeout: 120000,
+        });
+      }
+
+      console.log('🔎 Raw image identification response:', responseText);
+
+      const parsed = this.parseStructuredOllamaResponse(responseText);
+      const result = {
+        detectedDomain: this.normalizeDetectedDomain(parsed.detectedDomain),
+        detectedVintage: this.normalizeDetectedVintage(parsed.detectedVintage),
+        detectedAppellation: this.normalizeDetectedAppellation(parsed.detectedAppellation),
+        detectedRegion: this.normalizeDetectedRegion(parsed.detectedRegion),
+        detectedQuality: this.normalizeDetectedQuality(parsed.detectedQuality),
+      };
+      console.log('✅ Parsed image identification:', JSON.stringify(result));
+      return result;
+    } catch (error) {
+      console.warn('⚠️ Image identification with Ollama failed:', error instanceof Error ? error.message : String(error));
+      return null;
+    }
   }
 
   private async extractStructuredDataWithOllama(rawText: string): Promise<{
@@ -228,6 +338,35 @@ ${rawText}`;
     );
 
     return String(response.data.response || '').trim();
+  }
+
+  /** Use the /api/chat endpoint — required by many cloud/multimodal models for image input */
+  private async chatWithOllama(options: {
+    prompt: string;
+    images?: string[];
+    temperature: number;
+    timeout: number;
+  }): Promise<string> {
+    const message: { role: string; content: string; images?: string[] } = {
+      role: 'user',
+      content: options.prompt,
+    };
+    if (options.images?.length) {
+      message.images = options.images;
+    }
+
+    const response = await axios.post(
+      `${this.ollamaUrl}/api/chat`,
+      {
+        model: this.ollamaModel,
+        messages: [message],
+        stream: false,
+        options: { temperature: options.temperature },
+      },
+      { timeout: options.timeout },
+    );
+
+    return String(response.data.message?.content || '').trim();
   }
 
   private isOllamaImageRejection(rawText: string): boolean {
@@ -341,6 +480,16 @@ ${rawText}`;
 
   private detectDomain(text: string): string {
     if (!text) return 'Domaine Inconnu';
+
+    // Check for "WINE: <name>" pattern from our identification prompt
+    const wineMatch = text.match(/^WINE:\s*(.+)/im);
+    if (wineMatch) {
+      const wineName = wineMatch[1].trim();
+      if (wineName && wineName.toLowerCase() !== 'unknown' && wineName !== '-') {
+        return wineName;
+      }
+    }
+
     const normalized = text.toLowerCase();
     for (const domainName of Object.keys(KNOWN_DOMAINS)) {
       if (normalized.includes(domainName.toLowerCase())) {

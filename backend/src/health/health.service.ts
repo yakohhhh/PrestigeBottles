@@ -5,7 +5,7 @@ import axios from 'axios';
 export class HealthService {
   private readonly ollamaUrl = process.env.OLLAMA_URL || 'http://localhost:11434';
   private readonly ollamaModel =
-    process.env.OLLAMA_SCAN_MODEL || process.env.OLLAMA_MODEL || 'kimi-k2.5:cloud';
+    process.env.OLLAMA_SCAN_MODEL || process.env.OLLAMA_MODEL || 'llava:7b';
 
   async checkOllama(): Promise<{ healthy: boolean; message: string; model?: string }> {
     try {

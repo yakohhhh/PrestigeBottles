@@ -104,7 +104,9 @@ export async function scanLabel(imageFile: File): Promise<ScanResult> {
     const text = await res.text().catch(() => '');
     throw new Error(`OCR failed (${res.status}): ${text}`);
   }
-  return res.json();
+  const json = await res.json();
+  // Backend wraps the result in { success, scanResult, ... }
+  return json.scanResult ?? json;
 }
 
 /**
