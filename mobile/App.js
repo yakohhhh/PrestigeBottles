@@ -16,7 +16,7 @@ function getWebAppUrl() {
 export default function App() {
   const webAppUrl = useMemo(() => getWebAppUrl(), []);
   const [reloadKey, setReloadKey] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
 
   return (
@@ -50,7 +50,7 @@ export default function App() {
           renderLoading={() => (
             <View style={styles.centeredState}>
               <ActivityIndicator size="large" color="#7a1f2b" />
-              <Text style={styles.stateText}>Connexion a l'application web...</Text>
+              <Text style={styles.stateText}>Connexion a l&apos;application web...</Text>
             </View>
           )}
         />

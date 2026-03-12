@@ -26,7 +26,6 @@ import {
   Gem,
   Send,
   Pencil,
-  Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -751,8 +750,7 @@ interface MyListingCardProps {
 }
 
 function MyListingCard({ bottle, isListed, onSell, onRetire }: MyListingCardProps) {
-  const couleur: WineCouleur =
-    (bottle.color as WineCouleur) ?? "Rouge";
+  const couleur: WineCouleur = "Rouge";
   const status: ListingStatus = isListed ? "en_vente" : "disponible";
   const statusCfg = statusConfig[status];
   const commission = bottle.valeurUnitaire * 0.05;

@@ -20,7 +20,7 @@ export class HealthService {
           : `Ollama is running with ${models.length} model(s). Scan model ${this.ollamaModel} is not installed locally.`,
         model: this.ollamaModel,
       };
-    } catch (error) {
+    } catch {
       return {
         healthy: false,
         message: `Ollama is not responding. Make sure Ollama server is running on ${this.ollamaUrl}. Configured scan model: ${this.ollamaModel}. Run: ollama serve`,

@@ -2,8 +2,7 @@ import { Injectable } from '@nestjs/common';
 import * as path from 'path';
 import axios from 'axios';
 import * as sharpLib from 'sharp';
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const sharp: typeof import('sharp') = (sharpLib as any).default ?? sharpLib;
+const sharp: typeof import('sharp') = (sharpLib as unknown as Record<string, unknown>).default as typeof import('sharp') ?? sharpLib;
 import { createWorker } from 'tesseract.js';
 import { ScanData, ScanResult, Region, QualityTier } from '../shared/types';
 import {
@@ -78,7 +77,7 @@ export class OcrService {
         const langPath = path.join(__dirname, '..', '..');
         console.log(`📁 langPath: ${langPath}`);
 
-        const worker = await (createWorker as any)('eng+fra', 1, {
+        const worker = await (createWorker as unknown as (...args: unknown[]) => Promise<unknown>)('eng+fra', 1, {
           langPath,
           logger: () => {},
           errorHandler: () => {},

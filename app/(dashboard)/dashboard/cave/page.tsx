@@ -7,7 +7,6 @@ import {
   Wine,
   ArrowUpDown,
   Eye,
-  Plus,
   Download,
   ChevronDown,
   Shield,
