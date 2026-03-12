@@ -117,8 +117,8 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
             .catch(() => setVideoReady(true)); // still allow capture even if autoplay blocked
         };
       }, 80);
-    } catch (err) {
-      const e = err as Error;
+    } catch (err: unknown) {
+      const e = err as { name?: string; message?: string };
       if (e.name === "NotAllowedError" || e.name === "PermissionDeniedError") {
         setError("Acces camera refuse. Autorisez la camera dans les parametres du navigateur.");
       } else if (e.name === "NotFoundError") {
@@ -165,14 +165,6 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
     setIsDragging(false);
     const file = e.dataTransfer.files?.[0];
     if (file) processFile(file);
-  };
-
-  const handleRetryFromCamera = () => {
-    setStep("upload");
-    setPreview(null);
-    setScanResult(null);
-    setError(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const handleConfirm = async () => {
@@ -271,7 +263,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                   Deposez ou cliquez pour selectionner
                 </p>
                 <p className="text-xs text-slate">
-                  {"JPG, PNG, WebP — photo de l'etiquette de votre bouteille"}
+                  JPG, PNG, WebP — photo de l&apos;etiquette de votre bouteille
                 </p>
                 <input
                   ref={fileInputRef}
@@ -343,7 +335,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                     Analyse OCR en cours...
                   </p>
                   <p className="text-xs text-slate mt-0.5">
-                    {"Extraction et valorisation de l'etiquette"}
+                    Extraction et valorisation de l&apos;etiquette
                   </p>
                 </div>
               </div>

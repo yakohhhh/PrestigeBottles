@@ -12,13 +12,12 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // Compiled backend output (generated files, not source)
-    "backend/dist/**",
-    // Test/utility scripts using CommonJS
-    "backend/test-ocr.js",
-    "backend/test-ocr2.js",
-    // Expo shim (CommonJS tool)
+    // Build artifacts & tooling
+    "**/dist/**",
+    "**/node_modules/**",
+    "backend/test-ocr*.js",
     "tools/**",
+    "mobile/.expo/**",
   ]),
 ]);
 

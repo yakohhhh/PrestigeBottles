@@ -19,7 +19,7 @@ jobs:
       - name: Validate branch name
         run: |
           BRANCH="${{ github.head_ref }}"
-          PATTERN="^(feat|feature|fix|infra|refactor|docs|chore|test|hotfix)\/[0-9]+-[a-z0-9-]+$"
+          PATTERN="^(feat|fix|infra|refactor|docs|chore|test|hotfix)\/[0-9]+-[a-z0-9-]+$"
 
           echo "Branch: $BRANCH"
 
@@ -31,8 +31,7 @@ jobs:
             echo "Expected format: <type>/<issue-number>-<description>"
             echo ""
             echo "Allowed types:"
-            echo "  feat/      - New feature (preferred)"
-            echo "  feature/   - New feature (also accepted)"
+            echo "  feat/      - New feature"
             echo "  fix/       - Bug fix"
             echo "  infra/     - CI/CD, config, devops"
             echo "  refactor/  - Code refactoring"
