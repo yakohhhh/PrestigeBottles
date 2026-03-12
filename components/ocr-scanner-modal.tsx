@@ -229,17 +229,18 @@ export function OcrScannerModal({
     }
   };
 
-  const getErrorMessage = (err: any): string => {
-    if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+  const getErrorMessage = (err: unknown): string => {
+    const e = err as Error;
+    if (e.name === "NotAllowedError" || e.name === "PermissionDeniedError") {
       return "Accès caméra refusé. Allez dans les paramètres de votre navigateur et autorisez l'accès à la caméra pour ce site.";
-    } else if (err.name === "NotFoundError" || err.name === "DevicesNotFoundError") {
+    } else if (e.name === "NotFoundError" || e.name === "DevicesNotFoundError") {
       return "Aucune caméra détectée. Vérifiez que votre webcam est connectée et fonctionnelle.";
-    } else if (err.name === "NotSupportedError") {
+    } else if (e.name === "NotSupportedError") {
       return "Votre navigateur ne supporte pas l'accès à la caméra. Utilisez Chrome, Firefox, Edge ou Safari.";
-    } else if (err.name === "OverconstrainedError") {
+    } else if (e.name === "OverconstrainedError") {
       return "Les paramètres de caméra ne sont pas supportés. Vérifiez les paramètres résolution.";
-    } else if (err.message) {
-      return err.message;
+    } else if (e.message) {
+      return e.message;
     }
     return "Impossible d'accéder à la caméra";
   };
@@ -330,7 +331,7 @@ export function OcrScannerModal({
         {loading && (
           <div className="text-center py-8">
             <Loader2 className="w-8 h-8 animate-spin text-wine mx-auto mb-2" />
-            <p className="text-sm text-slate">Analyse de l'image...</p>
+            <p className="text-sm text-slate">{"Analyse de l'image..."}</p>
           </div>
         )}
 

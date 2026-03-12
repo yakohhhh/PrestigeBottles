@@ -12,7 +12,7 @@ import { colors, typography, spacing, radius, shadows } from '../../design-syste
 import { Badge } from '../../components/ui/Badge';
 import { SectionHeader } from '../../components/ui/Layout';
 import { useAppStore } from '../../store';
-import { formatCurrency, formatPercentage } from '../../utils/format';
+import { formatCurrency } from '../../utils/format';
 import { MarketplaceItem, MarketplaceStatus } from '../../types';
 import { useSimplifiedMode } from '../../hooks/useSimplifiedMode';
 

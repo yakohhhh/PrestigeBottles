@@ -11,7 +11,7 @@ export function useSimplifiedMode() {
     AsyncStorage.getItem('simplified-mode-enabled').then((val) => {
       setSimplified(val === 'true');
     });
-  }, []);
+  }, [setSimplified]);
 
   const enable = async () => {
     await AsyncStorage.setItem('simplified-mode-enabled', 'true');

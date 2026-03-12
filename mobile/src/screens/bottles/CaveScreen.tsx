@@ -8,10 +8,9 @@ import {
   SafeAreaView,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { colors, typography, spacing, radius, shadows } from '../../design-system/tokens';
+import { colors, typography, spacing, radius } from '../../design-system/tokens';
 import { Input } from '../../components/ui/Input';
 import { FilterBar } from '../../components/ui/FilterBar';
-import { Badge } from '../../components/ui/Badge';
 import { useAppStore } from '../../store';
 import { formatCurrency, formatPercentage } from '../../utils/format';
 import { Bottle, Region } from '../../types';
@@ -62,7 +61,9 @@ function BottleRow({ bottle, onPress }: { bottle: Bottle; onPress: () => void })
   );
 }
 
-export function CaveScreen({ navigation }: any) {
+type NavProps = { navigation: { navigate: (screen: string, params?: Record<string, unknown>) => void; goBack: () => void } };
+
+export function CaveScreen({ navigation }: NavProps) {
   const searchQuery = useAppStore((s) => s.searchQuery);
   const setSearchQuery = useAppStore((s) => s.setSearchQuery);
   const selectedRegion = useAppStore((s) => s.selectedRegionFilter);
