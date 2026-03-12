@@ -18,38 +18,50 @@ const config: Config = {
     },
     extend: {
       colors: {
+        // === SHADCN SEMANTIC TOKENS ===
+        // Base semantic tokens mapped to CSS variables from globals.css
         border: "var(--border)",
         input: "var(--input)",
         ring: "var(--ring)",
         background: "var(--background)",
         foreground: "var(--foreground)",
-        // Brand palette — Prestige Wine
+
+        // === BRAND PALETTE ===
+        // Primary brand color — deep burgundy wine red, used for primary CTAs
         wine: {
-          DEFAULT: "#722F37",
-          hover: "#5A1F2A",
-          light: "#722F3710",
+          DEFAULT: "#722F37",   // Primary wine brand color
+          hover: "#5A1F2A",     // Darker shade for hover/active states
+          light: "#722F3710",   // Transparent tint for backgrounds
         },
+        // Accent color — warm gold for highlights, premium badges, secondary CTAs
         gold: {
-          DEFAULT: "#B8963E",
-          light: "#B8963E12",
-          muted: "#A6873A",
+          DEFAULT: "#B8963E",   // Primary gold accent
+          light: "#B8963E12",   // Transparent tint for subtle backgrounds
+          muted: "#A6873A",     // Slightly muted for less prominent uses
         },
+        // Tertiary accent — olive for growth indicators, success states
         olive: {
-          DEFAULT: "#6F7D4E",
-          light: "#6F7D4E15",
+          DEFAULT: "#6F7D4E",   // Primary olive accent
+          light: "#6F7D4E15",   // Transparent tint for backgrounds
         },
-        // Status
-        "status-sell": "#B23A48",
-        "status-stable": "#9CA3AF",
-        "status-amber": "#D4A373",
-        // Surfaces
-        "surface-bg": "#FAFAF7",
-        "surface-card": "#FFFFFF",
-        "surface-border": "#E8E2D9",
-        // Text
-        charcoal: "#1C1917",
-        slate: "#78716C",
-        // Legacy aliases (backward compat)
+
+        // === STATUS INDICATORS ===
+        // Used in bottle assessment badges and market signals
+        "status-sell": "#B23A48",   // Sell / negative signal
+        "status-stable": "#9CA3AF", // Stable / neutral signal
+        "status-amber": "#D4A373",  // Hold / caution signal
+
+        // === SURFACE TOKENS ===
+        // Page backgrounds, card fills, and border colors
+        "surface-bg": "#FAFAF7",      // Main page background (warm off-white)
+        "surface-card": "#FFFFFF",     // Card / elevated surface background
+        "surface-border": "#E8E2D9",   // Subtle warm border color
+
+        // === TEXT HIERARCHY ===
+        charcoal: "#1C1917",  // Primary text — high contrast headings/body
+        slate: "#78716C",     // Secondary text — labels, captions, muted text
+
+        // === LEGACY ALIASES (backward compat) ===
         "prestige-dark-green": "#722F37",
         "prestige-brown": "#5A1F2A",
         "prestige-charcoal": "#1C1917",
@@ -57,6 +69,8 @@ const config: Config = {
         "prestige-off-white": "#FAFAF7",
         "prestige-gold": "#B8963E",
         "prestige-gold-muted": "#A6873A",
+
+        // === SHADCN COMPONENT TOKENS ===
         primary: {
           DEFAULT: "var(--primary)",
           foreground: "var(--primary-foreground)",
