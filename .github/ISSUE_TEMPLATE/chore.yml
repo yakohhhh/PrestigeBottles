@@ -1,0 +1,41 @@
+name: "Chore / Maintenance"
+description: "Tâche de maintenance, config ou refactoring"
+title: "[CHORE] "
+labels: ["type: chore"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Tâche technique ou de maintenance pour PrestigeBottles.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Décrivez la tâche à effectuer
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Critères d'acceptation
+      description: Quand considère-t-on la tâche comme terminée ?
+      placeholder: |
+        - [ ] Critère 1
+        - [ ] Critère 2
+    validations:
+      required: true
+
+  - type: dropdown
+    id: epic
+    attributes:
+      label: Epic
+      options:
+        - "auth"
+        - "catalog"
+        - "payment"
+        - "admin"
+        - "infra"
+    validations:
+      required: true

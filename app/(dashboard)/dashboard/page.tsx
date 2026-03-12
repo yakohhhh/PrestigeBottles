@@ -11,7 +11,6 @@ import {
   ChevronDown,
   Eye,
   Shield,
-  Package,
   BarChart3,
   Droplets,
   RefreshCw,
