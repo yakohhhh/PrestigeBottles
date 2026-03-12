@@ -50,7 +50,9 @@ function ClientRow({ client, onPress }: { client: NotaireClient; onPress: () => 
   );
 }
 
-export function NotaireScreen() {
+type NavProps = { navigation: { navigate: (screen: string, params?: Record<string, unknown>) => void; goBack: () => void } };
+
+export function NotaireScreen(_props: NavProps) {
   const clients = useAppStore((s) => s.notaireClients);
   const isNotaireMode = useAppStore((s) => s.isNotaireMode);
   const setNotaireMode = useAppStore((s) => s.setNotaireMode);

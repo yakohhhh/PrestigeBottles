@@ -15,6 +15,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Divider } from '../../components/ui/Layout';
 import { useAppStore } from '../../store';
+import { useSimplifiedMode } from '../../hooks/useSimplifiedMode';
 
 const PLAN_OPTIONS = [
   {
@@ -55,9 +56,12 @@ const USER_TYPES = [
   { key: 'gestionnaire' as const, label: 'Gestionnaire', icon: 'bar-chart' as const },
 ];
 
-export function ProfileScreen() {
+type NavProps = { navigation: { navigate: (screen: string, params?: Record<string, unknown>) => void; goBack: () => void } };
+
+export function ProfileScreen({ navigation }: NavProps) {
   const user = useAppStore((s) => s.user);
   const updateUser = useAppStore((s) => s.updateUser);
+  const { isSimplified, enable, disable } = useSimplifiedMode();
 
   const handleLogout = () => {
     Alert.alert(
@@ -66,6 +70,39 @@ export function ProfileScreen() {
       [{ text: 'Compris', style: 'default' }]
     );
   };
+
+  if (isSimplified) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <ScrollView contentContainerStyle={[styles.content, { alignItems: 'center', paddingTop: spacing.xxl }]} showsVerticalScrollIndicator={false}>
+          <View style={styles.avatarContainer}>
+            <Text style={styles.avatarText}>{user.firstName[0]}{user.lastName[0]}</Text>
+          </View>
+          <Text style={[styles.userName, { fontSize: typography.sizes.h2, marginTop: spacing.lg }]}>{user.firstName} {user.lastName}</Text>
+          <Text style={[styles.userEmail, { fontSize: typography.sizes.body, marginBottom: spacing.xl }]}>{user.email}</Text>
+          <Badge
+            label={user.plan === 'free' ? 'Abonnement Gratuit' : user.plan === 'premium' ? 'Abonnement Premium' : 'Abonnement Professional'}
+            variant={user.plan === 'free' ? 'neutral' : user.plan === 'premium' ? 'gold' : 'wine'}
+          />
+
+          <View style={{ width: '100%', marginTop: spacing.xxl, gap: spacing.md }}>
+            <Button
+              title="Passer en mode complet"
+              variant="outline"
+              fullWidth
+              onPress={async () => { await disable(); navigation.navigate('DashboardTab'); }}
+            />
+            <Button
+              title="Se déconnecter"
+              variant="ghost"
+              fullWidth
+              onPress={handleLogout}
+            />
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -174,6 +211,25 @@ export function ProfileScreen() {
           <SettingsRow icon="file-text" label="Conditions d'utilisation" />
           <Divider />
           <SettingsRow icon="help-circle" label="Centre d'aide" />
+        </Card>
+
+        {/* Mode simplifié */}
+        <Card style={styles.section}>
+          <View style={styles.simplifiedRow}>
+            <View style={styles.simplifiedIcon}>
+              <Feather name="smartphone" size={16} color={colors.wine[700]} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.simplifiedLabel}>Mode simplifié</Text>
+              <Text style={styles.simplifiedSub}>Interface épurée pour une navigation plus simple</Text>
+            </View>
+          </View>
+          <Button
+            title="Activer le mode simplifié"
+            variant="outline"
+            fullWidth
+            onPress={async () => { await enable(); navigation.navigate('DashboardTab'); }}
+          />
         </Card>
 
         {/* Logout */}
@@ -357,5 +413,30 @@ const styles = StyleSheet.create({
     fontFamily: typography.families.body,
     fontSize: typography.sizes.caption,
     color: colors.text.disabled,
+  },
+  simplifiedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginBottom: spacing.md,
+  },
+  simplifiedIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.md,
+    backgroundColor: colors.wine[50],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  simplifiedLabel: {
+    fontFamily: typography.families.bodyMedium,
+    fontSize: typography.sizes.body,
+    color: colors.text.primary,
+  },
+  simplifiedSub: {
+    fontFamily: typography.families.body,
+    fontSize: typography.sizes.bodySm,
+    color: colors.text.tertiary,
+    marginTop: spacing.xxs,
   },
 });

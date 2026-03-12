@@ -16,7 +16,10 @@ import { ScoreBar } from '../../components/ui/ScoreBar';
 import { Divider } from '../../components/ui/Layout';
 import { useAppStore } from '../../store';
 import { formatCurrency, formatPercentage, formatDate, getConfidenceLabel, getLiquidityLabel } from '../../utils/format';
-export function BottleDetailScreen({ route }: { route: { params?: { bottleId: string } }; navigation: unknown }) {
+
+type RouteNavProps = { navigation: { navigate: (screen: string, params?: Record<string, unknown>) => void; goBack: () => void }; route: { params?: Record<string, unknown> } };
+
+export function BottleDetailScreen({ route, navigation }: RouteNavProps) {
   const bottleId = route.params?.bottleId;
   const bottles = useAppStore((s) => s.bottles);
   const bottle = bottles.find((b) => b.id === bottleId);

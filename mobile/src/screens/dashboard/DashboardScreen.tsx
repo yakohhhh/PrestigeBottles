@@ -8,11 +8,13 @@ import {
   SafeAreaView,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { colors, typography, spacing, radius } from '../../design-system/tokens';
+import { colors, typography, spacing, radius, shadows } from '../../design-system/tokens';
 import { KPICard } from '../../components/ui/KPICard';
 import { Card } from '../../components/ui/Card';
 import { useAppStore } from '../../store';
 import { formatCurrency, formatPercentage } from '../../utils/format';
+import { SimplifiedModePopup } from '../../components/ui/SimplifiedModePopup';
+import { useSimplifiedMode } from '../../hooks/useSimplifiedMode';
 
 const REGION_BAR_COLORS: Record<string, string> = {
   Bordeaux: '#722F37',
@@ -24,10 +26,13 @@ const REGION_BAR_COLORS: Record<string, string> = {
 
 const CHART_BAR_MAX_HEIGHT = 120;
 
-function DashboardScreen({ navigation }: { navigation: { navigate: (screen: string, params?: Record<string, string>) => void } }) {
+type NavProps = { navigation: { navigate: (screen: string, params?: Record<string, unknown>) => void; goBack: () => void } };
+
+function DashboardScreen({ navigation }: NavProps) {
   const user = useAppStore((s) => s.user);
   const portfolio = useAppStore((s) => s.portfolio);
   const bottles = useAppStore((s) => s.bottles);
+  const { isSimplified } = useSimplifiedMode();
 
   // --- KPI computed values ---
   const totalValueChange = useMemo(() => {
@@ -65,11 +70,11 @@ function DashboardScreen({ navigation }: { navigation: { navigate: (screen: stri
       };
       return {
         label: monthNames[monthLabel] || monthLabel,
-        value: entry.value,
         heightRatio: 0.2 + 0.8 * ((entry.value - minValue) / range),
       };
     });
   }, [portfolio.valuationHistory]);
+  //}, [portfolio.valuationHistory]);
 
   const latestValuation =
     portfolio.valuationHistory.length > 0
@@ -90,7 +95,55 @@ function DashboardScreen({ navigation }: { navigation: { navigate: (screen: stri
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView
+      <SimplifiedModePopup />
+      {isSimplified ? (
+        <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+          <View style={styles.headerSection}>
+            <Text style={[styles.greeting, { fontSize: typography.sizes.h1 }]}>Bonjour, {user.firstName} 👋</Text>
+            <Text style={[styles.headerSubtitle, { fontSize: typography.sizes.body }]}>Voici votre cave</Text>
+          </View>
+
+          {/* Valeur + Bouteilles */}
+          <View style={simplifiedStyles.bigCardRow}>
+            <View style={[simplifiedStyles.bigCard, { borderLeftColor: colors.wine[700] }]}>
+              <Text style={simplifiedStyles.bigCardLabel}>Valeur de votre cave</Text>
+              <Text style={simplifiedStyles.bigCardValue}>{formatCurrency(portfolio.totalValue)}</Text>
+            </View>
+            <View style={[simplifiedStyles.bigCard, { borderLeftColor: colors.gold[600] }]}>
+              <Text style={simplifiedStyles.bigCardLabel}>Nombre de bouteilles</Text>
+              <Text style={simplifiedStyles.bigCardValue}>{portfolio.bottleCount}</Text>
+            </View>
+          </View>
+
+          {/* Liste simple des bouteilles */}
+          <View style={simplifiedStyles.section}>
+            <Text style={simplifiedStyles.sectionTitle}>Vos bouteilles</Text>
+            {bottles.slice(0, 5).map((bottle) => (
+              <TouchableOpacity
+                key={bottle.id}
+                style={simplifiedStyles.bottleRow}
+                onPress={() => navigation.navigate('BottleDetail', { bottleId: bottle.id })}
+                activeOpacity={0.6}
+              >
+                <View style={simplifiedStyles.bottleIcon}>
+                  <Feather name="circle" size={16} color={colors.wine[700]} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={simplifiedStyles.bottleName} numberOfLines={1}>{bottle.name}</Text>
+                  <Text style={simplifiedStyles.bottleYear}>{bottle.vintage}</Text>
+                </View>
+                <Text style={simplifiedStyles.bottlePrice}>{formatCurrency(bottle.unitValue)}</Text>
+                <Feather name="chevron-right" size={18} color={colors.text.disabled} style={{ marginLeft: spacing.sm }} />
+              </TouchableOpacity>
+            ))}
+            <TouchableOpacity style={simplifiedStyles.seeAllBtn} onPress={() => navigation.navigate('Cave')} activeOpacity={0.7}>
+              <Text style={simplifiedStyles.seeAllText}>Voir toutes mes bouteilles</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={styles.bottomSpacer} />
+        </ScrollView>
+      ) : (
+        <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -99,7 +152,7 @@ function DashboardScreen({ navigation }: { navigation: { navigate: (screen: stri
         <View style={styles.headerSection}>
           <Text style={styles.greeting}>Bonjour, {user.firstName}</Text>
           <Text style={styles.headerSubtitle}>
-            Vue d&apos;ensemble de votre patrimoine vinicole
+            {"Vue d'ensemble de votre patrimoine vinicole"}
           </Text>
         </View>
 
@@ -267,6 +320,7 @@ function DashboardScreen({ navigation }: { navigation: { navigate: (screen: stri
         {/* Bottom spacing */}
         <View style={styles.bottomSpacer} />
       </ScrollView>
+      )}
     </SafeAreaView>
   );
 }
@@ -460,5 +514,89 @@ const styles = StyleSheet.create({
   // -- Bottom --
   bottomSpacer: {
     height: spacing.xxl,
+  },
+});
+
+const simplifiedStyles = StyleSheet.create({
+  bigCardRow: {
+    paddingHorizontal: spacing.lg,
+    gap: spacing.md,
+    marginBottom: spacing.xl,
+  },
+  bigCard: {
+    backgroundColor: colors.surface.primary,
+    borderRadius: radius.lg,
+    padding: spacing.xl,
+    borderLeftWidth: 4,
+    ...shadows.sm,
+    marginBottom: spacing.md,
+  },
+  bigCardLabel: {
+    fontFamily: typography.families.body,
+    fontSize: typography.sizes.body,
+    color: colors.text.secondary,
+    marginBottom: spacing.sm,
+  },
+  bigCardValue: {
+    fontFamily: typography.families.display,
+    fontSize: typography.sizes.h1,
+    color: colors.text.primary,
+  },
+  section: {
+    marginHorizontal: spacing.lg,
+    backgroundColor: colors.surface.primary,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    ...shadows.sm,
+  },
+  sectionTitle: {
+    fontFamily: typography.families.heading,
+    fontSize: typography.sizes.h3,
+    color: colors.text.primary,
+    marginBottom: spacing.lg,
+  },
+  bottleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border.subtle,
+  },
+  bottleIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.full,
+    backgroundColor: colors.wine[50],
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.md,
+  },
+  bottleName: {
+    fontFamily: typography.families.bodyMedium,
+    fontSize: typography.sizes.body,
+    color: colors.text.primary,
+  },
+  bottleYear: {
+    fontFamily: typography.families.body,
+    fontSize: typography.sizes.bodySm,
+    color: colors.text.tertiary,
+    marginTop: spacing.xxs,
+  },
+  bottlePrice: {
+    fontFamily: typography.families.heading,
+    fontSize: typography.sizes.body,
+    color: colors.text.primary,
+  },
+  seeAllBtn: {
+    marginTop: spacing.lg,
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+    backgroundColor: colors.wine[50],
+    borderRadius: radius.md,
+  },
+  seeAllText: {
+    fontFamily: typography.families.bodyMedium,
+    fontSize: typography.sizes.body,
+    color: colors.wine[700],
   },
 });

@@ -21,6 +21,7 @@ export interface Bottle {
   liquidite: number;
   tendance12m: number;
   addedAt: string;
+  color?: string;
 }
 
 export interface ScanData {

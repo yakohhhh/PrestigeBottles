@@ -1,12 +1,43 @@
 {
   "expo": {
-    "name": "PrestigeBottles Mobile",
-    "slug": "prestige-bottles-mobile",
-    "scheme": "prestigebottles",
+    "name": "Prestige Bottles",
+    "slug": "prestige-bottles",
+    "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "assetBundlePatterns": [
-      "**/*"
+    "newArchEnabled": false,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FAFAF7"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Prestige Bottles utilise la camera pour scanner les etiquettes et codes-barres de vos bouteilles."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#722F37",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": ["CAMERA"]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Prestige Bottles utilise la camera pour scanner les etiquettes et codes-barres de vos bouteilles."
+        }
+      ]
     ]
   }
 }

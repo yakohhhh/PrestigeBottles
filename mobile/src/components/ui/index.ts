@@ -6,3 +6,4 @@ export { KPICard } from './KPICard';
 export { ScoreBar } from './ScoreBar';
 export { SectionHeader, Divider, EmptyState } from './Layout';
 export { FilterBar } from './FilterBar';
+export { SimplifiedModePopup } from './SimplifiedModePopup';
