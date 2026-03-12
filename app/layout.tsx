@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Atkinson_Hyperlegible } from "next/font/google";
 import "./globals.css";
 import { AccessibilityProvider } from "@/context/accessibility-context";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const atkinson = Atkinson_Hyperlegible({
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  variable: "--font-atkinson",
+});
 
 export const metadata: Metadata = {
   title: "PrestigeBottles | Certified Wine Asset Valuation",
@@ -17,7 +22,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr">
-      <body className={`${inter.variable} font-sans`}>
+      <body className={`${inter.variable} ${atkinson.variable} font-sans`}>
         <AccessibilityProvider>{children}</AccessibilityProvider>
       </body>
     </html>

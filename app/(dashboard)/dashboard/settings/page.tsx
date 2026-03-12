@@ -21,6 +21,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { useAccessibility } from "@/context/accessibility-context";
+import type { FontSize } from "@/context/accessibility-context";
 
 const userTypes = [
   { id: "particulier", label: "Particulier" },
@@ -70,7 +71,13 @@ const invoiceHistory = [
 
 export default function SettingsPage() {
   const [selectedUserType, setSelectedUserType] = useState("particulier");
-  const { mode, setMode } = useAccessibility();
+  const { mode, setMode, fontSize, setFontSize } = useAccessibility();
+
+  const fontSizeOptions: { value: FontSize; label: string; description: string }[] = [
+    { value: "normal", label: "Normal", description: "18px" },
+    { value: "large", label: "Grand", description: "20px" },
+    { value: "xlarge", label: "Très grand", description: "22px" },
+  ];
 
   return (
     <div className="flex flex-col overflow-hidden h-full">
@@ -429,6 +436,57 @@ export default function SettingsPage() {
                 </div>
               </button>
             </div>
+
+            {/* Taille de police — visible uniquement en mode accessible */}
+            {mode === "accessible" && (
+              <div className="mt-6 pt-6 border-t border-surface-border">
+                <div className="flex items-center justify-between mb-3">
+                  <div>
+                    <p className="text-sm font-semibold text-charcoal">
+                      Taille des textes
+                    </p>
+                    <p className="text-xs text-slate mt-0.5">
+                      Ajustez la taille de police selon vos besoins
+                    </p>
+                  </div>
+                  <span className="text-xs font-medium text-wine bg-wine/5 border border-wine/20 px-2.5 py-1 rounded-full">
+                    {fontSizeOptions.find((o) => o.value === fontSize)?.label}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3">
+                  {fontSizeOptions.map((option) => (
+                    <button
+                      key={option.value}
+                      onClick={() => setFontSize(option.value)}
+                      className={cn(
+                        "flex flex-col items-center gap-1.5 p-4 rounded-xl border-2 transition-all focus:outline-none focus:ring-2 focus:ring-wine focus:ring-offset-2",
+                        fontSize === option.value
+                          ? "border-wine bg-wine/5"
+                          : "border-surface-border hover:border-wine/30"
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "font-bold text-charcoal transition-all",
+                          option.value === "normal" && "text-base",
+                          option.value === "large" && "text-lg",
+                          option.value === "xlarge" && "text-xl"
+                        )}
+                      >
+                        Aa
+                      </span>
+                      <span className="text-xs font-medium text-charcoal">
+                        {option.label}
+                      </span>
+                      <span className="text-[10px] text-slate">
+                        {option.description}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </Card>
         </div>
       </main>
