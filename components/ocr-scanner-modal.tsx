@@ -69,13 +69,14 @@ export function OcrScannerModal({
 
   // Cleanup caméra quand le modal se ferme
   useEffect(() => {
+    const video = videoRef.current;
     return () => {
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
       }
-      if (videoRef.current) {
-        videoRef.current.srcObject = null;
+      if (video) {
+        video.srcObject = null;
       }
       setUsingCamera(false);
     };
@@ -172,7 +173,7 @@ export function OcrScannerModal({
             height: { ideal: 720 },
           },
         });
-      } catch (userErr) {
+      } catch {
         // Si caméra avant ne marche pas, essayer caméra arrière (pour téléphones)
         try {
           stream = await navigator.mediaDevices.getUserMedia({
@@ -182,7 +183,7 @@ export function OcrScannerModal({
               height: { ideal: 720 },
             },
           });
-        } catch (envErr) {
+        } catch {
           // Si ni l'un ni l'autre ne marche, essayer sans spécifier facingMode
           stream = await navigator.mediaDevices.getUserMedia({
             video: {
@@ -229,17 +230,18 @@ export function OcrScannerModal({
     }
   };
 
-  const getErrorMessage = (err: any): string => {
-    if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+  const getErrorMessage = (err: unknown): string => {
+    const e = err as { name?: string; message?: string };
+    if (e.name === "NotAllowedError" || e.name === "PermissionDeniedError") {
       return "Accès caméra refusé. Allez dans les paramètres de votre navigateur et autorisez l'accès à la caméra pour ce site.";
-    } else if (err.name === "NotFoundError" || err.name === "DevicesNotFoundError") {
+    } else if (e.name === "NotFoundError" || e.name === "DevicesNotFoundError") {
       return "Aucune caméra détectée. Vérifiez que votre webcam est connectée et fonctionnelle.";
-    } else if (err.name === "NotSupportedError") {
+    } else if (e.name === "NotSupportedError") {
       return "Votre navigateur ne supporte pas l'accès à la caméra. Utilisez Chrome, Firefox, Edge ou Safari.";
-    } else if (err.name === "OverconstrainedError") {
+    } else if (e.name === "OverconstrainedError") {
       return "Les paramètres de caméra ne sont pas supportés. Vérifiez les paramètres résolution.";
-    } else if (err.message) {
-      return err.message;
+    } else if (e.message) {
+      return e.message;
     }
     return "Impossible d'accéder à la caméra";
   };
@@ -330,7 +332,7 @@ export function OcrScannerModal({
         {loading && (
           <div className="text-center py-8">
             <Loader2 className="w-8 h-8 animate-spin text-wine mx-auto mb-2" />
-            <p className="text-sm text-slate">Analyse de l'image...</p>
+            <p className="text-sm text-slate">Analyse de l&apos;image...</p>
           </div>
         )}
 
