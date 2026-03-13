@@ -858,58 +858,87 @@ export function ComparisonSection() {
 export function PricingSection() {
   const plans = [
     {
-      name: "DECOUVERTE",
+      name: "DÉCOUVERTE",
       price: "0",
       yearlyPrice: "0",
-      period: "gratuit",
+      monthlyPeriod: "gratuit",
+      yearlyPeriod: "gratuit",
+      monthlySubtitle: "sans CB",
+      yearlySubtitle: "sans CB",
       features: [
-        "Import cave (CSV ou saisie)",
-        "Estimation de base",
-        "Score de confiance",
-        "Dashboard valorisation",
-        "1 rapport simplifie",
+        "Jusqu'à 15 bouteilles scannées",
+        "1 cave maximum",
+        "Valorisation simple (fourchette)",
+        "Résumé écran",
       ],
       description:
-        "Ideal pour decouvrir la valeur de votre cave et explorer la plateforme.",
+        "Idéal pour voir si votre cave a de la valeur, sans sortir la CB.",
       buttonText: "Commencer gratuitement",
       href: "/dashboard",
       isPopular: false,
     },
     {
       name: "PATRIMOINE",
-      price: "29",
-      yearlyPrice: "23",
-      period: "par mois",
+      price: "6.90",
+      yearlyPrice: "59",
+      monthlyPeriod: "mois",
+      yearlyPeriod: "an",
+      monthlySubtitle: "sans engagement",
+      yearlySubtitle: "soit ~4,90 € / mois (2 mois offerts)",
       features: [
-        "Tout du plan Decouverte",
-        "Historique des prix detaille",
-        "Score de Liquidite",
-        "Rapports PDF certifies (3/mois)",
-        "Suivi de performance 6-12-24 mois",
-        "Support prioritaire",
+        "Bouteilles illimitées dans 1 cave",
+        "Scan mobile + OCR spécialisé",
+        "Valorisation multi-sources",
+        "Score de confiance",
+        "1 rapport PDF succession/assurance",
+        "Recommandations Vendre/Garder/Boire",
+        "1 mise à jour complète / an",
       ],
-      description: "Pour les collectionneurs, investisseurs et heritiers qui veulent aller plus loin.",
-      buttonText: "Essai gratuit 14 jours",
+      description: "L'essentiel pour inventorier, valoriser et assurer une cave héritée.",
+      buttonText: "Sécuriser mon patrimoine",
       href: "/dashboard",
       isPopular: true,
     },
     {
-      name: "PROFESSIONNEL",
-      price: "89",
-      yearlyPrice: "71",
-      period: "par mois",
+      name: "EXPERT",
+      price: "14.90",
+      yearlyPrice: "149",
+      monthlyPeriod: "mois",
+      yearlyPeriod: "an",
+      monthlySubtitle: "sans engagement",
+      yearlySubtitle: "soit ~12,40 € / mois (2 mois offerts)",
       features: [
         "Tout du plan Patrimoine",
-        "Rapports PDF illimites",
-        "Acces marketplace",
-        "API & exports de donnees",
-        "Multi-utilisateurs (5 sieges)",
-        "Compte-rendu de gestion",
-        "Support dedie & onboarding",
+        "Multi-caves (résidence, pro...)",
+        "Historique de valeur (graphes)",
+        "Indicateurs : ROI, volatilité, liquidité",
+        "Alertes (fenêtre de vente, décotes)",
+        "Export Excel/CSV détaillé",
       ],
       description:
-        "Pour les notaires, gestionnaires de patrimoine et cabinets professionnels.",
-      buttonText: "Contacter l'equipe",
+        "Pour les collectionneurs et investisseurs data-driven (option Audit Cave à 99€).",
+      buttonText: "Passer expert",
+      href: "/dashboard",
+      isPopular: false,
+    },
+    {
+      name: "B2B ÉTUDE",
+      price: "149",
+      yearlyPrice: "1490",
+      monthlyPeriod: "mois/étude",
+      yearlyPeriod: "an/étude",
+      monthlySubtitle: "sans engagement",
+      yearlySubtitle: "soit ~124 € / mois (2 mois offerts)",
+      features: [
+        "Accès web pro multi-dossiers",
+        "Rapports PDF \"Pro\" (en-tête, méthodo)",
+        "Usage illimité (dossiers standards)",
+        "API ou export avancé (à venir)",
+        "Support prioritaire (SLA / dédié)",
+      ],
+      description:
+        "Pour les notaires, avocats et assureurs : des rapports opposables et certifiés.",
+      buttonText: "Contacter l'équipe",
       href: "/contact",
       isPopular: false,
     },
@@ -919,11 +948,40 @@ export function PricingSection() {
     <section className="py-20 md:py-28 bg-white">
       <Pricing
         plans={plans}
-        title="Une tarification claire et transparente"
+        title="Une tarification adaptée à votre profil"
         description={
-          "Choisissez le plan adapte a votre usage.\nTous les plans incluent l'acces a la plateforme et le Score de Confiance."
+          "De l'héritier curieux à l'étude notariale, nous avons le plan qu'il vous faut.\nDes tarifs transparents, cohérents avec le marché de la data vin."
         }
       />
+
+      <div className="max-w-4xl mx-auto mt-16 px-4 sm:px-6">
+        <div className="bg-surface-bg/50 border border-surface-border rounded-2xl p-8 flex flex-col md:flex-row gap-8 items-center justify-between">
+          <div className="flex-1">
+            <h3 className="text-xl font-bold text-charcoal mb-2">Services à la carte (&quot;One-shot&quot;)</h3>
+            <p className="text-slate text-sm mb-4">
+              Pour des besoins ponctuels, sans engagement d&apos;abonnement.
+            </p>
+            <ul className="space-y-3">
+              <li className="flex items-start gap-2.5 text-sm">
+                <Check className="h-4 w-4 text-wine shrink-0 mt-0.5" />
+                <span className="text-charcoal"><strong className="font-semibold">Rapport PDF certifié unique :</strong> 79 € TTC (particulier, jusqu&apos;à 200 bouteilles).</span>
+              </li>
+              <li className="flex items-start gap-2.5 text-sm">
+                <Check className="h-4 w-4 text-wine shrink-0 mt-0.5" />
+                <span className="text-charcoal"><strong className="font-semibold">Pack &quot;Mise en vente&quot; :</strong> Commission 5 à 10% sur les ventes (à venir).</span>
+              </li>
+            </ul>
+          </div>
+          <div className="shrink-0 flex gap-4">
+            <Link
+              href="/contact"
+              className="inline-flex h-10 items-center justify-center rounded-lg bg-white px-6 text-sm font-medium text-charcoal border border-surface-border hover:bg-surface-bg transition-colors"
+            >
+              En savoir plus
+            </Link>
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
