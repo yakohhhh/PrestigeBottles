@@ -6,8 +6,7 @@ import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { Check, Star } from "lucide-react";
 import Link from "next/link";
-import { useState, useRef } from "react";
-import confetti from "canvas-confetti";
+import { useState } from "react";
 import NumberFlow from "@number-flow/react";
 
 interface PricingPlan {
@@ -37,35 +36,13 @@ export function Pricing({
   description = "Choose the plan that works for you\nAll plans include access to our platform, lead generation tools, and dedicated support.",
 }: PricingProps) {
   const [isMonthly, setIsMonthly] = useState(true);
-  const switchRef = useRef<HTMLButtonElement>(null);
 
-  const handleToggle = (checked: boolean) => {
-    setIsMonthly(!checked);
-    if (checked && switchRef.current) {
-      const rect = switchRef.current.getBoundingClientRect();
-      const x = rect.left + rect.width / 2;
-      const y = rect.top + rect.height / 2;
+  const handleToggle = (isMonthlyValue: boolean) => {
+    console.log("🔄 Toggle clicked");
+    console.log("   Setting isMonthly to:", isMonthlyValue);
+    console.log("   Will show:", isMonthlyValue ? "MONTHLY prices" : "YEARLY prices");
 
-      confetti({
-        particleCount: 50,
-        spread: 60,
-        origin: {
-          x: x / window.innerWidth,
-          y: y / window.innerHeight,
-        },
-        colors: [
-          "hsl(var(--primary))",
-          "hsl(var(--accent))",
-          "hsl(var(--secondary))",
-          "hsl(var(--muted))",
-        ],
-        ticks: 200,
-        gravity: 1.2,
-        decay: 0.94,
-        startVelocity: 30,
-        shapes: ["circle"],
-      });
-    }
+    setIsMonthly(isMonthlyValue);
   };
 
   return (
@@ -83,21 +60,20 @@ export function Pricing({
       </div>
 
       <div className="flex items-center justify-center gap-3 mb-12">
-        <span 
+        <span
           className={cn("text-sm font-medium transition-colors cursor-pointer", isMonthly ? "text-charcoal" : "text-slate")}
-          onClick={() => handleToggle(false)}
+          onClick={() => handleToggle(true)}
         >
           Mensuel
         </span>
         <Switch
-          ref={switchRef}
           checked={!isMonthly}
-          onCheckedChange={handleToggle}
+          onCheckedChange={(checked) => handleToggle(!checked)}
           className="relative"
         />
-        <span 
+        <span
           className={cn("text-sm font-medium transition-colors cursor-pointer", !isMonthly ? "text-charcoal" : "text-slate")}
-          onClick={() => handleToggle(true)}
+          onClick={() => handleToggle(false)}
         >
           Annuel <span className="text-wine font-semibold">&ndash;20%</span>
         </span>
