@@ -181,3 +181,153 @@
   0%, 100% { opacity: 1; }
   50% { opacity: 0; }
 }
+
+/* ============================================================
+   MODE ACCESSIBILITÉ
+   Activé via l'attribut data-accessibility="accessible"
+   sur le wrapper du AccessibilityProvider
+   ============================================================ */
+[data-accessibility="accessible"] {
+  /* Police haute lisibilité */
+  font-family: var(--font-atkinson), sans-serif;
+
+  /* Taille de police de base augmentée */
+  font-size: 18px;
+  line-height: 1.75;
+
+  /* Interlettrage et espacement des mots */
+  letter-spacing: 0.02em;
+  word-spacing: 0.05em;
+}
+
+[data-accessibility="accessible"] h1,
+[data-accessibility="accessible"] h2,
+[data-accessibility="accessible"] h3,
+[data-accessibility="accessible"] h4,
+[data-accessibility="accessible"] h5,
+[data-accessibility="accessible"] h6 {
+  font-family: var(--font-atkinson), sans-serif;
+  line-height: 1.4;
+  letter-spacing: 0em;
+}
+
+/* Textes plus grands */
+[data-accessibility="accessible"] p,
+[data-accessibility="accessible"] li,
+[data-accessibility="accessible"] span,
+[data-accessibility="accessible"] label,
+[data-accessibility="accessible"] td,
+[data-accessibility="accessible"] th {
+  font-size: 1rem;
+  line-height: 1.8;
+}
+
+/* Largeur de ligne limitée pour réduire la fatigue de lecture */
+[data-accessibility="accessible"] p,
+[data-accessibility="accessible"] li {
+  max-width: 70ch;
+}
+
+/* Boutons plus grands et contrastés */
+[data-accessibility="accessible"] button,
+[data-accessibility="accessible"] [role="button"],
+[data-accessibility="accessible"] a {
+  min-height: 2.75rem;
+  font-size: 1rem;
+  font-family: var(--font-atkinson), sans-serif;
+}
+
+/* Contrastes renforcés pour les textes secondaires */
+[data-accessibility="accessible"] .text-slate {
+  color: #444 !important;
+}
+
+/* Espacement des éléments de formulaire */
+[data-accessibility="accessible"] input,
+[data-accessibility="accessible"] select,
+[data-accessibility="accessible"] textarea {
+  font-size: 1rem;
+  font-family: var(--font-atkinson), sans-serif;
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+  padding-right: 1rem;
+  min-height: 3rem;
+}
+
+/* Inputs avec icône à gauche (classe pl-10) : agrandir le padding-left pour éviter le chevauchement */
+[data-accessibility="accessible"] input.pl-10 {
+  padding-left: 3rem !important;
+}
+
+/* Icônes dans les champs de formulaire : légèrement agrandies */
+[data-accessibility="accessible"] .relative > svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* Focus visible renforcé */
+[data-accessibility="accessible"] *:focus-visible {
+  outline: 3px solid #722F37;
+  outline-offset: 3px;
+}
+
+/* ============================================================
+   NIVEAUX DE TAILLE DE POLICE
+   Contrôlé via data-font-size sur le même wrapper
+   ============================================================ */
+
+/* Niveau : grand */
+[data-accessibility="accessible"][data-font-size="large"] {
+  font-size: 20px;
+}
+[data-accessibility="accessible"][data-font-size="large"] p,
+[data-accessibility="accessible"][data-font-size="large"] li,
+[data-accessibility="accessible"][data-font-size="large"] span,
+[data-accessibility="accessible"][data-font-size="large"] label,
+[data-accessibility="accessible"][data-font-size="large"] td,
+[data-accessibility="accessible"][data-font-size="large"] th,
+[data-accessibility="accessible"][data-font-size="large"] button,
+[data-accessibility="accessible"][data-font-size="large"] a,
+[data-accessibility="accessible"][data-font-size="large"] input,
+[data-accessibility="accessible"][data-font-size="large"] select,
+[data-accessibility="accessible"][data-font-size="large"] textarea {
+  font-size: 1.15rem;
+}
+
+/* Niveau : très grand */
+[data-accessibility="accessible"][data-font-size="xlarge"] {
+  font-size: 22px;
+}
+[data-accessibility="accessible"][data-font-size="xlarge"] p,
+[data-accessibility="accessible"][data-font-size="xlarge"] li,
+[data-accessibility="accessible"][data-font-size="xlarge"] span,
+[data-accessibility="accessible"][data-font-size="xlarge"] label,
+[data-accessibility="accessible"][data-font-size="xlarge"] td,
+[data-accessibility="accessible"][data-font-size="xlarge"] th,
+[data-accessibility="accessible"][data-font-size="xlarge"] button,
+[data-accessibility="accessible"][data-font-size="xlarge"] a,
+[data-accessibility="accessible"][data-font-size="xlarge"] input,
+[data-accessibility="accessible"][data-font-size="xlarge"] select,
+[data-accessibility="accessible"][data-font-size="xlarge"] textarea {
+  font-size: 1.3rem;
+}
+[data-accessibility="accessible"][data-font-size="xlarge"] input.pl-10 {
+  padding-left: 3.5rem !important;
+}
+
+/* Indicateur visuel du mode dans le coin */
+[data-accessibility="accessible"]::before {
+  content: "Mode accessibilité activé";
+  position: fixed;
+  bottom: 1rem;
+  right: 1rem;
+  z-index: 9998;
+  background: #722F37;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  pointer-events: none;
+  letter-spacing: 0.02em;
+}

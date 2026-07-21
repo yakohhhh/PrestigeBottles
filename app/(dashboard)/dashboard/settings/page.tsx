@@ -11,12 +11,16 @@ import {
   Mail,
   Phone,
   Building,
+  Eye,
+  Layers,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
+import { useAccessibility } from "@/context/accessibility-context";
+import type { FontSize } from "@/context/accessibility-context";
 
 const userTypes = [
   { id: "particulier", label: "Particulier" },
@@ -66,6 +70,13 @@ const invoiceHistory = [
 
 export default function SettingsPage() {
   const [selectedUserType, setSelectedUserType] = useState("particulier");
+  const { mode, setMode, fontSize, setFontSize } = useAccessibility();
+
+  const fontSizeOptions: { value: FontSize; label: string; description: string }[] = [
+    { value: "normal", label: "Normal", description: "18px" },
+    { value: "large", label: "Grand", description: "20px" },
+    { value: "xlarge", label: "Très grand", description: "22px" },
+  ];
 
   return (
     <div className="flex flex-col overflow-hidden h-full">
@@ -331,6 +342,150 @@ export default function SettingsPage() {
                 </tbody>
               </table>
             </div>
+          </Card>
+
+          {/* Accessibility */}
+          <Card className="p-6 border-surface-border bg-white">
+            <div className="flex items-center gap-2 mb-2">
+              <Eye className="w-4 h-4 text-wine" />
+              <h3 className="text-sm font-semibold text-charcoal">
+                Accessibilité
+              </h3>
+            </div>
+            <p className="text-xs text-slate mb-6">
+              Choisissez la version du site adaptée à vos besoins. Le mode
+              accessible offre des textes plus grands, un contraste élevé et
+              une navigation simplifiée.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Version normale */}
+              <button
+                onClick={() => setMode("normal")}
+                className={cn(
+                  "group flex flex-col items-start gap-3 p-5 rounded-xl border-2 transition-all text-left focus:outline-none focus:ring-2 focus:ring-wine focus:ring-offset-2",
+                  mode === "normal"
+                    ? "border-wine bg-wine/5"
+                    : "border-surface-border hover:border-wine/30"
+                )}
+              >
+                <div className="flex items-center justify-between w-full">
+                  <div
+                    className={cn(
+                      "w-9 h-9 rounded-lg flex items-center justify-center transition-colors",
+                      mode === "normal" ? "bg-wine/10" : "bg-surface-bg"
+                    )}
+                  >
+                    <Layers
+                      className={cn(
+                        "w-4 h-4 transition-colors",
+                        mode === "normal" ? "text-wine" : "text-slate"
+                      )}
+                    />
+                  </div>
+                  {mode === "normal" && (
+                    <Badge className="bg-wine text-white text-xs">Actif</Badge>
+                  )}
+                </div>
+                <div>
+                  <p className="font-semibold text-charcoal text-sm">
+                    Version classique
+                  </p>
+                  <p className="text-xs text-slate mt-1 leading-relaxed">
+                    Interface complète avec toutes les fonctionnalités.
+                  </p>
+                </div>
+              </button>
+
+              {/* Version accessible */}
+              <button
+                onClick={() => setMode("accessible")}
+                className={cn(
+                  "group flex flex-col items-start gap-3 p-5 rounded-xl border-2 transition-all text-left focus:outline-none focus:ring-2 focus:ring-wine focus:ring-offset-2",
+                  mode === "accessible"
+                    ? "border-wine bg-wine/5"
+                    : "border-surface-border hover:border-wine/30"
+                )}
+              >
+                <div className="flex items-center justify-between w-full">
+                  <div
+                    className={cn(
+                      "w-9 h-9 rounded-lg flex items-center justify-center transition-colors",
+                      mode === "accessible" ? "bg-wine/10" : "bg-surface-bg"
+                    )}
+                  >
+                    <Eye
+                      className={cn(
+                        "w-4 h-4 transition-colors",
+                        mode === "accessible" ? "text-wine" : "text-slate"
+                      )}
+                    />
+                  </div>
+                  {mode === "accessible" && (
+                    <Badge className="bg-wine text-white text-xs">Actif</Badge>
+                  )}
+                </div>
+                <div>
+                  <p className="font-semibold text-charcoal text-sm">
+                    Version accessible
+                  </p>
+                  <p className="text-xs text-slate mt-1 leading-relaxed">
+                    Textes plus grands, contraste élevé, navigation simplifiée.
+                  </p>
+                </div>
+              </button>
+            </div>
+
+            {/* Taille de police — visible uniquement en mode accessible */}
+            {mode === "accessible" && (
+              <div className="mt-6 pt-6 border-t border-surface-border">
+                <div className="flex items-center justify-between mb-3">
+                  <div>
+                    <p className="text-sm font-semibold text-charcoal">
+                      Taille des textes
+                    </p>
+                    <p className="text-xs text-slate mt-0.5">
+                      Ajustez la taille de police selon vos besoins
+                    </p>
+                  </div>
+                  <span className="text-xs font-medium text-wine bg-wine/5 border border-wine/20 px-2.5 py-1 rounded-full">
+                    {fontSizeOptions.find((o) => o.value === fontSize)?.label}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3">
+                  {fontSizeOptions.map((option) => (
+                    <button
+                      key={option.value}
+                      onClick={() => setFontSize(option.value)}
+                      className={cn(
+                        "flex flex-col items-center gap-1.5 p-4 rounded-xl border-2 transition-all focus:outline-none focus:ring-2 focus:ring-wine focus:ring-offset-2",
+                        fontSize === option.value
+                          ? "border-wine bg-wine/5"
+                          : "border-surface-border hover:border-wine/30"
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "font-bold text-charcoal transition-all",
+                          option.value === "normal" && "text-base",
+                          option.value === "large" && "text-lg",
+                          option.value === "xlarge" && "text-xl"
+                        )}
+                      >
+                        Aa
+                      </span>
+                      <span className="text-xs font-medium text-charcoal">
+                        {option.label}
+                      </span>
+                      <span className="text-[10px] text-slate">
+                        {option.description}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </Card>
         </div>
       </main>

@@ -1,4 +1,5 @@
 import { NavBar } from "@/components/ui/tubelight-navbar";
+import { AccessibilityPopup } from "@/components/ui/accessibility-popup";
 
 const navItems = [
   { name: 'Dashboard', url: '/dashboard' },
@@ -17,6 +18,7 @@ export default function MarketingLayout({
   return (
     <div>
       <NavBar items={navItems} />
+      <AccessibilityPopup />
       {children}
     </div>
   );

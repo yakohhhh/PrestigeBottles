@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Atkinson_Hyperlegible } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { AccessibilityProvider } from "@/context/accessibility-context";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const atkinson = Atkinson_Hyperlegible({
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  variable: "--font-atkinson",
+});
 
 export const metadata: Metadata = {
   title: "PrestigeBottles | Certified Wine Asset Valuation",
@@ -17,12 +23,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className={`${inter.variable} font-sans`}>
-        <TooltipProvider>
-          {children}
-        </TooltipProvider>
-        <Toaster />
+    <html lang="fr">
+      <body className={`${inter.variable} ${atkinson.variable} font-sans`}>
+        <AccessibilityProvider>
+          <TooltipProvider>{children}</TooltipProvider>
+          <Toaster />
+        </AccessibilityProvider>
       </body>
     </html>
   );
