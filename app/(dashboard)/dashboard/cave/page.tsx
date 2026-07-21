@@ -1,13 +1,12 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useCallback } from "react";
 import {
   Search,
   Filter,
   Wine,
   ArrowUpDown,
   Eye,
-  Plus,
   Download,
   ChevronDown,
   Shield,
@@ -15,6 +14,10 @@ import {
   TrendingUp,
   MapPin,
   Calendar,
+  ScanLine,
+  Trash2,
+  RefreshCw,
+  AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,12 +25,17 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import {
+  fetchBottles,
+  deleteBottle as apiDeleteBottle,
+  Bottle,
+  Region,
+} from "@/lib/api";
+import { ScanBottleDialog } from "@/components/dashboard/ScanBottleDialog";
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
-
-type Region = "Bordeaux" | "Bourgogne" | "Champagne" | "Rhone" | "Autre";
 
 type SortField =
   | "nom"
@@ -39,169 +47,9 @@ type SortField =
 
 type SortDirection = "asc" | "desc";
 
-interface Bottle {
-  id: string;
-  nom: string;
-  appellation: string;
-  region: Region;
-  millesime: string;
-  quantite: number;
-  valeurUnitaire: number;
-  confiance: number;
-  liquidite: number;
-  tendance12m: number;
-}
-
 // ---------------------------------------------------------------------------
-// Data
+// Constants
 // ---------------------------------------------------------------------------
-
-const bottles: Bottle[] = [
-  {
-    id: "chateau-margaux-2015",
-    nom: "Chateau Margaux",
-    appellation: "Margaux, 1er Grand Cru Classe",
-    region: "Bordeaux",
-    millesime: "2015",
-    quantite: 2,
-    valeurUnitaire: 890,
-    confiance: 94,
-    liquidite: 91,
-    tendance12m: 7.2,
-  },
-  {
-    id: "dom-perignon-2012",
-    nom: "Dom Perignon",
-    appellation: "Champagne Brut",
-    region: "Champagne",
-    millesime: "2012",
-    quantite: 6,
-    valeurUnitaire: 220,
-    confiance: 91,
-    liquidite: 85,
-    tendance12m: 3.1,
-  },
-  {
-    id: "petrus-2010",
-    nom: "Petrus",
-    appellation: "Pomerol",
-    region: "Bordeaux",
-    millesime: "2010",
-    quantite: 1,
-    valeurUnitaire: 3450,
-    confiance: 96,
-    liquidite: 93,
-    tendance12m: 12.4,
-  },
-  {
-    id: "romanee-conti-2016",
-    nom: "Romanee-Conti",
-    appellation: "Vosne-Romanee Grand Cru",
-    region: "Bourgogne",
-    millesime: "2016",
-    quantite: 1,
-    valeurUnitaire: 12800,
-    confiance: 89,
-    liquidite: 72,
-    tendance12m: 18.6,
-  },
-  {
-    id: "opus-one-2018",
-    nom: "Opus One",
-    appellation: "Napa Valley",
-    region: "Autre",
-    millesime: "2018",
-    quantite: 2,
-    valeurUnitaire: 420,
-    confiance: 92,
-    liquidite: 78,
-    tendance12m: 5.8,
-  },
-  {
-    id: "sassicaia-2017",
-    nom: "Sassicaia",
-    appellation: "Bolgheri Sassicaia DOC",
-    region: "Autre",
-    millesime: "2017",
-    quantite: 3,
-    valeurUnitaire: 280,
-    confiance: 88,
-    liquidite: 74,
-    tendance12m: 4.2,
-  },
-  {
-    id: "lafite-rothschild-2009",
-    nom: "Lafite Rothschild",
-    appellation: "Pauillac, 1er Grand Cru Classe",
-    region: "Bordeaux",
-    millesime: "2009",
-    quantite: 3,
-    valeurUnitaire: 1250,
-    confiance: 93,
-    liquidite: 89,
-    tendance12m: 9.1,
-  },
-  {
-    id: "krug-grande-cuvee-nv",
-    nom: "Krug Grande Cuvee",
-    appellation: "Champagne Brut",
-    region: "Champagne",
-    millesime: "NV",
-    quantite: 12,
-    valeurUnitaire: 180,
-    confiance: 87,
-    liquidite: 82,
-    tendance12m: 2.8,
-  },
-  {
-    id: "guigal-la-mouline-2015",
-    nom: "Guigal La Mouline",
-    appellation: "Cote-Rotie",
-    region: "Rhone",
-    millesime: "2015",
-    quantite: 4,
-    valeurUnitaire: 320,
-    confiance: 85,
-    liquidite: 68,
-    tendance12m: 6.3,
-  },
-  {
-    id: "clos-de-tart-2014",
-    nom: "Clos de Tart",
-    appellation: "Clos de Tart Grand Cru",
-    region: "Bourgogne",
-    millesime: "2014",
-    quantite: 2,
-    valeurUnitaire: 580,
-    confiance: 90,
-    liquidite: 76,
-    tendance12m: 8.7,
-  },
-  {
-    id: "chateau-dyquem-2009",
-    nom: "Chateau d'Yquem",
-    appellation: "Sauternes, 1er Cru Superieur",
-    region: "Bordeaux",
-    millesime: "2009",
-    quantite: 6,
-    valeurUnitaire: 350,
-    confiance: 91,
-    liquidite: 80,
-    tendance12m: 4.5,
-  },
-  {
-    id: "bollinger-rd-2007",
-    nom: "Bollinger RD",
-    appellation: "Champagne Extra Brut",
-    region: "Champagne",
-    millesime: "2007",
-    quantite: 3,
-    valeurUnitaire: 195,
-    confiance: 86,
-    liquidite: 79,
-    tendance12m: 3.9,
-  },
-];
 
 const regions: Region[] = [
   "Bordeaux",
@@ -224,11 +72,15 @@ const sortOptions: { value: SortField; label: string }[] = [
 // Region badge color map
 // ---------------------------------------------------------------------------
 
-const regionStyles: Record<Region, string> = {
+const regionStyles: Record<string, string> = {
   Bordeaux: "bg-wine/10 text-wine border-wine/20",
   Bourgogne: "bg-gold/10 text-gold-muted border-gold/20",
   Champagne: "bg-olive/10 text-olive border-olive/20",
   Rhone: "bg-status-sell/10 text-status-sell border-status-sell/20",
+  Loire: "bg-blue-50 text-blue-600 border-blue-200",
+  Alsace: "bg-purple-50 text-purple-600 border-purple-200",
+  Languedoc: "bg-orange-50 text-orange-600 border-orange-200",
+  Provence: "bg-pink-50 text-pink-600 border-pink-200",
   Autre: "bg-slate/10 text-slate border-slate/20",
 };
 
@@ -266,17 +118,54 @@ function ScoreBar({ score }: { score: number }) {
 // ---------------------------------------------------------------------------
 
 export default function CavePage() {
+  const [bottles, setBottles] = useState<Bottle[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [apiError, setApiError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [activeRegion, setActiveRegion] = useState<Region | "Tous">("Tous");
   const [sortField, setSortField] = useState<SortField>("valeur");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
+
+  // Load bottles from backend
+  const loadBottles = useCallback(async () => {
+    setLoading(true);
+    setApiError(null);
+    try {
+      const data = await fetchBottles();
+      setBottles(data);
+    } catch {
+      setApiError(
+        "Impossible de charger les bouteilles. Verifiez que le backend NestJS est demarre sur le port 3001."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadBottles();
+  }, [loadBottles]);
+
+  const handleBottleAdded = useCallback((bottle: Bottle) => {
+    setBottles((prev) => [bottle, ...prev]);
+  }, []);
+
+  const handleDelete = useCallback(async (id: string) => {
+    if (!confirm("Supprimer cette bouteille de votre cave ?")) return;
+    try {
+      await apiDeleteBottle(id);
+      setBottles((prev) => prev.filter((b) => b.id !== id));
+    } catch {
+      alert("Erreur lors de la suppression.");
+    }
+  }, []);
 
   // Derived filtered + sorted list
   const filteredBottles = useMemo(() => {
     let result = [...bottles];
 
-    // Search filter
     if (search.trim()) {
       const q = search.toLowerCase();
       result = result.filter(
@@ -286,12 +175,10 @@ export default function CavePage() {
       );
     }
 
-    // Region filter
     if (activeRegion !== "Tous") {
       result = result.filter((b) => b.region === activeRegion);
     }
 
-    // Sort
     result.sort((a, b) => {
       let cmp = 0;
       switch (sortField) {
@@ -318,9 +205,8 @@ export default function CavePage() {
     });
 
     return result;
-  }, [search, activeRegion, sortField, sortDirection]);
+  }, [bottles, search, activeRegion, sortField, sortDirection]);
 
-  // Handle column header click for inline sorting
   function handleSort(field: SortField) {
     if (sortField === field) {
       setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
@@ -330,39 +216,54 @@ export default function CavePage() {
     }
   }
 
-  // Summary stats (static data matching the page subtitle)
+  // Dynamic stats
+  const totalQty = bottles.reduce((s, b) => s + b.quantite, 0);
+  const totalRefs = bottles.length;
+  const totalValue = bottles.reduce(
+    (s, b) => s + b.valeurUnitaire * b.quantite,
+    0
+  );
+  const avgConfiance =
+    bottles.length > 0
+      ? Math.round(bottles.reduce((s, b) => s + b.confiance, 0) / bottles.length)
+      : 0;
+  const avgLiquidite =
+    bottles.length > 0
+      ? Math.round(bottles.reduce((s, b) => s + b.liquidite, 0) / bottles.length)
+      : 0;
+
   const stats = [
     {
       label: "Total bouteilles",
-      value: "326",
+      value: loading ? "..." : String(totalQty),
       icon: Wine,
       iconColor: "text-wine",
       iconBg: "bg-wine/5",
     },
     {
       label: "References",
-      value: "87",
+      value: loading ? "..." : String(totalRefs),
       icon: Filter,
       iconColor: "text-gold",
       iconBg: "bg-gold/5",
     },
     {
-      label: "Valeur moyenne",
-      value: "150 EUR",
+      label: "Valeur totale",
+      value: loading ? "..." : `${totalValue.toLocaleString("fr-FR")} EUR`,
       icon: TrendingUp,
       iconColor: "text-green-600",
       iconBg: "bg-green-50",
     },
     {
       label: "Score confiance moyen",
-      value: "87/100",
+      value: loading ? "..." : `${avgConfiance}/100`,
       icon: Shield,
       iconColor: "text-wine",
       iconBg: "bg-wine/5",
     },
     {
       label: "Score liquidite moyen",
-      value: "78/100",
+      value: loading ? "..." : `${avgLiquidite}/100`,
       icon: Droplets,
       iconColor: "text-blue-600",
       iconBg: "bg-blue-50",
@@ -378,8 +279,17 @@ export default function CavePage() {
         <div className="max-w-7xl mx-auto">
           <h1 className="text-2xl font-bold text-charcoal">Ma cave</h1>
           <p className="text-sm text-slate mt-1">
-            326 bouteilles &mdash; 87 references &mdash; Valeur totale :{" "}
-            <span className="font-semibold text-charcoal">48 750 EUR</span>
+            {loading ? (
+              "Chargement..."
+            ) : (
+              <>
+                {totalQty} bouteilles &mdash; {totalRefs} references &mdash;
+                Valeur totale :{" "}
+                <span className="font-semibold text-charcoal">
+                  {totalValue.toLocaleString("fr-FR")} EUR
+                </span>
+              </>
+            )}
           </p>
         </div>
       </header>
@@ -389,6 +299,29 @@ export default function CavePage() {
       {/* ----------------------------------------------------------------- */}
       <main className="flex-1 overflow-y-auto bg-surface-bg">
         <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
+
+          {/* API error banner */}
+          {apiError && (
+            <div className="flex items-start gap-3 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+              <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+              <div className="flex-1 min-w-0">
+                <p className="text-xs text-red-700 font-medium">{apiError}</p>
+                <p className="text-[11px] text-red-500 mt-0.5">
+                  Demarrez le backend :{" "}
+                  <code className="font-mono bg-red-100 px-1 rounded">
+                    cd backend && npm run start:dev
+                  </code>
+                </p>
+              </div>
+              <button
+                onClick={loadBottles}
+                className="shrink-0 p-1 rounded-lg hover:bg-red-100 text-red-500 transition-colors"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
           {/* --------------------------------------------------------------- */}
           {/* Action bar                                                      */}
           {/* --------------------------------------------------------------- */}
@@ -413,9 +346,7 @@ export default function CavePage() {
               {(["Tous", ...regions] as const).map((r) => (
                 <button
                   key={r}
-                  onClick={() =>
-                    setActiveRegion(r as Region | "Tous")
-                  }
+                  onClick={() => setActiveRegion(r as Region | "Tous")}
                   className={cn(
                     "px-3 py-1 text-xs font-medium rounded-full border transition-all",
                     activeRegion === r
@@ -435,7 +366,8 @@ export default function CavePage() {
                 className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate bg-white border border-surface-border rounded-lg hover:border-wine/30 transition-colors"
               >
                 <ArrowUpDown className="w-3.5 h-3.5" />
-                Trier par : {sortOptions.find((o) => o.value === sortField)?.label}
+                Trier par :{" "}
+                {sortOptions.find((o) => o.value === sortField)?.label}
                 <ChevronDown
                   className={cn(
                     "w-3.5 h-3.5 transition-transform",
@@ -475,10 +407,25 @@ export default function CavePage() {
             <div className="flex items-center gap-2 lg:ml-auto">
               <Button
                 size="sm"
+                onClick={() => setScanOpen(true)}
                 className="bg-wine hover:bg-wine-hover text-white rounded-lg text-xs font-medium px-4 shadow-sm"
               >
-                <Plus className="w-3.5 h-3.5 mr-1.5" />
-                Ajouter
+                <ScanLine className="w-3.5 h-3.5 mr-1.5" />
+                Scanner etiquette
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={loadBottles}
+                className="border-surface-border text-charcoal rounded-lg text-xs font-medium px-3"
+                title="Rafraichir"
+              >
+                <RefreshCw
+                  className={cn(
+                    "w-3.5 h-3.5",
+                    loading && "animate-spin"
+                  )}
+                />
               </Button>
               <Button
                 variant="outline"
@@ -528,7 +475,6 @@ export default function CavePage() {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-surface-border bg-surface-bg/60">
-                    {/* Vin */}
                     <th className="text-left px-4 py-3">
                       <button
                         onClick={() => handleSort("nom")}
@@ -543,14 +489,12 @@ export default function CavePage() {
                         )}
                       </button>
                     </th>
-                    {/* Region */}
                     <th className="text-left px-4 py-3">
                       <span className="flex items-center gap-1 text-xs text-slate font-medium uppercase tracking-wider">
                         <MapPin className="w-3 h-3" />
                         Region
                       </span>
                     </th>
-                    {/* Millesime */}
                     <th className="text-left px-4 py-3">
                       <button
                         onClick={() => handleSort("millesime")}
@@ -565,13 +509,11 @@ export default function CavePage() {
                         )}
                       </button>
                     </th>
-                    {/* Quantite */}
                     <th className="text-center px-4 py-3">
                       <span className="text-xs text-slate font-medium uppercase tracking-wider">
                         Qte
                       </span>
                     </th>
-                    {/* Valeur unitaire */}
                     <th className="text-right px-4 py-3">
                       <button
                         onClick={() => handleSort("valeur")}
@@ -585,7 +527,6 @@ export default function CavePage() {
                         )}
                       </button>
                     </th>
-                    {/* Confiance */}
                     <th className="text-left px-4 py-3">
                       <button
                         onClick={() => handleSort("confiance")}
@@ -600,7 +541,6 @@ export default function CavePage() {
                         )}
                       </button>
                     </th>
-                    {/* Liquidite */}
                     <th className="text-left px-4 py-3">
                       <button
                         onClick={() => handleSort("liquidite")}
@@ -615,7 +555,6 @@ export default function CavePage() {
                         )}
                       </button>
                     </th>
-                    {/* Tendance 12m */}
                     <th className="text-right px-4 py-3">
                       <button
                         onClick={() => handleSort("tendance")}
@@ -629,121 +568,150 @@ export default function CavePage() {
                         )}
                       </button>
                     </th>
-                    {/* Action */}
                     <th className="text-center px-4 py-3">
                       <span className="text-xs text-slate font-medium uppercase tracking-wider">
-                        Action
+                        Actions
                       </span>
                     </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-surface-border">
-                  {filteredBottles.length === 0 && (
+                  {loading && (
+                    <tr>
+                      <td
+                        colSpan={9}
+                        className="text-center py-16 text-sm text-slate"
+                      >
+                        <RefreshCw className="w-6 h-6 mx-auto mb-3 text-surface-border animate-spin" />
+                        Chargement de votre cave...
+                      </td>
+                    </tr>
+                  )}
+                  {!loading && filteredBottles.length === 0 && (
                     <tr>
                       <td
                         colSpan={9}
                         className="text-center py-16 text-sm text-slate"
                       >
                         <Wine className="w-8 h-8 mx-auto mb-3 text-surface-border" />
-                        Aucun vin ne correspond a votre recherche.
+                        {bottles.length === 0
+                          ? "Votre cave est vide. Scannez une etiquette pour commencer !"
+                          : "Aucun vin ne correspond a votre recherche."}
                       </td>
                     </tr>
                   )}
-                  {filteredBottles.map((bottle) => (
-                    <tr
-                      key={bottle.id}
-                      className="hover:bg-surface-bg/50 transition-colors group"
-                    >
-                      {/* Vin */}
-                      <td className="px-4 py-3">
-                        <div>
-                          <span className="font-medium text-charcoal text-sm">
-                            {bottle.nom}
-                          </span>
-                          <p className="text-xs text-slate mt-0.5">
-                            {bottle.appellation}
-                          </p>
-                        </div>
-                      </td>
-                      {/* Region */}
-                      <td className="px-4 py-3">
-                        <Badge
-                          variant="outline"
-                          className={cn(
-                            "text-[11px] font-medium",
-                            regionStyles[bottle.region]
-                          )}
-                        >
-                          {bottle.region}
-                        </Badge>
-                      </td>
-                      {/* Millesime */}
-                      <td className="px-4 py-3">
-                        <span className="text-sm text-charcoal font-mono">
-                          {bottle.millesime}
-                        </span>
-                      </td>
-                      {/* Quantite */}
-                      <td className="px-4 py-3 text-center">
-                        <span className="text-sm text-charcoal font-medium">
-                          {bottle.quantite}
-                        </span>
-                      </td>
-                      {/* Valeur unitaire */}
-                      <td className="px-4 py-3 text-right">
-                        <span className="text-sm font-bold text-charcoal font-mono">
-                          {bottle.valeurUnitaire.toLocaleString("fr-FR")} EUR
-                        </span>
-                      </td>
-                      {/* Confiance */}
-                      <td className="px-4 py-3">
-                        <ScoreBar score={bottle.confiance} />
-                      </td>
-                      {/* Liquidite */}
-                      <td className="px-4 py-3">
-                        <ScoreBar score={bottle.liquidite} />
-                      </td>
-                      {/* Tendance 12m */}
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <TrendingUp
+                  {!loading &&
+                    filteredBottles.map((bottle) => (
+                      <tr
+                        key={bottle.id}
+                        className="hover:bg-surface-bg/50 transition-colors group"
+                      >
+                        {/* Vin */}
+                        <td className="px-4 py-3">
+                          <div>
+                            <span className="font-medium text-charcoal text-sm">
+                              {bottle.nom}
+                            </span>
+                            <p className="text-xs text-slate mt-0.5">
+                              {bottle.appellation}
+                            </p>
+                          </div>
+                        </td>
+                        {/* Region */}
+                        <td className="px-4 py-3">
+                          <Badge
+                            variant="outline"
                             className={cn(
-                              "w-3.5 h-3.5",
-                              bottle.tendance12m >= 10
-                                ? "text-green-600"
-                                : bottle.tendance12m >= 5
-                                ? "text-green-500"
-                                : "text-amber-500"
-                            )}
-                          />
-                          <span
-                            className={cn(
-                              "text-sm font-semibold font-mono",
-                              bottle.tendance12m >= 10
-                                ? "text-green-600"
-                                : bottle.tendance12m >= 5
-                                ? "text-green-500"
-                                : "text-amber-500"
+                              "text-[11px] font-medium",
+                              regionStyles[bottle.region] ??
+                                "bg-slate/10 text-slate border-slate/20"
                             )}
                           >
-                            +{bottle.tendance12m.toFixed(1)}%
+                            {bottle.region}
+                          </Badge>
+                        </td>
+                        {/* Millesime */}
+                        <td className="px-4 py-3">
+                          <span className="text-sm text-charcoal font-mono">
+                            {bottle.millesime}
                           </span>
-                        </div>
-                      </td>
-                      {/* Action */}
-                      <td className="px-4 py-3 text-center">
-                        <Link href={`/dashboard/bottle/${bottle.id}`}>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-wine hover:text-wine-hover hover:bg-wine/5 opacity-60 group-hover:opacity-100 transition-opacity"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </Button>
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        {/* Quantite */}
+                        <td className="px-4 py-3 text-center">
+                          <span className="text-sm text-charcoal font-medium">
+                            {bottle.quantite}
+                          </span>
+                        </td>
+                        {/* Valeur unitaire */}
+                        <td className="px-4 py-3 text-right">
+                          <span className="text-sm font-bold text-charcoal font-mono">
+                            {bottle.valeurUnitaire.toLocaleString("fr-FR")} EUR
+                          </span>
+                        </td>
+                        {/* Confiance */}
+                        <td className="px-4 py-3">
+                          <ScoreBar score={bottle.confiance} />
+                        </td>
+                        {/* Liquidite */}
+                        <td className="px-4 py-3">
+                          <ScoreBar score={bottle.liquidite} />
+                        </td>
+                        {/* Tendance 12m */}
+                        <td className="px-4 py-3 text-right">
+                          <div className="flex items-center justify-end gap-1">
+                            <TrendingUp
+                              className={cn(
+                                "w-3.5 h-3.5",
+                                bottle.tendance12m >= 10
+                                  ? "text-green-600"
+                                  : bottle.tendance12m >= 5
+                                  ? "text-green-500"
+                                  : bottle.tendance12m < 0
+                                  ? "text-red-500"
+                                  : "text-amber-500"
+                              )}
+                            />
+                            <span
+                              className={cn(
+                                "text-sm font-semibold font-mono",
+                                bottle.tendance12m >= 10
+                                  ? "text-green-600"
+                                  : bottle.tendance12m >= 5
+                                  ? "text-green-500"
+                                  : bottle.tendance12m < 0
+                                  ? "text-red-500"
+                                  : "text-amber-500"
+                              )}
+                            >
+                              {bottle.tendance12m >= 0 ? "+" : ""}
+                              {bottle.tendance12m.toFixed(1)}%
+                            </span>
+                          </div>
+                        </td>
+                        {/* Actions */}
+                        <td className="px-4 py-3">
+                          <div className="flex items-center justify-center gap-1">
+                            <Link href={`/dashboard/bottle/${bottle.id}`}>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-wine hover:text-wine-hover hover:bg-wine/5 opacity-60 group-hover:opacity-100 transition-opacity"
+                              >
+                                <Eye className="w-4 h-4" />
+                              </Button>
+                            </Link>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleDelete(bottle.id)}
+                              className="text-slate hover:text-red-500 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-opacity"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
                 </tbody>
               </table>
             </div>
@@ -751,9 +719,11 @@ export default function CavePage() {
             {/* Table footer */}
             <div className="flex items-center justify-between px-4 py-3 border-t border-surface-border bg-surface-bg/40">
               <p className="text-xs text-slate">
-                {filteredBottles.length} vin{filteredBottles.length !== 1 && "s"}{" "}
-                affiche{filteredBottles.length !== 1 && "s"}
-                {(search.trim() || activeRegion !== "Tous") && " (filtre actif)"}
+                {filteredBottles.length} vin
+                {filteredBottles.length !== 1 && "s"} affiche
+                {filteredBottles.length !== 1 && "s"}
+                {(search.trim() || activeRegion !== "Tous") &&
+                  " (filtre actif)"}
               </p>
               <p className="text-xs text-slate">
                 Valeur affichee :{" "}
@@ -771,6 +741,14 @@ export default function CavePage() {
           </Card>
         </div>
       </main>
+
+      {/* Scan Dialog */}
+      {scanOpen && (
+        <ScanBottleDialog
+          onClose={() => setScanOpen(false)}
+          onBottleAdded={handleBottleAdded}
+        />
+      )}
     </div>
   );
 }

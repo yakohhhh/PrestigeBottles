@@ -12,8 +12,9 @@ import { colors, typography, spacing, radius, shadows } from '../../design-syste
 import { Badge } from '../../components/ui/Badge';
 import { SectionHeader } from '../../components/ui/Layout';
 import { useAppStore } from '../../store';
-import { formatCurrency, formatPercentage } from '../../utils/format';
+import { formatCurrency } from '../../utils/format';
 import { MarketplaceItem, MarketplaceStatus } from '../../types';
+import { useSimplifiedMode } from '../../hooks/useSimplifiedMode';
 
 function getStatusConfig(status: MarketplaceStatus): { label: string; variant: 'success' | 'gold' | 'neutral' | 'wine' } {
   switch (status) {
@@ -83,9 +84,55 @@ function MarketplaceRow({ item }: { item: MarketplaceItem }) {
   );
 }
 
+const STATUS_LABELS: Record<MarketplaceStatus, string> = {
+  disponible: 'Disponible à la vente',
+  en_vente: 'En vente',
+  vendue: 'Vendue',
+  en_attente: 'En attente',
+};
+
+const STATUS_COLORS: Record<MarketplaceStatus, string> = {
+  disponible: colors.status.buy,
+  en_vente: colors.gold[600],
+  vendue: colors.text.disabled,
+  en_attente: colors.wine[700],
+};
+
 export function MarketplaceScreen() {
   const items = useAppStore((s) => s.marketplaceItems);
   const marketIndices = useAppStore((s) => s.marketIndices);
+  const { isSimplified } = useSimplifiedMode();
+
+  if (isSimplified) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <Text style={[styles.title, { fontSize: typography.sizes.h1 }]}>Marché</Text>
+          <Text style={styles.subtitle}>Vos bouteilles à vendre</Text>
+        </View>
+        <FlatList
+          data={items}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <View style={simMktStyles.row}>
+              <View style={simMktStyles.icon}>
+                <Feather name="circle" size={18} color={colors.gold[600]} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={simMktStyles.name} numberOfLines={1}>{item.name}</Text>
+                <Text style={simMktStyles.year}>{item.vintage}</Text>
+                <Text style={[simMktStyles.status, { color: STATUS_COLORS[item.status] }]}>{STATUS_LABELS[item.status]}</Text>
+              </View>
+              <Text style={simMktStyles.price}>{formatCurrency(item.suggestedPrice)}</Text>
+            </View>
+          )}
+          contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl }}
+          ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: colors.border.subtle }} />}
+          showsVerticalScrollIndicator={false}
+        />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -132,6 +179,44 @@ export function MarketplaceScreen() {
 }
 
 export default MarketplaceScreen;
+
+const simMktStyles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: spacing.lg,
+  },
+  icon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.full,
+    backgroundColor: colors.gold[50],
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.md,
+  },
+  name: {
+    fontFamily: typography.families.bodyMedium,
+    fontSize: typography.sizes.body,
+    color: colors.text.primary,
+  },
+  year: {
+    fontFamily: typography.families.body,
+    fontSize: typography.sizes.bodySm,
+    color: colors.text.tertiary,
+    marginTop: spacing.xxs,
+  },
+  status: {
+    fontFamily: typography.families.bodyMedium,
+    fontSize: typography.sizes.bodySm,
+    marginTop: spacing.xxs,
+  },
+  price: {
+    fontFamily: typography.families.heading,
+    fontSize: typography.sizes.body,
+    color: colors.text.primary,
+  },
+});
 
 const styles = StyleSheet.create({
   container: {

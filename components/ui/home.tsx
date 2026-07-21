@@ -42,6 +42,7 @@ const ScrollExpandMedia = ({
   const bgVideoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setScrollProgress(0);
     setShowContent(false);
     setMediaFullyExpanded(false);

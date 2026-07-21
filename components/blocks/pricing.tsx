@@ -1,7 +1,6 @@
 "use client";
 
 import { buttonVariants } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
@@ -15,7 +14,10 @@ interface PricingPlan {
   name: string;
   price: string;
   yearlyPrice: string;
-  period: string;
+  monthlyPeriod?: string;
+  yearlyPeriod?: string;
+  monthlySubtitle?: string;
+  yearlySubtitle?: string;
   features: string[];
   description: string;
   buttonText: string;
@@ -81,25 +83,27 @@ export function Pricing({
       </div>
 
       <div className="flex items-center justify-center gap-3 mb-12">
-        <span className={cn("text-sm font-medium transition-colors", isMonthly ? "text-charcoal" : "text-slate")}>
+        <span 
+          className={cn("text-sm font-medium transition-colors cursor-pointer", isMonthly ? "text-charcoal" : "text-slate")}
+          onClick={() => handleToggle(false)}
+        >
           Mensuel
         </span>
-        <label className="relative inline-flex items-center cursor-pointer">
-          <Label>
-            <Switch
-              ref={switchRef}
-              checked={!isMonthly}
-              onCheckedChange={handleToggle}
-              className="relative"
-            />
-          </Label>
-        </label>
-        <span className={cn("text-sm font-medium transition-colors", !isMonthly ? "text-charcoal" : "text-slate")}>
+        <Switch
+          ref={switchRef}
+          checked={!isMonthly}
+          onCheckedChange={handleToggle}
+          className="relative"
+        />
+        <span 
+          className={cn("text-sm font-medium transition-colors cursor-pointer", !isMonthly ? "text-charcoal" : "text-slate")}
+          onClick={() => handleToggle(true)}
+        >
           Annuel <span className="text-wine font-semibold">&ndash;20%</span>
         </span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8 items-start">
         {plans.map((plan, index) => (
           <motion.div
             key={index}
@@ -136,7 +140,7 @@ export function Pricing({
                     value={
                       isMonthly ? Number(plan.price) : Number(plan.yearlyPrice)
                     }
-                    format={{ style: "currency", currency: "EUR", minimumFractionDigits: 0, maximumFractionDigits: 0 }}
+                    format={{ style: "currency", currency: "EUR", minimumFractionDigits: 0, maximumFractionDigits: 2 }}
                     transformTiming={{
                       duration: 500,
                       easing: "ease-out",
@@ -146,12 +150,14 @@ export function Pricing({
                   />
                 </span>
                 <span className="text-sm font-medium text-slate">
-                  / {plan.period}
+                  / {isMonthly ? (plan.monthlyPeriod || "mois") : (plan.yearlyPeriod || "an")}
                 </span>
               </div>
 
-              <p className="text-xs text-slate mt-1">
-                {isMonthly ? "facture mensuellement" : "facture annuellement"}
+              <p className="text-xs text-slate mt-1 h-4">
+                {isMonthly 
+                  ? (plan.monthlySubtitle || "facturé mensuellement") 
+                  : (plan.yearlySubtitle || "facturé annuellement")}
               </p>
 
               <ul className="mt-6 gap-3 flex flex-col text-sm">

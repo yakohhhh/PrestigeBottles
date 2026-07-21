@@ -40,7 +40,9 @@ const SUCCESSION_FEATURES = [
   },
 ];
 
-export function SuccessionScreen({ navigation }: any) {
+type NavProps = { navigation: { navigate: (screen: string, params?: Record<string, unknown>) => void; goBack: () => void } };
+
+export function SuccessionScreen({ navigation }: NavProps) {
   const portfolio = useAppStore((s) => s.portfolio);
   const user = useAppStore((s) => s.user);
   const isPremium = user.plan === 'premium' || user.plan === 'professional';
@@ -140,7 +142,7 @@ export function SuccessionScreen({ navigation }: any) {
           <View style={styles.contactRow}>
             <Feather name="phone" size={18} color={colors.text.tertiary} />
             <View style={styles.contactContent}>
-              <Text style={styles.contactTitle}>Besoin d'accompagnement ?</Text>
+              <Text style={styles.contactTitle}>{"Besoin d'accompagnement ?"}</Text>
               <Text style={styles.contactDescription}>
                 Notre equipe de conseillers patrimoniaux est a votre disposition pour vous accompagner dans vos demarches de succession.
               </Text>

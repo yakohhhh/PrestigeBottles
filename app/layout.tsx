@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Inter, Atkinson_Hyperlegible } from "next/font/google";
-import "./globals.css";
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { AccessibilityProvider } from "@/context/accessibility-context";
+import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const atkinson = Atkinson_Hyperlegible({
@@ -23,7 +25,10 @@ export default function RootLayout({
   return (
     <html lang="fr">
       <body className={`${inter.variable} ${atkinson.variable} font-sans`}>
-        <AccessibilityProvider>{children}</AccessibilityProvider>
+        <AccessibilityProvider>
+          <TooltipProvider>{children}</TooltipProvider>
+          <Toaster />
+        </AccessibilityProvider>
       </body>
     </html>
   );

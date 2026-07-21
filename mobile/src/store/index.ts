@@ -28,6 +28,10 @@ interface AppState {
   notaireClients: NotaireClient[];
   isNotaireMode: boolean;
   setNotaireMode: (value: boolean) => void;
+
+  // Simplified mode
+  isSimplified: boolean;
+  setSimplified: (value: boolean) => void;
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -76,4 +80,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   notaireClients: mockNotaireClients,
   isNotaireMode: false,
   setNotaireMode: (value) => set({ isNotaireMode: value }),
+
+  // Simplified mode
+  isSimplified: false,
+  setSimplified: (value) => set({ isSimplified: value }),
 }));

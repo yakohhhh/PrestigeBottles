@@ -9,9 +9,18 @@ interface DataPoint {
 }
 
 export function Component() {
-  const [data, setData] = useState<DataPoint[]>([])
+  const [data, setData] = useState<DataPoint[]>(() => {
+    const initial: DataPoint[] = []
+    for (let i = 0; i < 20; i++) {
+      initial.push({
+        time: Date.now() - (20 - i) * 1000,
+        value: 30 + Math.random() * 40,
+      })
+    }
+    return initial
+  })
   const [hoveredPoint, setHoveredPoint] = useState<DataPoint | null>(null)
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 })
+  const [, setMousePos] = useState({ x: 0, y: 0 })
   const svgRef = useRef<SVGSVGElement>(null)
 
   const maxPoints = 30
@@ -20,15 +29,6 @@ export function Component() {
   const padding = { top: 20, right: 20, bottom: 40, left: 50 }
 
   useEffect(() => {
-    const initial: DataPoint[] = []
-    for (let i = 0; i < 20; i++) {
-      initial.push({
-        time: Date.now() - (20 - i) * 1000,
-        value: 30 + Math.random() * 40,
-      })
-    }
-    setData(initial)
-
     const interval = setInterval(() => {
       setData((prev) => {
         const newPoint: DataPoint = {
