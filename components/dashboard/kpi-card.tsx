@@ -1,7 +1,17 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { ArrowUpRight, ArrowDownRight, TrendingUp, Activity } from "lucide-react"
+import { ArrowUpRight, ArrowDownRight, Activity } from "lucide-react"
+import type { LucideIcon } from "lucide-react"
 
-export function KPICard({ title, value, change, trend = "up", subtext, icon: Icon }: any) {
+interface KPICardProps {
+  title: string
+  value: string | number
+  change?: string | number
+  trend?: "up" | "down"
+  subtext?: string
+  icon?: LucideIcon
+}
+
+export function KPICard({ title, value, change, trend = "up", subtext, icon: Icon }: KPICardProps) {
   return (
     <Card className="bg-prestige-dark-green/40 border-prestige-gold/20 backdrop-blur-md shadow-xl">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
