@@ -32,12 +32,16 @@ export function AccessibilityProvider({
   const [mode, setModeState] = useState<AccessibilityMode>("normal");
   const [fontSize, setFontSizeState] = useState<FontSize>("normal");
 
+  // Hydrate persisted preferences on mount. localStorage is only available
+  // client-side, so this must run in an effect rather than a lazy state
+  // initializer: keeping the server render and the first client render on the
+  // "normal" default avoids a hydration mismatch on the data-accessibility
+  // attribute, then we sync to the stored value after mount.
   useEffect(() => {
     const storedMode = localStorage.getItem(STORAGE_KEY) as AccessibilityMode | null;
-    if (storedMode === "accessible" || storedMode === "normal") {
-      setModeState(storedMode);
-    }
     const storedSize = localStorage.getItem(FONT_SIZE_KEY) as FontSize | null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional one-time hydration from persisted storage
+    if (storedMode === "accessible" || storedMode === "normal") setModeState(storedMode);
     if (storedSize === "normal" || storedSize === "large" || storedSize === "xlarge") {
       setFontSizeState(storedSize);
     }
