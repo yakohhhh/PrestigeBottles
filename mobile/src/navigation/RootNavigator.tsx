@@ -49,9 +49,9 @@ export type MainTabParamList = {
 // Navigator instances
 // ---------------------------------------------------------------------------
 
-const DashboardStack = createNativeStackNavigator();
-const CaveStack = createNativeStackNavigator();
-const Tab = createBottomTabNavigator();
+const DashboardStack = createNativeStackNavigator<DashboardStackParamList>();
+const CaveStack = createNativeStackNavigator<CaveStackParamList>();
+const Tab = createBottomTabNavigator<MainTabParamList>();
 
 // ---------------------------------------------------------------------------
 // Dashboard stack

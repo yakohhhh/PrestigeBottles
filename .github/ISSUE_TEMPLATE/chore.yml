@@ -1,7 +1,7 @@
 name: "Chore / Maintenance"
 description: "Tâche de maintenance, config ou refactoring"
 title: "[CHORE] "
-labels: ["type: chore"]
+labels: ["type: chore", "status: todo"]
 body:
   - type: markdown
     attributes:

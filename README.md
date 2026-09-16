@@ -11,8 +11,8 @@ Plateforme d'investissement en bouteilles de vin et spiritueux de prestige. Dash
 
 ## Prérequis
 
-- [Node.js](https://nodejs.org/) >= 18
-- [pnpm](https://pnpm.io/) (recommandé) ou npm
+- [Node.js](https://nodejs.org/) 22 (`.nvmrc`)
+- npm (fourni avec Node ; lockfiles versionnés)
 
 ## Installation
 
@@ -22,9 +22,8 @@ git clone git@github.com:yakohhhh/PrestigeBottles.git
 cd PrestigeBottles
 
 # Installer les dépendances
-pnpm install
-# ou
-npm install
+npm ci
+npm --prefix mobile ci
 ```
 
 ## Lancer le projet
@@ -32,8 +31,6 @@ npm install
 ### Application Web (Next.js)
 
 ```bash
-pnpm dev
-# ou
 npm run dev
 ```
 
@@ -43,8 +40,8 @@ Ouvrir [http://localhost:3000](http://localhost:3000) dans le navigateur.
 
 ```bash
 cd mobile
-pnpm install
-pnpm start
+npm ci
+npm start
 ```
 
 ## Business model & offres
@@ -106,6 +103,11 @@ PrestigeBottles/
 ├── public/               # Assets statiques
 └── .github/              # Config GitHub (templates, CODEOWNERS)
 ```
+
+## CI/CD et GitHub Projects
+
+Les contrôles web, backend et mobile, les déploiements Vercel et la synchronisation
+des tickets sont décrits dans [le guide CI/CD](docs/ci-cd.md).
 
 ## Workflow Git
 

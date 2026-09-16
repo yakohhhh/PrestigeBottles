@@ -18,7 +18,11 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "prepare": "husky"
+    "prepare": "husky",
+    "typecheck": "next typegen && tsc --noEmit",
+    "build:backend": "npm run build --workspace backend",
+    "test:automation": "node --test scripts/github/*.node-test.mjs",
+    "test:smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "@number-flow/react": "^0.5.12",
@@ -75,5 +79,8 @@
     "*.{ts,tsx,mts}": [
       "eslint --fix"
     ]
+  },
+  "engines": {
+    "node": ">=22 <23"
   }
 }

@@ -5,124 +5,157 @@ on:
     branches: [main, develop]
   pull_request:
     branches: [main, develop]
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  CI: 'true'
+  NEXT_TELEMETRY_DISABLED: '1'
+
 jobs:
-  branch-name:
-    name: Branch Name
-    if: github.event_name == 'pull_request'
+  changes:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.filter.outputs.app }}
+      mobile: ${{ steps.filter.outputs.mobile }}
     steps:
-      - name: Validate branch name
-        run: |
-          BRANCH="${{ github.head_ref }}"
-          PATTERN="^(feat|fix|infra|refactor|docs|chore|test|hotfix)\/[0-9]+-[a-z0-9-]+$"
-
-          echo "Branch: $BRANCH"
-
-          if [[ "$BRANCH" =~ $PATTERN ]]; then
-            echo "Branch name is valid"
-          else
-            echo "Invalid branch name: $BRANCH"
-            echo ""
-            echo "Expected format: <type>/<issue-number>-<description>"
-            echo ""
-            echo "Allowed types:"
-            echo "  feat/      - New feature"
-            echo "  fix/       - Bug fix"
-            echo "  infra/     - CI/CD, config, devops"
-            echo "  refactor/  - Code refactoring"
-            echo "  docs/      - Documentation"
-            echo "  chore/     - Maintenance, dependencies"
-            echo "  test/      - Adding or updating tests"
-            echo "  hotfix/    - Urgent production fix"
-            echo ""
-            echo "Examples:"
-            echo "  feat/42-user-authentication"
-            echo "  fix/15-login-crash"
-            echo "  infra/20-setup-cicd-pipeline"
-            exit 1
-          fi
-
-  install:
-    name: Install Dependencies
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          node-version: 22
-
-      - name: Cache node_modules
-        id: cache
-        uses: actions/cache@v4
-        with:
-          path: node_modules
-          key: node-modules-${{ hashFiles('package-lock.json') }}
-
-      - name: Install dependencies
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: npm ci
+          persist-credentials: false
+          fetch-depth: 0
+      - id: filter
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: node scripts/github/changed-paths.mjs
 
   lint:
     name: Lint
-    needs: install
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          node-version: 22
-
-      - name: Restore node_modules
-        uses: actions/cache@v4
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          path: node_modules
-          key: node-modules-${{ hashFiles('package-lock.json') }}
-
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci --no-audit --no-fund
+        env:
+          HUSKY: '0'
       - run: npm run lint
 
   test:
     name: Test
-    needs: install
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          node-version: 22
-
-      - name: Restore node_modules
-        uses: actions/cache@v4
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          path: node_modules
-          key: node-modules-${{ hashFiles('package-lock.json') }}
-
-      - name: Run tests
-        run: npm test -- --reporter=verbose
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci --no-audit --no-fund
+        env:
+          HUSKY: '0'
+      - run: npm test
+      - run: npm run test:automation
 
   build:
     name: Build
-    needs: install
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          node-version: 22
-
-      - name: Restore node_modules
-        uses: actions/cache@v4
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          path: node_modules
-          key: node-modules-${{ hashFiles('package-lock.json') }}
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci --no-audit --no-fund
+        env:
+          HUSKY: '0'
+      - run: npm run typecheck
+      - run: npm run build:backend
+      - run: npm run build
+      - run: npm run test:smoke
 
-      - name: Build application
-        run: npm run build
+  mobile:
+    name: Mobile
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run build:check
+
+  workflows:
+    name: Workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version: '1.24'
+          cache: false
+      - name: Validate GitHub Actions syntax and expressions
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          actionlint -color
+
+  gate:
+    name: CI gate
+    if: always()
+    needs: [changes, lint, test, build, mobile, workflows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every applicable check
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          node -e '
+            const jobs = JSON.parse(process.env.RESULTS);
+            const app = jobs.changes.outputs.app === "true";
+            const mobile = jobs.changes.outputs.mobile === "true";
+            const required = ["changes", "workflows", ...(app ? ["lint", "test", "build"] : []), ...(mobile ? ["mobile"] : [])];
+            for (const name of required) {
+              if (jobs[name].result !== "success") throw new Error(name + ": " + jobs[name].result);
+            }
+          '

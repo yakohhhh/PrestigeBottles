@@ -1,0 +1,13 @@
+{
+  "id": "PVT_kwHOCL63Bc4BQ9Qt",
+  "url": "https://github.com/users/yakohhhh/projects/1",
+  "statusField": "Status",
+  "statuses": {
+    "status: todo": "Todo",
+    "status: in-progress": "In Progress",
+    "status: review": "Review",
+    "status: done": "Done"
+  },
+  "closedByField": "Closed by",
+  "closedAtField": "Closed at"
+}
