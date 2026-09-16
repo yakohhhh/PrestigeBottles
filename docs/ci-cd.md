@@ -52,8 +52,9 @@ L'intégration Git Vercel existante assure les previews et la production depuis
 `main`. GitHub Actions vérifie les déploiements Vercel réussis (HTTP,
 Lighthouse, accessibilité) et signale leurs échecs. Les rapports Lighthouse
 restent dans les artifacts GitHub ; pas de publication en stockage public.
-Les workflows utilisent la configuration de la branche par défaut pour ces
-événements et n'exposent aucun secret à du code de PR.
+Le contrôle Vercel utilise la révision exacte de son workflow (y compris
+pour valider une PR de refonte) et ne reçoit aucun secret. La synchronisation
+Projects utilise uniquement la branche par défaut, avec son secret dédié.
 
 Les contrôles après déploiement ne constituent pas une promotion ni un rollback
 automatique. La fusion dans `main` doit être protégée par **CI gate**. Un push
