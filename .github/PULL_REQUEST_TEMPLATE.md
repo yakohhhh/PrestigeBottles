@@ -1,20 +1,15 @@
-## 🔗 Issue liée
-Closes #
+## Changement
+<!-- Décrire le problème et le comportement obtenu. -->
 
-## 📝 Description
-<!-- Qu'est-ce que cette PR fait ? -->
+## Tickets liés
+<!-- Closes #123 ferme le ticket à la fusion dans main (branche par défaut).
+     Vers develop, utiliser Refs #123 et conserver Closes #123 dans la PR finale vers main. -->
 
-## 📸 Screenshots
-<!-- Si changement UI -->
+## Validation
+<!-- Commandes exécutées, résultats et limites éventuelles. -->
+- [ ] Contrôles CI applicables réussis
+- [ ] Critères d'acceptation du ticket vérifiés
+- [ ] Configuration / documentation mise à jour si nécessaire
 
-## ✅ Checklist
-- [ ] Code testé localement
-- [ ] Pas de `console.log` restant
-- [ ] Responsive vérifié
-- [ ] Types TypeScript corrects (pas de `any`)
-- [ ] Variables d'env documentées dans `.env.example` si ajoutées
-
-## 🧪 Comment tester
-1. ...
-2. ...
-3. ...
+## Déploiement
+<!-- Lien preview Vercel, configuration nécessaire et retour arrière si pertinent. -->

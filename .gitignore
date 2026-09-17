@@ -43,3 +43,6 @@ next-env.d.ts
 
 # Expo dev artifacts
 .expo/
+
+# Local dependency audit reports
+audit-results/

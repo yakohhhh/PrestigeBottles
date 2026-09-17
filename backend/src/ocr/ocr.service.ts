@@ -1,9 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import * as path from 'path';
 import axios from 'axios';
-import * as sharpLib from 'sharp';
-const sharp: typeof import('sharp') = (sharpLib as unknown as Record<string, unknown>).default as typeof import('sharp') ?? sharpLib;
-import { createWorker } from 'tesseract.js';
+import sharp from 'sharp';
+import { createWorker, PSM } from 'tesseract.js';
 import { ScanData, ScanResult, Region, QualityTier } from '../shared/types';
 import {
   APPELLATIONS,
@@ -77,14 +76,14 @@ export class OcrService {
         const langPath = path.join(__dirname, '..', '..');
         console.log(`📁 langPath: ${langPath}`);
 
-        const worker = await (createWorker as unknown as (...args: unknown[]) => Promise<unknown>)('eng+fra', 1, {
+        const worker = await createWorker('eng+fra', 1, {
           langPath,
           logger: () => {},
           errorHandler: () => {},
         });
 
         // Try each version and each PSM mode, keep the best result
-        const psmModes = ['3', '6', '11']; // auto, uniform block, sparse text
+        const psmModes = [PSM.AUTO, PSM.SINGLE_BLOCK, PSM.SPARSE_TEXT]; // auto, uniform block, sparse text
         let bestText = '';
 
         for (const buf of versions) {

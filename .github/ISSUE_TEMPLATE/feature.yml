@@ -1,7 +1,7 @@
 name: "Feature Request"
 description: "Proposer une nouvelle fonctionnalité"
 title: "[FEATURE] "
-labels: ["type: feature"]
+labels: ["type: feature", "status: todo"]
 body:
   - type: markdown
     attributes:

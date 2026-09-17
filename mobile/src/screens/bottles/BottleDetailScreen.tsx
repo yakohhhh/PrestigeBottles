@@ -17,7 +17,7 @@ import { Divider } from '../../components/ui/Layout';
 import { useAppStore } from '../../store';
 import { formatCurrency, formatPercentage, formatDate, getConfidenceLabel, getLiquidityLabel } from '../../utils/format';
 
-type RouteNavProps = { navigation: { navigate: (screen: string, params?: Record<string, unknown>) => void; goBack: () => void }; route: { params?: Record<string, unknown> } };
+type RouteNavProps = { navigation: { goBack: () => void }; route: { params: { bottleId: string } } };
 
 export function BottleDetailScreen({ route, navigation }: RouteNavProps) {
   const bottleId = route.params?.bottleId;

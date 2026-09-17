@@ -1,0 +1,33 @@
+name: Project sync
+
+on:
+  issues:
+    types: [opened, reopened, closed, labeled, unlabeled, transferred]
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */6 * * *'
+
+permissions:
+  contents: read
+
+# Reconciliation also repairs events coalesced by GitHub concurrency.
+concurrency:
+  group: project-sync-${{ github.event.issue.number || 'reconcile' }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+      - name: Synchronize issues and closure attribution
+        env:
+          GH_TOKEN: ${{ secrets.PROJECTS_TOKEN }}
+        run: node scripts/github/project-sync.mjs
