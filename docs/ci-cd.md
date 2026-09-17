@@ -33,7 +33,7 @@ npm et font toujours `npm ci` : aucun cache de `node_modules` partagé entre job
 
 - **Lint** : ESLint sur le dépôt.
 - **Test** : Vitest et tests Node des automatisations.
-- **Build** : types web, compilation NestJS et Next.js, smoke tests.
+- **Build** : types web, compilation NestJS et Next.js, smoke tests et Lighthouse local.
 - **Mobile** : types et export des bundles iOS/Android, sans publication store.
 - **Workflows** : actionlint, y compris les expressions et scripts shell.
 - **CI gate** : échoue si un contrôle applicable échoue, est annulé ou manque.
@@ -62,9 +62,15 @@ administrateur contournant les protections peut toujours déclencher Vercel.
 Pour revenir en arrière, utiliser le rollback Vercel vers un déploiement connu,
 puis une PR de revert validée par la CI.
 
-Les URLs acceptées sont HTTPS sur `*.vercel.app`. Une preview protégée renvoyant
-401/403 fait échouer la vérification : configurer son accès dans Vercel avant
-d'utiliser les audits automatiques. Aucune clé de contournement n'est exposée.
+Les URLs acceptées sont HTTPS sur `*.vercel.app`. Les redirections internes
+sont suivies. Une preview redirigée vers Vercel Authentication est explicitement
+signalée comme privée : les contrôles HTTP applicatifs et Lighthouse distants
+ne sont pas exécutés. Le job Build audite systématiquement le build de production
+sur localhost, avec les mêmes seuils Lighthouse, indépendamment de Vercel.
+Une protection d'authentification sur un déploiement Production, une erreur HTTP
+ou une redirection externe inattendue reste un échec. Aucune clé de contournement
+n'est exposée et la page de connexion Vercel n'est jamais auditée comme si elle
+était l'application.
 
 Le backend n'a pas d'hébergement distant configuré dans ce dépôt : le proxy
 Next.js pointe actuellement sur `127.0.0.1:3001`. Les contrôles locaux testent ce
