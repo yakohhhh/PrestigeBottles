@@ -22,7 +22,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "build:backend": "npm run build --workspace backend",
     "test:automation": "node --test scripts/github/*.node-test.mjs",
-    "test:smoke": "node scripts/smoke.mjs"
+    "test:smoke": "node scripts/smoke.mjs",
+    "test:security": "playwright test"
   },
   "dependencies": {
     "@number-flow/react": "^0.5.12",
@@ -57,6 +58,7 @@
   "devDependencies": {
     "@commitlint/cli": "^20.4.3",
     "@commitlint/config-conventional": "^20.4.3",
+    "@playwright/test": "1.63.0",
     "@tailwindcss/postcss": "^4",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
