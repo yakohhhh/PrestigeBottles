@@ -11,6 +11,8 @@ updates:
     open-pull-requests-limit: 5
     labels: ['type: chore', 'epic: infra']
     groups:
+      commitlint:
+        patterns: ['@commitlint/*']
       production:
         dependency-type: production
         update-types: [minor, patch]
