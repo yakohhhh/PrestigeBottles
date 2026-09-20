@@ -9,8 +9,16 @@ updates:
       time: '07:00'
       timezone: Europe/Paris
     open-pull-requests-limit: 5
+    # Keep type definitions on the runtime major; upgrade both together.
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
     labels: ['type: chore', 'epic: infra']
     groups:
+      commitlint:
+        patterns: ['@commitlint/*']
+      vitest:
+        patterns: ['vitest', '@vitest/*']
       production:
         dependency-type: production
         update-types: [minor, patch]
@@ -25,6 +33,29 @@ updates:
       time: '07:00'
       timezone: Europe/Paris
     open-pull-requests-limit: 3
+    # SDK-managed packages must move together when upgrading Expo.
+    # Module patches remain enabled; React/RN use exact SDK versions checked by CI.
+    ignore:
+      - dependency-name: expo
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: expo-*
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: '@expo/*'
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: react
+        update-types: [version-update:semver-major, version-update:semver-minor, version-update:semver-patch]
+      - dependency-name: react-dom
+        update-types: [version-update:semver-major, version-update:semver-minor, version-update:semver-patch]
+      - dependency-name: react-native
+        update-types: [version-update:semver-major, version-update:semver-minor, version-update:semver-patch]
+      - dependency-name: typescript
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: '@types/react'
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: '@react-native-async-storage/async-storage'
+        update-types: [version-update:semver-major, version-update:semver-minor, version-update:semver-patch]
+      - dependency-name: react-native-*
+        update-types: [version-update:semver-major, version-update:semver-minor]
     labels: ['type: chore', 'epic: mobile']
     groups:
       expo:

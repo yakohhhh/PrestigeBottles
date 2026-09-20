@@ -4,6 +4,7 @@ import { Inter, Atkinson_Hyperlegible } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AccessibilityProvider } from "@/context/accessibility-context";
+import { AgeVerificationGate } from "@/components/age-verification-gate";
 import "./globals.css";
 import { Providers } from "./providers";
 
@@ -34,6 +35,7 @@ export default async function RootLayout({
         <Providers>
           <AccessibilityProvider>
             <TooltipProvider>{children}</TooltipProvider>
+            <AgeVerificationGate />
             <Toaster />
           </AccessibilityProvider>
         </Providers>
