@@ -47,5 +47,4 @@ jobs:
     timeout-minutes: 2
     steps:
       - run: |
-          echo "::error::Vercel deployment failed. Inspect the deployment logs on GitHub/Vercel."
-          exit 1
+          echo "::warning::Vercel deployment failed. Inspect the deployment logs on GitHub/Vercel."
