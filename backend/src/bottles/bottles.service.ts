@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Bottle, CreateBottleInput } from '../shared/types';
+import { Bottle, BottleCustody, CreateBottleInput } from '../shared/types';
 import { ListBottlesQueryDto } from './dto/list-bottles-query.dto';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -132,6 +132,16 @@ export class BottlesService {
 
     this.bottles.set(id, updatedBottle);
     return updatedBottle;
+  }
+
+  /** Affecte la garde (domicile / entrepôt pro / sous douane, #85). */
+  async setCustody(id: string, custody: BottleCustody): Promise<Bottle | null> {
+    const bottle = this.bottles.get(id);
+    if (!bottle) return null;
+
+    const updated: Bottle = { ...bottle, custody };
+    this.bottles.set(id, updated);
+    return updated;
   }
 
   async deleteBottle(id: string): Promise<boolean> {

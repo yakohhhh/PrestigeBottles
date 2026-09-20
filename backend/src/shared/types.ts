@@ -44,6 +44,23 @@ export const STORAGE_HISTORIES = [
 ] as const;
 export type StorageHistory = (typeof STORAGE_HISTORIES)[number];
 
+// ─── Garde & stockage professionnel (#85) ────────────────────────────────────
+
+export const CUSTODY_TYPES = ['domicile', 'entrepot-pro', 'sous-douane'] as const;
+export type CustodyType = (typeof CUSTODY_TYPES)[number];
+
+/** Localisation de garde d'une bouteille : à domicile ou en entrepôt partenaire. */
+export interface BottleCustody {
+  type: CustodyType;
+  warehouseId?: string;
+  warehouseName?: string;
+  since: string;
+  /** Vendable sans déplacement physique (stock déjà en entrepôt contrôlé). */
+  sellableInPlace: boolean;
+  /** Suspension de droits/TVA tant que la bouteille reste sous douane. */
+  bondedStorage: boolean;
+}
+
 /** Facteurs d'état et de provenance d'une bouteille. Tous optionnels. */
 export interface BottleCondition {
   /** Niveau de remplissage. */
@@ -104,6 +121,7 @@ export interface Bottle {
   addedAt: string;
   color?: WineColor;
   condition?: BottleCondition;
+  custody?: BottleCustody;
 }
 
 export interface CreateBottleInput {
