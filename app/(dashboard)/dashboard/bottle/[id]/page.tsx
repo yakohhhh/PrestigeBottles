@@ -11,6 +11,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
+import { AlcoholLegalNotice } from "@/components/alcohol-legal-notice";
 import {
   AreaChart,
   Area,
@@ -367,6 +368,8 @@ export default function BottleDetailPage() {
               </table>
             </div>
           </Card>
+
+          <AlcoholLegalNotice />
         </div>
       </main>
     </div>
