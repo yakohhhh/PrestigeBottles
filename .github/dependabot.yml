@@ -26,7 +26,7 @@ updates:
       timezone: Europe/Paris
     open-pull-requests-limit: 3
     # SDK-managed packages must move together when upgrading Expo.
-    # Patch updates remain enabled; CI checks the installed SDK compatibility.
+    # Module patches remain enabled; React/RN use exact SDK versions checked by CI.
     ignore:
       - dependency-name: expo
         update-types: [version-update:semver-major, version-update:semver-minor]
@@ -35,11 +35,11 @@ updates:
       - dependency-name: '@expo/*'
         update-types: [version-update:semver-major, version-update:semver-minor]
       - dependency-name: react
-        update-types: [version-update:semver-major, version-update:semver-minor]
+        update-types: [version-update:semver-major, version-update:semver-minor, version-update:semver-patch]
       - dependency-name: react-dom
-        update-types: [version-update:semver-major, version-update:semver-minor]
+        update-types: [version-update:semver-major, version-update:semver-minor, version-update:semver-patch]
       - dependency-name: react-native
-        update-types: [version-update:semver-major, version-update:semver-minor]
+        update-types: [version-update:semver-major, version-update:semver-minor, version-update:semver-patch]
       - dependency-name: react-native-*
         update-types: [version-update:semver-major, version-update:semver-minor]
     labels: ['type: chore', 'epic: mobile']
