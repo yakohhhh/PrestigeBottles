@@ -18,3 +18,5 @@ puis construire et tester les applications sur appareils. L’export Metro en CI
 ne constitue pas une compilation native ni un test sur appareil.
 
 Source : https://docs.expo.dev/workflow/upgrading-expo-sdk-walkthrough/
+
+AsyncStorage est également fourni en version exacte par le SDK Expo : il reste en 2.2.0 pour le SDK 54. La migration vers sa v3 doit être coordonnée avec un SDK compatible et validée sur Android/iOS. Dependabot ne propose pas de mise à jour isolée pour ce module natif.
