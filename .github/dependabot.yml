@@ -9,8 +9,14 @@ updates:
       time: '07:00'
       timezone: Europe/Paris
     open-pull-requests-limit: 5
+    # Keep type definitions on the runtime major; upgrade both together.
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
     labels: ['type: chore', 'epic: infra']
     groups:
+      vitest:
+        patterns: ['vitest', '@vitest/*']
       production:
         dependency-type: production
         update-types: [minor, patch]
