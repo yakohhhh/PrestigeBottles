@@ -10,6 +10,10 @@ import { AdminModule } from './admin/admin.module';
 import { MarketModule } from './market/market.module';
 import { InsightsModule } from './insights/insights.module';
 import { ReportsModule } from './reports/reports.module';
+import { AnalyticsModule } from './analytics/analytics.module';
+import { AlertsModule } from './alerts/alerts.module';
+import { StorageModule } from './storage/storage.module';
+import { AiModule } from './ai/ai.module';
 
 @Module({
   imports: [
@@ -25,6 +29,10 @@ import { ReportsModule } from './reports/reports.module';
     MarketModule,
     InsightsModule,
     ReportsModule,
+    AnalyticsModule,
+    AlertsModule,
+    StorageModule,
+    AiModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
