@@ -150,6 +150,80 @@ export async function createBottle(data: Omit<Bottle, 'id' | 'addedAt'>): Promis
   return res.json();
 }
 
+// ─── Insights (valorisation marché, confiance, authenticité, reco) ───────────
+
+export type RecommendationAction = 'boire' | 'garder' | 'vendre';
+
+export interface RecommendationItem {
+  bottleId: string;
+  nom: string;
+  millesime: string;
+  region: string;
+  quantite: number;
+  valeurUnitaire: number;
+  action: RecommendationAction;
+  horizon: 'ce-trimestre' | '12-mois' | 'long-terme';
+  reasons: string[];
+  marketplacePath?: string;
+}
+
+export interface CellarRecommendations {
+  asOf: string;
+  summary: Record<RecommendationAction, number> & { produitVenteEstime: number };
+  items: RecommendationItem[];
+}
+
+export interface BottleInsight {
+  bottle: Bottle;
+  valuation: {
+    basis: 'ventes-comparables' | 'repli-heuristique';
+    status: 'valide' | 'suspendue';
+    statusReason?: string;
+    currency: 'EUR';
+    estimatedLow: number | null;
+    estimatedMid: number | null;
+    estimatedHigh: number | null;
+    sources: string[];
+    asOf: string;
+    comparablesUsed: {
+      source: string;
+      priceEur: number;
+      normalizedPriceEur: number;
+      saleDate: string;
+      format: string;
+      weight: number;
+      provenance?: string;
+      reference?: string;
+    }[];
+    fallbackReason?: string;
+  };
+  confidence: { score: number; level: 'eleve' | 'moyen' | 'faible'; reasons: string[] };
+  authenticity: {
+    verdict: 'ok' | 'a-verifier' | 'suspect';
+    riskScore: number;
+    flags: { code: string; severity: string; message: string }[];
+  };
+  recommendation: {
+    action: RecommendationAction;
+    horizon: 'ce-trimestre' | '12-mois' | 'long-terme';
+    reasons: string[];
+    drinkWindow?: { from: number; to: number };
+    marketplacePath?: string;
+  };
+}
+
+export async function fetchBottleInsight(id: string): Promise<BottleInsight> {
+  const res = await fetch(`${API_BASE}/insights/bottles/${id}`);
+  if (!res.ok) throw new Error(`Failed to fetch insight: ${res.status}`);
+  return res.json();
+}
+
+export async function fetchRecommendations(): Promise<CellarRecommendations> {
+  const res = await fetch(`${API_BASE}/insights/recommendations`);
+  if (!res.ok) throw new Error(`Failed to fetch recommendations: ${res.status}`);
+  return res.json();
+}
+
 // ─── OCR / Scan ───────────────────────────────────────────────────────────────
 
 /**

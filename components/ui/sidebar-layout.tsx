@@ -5,6 +5,7 @@ import { Sidebar, SidebarBody, SidebarLink, useSidebar } from "@/components/ui/s
 import {
   IconArrowLeft,
   IconBrandTabler,
+  IconBulb,
   IconSettings,
   IconBottle,
   IconFileText,
@@ -53,6 +54,13 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
       href: "/dashboard/marche",
       icon: (
         <IconWorldSearch className="text-charcoal h-5 w-5 shrink-0" />
+      ),
+    },
+    {
+      label: "Recommandations",
+      href: "/dashboard/recommandations",
+      icon: (
+        <IconBulb className="text-charcoal h-5 w-5 shrink-0" />
       ),
     },
     {
