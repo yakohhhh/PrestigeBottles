@@ -4,6 +4,7 @@ import { Inter, Atkinson_Hyperlegible } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AccessibilityProvider } from "@/context/accessibility-context";
+import { AgeVerificationGate } from "@/components/age-verification-gate";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -30,6 +31,7 @@ export default async function RootLayout({
       <body className={`${inter.variable} ${atkinson.variable} font-sans`}>
         <AccessibilityProvider>
           <TooltipProvider>{children}</TooltipProvider>
+          <AgeVerificationGate />
           <Toaster />
         </AccessibilityProvider>
       </body>
