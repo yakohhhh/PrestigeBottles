@@ -3,22 +3,34 @@ import {
   Post,
   UseInterceptors,
   UploadedFile,
-  BadRequestException,
+  ParseFilePipe,
+  MaxFileSizeValidator,
+  FileTypeValidator,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { OcrService } from './ocr.service';
+import { ALLOWED_IMAGE_MIME_REGEX, MAX_IMAGE_SIZE_BYTES } from '../common/upload.constants';
 
 @Controller('api/ocr')
 export class OcrController {
   constructor(private readonly ocrService: OcrService) {}
 
   @Post('scan')
-  @UseInterceptors(FileInterceptor('image'))
-  async scan(@UploadedFile() file: Express.Multer.File) {
-    if (!file) {
-      throw new BadRequestException('Un fichier image est requis (champ: image)');
-    }
-
+  @UseInterceptors(
+    FileInterceptor('image', { limits: { fileSize: MAX_IMAGE_SIZE_BYTES, files: 1 } }),
+  )
+  async scan(
+    @UploadedFile(
+      new ParseFilePipe({
+        fileIsRequired: true,
+        validators: [
+          new MaxFileSizeValidator({ maxSize: MAX_IMAGE_SIZE_BYTES }),
+          new FileTypeValidator({ fileType: ALLOWED_IMAGE_MIME_REGEX }),
+        ],
+      }),
+    )
+    file: Express.Multer.File,
+  ) {
     console.log(`📸 Scanning wine bottle image (${file.size} bytes)...`);
 
     const result = await this.ocrService.scanLabel(file.buffer);

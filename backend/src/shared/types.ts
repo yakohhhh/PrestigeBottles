@@ -1,15 +1,19 @@
-export type Region =
-  | 'Bordeaux'
-  | 'Bourgogne'
-  | 'Champagne'
-  | 'Rhone'
-  | 'Loire'
-  | 'Alsace'
-  | 'Languedoc'
-  | 'Provence'
-  | 'Autre';
+export const REGIONS = [
+  'Bordeaux',
+  'Bourgogne',
+  'Champagne',
+  'Rhone',
+  'Loire',
+  'Alsace',
+  'Languedoc',
+  'Provence',
+  'Autre',
+] as const;
+export type Region = (typeof REGIONS)[number];
 
-export type WineColor = 'Rouge' | 'Blanc' | 'Rose' | 'Effervescent';
+export const WINE_COLORS = ['Rouge', 'Blanc', 'Rose', 'Effervescent'] as const;
+export type WineColor = (typeof WINE_COLORS)[number];
+
 export type MarketTrend = 'up' | 'down' | 'stable';
 export type QualityTier =
   | 'Grand Cru Classe'
@@ -60,7 +64,7 @@ export interface Bottle {
   color?: WineColor;
 }
 
-export interface CreateBottleDto {
+export interface CreateBottleInput {
   nom: string;
   appellation: string;
   region: Region;
