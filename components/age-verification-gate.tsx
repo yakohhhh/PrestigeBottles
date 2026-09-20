@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import * as Dialog from "@radix-ui/react-dialog";
 import { ShieldCheck, Wine } from "lucide-react";
 import {
   isAgeVerified,
@@ -28,26 +29,27 @@ export function AgeVerificationGate() {
   if (!hasMounted || pathname === REFUSED_PATH || isVerified) return null;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="age-verification-title"
-      aria-describedby="age-verification-description"
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-charcoal/80 p-4 backdrop-blur-sm"
-    >
-      <div className="w-full max-w-md rounded-2xl border border-surface-border bg-white p-8 text-center shadow-2xl">
+    <Dialog.Root open>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-[100] bg-charcoal/80 backdrop-blur-sm" />
+        <Dialog.Content
+          onEscapeKeyDown={(event) => event.preventDefault()}
+          onPointerDownOutside={(event) => event.preventDefault()}
+          onInteractOutside={(event) => event.preventDefault()}
+          className="fixed left-1/2 top-1/2 z-[101] max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-surface-border bg-white p-8 text-center shadow-2xl"
+        >
         <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-wine/10 text-wine">
           <Wine className="h-7 w-7" aria-hidden="true" />
         </div>
         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-wine">
           Accès réservé aux adultes
         </p>
-        <h1 id="age-verification-title" className="text-2xl font-bold text-charcoal">
+        <Dialog.Title className="text-2xl font-bold text-charcoal">
           Avez-vous 18 ans ou plus ?
-        </h1>
-        <p id="age-verification-description" className="mt-4 text-sm leading-relaxed text-slate">
-          La vente et la consultation de boissons alcoolisées sont réservées aux personnes majeures en France. Votre choix sera conservé pendant 30 jours.
-        </p>
+        </Dialog.Title>
+        <Dialog.Description className="mt-4 text-sm leading-relaxed text-slate">
+          Ce site est réservé aux personnes âgées de 18 ans ou plus. Votre confirmation sera conservée pendant 30 jours.
+        </Dialog.Description>
         <div className="mt-7 grid gap-3 sm:grid-cols-2">
           <button
             type="button"
@@ -71,7 +73,8 @@ export function AgeVerificationGate() {
         <p className="mt-6 text-xs text-slate">
           L&apos;abus d&apos;alcool est dangereux pour la santé. À consommer avec modération.
         </p>
-      </div>
-    </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

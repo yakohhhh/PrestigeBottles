@@ -10,5 +10,6 @@ export function isAgeVerified() {
 }
 
 export function setAgeVerified() {
-  document.cookie = `${AGE_VERIFICATION_COOKIE}=true; Max-Age=${AGE_VERIFICATION_MAX_AGE}; Path=/; SameSite=Lax`;
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `${AGE_VERIFICATION_COOKIE}=true; Max-Age=${AGE_VERIFICATION_MAX_AGE}; Path=/; SameSite=Lax${secure}`;
 }

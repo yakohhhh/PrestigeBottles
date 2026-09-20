@@ -11,7 +11,7 @@ export default function AgeRefusedPage() {
           Ce site est réservé aux personnes majeures
         </h1>
         <p className="mt-4 text-sm leading-relaxed text-slate">
-          La réglementation française réserve la vente et la consultation de boissons alcoolisées aux personnes âgées de 18 ans ou plus. Merci de votre compréhension.
+          L’accès à ce site est réservé aux personnes âgées de 18 ans ou plus. Merci de votre compréhension.
         </p>
         <p className="mt-5 text-sm font-medium text-charcoal">
           L&apos;abus d&apos;alcool est dangereux pour la santé. À consommer avec modération.

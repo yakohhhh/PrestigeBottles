@@ -24,8 +24,8 @@ export default async function CheckoutPage() {
         </div>
         <div className="mt-7 flex items-start gap-3 rounded-xl bg-green-50 p-4 text-sm text-green-800">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <p>Votre majorité a été vérifiée. Cette vérification est requise avant toute commande d&apos;alcool.</p>
-        </div>alcool
+          <p>Vous avez confirmé avoir 18 ans ou plus. Cette déclaration est requise avant toute commande d&apos;alcool.</p>
+        </div>
         <div className="mt-7 rounded-xl border border-dashed border-surface-border p-5 text-sm text-slate">
           Votre panier est prêt. Les informations de livraison et de paiement seront ajoutées ici.
         </div>
