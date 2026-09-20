@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Inter, Atkinson_Hyperlegible } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -18,11 +19,13 @@ export const metadata: Metadata = {
   description: "Turn your wine cellar into a defendable financial asset.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // A fresh CSP nonce requires rendering HTML for each request.
+  await connection();
   return (
     <html lang="fr">
       <body className={`${inter.variable} ${atkinson.variable} font-sans`}>

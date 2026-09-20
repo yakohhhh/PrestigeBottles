@@ -46,3 +46,7 @@ next-env.d.ts
 
 # Local dependency audit reports
 audit-results/
+
+# Browser security test output
+/test-results/
+/playwright-report/
