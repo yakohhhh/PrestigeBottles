@@ -33,6 +33,12 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+
+# prisma / sqlite
+prisma/dev.db
+prisma/dev.db-journal
+*.db
 
 # vercel
 .vercel
@@ -50,3 +56,6 @@ audit-results/
 # Browser security test output
 /test-results/
 /playwright-report/
+
+# Prisma generated client
+/lib/generated/prisma
