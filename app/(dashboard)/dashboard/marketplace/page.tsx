@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useState, useMemo, useEffect, useCallback } from "react";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { AlcoholLegalNotice } from "@/components/alcohol-legal-notice";
 import {
   ShoppingCart,
   TrendingUp,
@@ -718,13 +720,13 @@ function ListingCard({ listing, favorited, onToggleFavorite }: ListingCardProps)
 
         {/* CTA */}
         <div className="flex items-center gap-2 mt-auto pt-1">
-          <Button
-            size="sm"
-            className="flex-1 bg-wine hover:bg-wine-hover text-white text-xs rounded-full h-8"
+          <Link
+            href="/dashboard/checkout"
+            className="flex h-8 flex-1 items-center justify-center rounded-full bg-wine text-xs text-white hover:bg-wine-hover"
           >
             <ShoppingCart className="w-3.5 h-3.5 mr-1.5" />
-            Faire une offre
-          </Button>
+            Passer au checkout
+          </Link>
           <Button
             variant="outline"
             size="sm"
@@ -1773,6 +1775,8 @@ export default function MarketplacePage() {
               </div>
             </div>
           )}
+
+          <AlcoholLegalNotice />
         </div>
       </main>
 
