@@ -3,7 +3,9 @@ import { BottlesService } from '../bottles/bottles.service';
 import { Bottle } from '../shared/types';
 import { AuthenticityResult, checkAuthenticity } from '../market/authenticity';
 import { ConfidenceResult, computeConfidence } from '../market/confidence';
+import { DrinkWindow } from '../market/drink-window';
 import { MarketValuation, MarketValuationService } from '../market/market-valuation.service';
+import { ValuationHistoryService } from '../market/valuation-history.service';
 import { Recommendation, RecommendationAction, recommend } from '../market/recommendation';
 
 /** Valorisation exposée : suspendue (valeurs nulles) si la bouteille est suspecte (#73). */
@@ -33,6 +35,8 @@ export interface RecommendationItem {
   action: RecommendationAction;
   horizon: Recommendation['horizon'];
   reasons: string[];
+  /** Fenêtre de dégustation (#79), absente pour les cuvées NV. */
+  drinkWindow?: DrinkWindow;
   marketplacePath?: string;
 }
 
@@ -52,7 +56,19 @@ export class InsightsService {
   constructor(
     private readonly bottlesService: BottlesService,
     private readonly marketValuation: MarketValuationService,
+    private readonly valuationHistory: ValuationHistoryService,
   ) {}
+
+  /** Historique versionné des valorisations d'une bouteille (#72). */
+  async getValuationHistory(id: string) {
+    const bottle = await this.bottlesService.getBottleById(id);
+    if (!bottle) {
+      throw new NotFoundException(`Bottle with id ${id} not found`);
+    }
+    // Garantit au moins une version : la valorisation courante est archivée.
+    await this.buildInsight(bottle);
+    return this.valuationHistory.getHistory(id);
+  }
 
   /** Vue complète par bouteille : #69 + #70 + #71 + #73 + #81. */
   async getBottleInsight(id: string): Promise<BottleInsight> {
@@ -89,6 +105,7 @@ export class InsightsService {
         action: recommendation.action,
         horizon: recommendation.horizon,
         reasons: recommendation.reasons,
+        drinkWindow: recommendation.drinkWindow,
         marketplacePath: recommendation.marketplacePath,
       });
     }
@@ -110,12 +127,15 @@ export class InsightsService {
   }
 
   private async buildInsight(bottle: Bottle): Promise<BottleInsight> {
-    const marketValuation = await this.marketValuation.estimate({
+    const query = {
       nom: bottle.nom,
       millesime: bottle.millesime,
       appellation: bottle.appellation,
       condition: bottle.condition,
-    });
+    };
+    const marketValuation = await this.marketValuation.estimate(query);
+    // Auditabilité (#72) : chaque valorisation émise est versionnée.
+    this.valuationHistory.record(bottle.id, query, marketValuation);
 
     const authenticity = checkAuthenticity(bottle, marketValuation.estimatedMid);
     const suspect = authenticity.verdict === 'suspect';

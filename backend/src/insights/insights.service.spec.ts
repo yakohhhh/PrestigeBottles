@@ -3,12 +3,14 @@ import { NotFoundException } from '@nestjs/common';
 import { BottlesService } from '../bottles/bottles.service';
 import { MarketValuationService } from '../market/market-valuation.service';
 import { LocalSnapshotSource } from '../market/sources/local-snapshot.source';
+import { ValuationHistoryService } from '../market/valuation-history.service';
 import { InsightsService } from './insights.service';
 
 function makeService() {
   const bottles = new BottlesService();
   const market = new MarketValuationService([new LocalSnapshotSource()]);
-  return { insights: new InsightsService(bottles, market), bottles };
+  const history = new ValuationHistoryService();
+  return { insights: new InsightsService(bottles, market, history), bottles, history };
 }
 
 describe('InsightsService (#69/#70/#73/#81)', () => {

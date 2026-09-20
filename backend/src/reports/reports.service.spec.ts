@@ -5,6 +5,7 @@ import { BottlesService } from '../bottles/bottles.service';
 import { InsightsService } from '../insights/insights.service';
 import { MarketValuationService } from '../market/market-valuation.service';
 import { LocalSnapshotSource } from '../market/sources/local-snapshot.source';
+import { ValuationHistoryService } from '../market/valuation-history.service';
 import { ReportsService } from './reports.service';
 
 const USER: AuthenticatedUser = {
@@ -29,7 +30,7 @@ async function makeServices(emptyCellar = false) {
     }
   }
   const market = new MarketValuationService([new LocalSnapshotSource()]);
-  const insights = new InsightsService(bottles, market);
+  const insights = new InsightsService(bottles, market, new ValuationHistoryService());
   return { reports: new ReportsService(bottles, insights), bottles };
 }
 

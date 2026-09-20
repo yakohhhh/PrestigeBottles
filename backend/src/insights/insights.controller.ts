@@ -11,6 +11,12 @@ export class InsightsController {
     return this.insightsService.getCellarRecommendations();
   }
 
+  /** Historique versionné et auditable des valorisations d'une bouteille (#72). */
+  @Get('bottles/:id/valuations')
+  async getValuationHistory(@Param('id') id: string) {
+    return this.insightsService.getValuationHistory(id);
+  }
+
   /** Valorisation marché + confiance + authenticité + reco d'une bouteille. */
   @Get('bottles/:id')
   async getBottleInsight(@Param('id') id: string) {

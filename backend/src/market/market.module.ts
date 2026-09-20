@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MARKET_SOURCES } from './market-source.interface';
 import { MarketValuationService } from './market-valuation.service';
+import { ValuationHistoryService } from './valuation-history.service';
 import { LocalSnapshotSource } from './sources/local-snapshot.source';
 
 /**
@@ -17,7 +18,8 @@ import { LocalSnapshotSource } from './sources/local-snapshot.source';
       inject: [LocalSnapshotSource],
     },
     MarketValuationService,
+    ValuationHistoryService,
   ],
-  exports: [MarketValuationService],
+  exports: [MarketValuationService, ValuationHistoryService],
 })
 export class MarketModule {}
