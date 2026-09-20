@@ -15,6 +15,47 @@ export const WINE_COLORS = ['Rouge', 'Blanc', 'Rose', 'Effervescent'] as const;
 export type WineColor = (typeof WINE_COLORS)[number];
 
 export type MarketTrend = 'up' | 'down' | 'stable';
+
+// ─── État & provenance (#71) ─────────────────────────────────────────────────
+
+/** Niveau de remplissage (ullage), du meilleur au pire. */
+export const ULLAGE_LEVELS = [
+  'dans-le-goulot',
+  'bas-goulot',
+  'haute-epaule',
+  'mi-epaule',
+  'basse-epaule',
+  'sous-epaule',
+] as const;
+export type UllageLevel = (typeof ULLAGE_LEVELS)[number];
+
+export const LABEL_CONDITIONS = ['parfaite', 'bonne', 'marquee', 'abimee', 'illisible'] as const;
+export type LabelCondition = (typeof LABEL_CONDITIONS)[number];
+
+export const CAPSULE_CONDITIONS = ['intacte', 'legerement-marquee', 'corrodee', 'endommagee'] as const;
+export type CapsuleCondition = (typeof CAPSULE_CONDITIONS)[number];
+
+export const STORAGE_HISTORIES = [
+  'cave-professionnelle',
+  'cave-naturelle',
+  'armoire-a-vin',
+  'domicile-non-controle',
+  'inconnu',
+] as const;
+export type StorageHistory = (typeof STORAGE_HISTORIES)[number];
+
+/** Facteurs d'état et de provenance d'une bouteille. Tous optionnels. */
+export interface BottleCondition {
+  /** Niveau de remplissage. */
+  ullage?: UllageLevel;
+  /** Caisse bois d'origine (Original Wooden Case). */
+  owc?: boolean;
+  labelCondition?: LabelCondition;
+  capsuleCondition?: CapsuleCondition;
+  storageHistory?: StorageHistory;
+  /** Température de conservation moyenne connue (°C). */
+  storageTemperature?: number;
+}
 export type QualityTier =
   | 'Grand Cru Classe'
   | 'Grand Cru'
@@ -62,6 +103,7 @@ export interface Bottle {
   tendance12m: number;
   addedAt: string;
   color?: WineColor;
+  condition?: BottleCondition;
 }
 
 export interface CreateBottleInput {
@@ -75,4 +117,5 @@ export interface CreateBottleInput {
   liquidite: number;
   tendance12m: number;
   color?: WineColor;
+  condition?: BottleCondition;
 }

@@ -9,8 +9,10 @@ import {
   Matches,
   Max,
   Min,
+  ValidateNested,
 } from 'class-validator';
 import { CreateBottleInput, REGIONS, Region, WINE_COLORS, WineColor } from '../../shared/types';
+import { BottleConditionDto } from './bottle-condition.dto';
 
 export class CreateBottleDto implements CreateBottleInput {
   @IsString()
@@ -63,4 +65,10 @@ export class CreateBottleDto implements CreateBottleInput {
   @IsOptional()
   @IsIn(WINE_COLORS)
   color?: WineColor;
+
+  /** Facteurs d'état & provenance (#71) — saisis au scan ou en édition. */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => BottleConditionDto)
+  condition?: BottleConditionDto;
 }
