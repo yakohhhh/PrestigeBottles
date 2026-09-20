@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from "react";
-import { Sidebar, SidebarBody, SidebarLink } from "@/components/ui/sidebar";
+import { useRouter } from "next/navigation";
+import { Sidebar, SidebarBody, SidebarLink, useSidebar } from "@/components/ui/sidebar";
 import {
   IconArrowLeft,
   IconBrandTabler,
@@ -75,13 +76,6 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
         <IconSettings className="text-charcoal h-5 w-5 shrink-0" />
       ),
     },
-    {
-      label: "Deconnexion",
-      href: "/",
-      icon: (
-        <IconArrowLeft className="text-charcoal h-5 w-5 shrink-0" />
-      ),
-    },
   ];
   const [open, setOpen] = useState(false);
   return (
@@ -99,6 +93,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
               {links.map((link, idx) => (
                 <SidebarLink key={idx} link={link} />
               ))}
+              <LogoutButton />
             </div>
           </div>
           <div>
@@ -122,6 +117,36 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
+
+export const LogoutButton = () => {
+  const { open, animate } = useSidebar();
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/login");
+    router.refresh();
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleLogout}
+      className="flex items-center justify-start gap-2 group/sidebar py-2 cursor-pointer"
+    >
+      <IconArrowLeft className="text-charcoal h-5 w-5 shrink-0" />
+      <motion.span
+        animate={{
+          display: animate ? (open ? "inline-block" : "none") : "inline-block",
+          opacity: animate ? (open ? 1 : 0) : 1,
+        }}
+        className="text-neutral-700 dark:text-neutral-200 text-sm group-hover/sidebar:translate-x-1 transition duration-150 whitespace-pre inline-block !p-0 !m-0"
+      >
+        Deconnexion
+      </motion.span>
+    </button>
+  );
+};
 
 export const Logo = () => {
   return (
