@@ -8,6 +8,11 @@ async function registerTestUser(request: APIRequestContext) {
   expect(response.status()).toBe(201);
 }
 
+test.beforeEach(async ({ context }) => {
+  // These checks exercise the app after the separate age-verification flow.
+  await context.addCookies([{ name: "age_verified", value: "true", url: "http://localhost:3000" }]);
+});
+
 test("HTML uses fresh nonces and all routes retain their security headers", async ({ request }) => {
   await registerTestUser(request);
   let lastNonce = "";
