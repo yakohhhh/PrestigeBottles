@@ -99,6 +99,18 @@ jobs:
       - run: npm run build:backend
       - run: npm run build
       - run: npm run test:smoke
+      - name: Install browser for security checks
+        run: npx playwright install --with-deps chromium
+      - name: Verify CSP enforcement and browser integrations
+        run: npm run test:security
+      - name: Upload browser failure traces
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: security-browser-results
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Configure Lighthouse against the production build
         run: |
           node --input-type=module - <<'JS'
