@@ -164,7 +164,16 @@ export interface RecommendationItem {
   action: RecommendationAction;
   horizon: 'ce-trimestre' | '12-mois' | 'long-terme';
   reasons: string[];
+  drinkWindow?: DrinkWindow;
   marketplacePath?: string;
+}
+
+export interface DrinkWindow {
+  from: number;
+  to: number;
+  status: 'en-garde' | 'apogee' | 'a-boire' | 'depassee';
+  position: number;
+  label: string;
 }
 
 export interface CellarRecommendations {
@@ -207,7 +216,7 @@ export interface BottleInsight {
     action: RecommendationAction;
     horizon: 'ce-trimestre' | '12-mois' | 'long-terme';
     reasons: string[];
-    drinkWindow?: { from: number; to: number };
+    drinkWindow?: DrinkWindow;
     marketplacePath?: string;
   };
 }

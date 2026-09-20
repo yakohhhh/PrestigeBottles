@@ -1,5 +1,6 @@
 import { Bottle } from '../shared/types';
 import { EXCEPTIONAL_VINTAGES } from '../shared/wine-database';
+import { DrinkWindow, computeDrinkWindow } from './drink-window';
 
 export type RecommendationAction = 'boire' | 'garder' | 'vendre';
 
@@ -9,24 +10,11 @@ export interface Recommendation {
   horizon: 'ce-trimestre' | '12-mois' | 'long-terme';
   /** Justifications lisibles, dans l'ordre d'importance. */
   reasons: string[];
-  /** Fenêtre de dégustation estimée (années depuis le millésime). */
-  drinkWindow?: { from: number; to: number };
+  /** Fenêtre de dégustation estimée (#79), null pour les cuvées NV. */
+  drinkWindow?: DrinkWindow;
   /** Parcours de mise en vente quand l'action est `vendre`. */
   marketplacePath?: string;
 }
-
-/** Fenêtres de dégustation indicatives (années après le millésime) par région. */
-const DRINK_WINDOWS: Record<string, { from: number; to: number }> = {
-  Bordeaux: { from: 8, to: 35 },
-  Bourgogne: { from: 5, to: 25 },
-  Champagne: { from: 4, to: 20 },
-  Rhone: { from: 5, to: 25 },
-  Loire: { from: 3, to: 15 },
-  Alsace: { from: 3, to: 15 },
-  Languedoc: { from: 2, to: 10 },
-  Provence: { from: 1, to: 6 },
-  Autre: { from: 3, to: 15 },
-};
 
 export interface RecommendationContext {
   /** Valeur de marché actuelle (mid) si connue. */
@@ -35,25 +23,21 @@ export interface RecommendationContext {
 
 /**
  * Recommandation explicable par bouteille (#81) : règles déterministes
- * combinant fenêtre de dégustation, tendance 12 mois, liquidité et écart
- * entre valeur en cave et marché. Chaque décision liste ses raisons.
+ * combinant fenêtre de dégustation (#79), tendance 12 mois, liquidité et
+ * écart entre valeur en cave et marché. Chaque décision liste ses raisons.
  */
 export function recommend(bottle: Bottle, context: RecommendationContext = {}): Recommendation {
   const reasons: string[] = [];
-  const window = DRINK_WINDOWS[bottle.region] ?? DRINK_WINDOWS.Autre;
+  const drinkWindow = computeDrinkWindow(bottle.region, bottle.millesime) ?? undefined;
   const vintage = bottle.millesime !== 'NV' ? Number(bottle.millesime) : null;
-  const age = vintage ? new Date().getFullYear() - vintage : null;
-  const drinkWindow = vintage
-    ? { from: vintage + window.from, to: vintage + window.to }
-    : undefined;
 
   const marketMid = context.marketMidEur ?? null;
   const upside = marketMid && bottle.valeurUnitaire > 0 ? marketMid / bottle.valeurUnitaire : null;
 
   // 1. Au-delà de la fenêtre de dégustation : boire avant que la valeur décline.
-  if (age !== null && age > window.to) {
+  if (drinkWindow?.status === 'depassee') {
     reasons.push(
-      `Millésime ${bottle.millesime} au-delà de la fenêtre de dégustation estimée (${drinkWindow!.from}–${drinkWindow!.to})`,
+      `Millésime ${bottle.millesime} au-delà de la fenêtre de dégustation estimée (${drinkWindow.from}–${drinkWindow.to})`,
     );
     if (bottle.liquidite >= 75) {
       reasons.push(`Liquidité encore élevée (${bottle.liquidite}/100) : une vente rapide reste possible`);
@@ -79,9 +63,9 @@ export function recommend(bottle: Bottle, context: RecommendationContext = {}): 
     return { action: 'vendre', horizon: '12-mois', reasons, drinkWindow, marketplacePath: '/dashboard/marketplace' };
   }
 
-  // 4. Dans la fenêtre de dégustation, tendance stable/positive : garder.
-  if (age !== null && drinkWindow && vintage) {
-    if (age < window.from) {
+  // 4. Dans/avant la fenêtre de dégustation : garder ou boire selon la position.
+  if (drinkWindow && vintage) {
+    if (drinkWindow.status === 'en-garde') {
       reasons.push(`Millésime ${bottle.millesime} encore en phase de garde (apogée à partir de ${drinkWindow.from})`);
       if (EXCEPTIONAL_VINTAGES[vintage]) {
         reasons.push('Millésime exceptionnel : le potentiel de valorisation augmente avec la garde');
@@ -93,7 +77,7 @@ export function recommend(bottle: Bottle, context: RecommendationContext = {}): 
       reasons.push(`Tendance positive (+${bottle.tendance12m}%/12 mois) : la garde reste créatrice de valeur`);
       return { action: 'garder', horizon: '12-mois', reasons, drinkWindow };
     }
-    if (age > (window.from + window.to) / 2) {
+    if (drinkWindow.status === 'a-boire') {
       reasons.push('Seconde moitié de la fenêtre : à boire dans les prochaines années');
       return { action: 'boire', horizon: '12-mois', reasons, drinkWindow };
     }

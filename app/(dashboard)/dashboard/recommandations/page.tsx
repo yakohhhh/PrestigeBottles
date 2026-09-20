@@ -128,6 +128,11 @@ export default function RecommandationsPage() {
                           {item.region} · {item.quantite} bt · {euro.format(item.valeurUnitaire)}/bt
                         </span>
                       </p>
+                      {item.drinkWindow && (
+                        <p className="mt-1 text-xs text-neutral-500">
+                          🍷 {item.drinkWindow.label}
+                        </p>
+                      )}
                       <ul className="mt-2 list-disc pl-5 text-sm text-neutral-600">
                         {item.reasons.map((reason, i) => (
                           <li key={i}>{reason}</li>

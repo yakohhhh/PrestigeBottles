@@ -63,7 +63,7 @@ describe('recommend (#81)', () => {
     const reco = recommend(makeBottle({ millesime: '2022' }));
     expect(reco.action).toBe('garder');
     expect(reco.horizon).toBe('long-terme');
-    expect(reco.drinkWindow).toEqual({ from: 2030, to: 2057 });
+    expect(reco.drinkWindow).toMatchObject({ from: 2030, to: 2057, status: 'en-garde' });
   });
 
   it('recommande de garder une bouteille dans sa fenêtre avec tendance positive', () => {
