@@ -1,13 +1,19 @@
-import { Body, Controller, Get, HttpCode, Ip, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Ip, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 import { AuthenticatedRequest, JwtAuthGuard } from './jwt-auth.guard';
+import { UsersService } from './users.service';
 
 @Controller('api/auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly usersService: UsersService,
+  ) {}
 
   /** Limites renforcées : 5 tentatives / minute / IP sur le login. */
   @Post('login')
@@ -28,5 +34,23 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   me(@Req() req: AuthenticatedRequest) {
     return { user: req.user };
+  }
+
+  /** Mise à jour du profil (#25) : renvoie un jeton frais (nom embarqué). */
+  @Patch('profile')
+  @UseGuards(JwtAuthGuard)
+  updateProfile(@Body() dto: UpdateProfileDto, @Req() req: AuthenticatedRequest) {
+    this.usersService.updateName(req.user.id, dto.name);
+    return this.authService.issueForUser(req.user.id);
+  }
+
+  /** Changement de mot de passe (#25), limité contre le brute-force. */
+  @Post('change-password')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  async changePassword(@Body() dto: ChangePasswordDto, @Req() req: AuthenticatedRequest) {
+    await this.usersService.changePassword(req.user.id, dto.currentPassword, dto.newPassword);
+    return { ok: true };
   }
 }

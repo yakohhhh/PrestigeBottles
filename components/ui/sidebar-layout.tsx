@@ -12,6 +12,7 @@ import {
   IconShoppingCart,
   IconChartBar,
   IconDroplet,
+  IconUserCircle,
   IconWorldSearch,
 } from "@tabler/icons-react";
 import Link from "next/link";
@@ -75,6 +76,13 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
       href: "/dashboard/marketplace",
       icon: (
         <IconShoppingCart className="text-charcoal h-5 w-5 shrink-0" />
+      ),
+    },
+    {
+      label: "Profil",
+      href: "/dashboard/profil",
+      icon: (
+        <IconUserCircle className="text-charcoal h-5 w-5 shrink-0" />
       ),
     },
     {

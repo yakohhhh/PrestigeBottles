@@ -69,6 +69,15 @@ export class AuthService {
     return this.buildAuthResult(user);
   }
 
+  /** Ré-émet un jeton pour un utilisateur (après mise à jour du profil, #25). */
+  issueForUser(userId: string): AuthResult {
+    const user = this.usersService.findById(userId);
+    if (!user) {
+      throw new UnauthorizedException('Utilisateur introuvable');
+    }
+    return this.buildAuthResult(user);
+  }
+
   /** Secondes restantes de verrouillage pour cette clé, 0 si non verrouillé. */
   getLockoutRemainingSeconds(ip: string, email: string): number {
     const record = this.failures.get(this.failureKey(ip, email));

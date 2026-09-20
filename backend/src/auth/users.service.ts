@@ -1,4 +1,4 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { v4 as uuidv4 } from 'uuid';
 import bcrypt from 'bcryptjs';
 import { UserRole } from './constants';
@@ -43,6 +43,33 @@ export class UsersService {
 
   findByEmail(email: string): User | undefined {
     return this.users.get(email.trim().toLowerCase());
+  }
+
+  findById(id: string): User | undefined {
+    return [...this.users.values()].find((user) => user.id === id);
+  }
+
+  /** Met à jour le nom affiché (#25). */
+  updateName(id: string, name: string): User {
+    const user = this.findById(id);
+    if (!user) {
+      throw new NotFoundException('Utilisateur introuvable');
+    }
+    user.name = name.trim();
+    return user;
+  }
+
+  /** Change le mot de passe après vérification de l'actuel (#25). */
+  async changePassword(id: string, currentPassword: string, newPassword: string): Promise<void> {
+    const user = this.findById(id);
+    if (!user) {
+      throw new NotFoundException('Utilisateur introuvable');
+    }
+    const valid = await bcrypt.compare(currentPassword, user.passwordHash);
+    if (!valid) {
+      throw new UnauthorizedException('Mot de passe actuel incorrect');
+    }
+    user.passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
   }
 
   count(): number {
