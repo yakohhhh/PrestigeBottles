@@ -85,4 +85,68 @@ describe("AccessibilityPopup", () => {
     expect(localStorage.getItem(MODE_KEY)).toBeNull();
     expect(sessionStorage.getItem(POPUP_SHOWN_KEY)).toBe("true");
   });
+
+  // ── Focus-trap & clavier (#67) ──────────────────────────────────────────────
+
+  it("place le focus initial dans la boîte de dialogue", () => {
+    renderPopup();
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.contains(document.activeElement)).toBe(true);
+  });
+
+  it("Échap ferme le popup et restaure le focus", () => {
+    const outside = document.createElement("button");
+    outside.textContent = "outside";
+    document.body.appendChild(outside);
+    outside.focus();
+
+    renderPopup();
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(document.activeElement).not.toBe(outside);
+
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(sessionStorage.getItem(POPUP_SHOWN_KEY)).toBe("true");
+    expect(document.activeElement).toBe(outside);
+    outside.remove();
+  });
+
+  it("Tab boucle du dernier au premier élément (piège à focus)", () => {
+    renderPopup();
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+
+    const dialog = screen.getByRole("dialog");
+    const buttons = dialog.querySelectorAll("button");
+    const first = buttons[0];
+    const last = buttons[buttons.length - 1];
+
+    last.focus();
+    fireEvent.keyDown(dialog, { key: "Tab" });
+    expect(document.activeElement).toBe(first);
+  });
+
+  it("Maj+Tab boucle du premier au dernier élément", () => {
+    renderPopup();
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+
+    const dialog = screen.getByRole("dialog");
+    const buttons = dialog.querySelectorAll("button");
+    const first = buttons[0];
+    const last = buttons[buttons.length - 1];
+
+    first.focus();
+    fireEvent.keyDown(dialog, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(last);
+  });
 });
