@@ -67,8 +67,18 @@ liquidité, écart marché/valeur en cave. Chaque action (`boire`/`garder`/
 
 | Méthode | Route | Auth | Description |
 | --- | --- | --- | --- |
-| GET | `/api/insights/bottles/:id` | — | valorisation marché + confiance + authenticité + reco |
+| GET | `/api/insights/bottles/:id` | — | valorisation marché + confiance + authenticité + reco (+ fenêtre #79) |
+| GET | `/api/insights/bottles/:id/valuations` | — | historique versionné & auditable des valorisations (#72) |
 | GET | `/api/insights/recommendations` | — | actions recommandées au niveau cave |
+| GET | `/api/analytics/portfolio` | — | ROI, volatilité, liquidité, diversification (#80) |
+| GET | `/api/alerts` | — | alertes prix / pic de valeur / apogée / incohérences (#82) |
+| GET | `/api/storage/warehouses` | — | entrepôts partenaires pro & sous douane (#85) |
+| PUT | `/api/storage/bottles/:id/custody` | — | affecter la garde d'une bouteille (#85) |
+| GET | `/api/storage/sellable` | — | bouteilles vendables sans déplacement (#85) |
+| POST | `/api/ai/query` | — | requête en langage naturel sur la cave (#88) |
+| GET | `/api/ai/reports/:id/succession-narrative` | JWT | récit de succession généré depuis un rapport (#88) |
 | POST | `/api/reports` | JWT | crée un rapport de valorisation |
 | GET | `/api/reports`, `/api/reports/:id` | JWT | liste / détail (+ `signatureValid`) |
 | POST | `/api/reports/:id/certify` / `:id/reject` | JWT + admin | contre-signature expert |
+| PATCH | `/api/auth/profile` | JWT | mise à jour du profil (#25) |
+| POST | `/api/auth/change-password` | JWT | changement de mot de passe (#25) |
