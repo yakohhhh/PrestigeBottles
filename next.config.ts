@@ -1,5 +1,6 @@
 import os from "node:os";
 import type { NextConfig } from "next";
+import { securityHeaders } from "./lib/security-headers";
 
 function getAllowedDevOrigins() {
   const interfaces = os.networkInterfaces();
@@ -19,7 +20,18 @@ function getAllowedDevOrigins() {
 }
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   allowedDevOrigins: getAllowedDevOrigins(),
+  async headers() {
+    return [{
+      source: "/:path*",
+      headers: securityHeaders({
+        development: process.env.NODE_ENV === "development",
+        apiBaseUrl: process.env.NEXT_PUBLIC_API_BASE_URL,
+        devOrigins: getAllowedDevOrigins(),
+      }),
+    }];
+  },
   images: {
     remotePatterns: [
       {

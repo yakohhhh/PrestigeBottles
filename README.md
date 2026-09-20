@@ -108,6 +108,8 @@ PrestigeBottles/
 
 Les contrôles web, backend et mobile, les déploiements Vercel et la synchronisation
 des tickets sont décrits dans [le guide CI/CD](docs/ci-cd.md).
+Les en-têtes HTTP, la CSP et les tests navigateur sont documentés dans
+[le guide de sécurité HTTP](docs/security-headers.md).
 
 ## Workflow Git
 
