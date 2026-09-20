@@ -28,7 +28,8 @@ export function getApiBase(): string {
     return normalizeApiBase(configured);
   }
 
-  const browserApiBase = getBrowserApiBase();
+  // Production uses the same-origin proxy; local direct access is dev-only.
+  const browserApiBase = process.env.NODE_ENV === 'development' ? getBrowserApiBase() : null;
   if (browserApiBase) {
     return browserApiBase;
   }
