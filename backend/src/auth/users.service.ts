@@ -19,13 +19,19 @@ export class UsersService {
   private readonly users = new Map<string, User>(); // clé: email normalisé
 
   constructor() {
-    // Comptes de démonstration (stockage in-memory, aligné sur BottlesService).
-    this.seed(
-      process.env.ADMIN_EMAIL ?? 'admin@prestigebottles.fr',
-      process.env.ADMIN_PASSWORD ?? 'Admin123!',
-      'Administrateur',
-      'admin',
-    );
+    const adminEmail = process.env.ADMIN_EMAIL?.trim();
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    if (process.env.NODE_ENV === 'production') {
+      if (adminEmail || adminPassword) {
+        if (!adminEmail || !adminPassword || adminPassword.length < 12) {
+          throw new Error('Admin bootstrap requires ADMIN_EMAIL and an ADMIN_PASSWORD of at least 12 characters.');
+        }
+        this.seed(adminEmail, adminPassword, 'Administrateur', 'admin');
+      }
+      return;
+    }
+    // Known demo credentials are restricted to development and unit tests.
+    this.seed(adminEmail ?? 'admin@prestigebottles.fr', adminPassword ?? 'Admin123!', 'Administrateur', 'admin');
     this.seed('demo@prestigebottles.fr', 'Demo1234!', 'Utilisateur Démo', 'user');
   }
 
@@ -63,6 +69,10 @@ export class UsersService {
       role,
       createdAt: new Date().toISOString(),
     };
+    // Hashing yields to concurrent requests; check again before inserting.
+    if (this.users.has(normalized)) {
+      throw new ConflictException('Un compte existe déjà avec cet email');
+    }
     this.users.set(normalized, user);
     return user;
   }

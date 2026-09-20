@@ -15,7 +15,13 @@ export interface SessionUser {
 
 function getSecretKey(): Uint8Array {
   // Doit correspondre au secret utilisé par le backend NestJS (backend/src/auth/constants.ts).
-  const secret = process.env.AUTH_SECRET ?? 'prestige-bottles-dev-secret-change-me';
+  const developmentSecret = 'prestige-bottles-dev-secret-change-me';
+  const configured = process.env.AUTH_SECRET?.trim();
+  if (process.env.NODE_ENV === 'production' &&
+      (!configured || new TextEncoder().encode(configured).length < 32 || configured === developmentSecret)) {
+    throw new Error('Production requires a unique AUTH_SECRET of at least 32 bytes.');
+  }
+  const secret = configured || developmentSecret;
   return new TextEncoder().encode(secret);
 }
 
@@ -27,7 +33,7 @@ export async function verifySessionToken(token: string | undefined | null): Prom
   if (!token) return null;
 
   try {
-    const { payload } = await jwtVerify(token, getSecretKey(), { algorithms: ['HS256'] });
+    const { payload } = await jwtVerify(token, getSecretKey(), { algorithms: ['HS256'], requiredClaims: ['sub', 'email', 'iat', 'exp'] });
     if (typeof payload.sub !== 'string' || typeof payload.email !== 'string') {
       return null;
     }
