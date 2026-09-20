@@ -20,3 +20,5 @@ ne constitue pas une compilation native ni un test sur appareil.
 Source : https://docs.expo.dev/workflow/upgrading-expo-sdk-walkthrough/
 
 AsyncStorage est également fourni en version exacte par le SDK Expo : il reste en 2.2.0 pour le SDK 54. La migration vers sa v3 doit être coordonnée avec un SDK compatible et validée sur Android/iOS. Dependabot ne propose pas de mise à jour isolée pour ce module natif.
+
+Le SDK 54 recommande TypeScript ~5.9.2 : garder le compilateur dans cette version mineure jusqu’à la migration coordonnée du SDK. Le contrôle Expo est requis même lorsque le typage seul réussit.
