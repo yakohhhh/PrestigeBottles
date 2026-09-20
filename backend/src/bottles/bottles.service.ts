@@ -1,6 +1,15 @@
 import { Injectable } from '@nestjs/common';
-import { Bottle, CreateBottleDto } from '../shared/types';
+import { Bottle, CreateBottleInput } from '../shared/types';
+import { ListBottlesQueryDto } from './dto/list-bottles-query.dto';
 import { v4 as uuidv4 } from 'uuid';
+
+export interface PaginatedBottles {
+  items: Bottle[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
 
 const SEED_BOTTLES: Omit<Bottle, 'id' | 'addedAt'>[] = [
   { nom: 'Chateau Margaux', appellation: 'Margaux, 1er Grand Cru Classe', region: 'Bordeaux', millesime: '2015', quantite: 2, valeurUnitaire: 890, confiance: 94, liquidite: 91, tendance12m: 7.2 },
@@ -28,7 +37,7 @@ export class BottlesService {
     }
   }
 
-  async createBottle(createBottleDto: CreateBottleDto): Promise<Bottle> {
+  async createBottle(createBottleDto: CreateBottleInput): Promise<Bottle> {
     const bottle: Bottle = {
       id: uuidv4(),
       ...createBottleDto,
@@ -45,13 +54,73 @@ export class BottlesService {
     );
   }
 
+  async listBottles(query: ListBottlesQueryDto): Promise<PaginatedBottles> {
+    const {
+      page = 1,
+      pageSize = 20,
+      search,
+      region,
+      color,
+      millesime,
+      priceMin,
+      priceMax,
+      sortBy = 'addedAt',
+      sortOrder = 'desc',
+    } = query;
+
+    let items = Array.from(this.bottles.values());
+
+    if (search) {
+      const needle = search.trim().toLowerCase();
+      items = items.filter(
+        (b) =>
+          b.nom.toLowerCase().includes(needle) ||
+          b.appellation.toLowerCase().includes(needle),
+      );
+    }
+    if (region) items = items.filter((b) => b.region === region);
+    if (color) items = items.filter((b) => b.color === color);
+    if (millesime) items = items.filter((b) => b.millesime === millesime);
+    if (priceMin !== undefined) items = items.filter((b) => b.valeurUnitaire >= priceMin);
+    if (priceMax !== undefined) items = items.filter((b) => b.valeurUnitaire <= priceMax);
+
+    const direction = sortOrder === 'asc' ? 1 : -1;
+    items.sort((a, b) => {
+      switch (sortBy) {
+        case 'valeurUnitaire':
+          return (a.valeurUnitaire - b.valeurUnitaire) * direction;
+        case 'quantite':
+          return (a.quantite - b.quantite) * direction;
+        case 'nom':
+          return a.nom.localeCompare(b.nom, 'fr') * direction;
+        case 'millesime':
+          return a.millesime.localeCompare(b.millesime) * direction;
+        case 'addedAt':
+        default:
+          return (new Date(a.addedAt).getTime() - new Date(b.addedAt).getTime()) * direction;
+      }
+    });
+
+    const total = items.length;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const start = (page - 1) * pageSize;
+
+    return {
+      items: items.slice(start, start + pageSize),
+      total,
+      page,
+      pageSize,
+      totalPages,
+    };
+  }
+
   async getBottleById(id: string): Promise<Bottle | null> {
     return this.bottles.get(id) || null;
   }
 
   async updateBottle(
     id: string,
-    updateBottleDto: Partial<CreateBottleDto>,
+    updateBottleDto: Partial<CreateBottleInput>,
   ): Promise<Bottle | null> {
     const bottle = this.bottles.get(id);
     if (!bottle) return null;

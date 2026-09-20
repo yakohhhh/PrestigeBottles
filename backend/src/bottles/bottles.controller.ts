@@ -6,10 +6,14 @@ import {
   Delete,
   Body,
   Param,
+  Query,
   NotFoundException,
 } from '@nestjs/common';
-import { BottlesService } from './bottles.service';
-import { CreateBottleDto, Bottle } from '../shared/types';
+import { BottlesService, PaginatedBottles } from './bottles.service';
+import { CreateBottleDto } from './dto/create-bottle.dto';
+import { UpdateBottleDto } from './dto/update-bottle.dto';
+import { ListBottlesQueryDto } from './dto/list-bottles-query.dto';
+import { Bottle } from '../shared/types';
 
 @Controller('api/bottles')
 export class BottlesController {
@@ -21,8 +25,8 @@ export class BottlesController {
   }
 
   @Get()
-  async getAllBottles(): Promise<Bottle[]> {
-    return this.bottlesService.getAllBottles();
+  async listBottles(@Query() query: ListBottlesQueryDto): Promise<PaginatedBottles> {
+    return this.bottlesService.listBottles(query);
   }
 
   @Get('stats')
@@ -42,7 +46,7 @@ export class BottlesController {
   @Put(':id')
   async updateBottle(
     @Param('id') id: string,
-    @Body() updateBottleDto: Partial<CreateBottleDto>,
+    @Body() updateBottleDto: UpdateBottleDto,
   ): Promise<Bottle> {
     const updatedBottle = await this.bottlesService.updateBottle(
       id,

@@ -64,9 +64,68 @@ export interface CellarStats {
 
 // ─── Bottles ──────────────────────────────────────────────────────────────────
 
-export async function fetchBottles(): Promise<Bottle[]> {
-  const res = await fetch(`${API_BASE}/bottles`);
+export interface PaginatedBottles {
+  items: Bottle[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface ListBottlesParams {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  region?: Region;
+  color?: string;
+  millesime?: string;
+  priceMin?: number;
+  priceMax?: number;
+  sortBy?: 'addedAt' | 'valeurUnitaire' | 'nom' | 'millesime' | 'quantite';
+  sortOrder?: 'asc' | 'desc';
+}
+
+/** Liste paginée + filtres/tri côté serveur. */
+export async function fetchBottlesPage(params: ListBottlesParams = {}): Promise<PaginatedBottles> {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') {
+      query.set(key, String(value));
+    }
+  }
+  const suffix = query.size > 0 ? `?${query.toString()}` : '';
+  const res = await fetch(`${API_BASE}/bottles${suffix}`);
   if (!res.ok) throw new Error(`Failed to fetch bottles: ${res.status}`);
+  return res.json();
+}
+
+/** Récupère toutes les bouteilles (pages agrégées) pour les vues existantes. */
+export async function fetchBottles(): Promise<Bottle[]> {
+  const first = await fetchBottlesPage({ page: 1, pageSize: 100 });
+  const items = [...first.items];
+  for (let page = 2; page <= first.totalPages; page++) {
+    const next = await fetchBottlesPage({ page, pageSize: 100 });
+    items.push(...next.items);
+  }
+  return items;
+}
+
+export async function fetchBottleById(id: string): Promise<Bottle> {
+  const res = await fetch(`${API_BASE}/bottles/${id}`);
+  if (!res.ok) throw new Error(`Failed to fetch bottle: ${res.status}`);
+  return res.json();
+}
+
+export async function updateBottle(
+  id: string,
+  data: Partial<Omit<Bottle, 'id' | 'addedAt'>>,
+): Promise<Bottle> {
+  const res = await fetch(`${API_BASE}/bottles/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(`Failed to update bottle: ${res.status}`);
   return res.json();
 }
 
