@@ -3,48 +3,98 @@ import { randomBytes } from 'node:crypto';
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Reproduit le déploiement Vercel : backend embarqué, build de production.
+function clearEmbeddedState() {
+  const state = globalThis as { __pbEmbeddedBackend?: unknown; __pbRateLimits?: unknown };
+  delete state.__pbEmbeddedBackend;
+  delete state.__pbRateLimits;
+}
+
+// Reproduit un démarrage à froid Vercel sans état partagé entre scénarios.
 beforeEach(() => {
   vi.resetModules();
-  delete (globalThis as { __pbEmbeddedBackend?: unknown }).__pbEmbeddedBackend;
+  clearEmbeddedState();
   vi.stubEnv('EMBEDDED_BACKEND', '1');
   vi.stubEnv('BACKEND_ORIGIN', '');
   vi.stubEnv('BACKEND_INTERNAL_URL', '');
   vi.stubEnv('NODE_ENV', 'production');
   vi.stubEnv('ADMIN_EMAIL', '');
   vi.stubEnv('ADMIN_PASSWORD', '');
+  vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 afterEach(() => {
   vi.unstubAllEnvs();
-  delete (globalThis as { __pbEmbeddedBackend?: unknown }).__pbEmbeddedBackend;
+  vi.restoreAllMocks();
+  clearEmbeddedState();
 });
 
-async function register(email: string) {
-  const { POST } = await import('@/app/api/auth/register/route');
-  return POST(new NextRequest('http://localhost/api/auth/register', {
+const credentials = { name: 'Jean Test', email: 'compte@example.test', password: 'motdepasse123' };
+type Endpoint = 'register' | 'login' | 'health';
+const endpoints: Endpoint[] = ['register', 'login', 'health'];
+
+async function request(endpoint: Endpoint) {
+  if (endpoint === 'health') {
+    const { GET } = await import('@/app/api/embedded/[...path]/route');
+    return GET(new NextRequest('http://localhost/api/embedded/health'), {
+      params: Promise.resolve({ path: ['health'] }),
+    });
+  }
+  const { POST } = endpoint === 'register'
+    ? await import('@/app/api/auth/register/route')
+    : await import('@/app/api/auth/login/route');
+  return POST(new NextRequest(`http://localhost/api/auth/${endpoint}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-real-ip': '203.0.113.7' },
-    body: JSON.stringify({ name: 'Jean Test', email, password: 'motdepasse123' }),
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(credentials),
   }));
 }
 
-describe('inscription en backend embarqué (production)', () => {
-  it('explique la configuration manquante au lieu de renvoyer « Internal server error »', async () => {
-    vi.stubEnv('AUTH_SECRET', '');
-    const response = await register('sans-secret@example.test');
-    const body = await response.json();
+async function expectUnavailable(response: Response) {
+  expect(response.status).toBe(503);
+  const body = await response.json();
+  expect(body).toEqual({
+    statusCode: 503,
+    message: 'Le service est temporairement indisponible. Veuillez réessayer plus tard.',
+  });
+  expect(response.headers.get('set-cookie')).toBeNull();
+  expect(console.error).toHaveBeenCalled();
+}
 
-    expect(response.status).toBe(503);
-    expect(body.message).toMatch(/AUTH_SECRET/);
-    expect(body.message).not.toBe('Internal server error');
+describe.each(endpoints)('configuration embarquée en production : %s', (endpoint) => {
+  it.each([
+    ['absent', ''],
+    ['trop court', 'secret-court'],
+    ['de développement', 'prestige-bottles-dev-secret-change-me'],
+  ])('renvoie 503 pour un secret %s', async (_label, secret) => {
+    vi.stubEnv('AUTH_SECRET', secret);
+    await expectUnavailable(await request(endpoint));
   });
 
-  it('crée le compte et ouvre la session quand AUTH_SECRET est configuré', async () => {
+  it('renvoie aussi 503 quand la construction des services échoue après leur import', async () => {
     vi.stubEnv('AUTH_SECRET', randomBytes(32).toString('hex'));
-    const response = await register('avec-secret@example.test');
-
-    expect(response.status).toBe(201);
-    expect((await response.json()).user.email).toBe('avec-secret@example.test');
-    expect(response.headers.get('set-cookie')).toMatch(/pb_session=.+HttpOnly/i);
+    vi.stubEnv('ADMIN_EMAIL', 'admin@example.test');
+    // Email seul : UsersService rejette la configuration au constructeur.
+    await expectUnavailable(await request(endpoint));
+    expect(console.error).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ message: expect.stringContaining('Admin bootstrap requires') }),
+    );
   });
+});
+
+it('permet inscription et connexion avec une session sécurisée quand la configuration est valide', async () => {
+  vi.stubEnv('AUTH_SECRET', randomBytes(32).toString('hex'));
+  const registered = await request('register');
+  expect(registered.status).toBe(201);
+  expect((await registered.json()).user.email).toBe(credentials.email);
+  const cookie = registered.headers.get('set-cookie');
+  expect(cookie).toMatch(/pb_session=.+HttpOnly/i);
+  expect(cookie).toMatch(/Secure/i);
+  expect(cookie).toMatch(/SameSite=lax/i);
+
+  const loggedIn = await request('login');
+  expect(loggedIn.status).toBe(200);
+  expect((await loggedIn.json()).user.email).toBe(credentials.email);
+  expect(loggedIn.headers.get('set-cookie')).toMatch(/pb_session=.+HttpOnly/i);
+  expect((await request('health')).status).toBe(200);
+  expect(console.error).not.toHaveBeenCalled();
 });

@@ -66,15 +66,14 @@ async function httpRequest(
 }
 
 async function embedded() {
-  let backendModule: typeof import('@/lib/server/embedded-backend');
   try {
-    backendModule = await import('@/lib/server/embedded-backend');
+    const { getEmbeddedBackend } = await import('@/lib/server/embedded-backend');
+    return getEmbeddedBackend();
   } catch (error) {
-    // Même réponse actionnable que /backend-api/* (ex. AUTH_SECRET absent sur Vercel).
+    // Même réponse que /backend-api/* pour les erreurs de chargement ET de construction.
     console.error('[backend-bridge] embedded backend init failed:', error);
     throw new ServiceUnavailableException({ ...EMBEDDED_CONFIG_ERROR });
   }
-  return backendModule.getEmbeddedBackend();
 }
 
 export async function bridgeLogin(email: string, password: string, clientIp: string): Promise<BridgeResult> {

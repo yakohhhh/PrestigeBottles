@@ -8,9 +8,9 @@ export function isEmbeddedBackend(): boolean {
   return !!process.env.VERCEL || process.env.EMBEDDED_BACKEND === '1';
 }
 
-/** Réponse quand le backend embarqué ne peut pas se charger (configuration du déploiement). */
+/** Réponse publique commune ; la cause précise reste dans les logs serveur. */
 export const EMBEDDED_CONFIG_ERROR = {
   statusCode: 503,
   message:
-    "Backend embarqué non configuré : définissez AUTH_SECRET (32+ caractères) dans les variables d'environnement du déploiement.",
+    "Le service est temporairement indisponible. Veuillez réessayer plus tard.",
 } as const;
