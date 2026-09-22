@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import sharp from 'sharp';
-import { isEmbeddedBackend } from '@/lib/server/embedded-mode';
+import { EMBEDDED_CONFIG_ERROR, isEmbeddedBackend } from '@/lib/server/embedded-mode';
 import { readBoundedBody, readJsonBody, validateDto } from '@/lib/server/validation';
 import { limitEmbeddedRequest } from '@/lib/server/embedded-rate-limit';
 import { RegisterDto } from '@/backend/src/auth/dto/register.dto';
@@ -104,23 +104,16 @@ function errorToResponse(error: unknown): NextResponse {
 
 async function dispatch(request: NextRequest, segments: string[]): Promise<NextResponse> {
   // Import dynamique : si la configuration est invalide (ex. AUTH_SECRET
-  // manquant en production), on renvoie une erreur actionnable plutôt que de
+  // manquant en production), on renvoie une indisponibilité explicite plutôt que de
   // casser tout le déploiement.
-  let backendModule: typeof import('@/lib/server/embedded-backend');
+  let backend: ReturnType<typeof import('@/lib/server/embedded-backend')['getEmbeddedBackend']>;
   try {
-    backendModule = await import('@/lib/server/embedded-backend');
+    const { getEmbeddedBackend } = await import('@/lib/server/embedded-backend');
+    backend = getEmbeddedBackend();
   } catch (error) {
     console.error('[embedded-backend] init failed:', error);
-    return json(
-      {
-        statusCode: 503,
-        message:
-          "Backend embarqué non configuré : définissez AUTH_SECRET (32+ caractères) dans les variables d'environnement du déploiement.",
-      },
-      503,
-    );
+    return json({ ...EMBEDDED_CONFIG_ERROR }, 503);
   }
-  const backend = backendModule.getEmbeddedBackend();
 
   const method = request.method.toUpperCase();
   const path = segments.join('/');
