@@ -1,5 +1,7 @@
 import "reflect-metadata" // requis par class-validator/class-transformer (tests backend)
-import "@testing-library/jest-dom"
+// Entrée vitest dédiée : enregistre les matchers ET augmente les types
+// d'Assertion de vitest (requis depuis vitest 5).
+import "@testing-library/jest-dom/vitest"
 
 function makeMemoryStorage(): Storage {
   const store = new Map<string, string>()
