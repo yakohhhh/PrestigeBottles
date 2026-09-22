@@ -1,37 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerApiBase } from '@/lib/auth/server';
+import { getTrustedClientIp } from '@/lib/auth/client-ip';
 import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS } from '@/lib/auth/session';
+import { bridgeRegister } from '@/lib/server/backend-bridge';
 
 export async function POST(request: NextRequest) {
-  let body: unknown;
+  let body: { email?: unknown; password?: unknown; name?: unknown };
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ message: 'Corps de requête invalide' }, { status: 400 });
   }
+  if (typeof body.email !== 'string' || typeof body.password !== 'string' || typeof body.name !== 'string') {
+    return NextResponse.json({ message: 'email, password et name sont requis' }, { status: 400 });
+  }
 
-  const upstream = await fetch(`${getServerApiBase()}/auth/register`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Forwarded-For': request.headers.get('x-forwarded-for') ?? '127.0.0.1',
-    },
-    body: JSON.stringify(body),
-    cache: 'no-store',
-  });
+  const result = await bridgeRegister(body.email, body.password, body.name, getTrustedClientIp(request));
 
-  const data = await upstream.json().catch(() => ({}));
-
-  if (!upstream.ok) {
-    const response = NextResponse.json(data, { status: upstream.status });
-    const retryAfter = upstream.headers.get('retry-after');
-    if (retryAfter) response.headers.set('Retry-After', retryAfter);
+  if (result.status >= 400) {
+    const response = NextResponse.json(result.data, { status: result.status });
+    if (result.retryAfter) response.headers.set('Retry-After', result.retryAfter);
     return response;
   }
 
   // Inscription réussie : connexion automatique.
-  const response = NextResponse.json({ user: data.user }, { status: 201 });
-  response.cookies.set(SESSION_COOKIE, data.accessToken, {
+  const response = NextResponse.json({ user: result.data.user }, { status: 201 });
+  response.cookies.set(SESSION_COOKIE, String(result.data.accessToken), {
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
