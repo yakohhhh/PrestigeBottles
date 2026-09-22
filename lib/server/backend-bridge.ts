@@ -1,0 +1,157 @@
+/**
+ * Pont serveur → backend pour les route handlers Next et les server
+ * components : appels HTTP vers le backend NestJS (local ou BACKEND_INTERNAL_URL)
+ * ou appels in-process quand le backend embarqué est actif (Vercel).
+ * L'in-process évite un aller-retour HTTP vers soi-même et préserve l'IP
+ * cliente de confiance pour le rate limiting.
+ */
+import { getServerApiBase } from '@/lib/auth/server';
+import { verifySessionToken } from '@/lib/auth/session';
+// NOTE : ne jamais importer statiquement embedded-backend ici — il charge le
+// backend, qui valide AUTH_SECRET à l'import (casserait `next build`).
+import { isEmbeddedBackend } from '@/lib/server/embedded-mode';
+
+export interface BridgeResult {
+  status: number;
+  data: Record<string, unknown>;
+  retryAfter?: string;
+}
+
+interface NestLikeException {
+  getStatus?: () => number;
+  getResponse?: () => unknown;
+}
+
+function mapError(error: unknown): BridgeResult {
+  const nestError = error as NestLikeException;
+  if (typeof nestError?.getStatus === 'function' && typeof nestError?.getResponse === 'function') {
+    const status = nestError.getStatus();
+    const body = nestError.getResponse();
+    const data =
+      typeof body === 'string' ? { statusCode: status, message: body } : (body as Record<string, unknown>);
+    const retryAfter = (data as { retryAfter?: unknown }).retryAfter;
+    return { status, data, retryAfter: typeof retryAfter === 'number' ? String(retryAfter) : undefined };
+  }
+  console.error('[backend-bridge] unhandled error:', error);
+  return { status: 500, data: { statusCode: 500, message: 'Internal server error' } };
+}
+
+async function httpRequest(
+  path: string,
+  init: { method: string; body?: unknown; token?: string; clientIp?: string },
+): Promise<BridgeResult> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (init.token) headers.Authorization = `Bearer ${init.token}`;
+  if (init.clientIp) headers['X-Forwarded-For'] = init.clientIp;
+
+  const response = await fetch(`${getServerApiBase()}${path}`, {
+    method: init.method,
+    headers,
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    cache: 'no-store',
+  });
+  const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  return {
+    status: response.status,
+    data,
+    retryAfter: response.headers.get('retry-after') ?? undefined,
+  };
+}
+
+async function embedded() {
+  const { getEmbeddedBackend } = await import('@/lib/server/embedded-backend');
+  return getEmbeddedBackend();
+}
+
+export async function bridgeLogin(email: string, password: string, clientIp: string): Promise<BridgeResult> {
+  if (!isEmbeddedBackend()) {
+    return httpRequest('/auth/login', { method: 'POST', body: { email, password }, clientIp });
+  }
+  try {
+    const backend = await embedded();
+    return { status: 200, data: (await backend.auth.login(email, password, clientIp)) as never };
+  } catch (error) {
+    return mapError(error);
+  }
+}
+
+export async function bridgeRegister(
+  email: string,
+  password: string,
+  name: string,
+  clientIp: string,
+): Promise<BridgeResult> {
+  if (!isEmbeddedBackend()) {
+    return httpRequest('/auth/register', { method: 'POST', body: { email, password, name }, clientIp });
+  }
+  if (typeof password !== 'string' || password.length < 8 || !name?.trim()) {
+    return { status: 400, data: { statusCode: 400, message: 'email, password (8+ caractères) et name sont requis' } };
+  }
+  try {
+    const backend = await embedded();
+    return { status: 201, data: (await backend.auth.register(email, password, name)) as never };
+  } catch (error) {
+    return mapError(error);
+  }
+}
+
+export async function bridgeUpdateProfile(token: string, name: string): Promise<BridgeResult> {
+  if (!isEmbeddedBackend()) {
+    return httpRequest('/auth/profile', { method: 'PATCH', body: { name }, token });
+  }
+  const user = await verifySessionToken(token);
+  if (!user) return { status: 401, data: { statusCode: 401, message: 'Token invalide ou expiré' } };
+  if (!name?.trim() || name.length > 100) {
+    return { status: 400, data: { statusCode: 400, message: 'name est requis (1-100 caractères)' } };
+  }
+  try {
+    const backend = await embedded();
+    backend.users.updateName(user.id, name);
+    return { status: 200, data: backend.auth.issueForUser(user.id) as never };
+  } catch (error) {
+    return mapError(error);
+  }
+}
+
+export async function bridgeChangePassword(
+  token: string,
+  currentPassword: string,
+  newPassword: string,
+  clientIp: string,
+): Promise<BridgeResult> {
+  if (!isEmbeddedBackend()) {
+    return httpRequest('/auth/change-password', {
+      method: 'POST',
+      body: { currentPassword, newPassword },
+      token,
+      clientIp,
+    });
+  }
+  const user = await verifySessionToken(token);
+  if (!user) return { status: 401, data: { statusCode: 401, message: 'Token invalide ou expiré' } };
+  if (typeof newPassword !== 'string' || newPassword.length < 8) {
+    return { status: 400, data: { statusCode: 400, message: 'newPassword doit faire 8+ caractères' } };
+  }
+  try {
+    const backend = await embedded();
+    await backend.users.changePassword(user.id, currentPassword, newPassword);
+    return { status: 200, data: { ok: true } };
+  } catch (error) {
+    return mapError(error);
+  }
+}
+
+export async function bridgeAdminStats(token: string): Promise<BridgeResult> {
+  if (!isEmbeddedBackend()) {
+    return httpRequest('/admin/stats', { method: 'GET', token });
+  }
+  const user = await verifySessionToken(token);
+  if (!user) return { status: 401, data: { statusCode: 401, message: 'Token invalide ou expiré' } };
+  if (user.role !== 'admin') return { status: 403, data: { statusCode: 403, message: 'Accès réservé' } };
+  try {
+    const backend = await embedded();
+    return { status: 200, data: (await backend.admin.getStats()) as never };
+  } catch (error) {
+    return mapError(error);
+  }
+}

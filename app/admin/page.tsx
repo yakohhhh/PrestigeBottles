@@ -1,7 +1,8 @@
 import { Euro, Package, ShoppingCart, Users } from "lucide-react";
 import { RevenueChart, type RevenuePoint } from "@/components/admin/revenue-chart";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getServerApiBase, getSessionToken } from "@/lib/auth/server";
+import { getSessionToken } from "@/lib/auth/server";
+import { bridgeAdminStats } from "@/lib/server/backend-bridge";
 
 export const dynamic = "force-dynamic";
 
@@ -29,12 +30,9 @@ async function fetchAdminStats(): Promise<AdminStats | null> {
   if (!token) return null;
 
   try {
-    const res = await fetch(`${getServerApiBase()}/admin/stats`, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
-    });
-    if (!res.ok) return null;
-    return res.json();
+    const result = await bridgeAdminStats(token);
+    if (result.status >= 400) return null;
+    return result.data as unknown as AdminStats;
   } catch {
     return null;
   }

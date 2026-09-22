@@ -1,0 +1,9 @@
+/**
+ * Détection du mode backend embarqué — volontairement sans aucun import du
+ * backend : ce module est chargé au build (routes auth), alors que le backend
+ * (qui valide AUTH_SECRET à l'import) ne doit être chargé qu'au runtime.
+ */
+export function isEmbeddedBackend(): boolean {
+  if (process.env.BACKEND_INTERNAL_URL?.trim()) return false;
+  return !!process.env.VERCEL || process.env.EMBEDDED_BACKEND === '1';
+}
