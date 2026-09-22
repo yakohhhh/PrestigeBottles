@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import * as fs from 'fs';
 import * as path from 'path';
 import axios from 'axios';
 import sharp from 'sharp';
@@ -10,13 +11,29 @@ import {
   DOMAIN_KEYWORDS,
   QUALITY_KEYWORDS,
 } from '../shared/wine-database';
+import { recognizeAppellation, recognizeKnownWine } from '../shared/label-recognition';
 import { estimateValue } from '../shared/valuation';
+
+/** Données d'entraînement Tesseract embarquées quand disponibles, CDN sinon
+ * (environnements serverless comme Vercel où les fichiers ne sont pas déployés). */
+function resolveLangPath(): string {
+  const configured = process.env.TESSDATA_PATH?.trim();
+  if (configured) return configured;
+  const localDir = path.join(__dirname, '..', '..');
+  if (fs.existsSync(path.join(localDir, 'eng.traineddata'))) {
+    return localDir;
+  }
+  return 'https://tessdata.projectnaptha.com/4.0.0';
+}
 
 @Injectable()
 export class OcrService {
   private readonly ollamaUrl = process.env.OLLAMA_URL || 'http://localhost:11434';
   private readonly ollamaModel =
     process.env.OLLAMA_SCAN_MODEL || process.env.OLLAMA_MODEL || 'kimi-k2.5:cloud';
+  // En serverless (Vercel), pas d'Ollama local : on va directement à Tesseract
+  // sauf si une URL Ollama est explicitement configurée.
+  private readonly ollamaEnabled = !!process.env.OLLAMA_URL || !process.env.VERCEL;
 
   async scanLabel(imageBuffer: Buffer): Promise<ScanResult> {
     let rawText = '';
@@ -24,6 +41,9 @@ export class OcrService {
     try {
       if (!Buffer.isBuffer(imageBuffer)) {
         throw new Error('Invalid image buffer');
+      }
+      if (!this.ollamaEnabled) {
+        throw new Error('Ollama disabled in this environment');
       }
 
       console.log(`🔍 Using Ollama model: ${this.ollamaModel}`);
@@ -73,7 +93,7 @@ export class OcrService {
           versions.push(imageBuffer);
         }
 
-        const langPath = path.join(__dirname, '..', '..');
+        const langPath = resolveLangPath();
         console.log(`📁 langPath: ${langPath}`);
 
         const worker = await createWorker('eng+fra', 1, {
@@ -108,13 +128,24 @@ export class OcrService {
       }
     }
 
-    const modelExtraction = await this.extractStructuredDataWithOllama(rawText);
+    const modelExtraction = this.ollamaEnabled
+      ? await this.extractStructuredDataWithOllama(rawText)
+      : null;
 
-    const domain = modelExtraction?.detectedDomain || this.detectDomain(rawText);
+    // Reconnaissance des vins connus, insensible aux accents et tolérante aux
+    // erreurs OCR : une étiquette « CHÂTEAU MARGAUX » (ou mal lue « CHATEAV
+    // MARGAVX ») est ramenée au domaine canonique du référentiel.
+    const recognized = recognizeKnownWine(rawText);
+
+    const domain = recognized?.domain || modelExtraction?.detectedDomain || this.detectDomain(rawText);
     const vintage = modelExtraction?.detectedVintage ?? this.detectVintage(rawText);
-    const appellation = modelExtraction?.detectedAppellation || this.detectAppellation(rawText);
+    const appellation =
+      recognized?.appellation ||
+      modelExtraction?.detectedAppellation ||
+      recognizeAppellation(rawText) ||
+      this.detectAppellation(rawText);
     const quality = modelExtraction?.detectedQuality || this.detectQuality(rawText);
-    const region = modelExtraction?.detectedRegion || this.detectRegion(domain, appellation);
+    const region = recognized?.region || modelExtraction?.detectedRegion || this.detectRegion(domain, appellation);
     const confidence = this.calculateConfidence(domain, vintage, appellation, quality);
 
     const scanData: ScanData = {
