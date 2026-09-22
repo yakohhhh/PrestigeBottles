@@ -60,8 +60,8 @@ export class InsightsService {
   ) {}
 
   /** Historique versionné des valorisations d'une bouteille (#72). */
-  async getValuationHistory(id: string) {
-    const bottle = await this.bottlesService.getBottleById(id);
+  async getValuationHistory(id: string, ownerId: string) {
+    const bottle = await this.bottlesService.getBottleById(id, ownerId);
     if (!bottle) {
       throw new NotFoundException(`Bottle with id ${id} not found`);
     }
@@ -71,8 +71,8 @@ export class InsightsService {
   }
 
   /** Vue complète par bouteille : #69 + #70 + #71 + #73 + #81. */
-  async getBottleInsight(id: string): Promise<BottleInsight> {
-    const bottle = await this.bottlesService.getBottleById(id);
+  async getBottleInsight(id: string, ownerId: string): Promise<BottleInsight> {
+    const bottle = await this.bottlesService.getBottleById(id, ownerId);
     if (!bottle) {
       throw new NotFoundException(`Bottle with id ${id} not found`);
     }
@@ -80,8 +80,8 @@ export class InsightsService {
   }
 
   /** Vue cave "actions recommandées ce trimestre" (#81). */
-  async getCellarRecommendations(): Promise<CellarRecommendations> {
-    const bottles = await this.bottlesService.getAllBottles();
+  async getCellarRecommendations(ownerId: string): Promise<CellarRecommendations> {
+    const bottles = await this.bottlesService.getAllBottles(ownerId);
     const items: RecommendationItem[] = [];
 
     for (const bottle of bottles) {

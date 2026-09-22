@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEV_DEMO_USER_ID } from '../auth/constants';
 import { BottlesService } from '../bottles/bottles.service';
 import { MarketValuationService } from '../market/market-valuation.service';
 import { LocalSnapshotSource } from '../market/sources/local-snapshot.source';
@@ -13,7 +14,7 @@ function makeService() {
 describe('AnalyticsService (#80)', () => {
   it('calcule le ROI latent depuis les valeurs de marché réelles', async () => {
     const { analytics } = makeService();
-    const result = await analytics.getPortfolioAnalytics();
+    const result = await analytics.getPortfolioAnalytics(DEV_DEMO_USER_ID);
 
     expect(result.roi.caveValueEur).toBeGreaterThan(0);
     expect(result.roi.marketValueEur).toBeGreaterThan(0);
@@ -27,7 +28,7 @@ describe('AnalyticsService (#80)', () => {
 
   it('mesure la volatilité pondérée par la valeur avec un niveau lisible', async () => {
     const { analytics } = makeService();
-    const result = await analytics.getPortfolioAnalytics();
+    const result = await analytics.getPortfolioAnalytics(DEV_DEMO_USER_ID);
 
     expect(result.volatility.weightedStdDevPct).toBeGreaterThan(0);
     expect(['faible', 'moderee', 'elevee']).toContain(result.volatility.level);
@@ -36,7 +37,7 @@ describe('AnalyticsService (#80)', () => {
 
   it('ventile la liquidité en tranches qui totalisent ~100% de la valeur', async () => {
     const { analytics } = makeService();
-    const { liquidity } = await analytics.getPortfolioAnalytics();
+    const { liquidity } = await analytics.getPortfolioAnalytics(DEV_DEMO_USER_ID);
 
     expect(liquidity.weightedScore).toBeGreaterThan(0);
     expect(liquidity.weightedScore).toBeLessThanOrEqual(100);
@@ -48,27 +49,27 @@ describe('AnalyticsService (#80)', () => {
 
   it('score de diversification : mono-région = 0, cave seedée diversifiée > 0', async () => {
     const { analytics } = makeService();
-    const diversified = await analytics.getPortfolioAnalytics();
+    const diversified = await analytics.getPortfolioAnalytics(DEV_DEMO_USER_ID);
     expect(diversified.diversification.score).toBeGreaterThan(0);
     expect(Object.keys(diversified.diversification.byRegionPct).length).toBeGreaterThan(2);
 
     const { analytics: monoAnalytics, bottles } = makeService();
-    for (const bottle of await bottles.getAllBottles()) {
-      await bottles.deleteBottle(bottle.id);
+    for (const bottle of await bottles.getAllBottles(DEV_DEMO_USER_ID)) {
+      await bottles.deleteBottle(bottle.id, DEV_DEMO_USER_ID);
     }
     await bottles.createBottle({
       nom: 'Seul Vin', appellation: 'Chinon', region: 'Loire', millesime: '2020',
       quantite: 10, valeurUnitaire: 50, confiance: 80, liquidite: 60, tendance12m: 1,
-    });
-    const mono = await monoAnalytics.getPortfolioAnalytics();
+    }, DEV_DEMO_USER_ID);
+    const mono = await monoAnalytics.getPortfolioAnalytics(DEV_DEMO_USER_ID);
     expect(mono.diversification.score).toBe(0);
     expect(mono.diversification.level).toBe('faible');
   });
 
   it('est reproductible (hors horodatage)', async () => {
     const { analytics } = makeService();
-    const a = await analytics.getPortfolioAnalytics();
-    const b = await analytics.getPortfolioAnalytics();
+    const a = await analytics.getPortfolioAnalytics(DEV_DEMO_USER_ID);
+    const b = await analytics.getPortfolioAnalytics(DEV_DEMO_USER_ID);
     expect({ ...a, asOf: null }).toEqual({ ...b, asOf: null });
   });
 });

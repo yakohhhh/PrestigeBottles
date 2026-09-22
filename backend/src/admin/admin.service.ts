@@ -38,8 +38,12 @@ export class AdminService {
   ) {}
 
   async getStats(): Promise<AdminStats> {
-    const bottles = await this.bottlesService.getAllBottles();
-    const stats = await this.bottlesService.getCellarStats();
+    const bottles = await this.bottlesService.getAllBottlesUnscoped();
+    // Vue plateforme : agrégats sur l'ensemble des caves.
+    const stats = {
+      totalValue: bottles.reduce((sum, b) => sum + b.valeurUnitaire * b.quantite, 0),
+      totalBottles: bottles.reduce((sum, b) => sum + b.quantite, 0),
+    };
 
     // Pas encore de module commandes : série de revenus simulée de façon
     // déterministe à partir de la valeur du portefeuille (remplacée par les

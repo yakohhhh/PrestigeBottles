@@ -7,36 +7,54 @@ import {
   Body,
   Param,
   Query,
+  Req,
   NotFoundException,
+  UseGuards,
 } from '@nestjs/common';
 import { BottlesService, PaginatedBottles } from './bottles.service';
 import { CreateBottleDto } from './dto/create-bottle.dto';
 import { UpdateBottleDto } from './dto/update-bottle.dto';
 import { ListBottlesQueryDto } from './dto/list-bottles-query.dto';
 import { Bottle } from '../shared/types';
+import { AuthenticatedRequest, JwtAuthGuard } from '../auth/jwt-auth.guard';
 
+/**
+ * API cave protégée : session requise (cookie ou Bearer) et cave isolée par
+ * utilisateur — un utilisateur ne voit/modifie que ses bouteilles (revue PR
+ * #103, point 1).
+ */
 @Controller('api/bottles')
+@UseGuards(JwtAuthGuard)
 export class BottlesController {
   constructor(private readonly bottlesService: BottlesService) {}
 
   @Post()
-  async createBottle(@Body() createBottleDto: CreateBottleDto): Promise<Bottle> {
-    return this.bottlesService.createBottle(createBottleDto);
+  async createBottle(
+    @Body() createBottleDto: CreateBottleDto,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<Bottle> {
+    return this.bottlesService.createBottle(createBottleDto, req.user.id);
   }
 
   @Get()
-  async listBottles(@Query() query: ListBottlesQueryDto): Promise<PaginatedBottles> {
-    return this.bottlesService.listBottles(query);
+  async listBottles(
+    @Query() query: ListBottlesQueryDto,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<PaginatedBottles> {
+    return this.bottlesService.listBottles(query, req.user.id);
   }
 
   @Get('stats')
-  async getCellarStats() {
-    return this.bottlesService.getCellarStats();
+  async getCellarStats(@Req() req: AuthenticatedRequest) {
+    return this.bottlesService.getCellarStats(req.user.id);
   }
 
   @Get(':id')
-  async getBottleById(@Param('id') id: string): Promise<Bottle> {
-    const bottle = await this.bottlesService.getBottleById(id);
+  async getBottleById(
+    @Param('id') id: string,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<Bottle> {
+    const bottle = await this.bottlesService.getBottleById(id, req.user.id);
     if (!bottle) {
       throw new NotFoundException(`Bottle with id ${id} not found`);
     }
@@ -47,11 +65,9 @@ export class BottlesController {
   async updateBottle(
     @Param('id') id: string,
     @Body() updateBottleDto: UpdateBottleDto,
+    @Req() req: AuthenticatedRequest,
   ): Promise<Bottle> {
-    const updatedBottle = await this.bottlesService.updateBottle(
-      id,
-      updateBottleDto,
-    );
+    const updatedBottle = await this.bottlesService.updateBottle(id, updateBottleDto, req.user.id);
     if (!updatedBottle) {
       throw new NotFoundException(`Bottle with id ${id} not found`);
     }
@@ -59,8 +75,11 @@ export class BottlesController {
   }
 
   @Delete(':id')
-  async deleteBottle(@Param('id') id: string): Promise<{ message: string }> {
-    const deleted = await this.bottlesService.deleteBottle(id);
+  async deleteBottle(
+    @Param('id') id: string,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<{ message: string }> {
+    const deleted = await this.bottlesService.deleteBottle(id, req.user.id);
     if (!deleted) {
       throw new NotFoundException(`Bottle with id ${id} not found`);
     }

@@ -5,6 +5,7 @@ import { recommend } from './recommendation';
 function makeBottle(overrides: Partial<Bottle> = {}): Bottle {
   return {
     id: 'b1',
+    ownerId: 'owner-1',
     nom: 'Chateau Test',
     appellation: 'Margaux',
     region: 'Bordeaux',

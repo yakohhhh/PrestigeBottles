@@ -111,10 +111,10 @@ export class NlQueryService {
     return { intent, filters };
   }
 
-  async execute(question: string): Promise<NlQueryResult> {
+  async execute(question: string, ownerId: string): Promise<NlQueryResult> {
     const interpretation = this.parse(question);
     const { filters } = interpretation;
-    let bottles = await this.bottlesService.getAllBottles();
+    let bottles = await this.bottlesService.getAllBottles(ownerId);
 
     if (filters.region) bottles = bottles.filter((b) => b.region === filters.region);
     if (filters.color) bottles = bottles.filter((b) => b.color === filters.color);
@@ -128,7 +128,7 @@ export class NlQueryService {
     }
 
     if (interpretation.intent === 'recommandation' && filters.action) {
-      const recommendations = await this.insightsService.getCellarRecommendations();
+      const recommendations = await this.insightsService.getCellarRecommendations(ownerId);
       const matching = new Set(
         recommendations.items.filter((i) => i.action === filters.action).map((i) => i.bottleId),
       );

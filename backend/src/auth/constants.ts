@@ -18,6 +18,12 @@ export function getAuthSecret(): string {
 export const AUTH_SECRET = getAuthSecret();
 export const TOKEN_TTL = '7d';
 
+/**
+ * Identifiant stable du compte démo (hors production uniquement) : la cave
+ * de démonstration seedée lui appartient.
+ */
+export const DEV_DEMO_USER_ID = 'dev-demo-user';
+
 export type UserRole = 'user' | 'admin';
 
 export interface AuthenticatedUser {

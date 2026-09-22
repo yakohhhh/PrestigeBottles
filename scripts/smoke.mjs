@@ -101,6 +101,50 @@ async function checkAuthFlows() {
   });
   assert.equal(adminPage.status, 200, 'admin /admin should be 200');
   console.log('OK /admin (session admin)');
+
+  // 6. Les API de cave exigent une session (revue PR #103, P1.1).
+  const anonymousApi = await fetch('http://127.0.0.1:3000/backend-api/bottles', { signal: AbortSignal.timeout(6000) });
+  assert.equal(anonymousApi.status, 401, 'anonymous /backend-api/bottles should be 401');
+  const authenticatedApi = await fetch('http://127.0.0.1:3000/backend-api/bottles', {
+    headers: { cookie: demoCookie },
+    signal: AbortSignal.timeout(6000),
+  });
+  assert.equal(authenticatedApi.status, 200, 'authenticated /backend-api/bottles should be 200');
+  console.log('OK API cave protégée (401 anonyme, 200 avec session)');
+
+  // 7. Isolation entre utilisateurs : B ne voit/supprime pas les bouteilles de A.
+  const createBottle = await fetch('http://127.0.0.1:3000/backend-api/bottles', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', cookie: demoCookie },
+    body: JSON.stringify({
+      nom: 'Bouteille Smoke A', appellation: 'AOC Test', region: 'Loire', millesime: '2020',
+      quantite: 1, valeurUnitaire: 25, confiance: 80, liquidite: 50, tendance12m: 1,
+    }),
+    signal: AbortSignal.timeout(6000),
+  });
+  assert.ok([200, 201].includes(createBottle.status), `bottle creation should succeed, got ${createBottle.status}`);
+  const bottleA = await createBottle.json();
+
+  const otherRegistration = await fetch('http://127.0.0.1:3000/api/auth/register', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'smoke-other@example.test', password: demoPassword, name: 'Smoke Other' }),
+  });
+  assert.equal(otherRegistration.status, 201, 'second user registration should succeed');
+  const otherCookie = sessionCookie(otherRegistration);
+
+  const crossRead = await fetch(`http://127.0.0.1:3000/backend-api/bottles/${bottleA.id}`, {
+    headers: { cookie: otherCookie }, signal: AbortSignal.timeout(6000),
+  });
+  assert.equal(crossRead.status, 404, 'user B must not read user A bottle');
+  const crossDelete = await fetch(`http://127.0.0.1:3000/backend-api/bottles/${bottleA.id}`, {
+    method: 'DELETE', headers: { cookie: otherCookie }, signal: AbortSignal.timeout(6000),
+  });
+  assert.equal(crossDelete.status, 404, 'user B must not delete user A bottle');
+  const stillThere = await fetch(`http://127.0.0.1:3000/backend-api/bottles/${bottleA.id}`, {
+    headers: { cookie: demoCookie }, signal: AbortSignal.timeout(6000),
+  });
+  assert.equal(stillThere.status, 200, 'user A bottle must remain intact');
+  console.log('OK isolation des caves entre utilisateurs');
 }
 
 try {

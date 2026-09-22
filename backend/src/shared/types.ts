@@ -109,6 +109,8 @@ export interface ScanResult {
 
 export interface Bottle {
   id: string;
+  /** Propriétaire de la bouteille : la cave est isolée par utilisateur. */
+  ownerId: string;
   nom: string;
   appellation: string;
   region: Region;

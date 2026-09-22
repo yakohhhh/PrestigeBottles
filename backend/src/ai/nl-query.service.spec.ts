@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEV_DEMO_USER_ID } from '../auth/constants';
 import { BottlesService } from '../bottles/bottles.service';
 import { InsightsService } from '../insights/insights.service';
 import { MarketValuationService } from '../market/market-valuation.service';
@@ -46,9 +47,9 @@ describe('NlQueryService — parsing (#88)', () => {
 describe('NlQueryService — exécution (#88)', () => {
   it('répond en français avec la valeur totale filtrée', async () => {
     const { service, bottles } = makeService();
-    const result = await service.execute('quelle est la valeur de mes bordeaux ?');
+    const result = await service.execute('quelle est la valeur de mes bordeaux ?', DEV_DEMO_USER_ID);
 
-    const all = await bottles.getAllBottles();
+    const all = await bottles.getAllBottles(DEV_DEMO_USER_ID);
     const expected = all
       .filter((b) => b.region === 'Bordeaux')
       .reduce((sum, b) => sum + b.valeurUnitaire * b.quantite, 0);
@@ -61,7 +62,7 @@ describe('NlQueryService — exécution (#88)', () => {
 
   it('compte les bouteilles de champagne', async () => {
     const { service } = makeService();
-    const result = await service.execute('combien de bouteilles de champagne ai-je ?');
+    const result = await service.execute('combien de bouteilles de champagne ai-je ?', DEV_DEMO_USER_ID);
 
     expect(result.items.every((b) => b.region === 'Champagne')).toBe(true);
     expect(result.answer).toMatch(/\d+ bouteilles?/);
@@ -69,21 +70,21 @@ describe('NlQueryService — exécution (#88)', () => {
 
   it('filtre par prix minimum', async () => {
     const { service } = makeService();
-    const result = await service.execute('mes bouteilles de plus de 1000 €');
+    const result = await service.execute('mes bouteilles de plus de 1000 €', DEV_DEMO_USER_ID);
     expect(result.items.length).toBeGreaterThan(0);
     expect(result.items.every((b) => b.valeurUnitaire >= 1000)).toBe(true);
   });
 
   it('relie les recommandations (#81) aux questions "que garder ?"', async () => {
     const { service } = makeService();
-    const result = await service.execute('que dois-je garder cette annee ?');
+    const result = await service.execute('que dois-je garder cette annee ?', DEV_DEMO_USER_ID);
     expect(result.interpretation.filters.action).toBe('garder');
     expect(result.answer.length).toBeGreaterThan(0);
   });
 
   it('répond proprement quand rien ne correspond', async () => {
     const { service } = makeService();
-    const result = await service.execute('mes vins d\'alsace de plus de 90000 €');
+    const result = await service.execute('mes vins d\'alsace de plus de 90000 €', DEV_DEMO_USER_ID);
     expect(result.items).toHaveLength(0);
     expect(result.answer).toContain('Aucune bouteille');
   });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEV_DEMO_USER_ID } from '../auth/constants';
 import { NotFoundException } from '@nestjs/common';
 import { BottlesService } from '../bottles/bottles.service';
 import { MarketValuationService } from '../market/market-valuation.service';
@@ -16,9 +17,9 @@ function makeService() {
 describe('InsightsService (#69/#70/#73/#81)', () => {
   it('compose valorisation marché, confiance, authenticité et reco pour une bouteille saine', async () => {
     const { insights, bottles } = makeService();
-    const petrus = (await bottles.getAllBottles()).find((b) => b.nom === 'Petrus')!;
+    const petrus = (await bottles.getAllBottles(DEV_DEMO_USER_ID)).find((b) => b.nom === 'Petrus')!;
 
-    const insight = await insights.getBottleInsight(petrus.id);
+    const insight = await insights.getBottleInsight(petrus.id, DEV_DEMO_USER_ID);
 
     expect(insight.valuation.status).toBe('valide');
     expect(insight.valuation.basis).toBe('ventes-comparables');
@@ -41,9 +42,9 @@ describe('InsightsService (#69/#70/#73/#81)', () => {
       confiance: 90,
       liquidite: 80,
       tendance12m: 5,
-    });
+    }, DEV_DEMO_USER_ID);
 
-    const insight = await insights.getBottleInsight(fake.id);
+    const insight = await insights.getBottleInsight(fake.id, DEV_DEMO_USER_ID);
 
     expect(insight.authenticity.verdict).toBe('suspect');
     expect(insight.valuation.status).toBe('suspendue');
@@ -64,9 +65,9 @@ describe('InsightsService (#69/#70/#73/#81)', () => {
       confiance: 60,
       liquidite: 40,
       tendance12m: 1,
-    });
+    }, DEV_DEMO_USER_ID);
 
-    const insight = await insights.getBottleInsight(unknown.id);
+    const insight = await insights.getBottleInsight(unknown.id, DEV_DEMO_USER_ID);
     expect(insight.valuation.basis).toBe('repli-heuristique');
     expect(insight.confidence.level).toBe('faible');
     expect(insight.confidence.reasons.join(' ')).toContain('Aucune vente comparable');
@@ -74,9 +75,9 @@ describe('InsightsService (#69/#70/#73/#81)', () => {
 
   it('produit la vue cave "actions recommandées" triée et chiffrée (#81)', async () => {
     const { insights, bottles } = makeService();
-    const all = await bottles.getAllBottles();
+    const all = await bottles.getAllBottles(DEV_DEMO_USER_ID);
 
-    const view = await insights.getCellarRecommendations();
+    const view = await insights.getCellarRecommendations(DEV_DEMO_USER_ID);
 
     expect(view.items).toHaveLength(all.length);
     expect(view.summary.vendre + view.summary.boire + view.summary.garder).toBe(all.length);
@@ -97,6 +98,6 @@ describe('InsightsService (#69/#70/#73/#81)', () => {
 
   it('renvoie 404 pour une bouteille inconnue', async () => {
     const { insights } = makeService();
-    await expect(insights.getBottleInsight('missing')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(insights.getBottleInsight('missing', DEV_DEMO_USER_ID)).rejects.toBeInstanceOf(NotFoundException);
   });
 });

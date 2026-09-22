@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { DEV_DEMO_USER_ID } from '../auth/constants';
 import { Bottle, BottleCustody, CreateBottleInput } from '../shared/types';
 import { ListBottlesQueryDto } from './dto/list-bottles-query.dto';
 import { v4 as uuidv4 } from 'uuid';
@@ -11,7 +12,7 @@ export interface PaginatedBottles {
   totalPages: number;
 }
 
-const SEED_BOTTLES: Omit<Bottle, 'id' | 'addedAt'>[] = [
+const SEED_BOTTLES: Omit<Bottle, 'id' | 'addedAt' | 'ownerId'>[] = [
   { nom: 'Chateau Margaux', appellation: 'Margaux, 1er Grand Cru Classe', region: 'Bordeaux', millesime: '2015', quantite: 2, valeurUnitaire: 890, confiance: 94, liquidite: 91, tendance12m: 7.2 },
   { nom: 'Dom Perignon', appellation: 'Champagne Brut', region: 'Champagne', millesime: '2012', quantite: 6, valeurUnitaire: 220, confiance: 91, liquidite: 85, tendance12m: 3.1 },
   { nom: 'Petrus', appellation: 'Pomerol', region: 'Bordeaux', millesime: '2010', quantite: 1, valeurUnitaire: 3450, confiance: 96, liquidite: 93, tendance12m: 12.4 },
@@ -31,16 +32,25 @@ export class BottlesService {
   private bottles: Map<string, Bottle> = new Map();
 
   constructor() {
-    for (const seed of SEED_BOTTLES) {
-      const id = uuidv4();
-      this.bottles.set(id, { ...seed, id, addedAt: new Date(Date.now() - Math.random() * 86400000 * 30).toISOString() });
+    // Cave de démonstration : uniquement hors production, rattachée au compte démo.
+    if (process.env.NODE_ENV !== 'production') {
+      for (const seed of SEED_BOTTLES) {
+        const id = uuidv4();
+        this.bottles.set(id, {
+          ...seed,
+          id,
+          ownerId: DEV_DEMO_USER_ID,
+          addedAt: new Date(Date.now() - Math.random() * 86400000 * 30).toISOString(),
+        });
+      }
     }
   }
 
-  async createBottle(createBottleDto: CreateBottleInput): Promise<Bottle> {
+  async createBottle(createBottleDto: CreateBottleInput, ownerId: string): Promise<Bottle> {
     const bottle: Bottle = {
       id: uuidv4(),
       ...createBottleDto,
+      ownerId,
       addedAt: new Date().toISOString(),
     };
 
@@ -48,13 +58,21 @@ export class BottlesService {
     return bottle;
   }
 
-  async getAllBottles(): Promise<Bottle[]> {
+  /** Cave d'un utilisateur, triée par date d'ajout décroissante. */
+  async getAllBottles(ownerId: string): Promise<Bottle[]> {
+    return Array.from(this.bottles.values())
+      .filter((b) => b.ownerId === ownerId)
+      .sort((a, b) => new Date(b.addedAt).getTime() - new Date(a.addedAt).getTime());
+  }
+
+  /** Ensemble des caves (usage interne admin uniquement — jamais exposé tel quel). */
+  async getAllBottlesUnscoped(): Promise<Bottle[]> {
     return Array.from(this.bottles.values()).sort(
       (a, b) => new Date(b.addedAt).getTime() - new Date(a.addedAt).getTime(),
     );
   }
 
-  async listBottles(query: ListBottlesQueryDto): Promise<PaginatedBottles> {
+  async listBottles(query: ListBottlesQueryDto, ownerId: string): Promise<PaginatedBottles> {
     const {
       page = 1,
       pageSize = 20,
@@ -68,7 +86,7 @@ export class BottlesService {
       sortOrder = 'desc',
     } = query;
 
-    let items = Array.from(this.bottles.values());
+    let items = Array.from(this.bottles.values()).filter((b) => b.ownerId === ownerId);
 
     if (search) {
       const needle = search.trim().toLowerCase();
@@ -114,16 +132,21 @@ export class BottlesService {
     };
   }
 
-  async getBottleById(id: string): Promise<Bottle | null> {
-    return this.bottles.get(id) || null;
+  async getBottleById(id: string, ownerId: string): Promise<Bottle | null> {
+    const bottle = this.bottles.get(id);
+    // Une bouteille d'un autre utilisateur est indistinguable d'une bouteille
+    // inexistante (pas de fuite d'information).
+    if (!bottle || bottle.ownerId !== ownerId) return null;
+    return bottle;
   }
 
   async updateBottle(
     id: string,
     updateBottleDto: Partial<CreateBottleInput>,
+    ownerId: string,
   ): Promise<Bottle | null> {
     const bottle = this.bottles.get(id);
-    if (!bottle) return null;
+    if (!bottle || bottle.ownerId !== ownerId) return null;
 
     const updatedBottle: Bottle = {
       ...bottle,
@@ -135,21 +158,23 @@ export class BottlesService {
   }
 
   /** Affecte la garde (domicile / entrepôt pro / sous douane, #85). */
-  async setCustody(id: string, custody: BottleCustody): Promise<Bottle | null> {
+  async setCustody(id: string, custody: BottleCustody, ownerId: string): Promise<Bottle | null> {
     const bottle = this.bottles.get(id);
-    if (!bottle) return null;
+    if (!bottle || bottle.ownerId !== ownerId) return null;
 
     const updated: Bottle = { ...bottle, custody };
     this.bottles.set(id, updated);
     return updated;
   }
 
-  async deleteBottle(id: string): Promise<boolean> {
+  async deleteBottle(id: string, ownerId: string): Promise<boolean> {
+    const bottle = this.bottles.get(id);
+    if (!bottle || bottle.ownerId !== ownerId) return false;
     return this.bottles.delete(id);
   }
 
-  async getCellarStats() {
-    const bottles = Array.from(this.bottles.values());
+  async getCellarStats(ownerId: string) {
+    const bottles = Array.from(this.bottles.values()).filter((b) => b.ownerId === ownerId);
 
     const totalBottles = bottles.reduce((sum, b) => sum + b.quantite, 0);
     const totalReferences = bottles.length;

@@ -16,13 +16,13 @@ export class ReportsController {
   }
 
   @Get()
-  listReports() {
-    return this.reportsService.listReports();
+  listReports(@Req() req: AuthenticatedRequest) {
+    return this.reportsService.listReports(req.user);
   }
 
   @Get(':id')
-  getReport(@Param('id') id: string) {
-    const report = this.reportsService.getReport(id);
+  getReport(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    const report = this.reportsService.getReport(id, req.user);
     return {
       ...report,
       signatureValid: report.review ? this.reportsService.verifySignature(report) : null,

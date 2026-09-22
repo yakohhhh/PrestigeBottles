@@ -1,4 +1,5 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
+import { DEV_DEMO_USER_ID } from '../auth/constants';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AuthenticatedUser } from '../auth/constants';
 import { BottlesService } from '../bottles/bottles.service';
@@ -9,7 +10,7 @@ import { ValuationHistoryService } from '../market/valuation-history.service';
 import { ReportsService } from './reports.service';
 
 const USER: AuthenticatedUser = {
-  id: 'user-1',
+  id: DEV_DEMO_USER_ID,
   email: 'demo@prestigebottles.fr',
   name: 'Utilisateur Démo',
   role: 'user',
@@ -25,8 +26,8 @@ const EXPERT: AuthenticatedUser = {
 async function makeServices(emptyCellar = false) {
   const bottles = new BottlesService();
   if (emptyCellar) {
-    for (const bottle of await bottles.getAllBottles()) {
-      await bottles.deleteBottle(bottle.id);
+    for (const bottle of await bottles.getAllBottles(DEV_DEMO_USER_ID)) {
+      await bottles.deleteBottle(bottle.id, DEV_DEMO_USER_ID);
     }
   }
   const market = new MarketValuationService([new LocalSnapshotSource()]);
@@ -62,7 +63,7 @@ describe('ReportsService (#78)', () => {
       confiance: 70,
       liquidite: 40,
       tendance12m: 1,
-    });
+    }, DEV_DEMO_USER_ID);
 
     const report = await reports.createReport(USER);
     expect(report.totalMarketValue).toBeLessThan(10000);
@@ -146,8 +147,23 @@ describe('ReportsService (#78)', () => {
     const first = await reports.createReport(USER);
     const second = await reports.createReport(USER);
 
-    const list = reports.listReports();
+    const list = reports.listReports(USER);
     expect(list.map((r) => r.id)).toEqual(expect.arrayContaining([first.id, second.id]));
     expect(() => reports.getReport('missing')).toThrow(NotFoundException);
+  });
+});
+
+describe('ReportsService — isolation par utilisateur (revue PR #103, P1)', () => {
+  it('un utilisateur ne voit pas les rapports des autres, l\'expert admin les voit tous', async () => {
+    const { reports } = await makeServices();
+    const report = await reports.createReport(USER);
+
+    const stranger: AuthenticatedUser = { id: 'user-x', email: 'x@x.fr', name: 'X', role: 'user' };
+    expect(reports.listReports(stranger)).toHaveLength(0);
+    expect(() => reports.getReport(report.id, stranger)).toThrow(NotFoundException);
+
+    expect(reports.listReports(EXPERT).map((r) => r.id)).toContain(report.id);
+    expect(reports.getReport(report.id, EXPERT).id).toBe(report.id);
+    expect(reports.getReport(report.id, USER).id).toBe(report.id);
   });
 });

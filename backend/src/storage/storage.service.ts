@@ -24,8 +24,13 @@ export class StorageService {
     return warehouse;
   }
 
-  async assignCustody(bottleId: string, type: CustodyType, warehouseId?: string): Promise<Bottle> {
-    const bottle = await this.bottlesService.getBottleById(bottleId);
+  async assignCustody(
+    bottleId: string,
+    type: CustodyType,
+    warehouseId: string | undefined,
+    ownerId: string,
+  ): Promise<Bottle> {
+    const bottle = await this.bottlesService.getBottleById(bottleId, ownerId);
     if (!bottle) {
       throw new NotFoundException(`Bottle with id ${bottleId} not found`);
     }
@@ -61,13 +66,13 @@ export class StorageService {
       };
     }
 
-    const updated = await this.bottlesService.setCustody(bottleId, custody);
+    const updated = await this.bottlesService.setCustody(bottleId, custody, ownerId);
     return updated!;
   }
 
   /** Bouteilles vendables sans déplacement (déjà en entrepôt contrôlé). */
-  async getSellableInPlace(): Promise<Bottle[]> {
-    const bottles = await this.bottlesService.getAllBottles();
+  async getSellableInPlace(ownerId: string): Promise<Bottle[]> {
+    const bottles = await this.bottlesService.getAllBottles(ownerId);
     return bottles.filter((b) => b.custody?.sellableInPlace);
   }
 }

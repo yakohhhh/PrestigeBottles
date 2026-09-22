@@ -26,11 +26,11 @@ export class ReportsService {
    * au lieu d'être publié en statut automatique.
    */
   async createReport(requestedBy: AuthenticatedUser): Promise<ValuationReport> {
-    const bottles = await this.bottlesService.getAllBottles();
+    const bottles = await this.bottlesService.getAllBottles(requestedBy.id);
     const lines: ReportLine[] = [];
 
     for (const bottle of bottles) {
-      const insight = await this.insightsService.getBottleInsight(bottle.id);
+      const insight = await this.insightsService.getBottleInsight(bottle.id, requestedBy.id);
       lines.push({
         bottleId: bottle.id,
         nom: bottle.nom,
@@ -64,15 +64,17 @@ export class ReportsService {
     return report;
   }
 
-  listReports(): ValuationReport[] {
-    return [...this.reports.values()].sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-    );
+  /** Un utilisateur voit ses rapports ; un expert (admin) les voit tous. */
+  listReports(user: AuthenticatedUser): ValuationReport[] {
+    return [...this.reports.values()]
+      .filter((report) => user.role === 'admin' || report.requestedById === user.id)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 
-  getReport(id: string): ValuationReport {
+  getReport(id: string, user?: AuthenticatedUser): ValuationReport {
     const report = this.reports.get(id);
-    if (!report) {
+    // Un rapport d'un autre utilisateur est indistinguable d'un rapport inexistant.
+    if (!report || (user && user.role !== 'admin' && report.requestedById !== user.id)) {
       throw new NotFoundException(`Report ${id} not found`);
     }
     return report;

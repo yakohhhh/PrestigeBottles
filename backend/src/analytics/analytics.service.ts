@@ -70,8 +70,8 @@ export class AnalyticsService {
     private readonly marketValuation: MarketValuationService,
   ) {}
 
-  async getPortfolioAnalytics(): Promise<PortfolioAnalytics> {
-    const bottles = await this.bottlesService.getAllBottles();
+  async getPortfolioAnalytics(ownerId: string): Promise<PortfolioAnalytics> {
+    const bottles = await this.bottlesService.getAllBottles(ownerId);
 
     const positions: PositionAnalytics[] = [];
     for (const bottle of bottles) {

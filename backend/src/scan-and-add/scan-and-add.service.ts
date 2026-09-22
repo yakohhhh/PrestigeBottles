@@ -15,7 +15,8 @@ export class ScanAndAddService {
 
   async scanAndAddBottle(
     imageBuffer: Buffer,
-    quantite: number = 1,
+    quantite: number,
+    ownerId: string,
   ): Promise<{ bottle: Bottle; scanResult: ScanResult }> {
     // Step 1: OCR + valuation via OcrService
     const scanResult = await this.ocrService.scanLabel(imageBuffer);
@@ -50,7 +51,7 @@ export class ScanAndAddService {
       confiance: valuation.confidence,
       liquidite: valuation.liquidityScore,
       tendance12m: tendance,
-    });
+    }, ownerId);
 
     return { bottle, scanResult };
   }

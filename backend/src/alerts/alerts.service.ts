@@ -54,8 +54,8 @@ export class AlertsService {
     private readonly marketValuation: MarketValuationService,
   ) {}
 
-  async getAlerts(): Promise<CellarAlerts> {
-    const bottles = await this.bottlesService.getAllBottles();
+  async getAlerts(ownerId: string): Promise<CellarAlerts> {
+    const bottles = await this.bottlesService.getAllBottles(ownerId);
     const items: CellarAlert[] = [];
 
     for (const bottle of bottles) {
