@@ -15,7 +15,8 @@ import { getServerApiBase } from '@/lib/auth/server';
 import { verifySessionToken } from '@/lib/auth/session';
 // NOTE : ne jamais importer statiquement embedded-backend ici — il charge le
 // backend, qui valide AUTH_SECRET à l'import (casserait `next build`).
-import { isEmbeddedBackend } from '@/lib/server/embedded-mode';
+import { EMBEDDED_CONFIG_ERROR, isEmbeddedBackend } from '@/lib/server/embedded-mode';
+import { ServiceUnavailableException } from '@nestjs/common';
 
 export interface BridgeResult {
   status: number;
@@ -65,8 +66,15 @@ async function httpRequest(
 }
 
 async function embedded() {
-  const { getEmbeddedBackend } = await import('@/lib/server/embedded-backend');
-  return getEmbeddedBackend();
+  let backendModule: typeof import('@/lib/server/embedded-backend');
+  try {
+    backendModule = await import('@/lib/server/embedded-backend');
+  } catch (error) {
+    // Même réponse actionnable que /backend-api/* (ex. AUTH_SECRET absent sur Vercel).
+    console.error('[backend-bridge] embedded backend init failed:', error);
+    throw new ServiceUnavailableException({ ...EMBEDDED_CONFIG_ERROR });
+  }
+  return backendModule.getEmbeddedBackend();
 }
 
 export async function bridgeLogin(email: string, password: string, clientIp: string): Promise<BridgeResult> {

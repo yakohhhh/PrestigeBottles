@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import sharp from 'sharp';
-import { isEmbeddedBackend } from '@/lib/server/embedded-mode';
+import { EMBEDDED_CONFIG_ERROR, isEmbeddedBackend } from '@/lib/server/embedded-mode';
 import { readBoundedBody, readJsonBody, validateDto } from '@/lib/server/validation';
 import { limitEmbeddedRequest } from '@/lib/server/embedded-rate-limit';
 import { RegisterDto } from '@/backend/src/auth/dto/register.dto';
@@ -111,14 +111,7 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
     backendModule = await import('@/lib/server/embedded-backend');
   } catch (error) {
     console.error('[embedded-backend] init failed:', error);
-    return json(
-      {
-        statusCode: 503,
-        message:
-          "Backend embarqué non configuré : définissez AUTH_SECRET (32+ caractères) dans les variables d'environnement du déploiement.",
-      },
-      503,
-    );
+    return json({ ...EMBEDDED_CONFIG_ERROR }, 503);
   }
   const backend = backendModule.getEmbeddedBackend();
 
