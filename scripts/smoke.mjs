@@ -1,11 +1,19 @@
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { setTimeout } from 'node:timers/promises';
 
+const testAuth = {
+  AUTH_SECRET: randomBytes(32).toString('hex'),
+  ADMIN_EMAIL: 'smoke-admin@example.test',
+  ADMIN_PASSWORD: randomBytes(24).toString('hex'),
+};
+const demoEmail = 'smoke-user@example.test';
+const demoPassword = randomBytes(24).toString('hex');
 const children = [];
 let startupError;
 function start(args, cwd) {
-  const child = spawn(process.execPath, args, { cwd, stdio: 'inherit', env: { ...process.env, NODE_ENV: 'production' } });
+  const child = spawn(process.execPath, args, { cwd, stdio: 'inherit', env: { ...process.env, ...testAuth, NODE_ENV: 'production' } });
   child.on('error', (error) => { startupError = error; });
   children.push(child);
 }
@@ -44,6 +52,11 @@ function sessionCookie(response) {
 }
 
 async function checkAuthFlows() {
+  const registration = await fetch('http://127.0.0.1:3000/api/auth/register', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: demoEmail, password: demoPassword, name: 'Smoke User' }),
+  });
+  assert.equal(registration.status, 201, 'test user registration should succeed');
   // 1. Sans session, /dashboard redirige vers /login.
   const anonymous = await fetch('http://127.0.0.1:3000/dashboard', { redirect: 'manual', signal: AbortSignal.timeout(6000) });
   assert.ok([307, 308].includes(anonymous.status), `expected redirect for anonymous /dashboard, got ${anonymous.status}`);
@@ -51,12 +64,12 @@ async function checkAuthFlows() {
   console.log('OK /dashboard -> /login (anonyme)');
 
   // 2. Mauvais mot de passe : 401.
-  const badLogin = await login('demo@prestigebottles.fr', 'wrong-password');
+  const badLogin = await login(demoEmail, 'wrong-password');
   assert.equal(badLogin.status, 401, 'invalid credentials should return 401');
   console.log('OK login invalide -> 401');
 
   // 3. Login démo : cookie de session + accès /dashboard.
-  const demoLogin = await login('demo@prestigebottles.fr', 'Demo1234!');
+  const demoLogin = await login(demoEmail, demoPassword);
   assert.equal(demoLogin.status, 200, 'demo login should succeed');
   const demoCookie = sessionCookie(demoLogin);
   const dashboard = await fetch('http://127.0.0.1:3000/dashboard', {
@@ -78,7 +91,7 @@ async function checkAuthFlows() {
   console.log('OK /admin -> /dashboard (non-admin)');
 
   // 5. L'admin accède à /admin.
-  const adminLogin = await login('admin@prestigebottles.fr', 'Admin123!');
+  const adminLogin = await login(testAuth.ADMIN_EMAIL, testAuth.ADMIN_PASSWORD);
   assert.equal(adminLogin.status, 200, 'admin login should succeed');
   const adminCookie = sessionCookie(adminLogin);
   const adminPage = await fetch('http://127.0.0.1:3000/admin', {

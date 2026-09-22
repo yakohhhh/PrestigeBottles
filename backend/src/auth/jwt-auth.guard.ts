@@ -21,7 +21,10 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     try {
-      const payload = await this.jwtService.verifyAsync(token);
+      const payload = await this.jwtService.verifyAsync(token, { algorithms: ['HS256'] });
+      if (typeof payload.sub !== 'string' || typeof payload.email !== 'string' ||
+          typeof payload.exp !== 'number' || typeof payload.iat !== 'number' ||
+          !['user', 'admin'].includes(payload.role)) throw new Error('Invalid session claims');
       request.user = {
         id: payload.sub,
         email: payload.email,

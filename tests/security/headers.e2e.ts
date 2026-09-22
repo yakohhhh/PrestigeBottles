@@ -1,12 +1,11 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 
-// /dashboard/* est désormais protégé par session (issue #23) : on se connecte
-// avec le compte démo seedé pour auditer les pages authentifiées.
-async function loginAsDemo(request: APIRequestContext) {
-  const response = await request.post("/api/auth/login", {
-    data: { email: "demo@prestigebottles.fr", password: "Demo1234!" },
+// Production-mode tests create their own users; no demo account is seeded.
+async function registerTestUser(request: APIRequestContext) {
+  const response = await request.post("/api/auth/register", {
+    data: { email: `security-${crypto.randomUUID()}@example.test`, password: "BrowserTest123!", name: "Security test" },
   });
-  expect(response.status()).toBe(200);
+  expect(response.status()).toBe(201);
 }
 
 test.beforeEach(async ({ context }) => {
@@ -15,7 +14,7 @@ test.beforeEach(async ({ context }) => {
 });
 
 test("HTML uses fresh nonces and all routes retain their security headers", async ({ request }) => {
-  await loginAsDemo(request);
+  await registerTestUser(request);
   let lastNonce = "";
   for (const path of ["/", "/", "/dashboard", "/dashboard/cave", "/missing-security-test"]) {
     const response = await request.get(path, { headers: { "x-nonce": "untrusted-caller", "Content-Security-Policy": "script-src *" } });
@@ -57,7 +56,7 @@ test("hydration, client navigation, camera and API work without CSP violations",
     localStorage.setItem("prestige-bottles-accessibility-mode", "normal");
   });
   // page.request partage le cookie jar du contexte : la session vaut pour page.goto.
-  await loginAsDemo(page.request);
+  await registerTestUser(page.request);
   await page.goto("/dashboard");
   await page.getByRole("link", { name: /ma cave/i }).first().click();
   await expect(page).toHaveURL(/\/dashboard\/cave/);

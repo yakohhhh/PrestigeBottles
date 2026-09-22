@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { SESSION_COOKIE } from '@/lib/auth/session';
 
 function clearSession(response: NextResponse): NextResponse {
@@ -10,7 +10,3 @@ export async function POST() {
   return clearSession(NextResponse.json({ ok: true }));
 }
 
-/** Permet la déconnexion via un simple lien (sidebar). */
-export async function GET(request: NextRequest) {
-  return clearSession(NextResponse.redirect(new URL('/login', request.url)));
-}

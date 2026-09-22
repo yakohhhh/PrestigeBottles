@@ -2,7 +2,7 @@
 // (jose vérifie les Uint8Array par realm : l'environnement jsdom fait échouer
 // la signature HS256 avec un TextEncoder d'un autre realm)
 import { SignJWT } from "jose";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { verifySessionToken } from "@/lib/auth/session";
 
 const SECRET = new TextEncoder().encode("prestige-bottles-dev-secret-change-me");
@@ -90,4 +90,19 @@ describe("verifySessionToken (protection des routes)", () => {
     const token = await makeToken({ role: "admin" });
     expect(await verifySessionToken(token)).toBeNull();
   });
+});
+
+afterEach(() => vi.unstubAllEnvs());
+
+it("rejects development-signed sessions in production without a configured secret", async () => {
+  const token = await makeToken({ sub: "admin-1", email: "admin@example.test", role: "admin" });
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("AUTH_SECRET", "");
+  expect(await verifySessionToken(token)).toBeNull();
+});
+
+it("rejects signed sessions with no expiration", async () => {
+  const token = await new SignJWT({ sub: "user-1", email: "user@example.test", role: "user" })
+    .setProtectedHeader({ alg: "HS256" }).setIssuedAt().sign(SECRET);
+  expect(await verifySessionToken(token)).toBeNull();
 });
