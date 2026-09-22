@@ -8,8 +8,8 @@ export const dynamic = "force-dynamic";
 
 interface AdminStats {
   kpis: {
-    revenue30d: number;
-    orders30d: number;
+    revenue30d: number | null;
+    orders30d: number | null;
     usersCount: number;
     criticalStockCount: number;
     totalValue: number;
@@ -91,13 +91,13 @@ export default async function AdminOverviewPage() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi
           title="Chiffre d'affaires (30j)"
-          value={euro.format(kpis.revenue30d)}
+          value={kpis.revenue30d === null ? "Indisponible" : euro.format(kpis.revenue30d)}
           subtext={`Portefeuille total : ${euro.format(kpis.totalValue)}`}
           icon={Euro}
         />
         <Kpi
           title="Commandes (30j)"
-          value={String(kpis.orders30d)}
+          value={kpis.orders30d === null ? "Indisponible" : String(kpis.orders30d)}
           icon={ShoppingCart}
         />
         <Kpi title="Utilisateurs" value={String(kpis.usersCount)} icon={Users} />
@@ -114,7 +114,8 @@ export default async function AdminOverviewPage() {
           <CardTitle className="text-base">Revenus — 30 derniers jours</CardTitle>
         </CardHeader>
         <CardContent>
-          <RevenueChart data={revenueSeries} />
+          <p className="text-sm text-neutral-500">{kpis.revenue30d === null ? "Les données de commandes ne sont pas encore disponibles." : null}</p>
+          {revenueSeries.length > 0 && <RevenueChart data={revenueSeries} />}
         </CardContent>
       </Card>
 

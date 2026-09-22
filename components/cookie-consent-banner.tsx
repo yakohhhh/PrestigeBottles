@@ -19,7 +19,11 @@ export function CookieConsentBanner() {
     setVisible(getStoredConsent() === null);
   }, []);
 
-  if (!visible) return null;
+  if (!visible) return (
+    <button type="button" onClick={() => setVisible(true)} className="fixed bottom-2 left-2 z-40 rounded bg-white px-3 py-2 text-xs text-charcoal shadow focus-visible:outline-2" aria-label="Modifier les préférences cookies">
+      Préférences cookies
+    </button>
+  );
 
   const choose = (consent: CookieConsent) => {
     storeConsent(consent);

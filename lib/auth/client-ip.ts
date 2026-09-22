@@ -8,11 +8,14 @@
  * tout le trafic est loopback), on retombe sur 127.0.0.1.
  *
  * Chaîne de confiance : plateforme → serveur Next (ce code) → backend Nest
- * (`trust proxy: loopback`, qui n'accepte ces en-têtes que depuis loopback).
+ * (identité signée HMAC, jamais le X-Forwarded-For brut).
  */
+import { isIP } from 'node:net';
+
 export function getTrustedClientIp(request: { headers: Headers }): string {
+  if (process.env.VERCEL !== '1' && process.env.TRUST_PROXY_HEADERS !== '1') return '127.0.0.1';
   const platformIp = request.headers.get('x-real-ip')?.trim();
-  if (platformIp && /^[0-9a-fA-F:.]+$/.test(platformIp)) {
+  if (platformIp && isIP(platformIp)) {
     return platformIp;
   }
   return '127.0.0.1';

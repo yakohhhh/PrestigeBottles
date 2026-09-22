@@ -1,3 +1,4 @@
+import { MarketValuationService } from '../market/market-valuation.service';
 import { Injectable } from '@nestjs/common';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -28,6 +29,7 @@ function resolveLangPath(): string {
 
 @Injectable()
 export class OcrService {
+  constructor(private readonly market: MarketValuationService) {}
   private readonly ollamaUrl = process.env.OLLAMA_URL || 'http://localhost:11434';
   private readonly ollamaModel =
     process.env.OLLAMA_SCAN_MODEL || process.env.OLLAMA_MODEL || 'kimi-k2.5:cloud';
@@ -160,7 +162,8 @@ export class OcrService {
     };
 
     const valuation = estimateValue(scanData);
-    return { scanData, valuation };
+    const market = await this.market.estimate({ nom: domain, millesime: vintage ? String(vintage) : 'NV', appellation, detectedQuality: quality });
+    return { scanData, valuation: { ...valuation, estimatedLow: market.estimatedLow, estimatedMid: market.estimatedMid, estimatedHigh: market.estimatedHigh } };
   }
 
   private async extractTextWithOllama(imageBuffer: Buffer): Promise<string> {

@@ -1,3 +1,4 @@
+import { readJsonBody } from '@/lib/server/validation';
 import { NextRequest, NextResponse } from 'next/server';
 import { getTrustedClientIp } from '@/lib/auth/client-ip';
 import { getSessionToken } from '@/lib/auth/server';
@@ -11,7 +12,7 @@ export async function POST(request: NextRequest) {
 
   let body: { currentPassword?: unknown; newPassword?: unknown };
   try {
-    body = await request.json();
+    body = await readJsonBody(request);
   } catch {
     return NextResponse.json({ message: 'Corps de requête invalide' }, { status: 400 });
   }

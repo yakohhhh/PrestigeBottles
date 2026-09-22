@@ -45,29 +45,7 @@ const nextConfig: NextConfig = {
     ],
   },
   // Modules natifs / lourds à ne pas bundler (OCR serverless).
-  serverExternalPackages: ["tesseract.js", "sharp"],
-  async rewrites() {
-    // Trois modes pour /backend-api/* :
-    // 1. BACKEND_ORIGIN défini → backend NestJS déployé (Render, Railway...)
-    // 2. Vercel (ou EMBEDDED_BACKEND=1) sans BACKEND_ORIGIN → backend embarqué
-    //    serverless (app/api/embedded) : rien à démarrer sur le port 3001.
-    // 3. Sinon (dev / CI local) → backend NestJS local sur 3001.
-    const externalBackend = process.env.BACKEND_ORIGIN?.trim().replace(/\/$/, "");
-    const useEmbedded =
-      !externalBackend && (!!process.env.VERCEL || process.env.EMBEDDED_BACKEND === "1");
-    const destination = externalBackend
-      ? `${externalBackend}/api/:path*`
-      : useEmbedded
-        ? "/api/embedded/:path*"
-        : "http://127.0.0.1:3001/api/:path*";
-
-    return [
-      {
-        source: "/backend-api/:path*",
-        destination,
-      },
-    ];
-  },
+  serverExternalPackages: ["tesseract.js", "sharp", "@nestjs/mapped-types", "class-transformer", "class-validator"],
 };
 
 export default nextConfig;

@@ -33,7 +33,7 @@ export class ScanAndAddService {
       detectedQuality: scanData.detectedQuality,
     });
     const valeurUnitaire =
-      market.basis === 'ventes-comparables' ? market.estimatedMid : valuation.estimatedMid;
+      market.estimatedMid;
 
     const tendance = trendToPercent(valuation.marketTrend, scanData.detectedVintage);
 

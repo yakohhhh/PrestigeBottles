@@ -147,6 +147,7 @@ export const LogoutButton = () => {
   return (
     <button
       type="button"
+      aria-label="Se déconnecter"
       onClick={handleLogout}
       className="flex items-center justify-start gap-2 group/sidebar py-2 cursor-pointer"
     >

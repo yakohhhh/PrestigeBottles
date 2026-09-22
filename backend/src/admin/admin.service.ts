@@ -10,8 +10,8 @@ export interface RevenuePoint {
 
 export interface AdminStats {
   kpis: {
-    revenue30d: number;
-    orders30d: number;
+    revenue30d: number | null;
+    orders30d: number | null;
     usersCount: number;
     criticalStockCount: number;
     totalValue: number;
@@ -23,12 +23,6 @@ export interface AdminStats {
 
 /** Seuil en dessous duquel une référence est considérée en stock critique. */
 export const CRITICAL_STOCK_THRESHOLD = 2;
-
-/** Générateur pseudo-aléatoire déterministe (mêmes KPIs à chaque appel d'une même journée). */
-function seededRandom(seed: number): number {
-  const x = Math.sin(seed) * 10000;
-  return x - Math.floor(x);
-}
 
 @Injectable()
 export class AdminService {
@@ -45,25 +39,8 @@ export class AdminService {
       totalBottles: bottles.reduce((sum, b) => sum + b.quantite, 0),
     };
 
-    // Pas encore de module commandes : série de revenus simulée de façon
-    // déterministe à partir de la valeur du portefeuille (remplacée par les
-    // vraies commandes quand le checkout sera branché).
-    const dailyBase = stats.totalValue / 600;
+    // Le checkout n'est pas intégré : ne pas inventer de ventes.
     const revenueSeries: RevenuePoint[] = [];
-    const today = new Date();
-    today.setUTCHours(0, 0, 0, 0);
-
-    for (let i = 29; i >= 0; i--) {
-      const day = new Date(today.getTime() - i * 86_400_000);
-      const seed = day.getTime() / 86_400_000;
-      const factor = 0.5 + seededRandom(seed) * 1.2;
-      const orders = Math.max(0, Math.round(seededRandom(seed * 7) * 8));
-      revenueSeries.push({
-        date: day.toISOString().slice(0, 10),
-        revenue: Math.round(dailyBase * factor),
-        orders,
-      });
-    }
 
     const criticalStock = bottles
       .filter((b) => b.quantite <= CRITICAL_STOCK_THRESHOLD)
@@ -72,8 +49,8 @@ export class AdminService {
 
     return {
       kpis: {
-        revenue30d: revenueSeries.reduce((sum, p) => sum + p.revenue, 0),
-        orders30d: revenueSeries.reduce((sum, p) => sum + p.orders, 0),
+        revenue30d: null,
+        orders30d: null,
         usersCount: this.usersService.count(),
         criticalStockCount: criticalStock.length,
         totalValue: stats.totalValue,

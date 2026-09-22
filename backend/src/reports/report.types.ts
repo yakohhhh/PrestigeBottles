@@ -25,8 +25,9 @@ export interface ExpertReview {
   comment?: string;
   signedAt: string;
   /**
-   * Empreinte SHA-256 du contenu certifié (lignes + total + expert + date) :
-   * toute altération ultérieure du rapport invalide la preuve.
+   * Sceau serveur HMAC-SHA-256 du rapport et de tous les champs de revue :
+   * toute altération invalide le sceau. Ce n'est pas une signature légale
+   * ni une vérification indépendante de l'accréditation déclarée.
    */
   signatureHash: string;
 }

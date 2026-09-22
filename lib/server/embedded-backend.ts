@@ -61,7 +61,7 @@ function build(): EmbeddedBackend {
   const reports = new ReportsService(bottles, insights);
   const nlQuery = new NlQueryService(bottles, insights);
   const narrative = new SuccessionNarrativeService();
-  const ocr = new OcrService();
+  const ocr = new OcrService(market);
   const scanAndAdd = new ScanAndAddService(ocr, bottles, market);
   const admin = new AdminService(bottles, users);
 

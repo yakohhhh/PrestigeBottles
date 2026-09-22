@@ -4,6 +4,6 @@
  * (qui valide AUTH_SECRET à l'import) ne doit être chargé qu'au runtime.
  */
 export function isEmbeddedBackend(): boolean {
-  if (process.env.BACKEND_INTERNAL_URL?.trim()) return false;
+  if ((process.env.BACKEND_INTERNAL_URL?.trim() || process.env.BACKEND_ORIGIN?.trim())) return false;
   return !!process.env.VERCEL || process.env.EMBEDDED_BACKEND === '1';
 }

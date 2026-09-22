@@ -148,9 +148,9 @@ async function checkAuthFlows() {
 }
 
 try {
-  start(['dist/main.js'], new URL('../backend/', import.meta.url));
+  if (process.env.EMBEDDED_BACKEND !== '1') start(['dist/main.js'], new URL('../backend/', import.meta.url));
   start(['node_modules/next/dist/bin/next', 'start', '--port', '3000'], new URL('../', import.meta.url));
-  await check('http://127.0.0.1:3001/api/health', true);
+  if (process.env.EMBEDDED_BACKEND !== '1') await check('http://127.0.0.1:3001/api/health', true);
   await check('http://127.0.0.1:3000/');
   await check('http://127.0.0.1:3000/login');
   await check('http://127.0.0.1:3000/backend-api/health', true);

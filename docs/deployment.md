@@ -1,69 +1,61 @@
 # Déploiement
 
-## Vue d'ensemble
+Le navigateur appelle `/backend-api/*`. Ce route handler authentifie l'identité
+IP transmise à NestJS ; les requêtes métier portent le cookie HttpOnly ou un
+Bearer JWT. Il ne recopie jamais les en-têtes IP/proxy fournis par le client.
 
-Le site est un frontend Next.js + un backend NestJS. Toutes les requêtes API du
-navigateur passent par le proxy same-origin `/backend-api/*` (obligatoire : la
-session est un cookie HttpOnly). Trois modes de résolution de ce proxy :
-
-| Mode | Condition | Destination |
+| Mode | Configuration | API |
 | --- | --- | --- |
-| **Dev / CI local** | défaut | `http://127.0.0.1:3001/api` (NestJS local, `npm run dev`) |
-| **Backend embarqué** (Vercel) | `VERCEL` présent (ou `EMBEDDED_BACKEND=1`), sans `BACKEND_ORIGIN` | `app/api/embedded/*` — les services métier NestJS instanciés dans le runtime serverless de Next |
-| **Backend externe** | `BACKEND_ORIGIN` défini | `${BACKEND_ORIGIN}/api` (NestJS déployé sur Render/Railway/Fly…) |
+| Local | Défaut | NestJS `http://127.0.0.1:3001/api` |
+| Embarqué | `VERCEL=1` ou `EMBEDDED_BACKEND=1`, sans URL externe | Services métier dans Next |
+| Externe | `BACKEND_ORIGIN=https://backend.example` ou `BACKEND_INTERNAL_URL=https://backend.example/api` | Backend configuré |
 
-Le mode est fixé **au build** (rewrites Next) : changer une variable exige un
-redéploiement.
+`BACKEND_INTERNAL_URL` a priorité et inclut `/api`. Avec `BACKEND_ORIGIN` seul,
+ce suffixe est ajouté. Auth et API métier utilisent toujours la même cible.
+La configuration est lue au runtime ; redéployer après changement des variables Vercel.
+L'API `/api/embedded/*` est désactivée quand un backend externe est configuré.
 
-## Vercel — backend embarqué (zéro service supplémentaire)
+## Configuration
 
-Rien à démarrer sur le port 3001 : `app/api/embedded/[...path]/route.ts` sert
-la même API (auth, bouteilles, insights, analytics, alertes, stockage, IA,
-rapports, OCR) avec les mêmes services métier.
+- `AUTH_SECRET` : secret aléatoire partagé entre Next et Nest (32 octets minimum,
+  par exemple `openssl rand -hex 32`). Obligatoire en production, jamais public.
+- `ADMIN_EMAIL` / `ADMIN_PASSWORD` : création facultative d'un administrateur
+  (mot de passe de 12 caractères minimum). Aucun compte connu en production.
+- `OLLAMA_URL` : optionnel ; sinon Tesseract sur Vercel.
+- `REPORT_EXPERT_THRESHOLD` : seuil de revue des rapports, 10 000 EUR par défaut.
 
-Variables d'environnement à configurer dans Vercel (**Settings → Environment
-Variables**) :
+## IP et limites
 
-| Variable | Obligatoire | Rôle |
-| --- | --- | --- |
-| `AUTH_SECRET` | **Oui** (prod) | Secret JWT unique, ≥ 32 caractères (`openssl rand -hex 32`). Sans lui, l'API répond 503 avec un message explicite. |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Non | Bootstrap d'un compte admin (mot de passe ≥ 12 caractères). Sans eux, aucun compte par défaut : inscription via /register. |
-| `OLLAMA_URL` | Non | URL d'un Ollama accessible pour l'OCR vision ; sinon Tesseract est utilisé (données d'entraînement téléchargées depuis le CDN au premier scan). |
-| `REPORT_EXPERT_THRESHOLD` | Non | Seuil (EUR) de revue expert des rapports (défaut 10 000). |
+Next accepte `x-real-ip` uniquement sur Vercel, où la plateforme l'écrase.
+Pour un autre hébergeur, `TRUST_PROXY_HEADERS=1` exige un proxy qui écrase ce
+champ et empêche tout accès direct à Next. Sans cette configuration, Next
+utilise une identité loopback commune, adaptée au développement local.
 
-### Limites du mode embarqué
+Les appels Next → Nest transmettent une identité signée HMAC, liée au chemin,
+à la méthode et à un horodatage expirant après une minute. Nest ignore les
+`X-Forwarded-For` non authentifiés et utilise sinon l'IP de la connexion.
+Les limites embarquées sont 100 requêtes/minute, 5 connexions ou changements
+ de mot de passe/minute, 3 inscriptions/minute, par IP et par instance.
 
-- **État en mémoire par instance de fonction** : comptes, bouteilles et
-  rapports vivent le temps de l'instance serverless (perdus au cold start,
-  non partagés entre instances). Adapté à la démo/preview — pour de la
-  production réelle, utiliser un backend externe ou brancher une base de
-  données.
-- **Premier scan lent** : Tesseract télécharge ses données (~15 Mo) au
-  démarrage à froid (`maxDuration = 60`).
+## Limites à connaître avant de stocker des données
 
-## Backend externe (état durable)
+**Tous les stores actuels sont en mémoire**, en mode embarqué **et NestJS** :
+utilisateurs, caves, rapports et limiteurs. Déployer Nest sur une machine
+permanente ne fournit pas une base de données. Les données sont perdues au
+redémarrage ; plusieurs instances ne les partagent pas. Sur Vercel, les routes
+peuvent aussi être servies par des fonctions distinctes : l'inscription et la
+connexion ne sont pas fiables entre instances. Ce mode sert aux essais locaux
+ou previews, pas au stockage d'une cave réelle. La persistance partagée reste
+un prérequis du déploiement de production complet (#23).
 
-1. Déployer `backend/` (`npm run build && npm start`, port `$PORT`) sur un
-   hébergeur de processus longs.
-2. Sur Vercel, définir :
-   - `BACKEND_ORIGIN=https://mon-backend.example.com` (proxy navigateur),
-   - `BACKEND_INTERNAL_URL=https://mon-backend.example.com/api` (appels
-     server-side Next),
-   - le **même `AUTH_SECRET`** des deux côtés.
-3. Redéployer le frontend (les rewrites sont calculés au build).
+L'OCR peut dépasser le budget de temps d'une fonction au démarrage à froid.
+Les données synthétiques de marché ne sont chargées que dans les tests ;
+aucune vente réelle n'est simulée en production (connecteurs suivis dans #69).
+Les indicateurs de commandes restent indisponibles avant l'intégration checkout.
 
-## Tester le mode embarqué en local
+## Vérification
 
-```bash
-EMBEDDED_BACKEND=1 AUTH_SECRET=$(openssl rand -hex 32) npm run build
-EMBEDDED_BACKEND=1 AUTH_SECRET=<même valeur> npm start
-# puis http://localhost:3000 — aucun backend 3001 nécessaire
-```
-
-## Chaîne de confiance du rate limiting
-
-L'IP cliente utilisée par le limiteur provient exclusivement de `x-real-ip`
-posé par la plateforme (Vercel l'écrase sur toute requête entrante) ; le
-`X-Forwarded-For` fourni par le client n'est jamais recopié
-(`lib/auth/client-ip.ts`). Le backend NestJS n'accepte ces en-têtes que depuis
-loopback (`trust proxy: loopback`).
+`npm run build:backend`, `npm run build`, puis `npm run test:smoke` vérifient le
+mode NestJS. `EMBEDDED_BACKEND=1 npm run test:smoke` vérifie les mêmes parcours
+sans lancer Nest. La CI exécute les deux. Les secrets de test sont temporaires
+et générés par le script ; aucun secret de production n'est requis au build.

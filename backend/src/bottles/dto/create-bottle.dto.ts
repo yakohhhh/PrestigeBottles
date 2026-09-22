@@ -17,50 +17,50 @@ import { BottleConditionDto } from './bottle-condition.dto';
 export class CreateBottleDto implements CreateBottleInput {
   @IsString()
   @Length(1, 200)
-  nom: string;
+  nom!: string;
 
   @IsString()
   @Length(1, 300)
-  appellation: string;
+  appellation!: string;
 
   @IsIn(REGIONS)
-  region: Region;
+  region!: Region;
 
   @IsString()
   @Matches(/^(NV|\d{4})$/, {
     message: 'millesime doit etre une annee a 4 chiffres ou "NV"',
   })
-  millesime: string;
+  millesime!: string;
 
   @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(100000)
-  quantite: number;
+  quantite!: number;
 
   @Type(() => Number)
   @IsNumber()
   @Min(0)
   @Max(10000000)
-  valeurUnitaire: number;
+  valeurUnitaire!: number;
 
   @Type(() => Number)
   @IsNumber()
   @Min(0)
   @Max(100)
-  confiance: number;
+  confiance!: number;
 
   @Type(() => Number)
   @IsNumber()
   @Min(0)
   @Max(100)
-  liquidite: number;
+  liquidite!: number;
 
   @Type(() => Number)
   @IsNumber()
   @Min(-100)
   @Max(1000)
-  tendance12m: number;
+  tendance12m!: number;
 
   @IsOptional()
   @IsIn(WINE_COLORS)

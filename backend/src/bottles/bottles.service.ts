@@ -48,8 +48,8 @@ export class BottlesService {
 
   async createBottle(createBottleDto: CreateBottleInput, ownerId: string): Promise<Bottle> {
     const bottle: Bottle = {
-      id: uuidv4(),
       ...createBottleDto,
+      id: uuidv4(),
       ownerId,
       addedAt: new Date().toISOString(),
     };
@@ -151,6 +151,9 @@ export class BottlesService {
     const updatedBottle: Bottle = {
       ...bottle,
       ...updateBottleDto,
+      id: bottle.id,
+      ownerId: bottle.ownerId,
+      addedAt: bottle.addedAt,
     };
 
     this.bottles.set(id, updatedBottle);

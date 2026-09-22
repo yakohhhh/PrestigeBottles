@@ -21,7 +21,7 @@ export function normalizeWineName(value: string): string {
 export class LocalSnapshotSource implements MarketSource {
   readonly name = 'snapshot-local';
 
-  private readonly sales: ComparableSale[] = loadSnapshotComparables();
+  private readonly sales: ComparableSale[] = process.env.NODE_ENV === 'test' ? loadSnapshotComparables() : [];
 
   async findComparables(query: ComparableQuery): Promise<ComparableSale[]> {
     const wanted = normalizeWineName(query.nom);

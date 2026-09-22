@@ -1,19 +1,11 @@
 import { ComparableSale } from '../market-source.interface';
 
-/**
- * Snapshot local de ventes comparables (#69).
- *
- * Il s'agit d'un cache d'ingestion versionné : les montants correspondent aux
- * ordres de grandeur publics observés (iDealwine, Wine-Searcher, indices
- * Liv-ex, résultats d'enchères) pour les cuvées concernées. Les connecteurs
- * temps réel (partie binôme) alimenteront ce même format `ComparableSale` ;
- * le moteur de valorisation est indépendant de la provenance des lignes.
- *
- * Les dates sont relatives au moment du chargement pour que la pondération
- * par récence reste représentative sans ré-ingestion.
+/** Fixtures synthétiques de tests ; aucune vente réelle vérifiée.
+ * Les noms de fournisseurs sont des exemples de contrat, pas une attribution
+ * de ces montants. Dates fixes pour ne jamais rafraîchir artificiellement le jeu.
  */
 function daysAgo(days: number): string {
-  const date = new Date(Date.now() - days * 86_400_000);
+  const date = new Date(Date.parse('2026-09-20T00:00:00Z') - days * 86_400_000);
   return date.toISOString().slice(0, 10);
 }
 

@@ -167,3 +167,21 @@ describe('ReportsService — isolation par utilisateur (revue PR #103, P1)', () 
     expect(reports.getReport(report.id, USER).id).toBe(report.id);
   });
 });
+
+
+describe('report integrity regression', () => {
+  it.each(['accreditation', 'comment', 'expertName', 'expertEmail', 'signedAt'] as const)('detects altered review field %s', async field => {
+    const { reports } = await makeServices();
+    const report = await reports.createReport(USER);
+    reports.review(report.id, EXPERT, 'certifie', 'CNE test', 'Original');
+    report.review![field] = 'altered';
+    expect(reports.verifySignature(report)).toBe(false);
+  });
+  it('detects altered report ownership and status', async () => {
+    const { reports } = await makeServices();
+    const report = await reports.createReport(USER);
+    reports.review(report.id, EXPERT, 'certifie', 'CNE test');
+    report.requestedByEmail = 'other@example.test';
+    expect(reports.verifySignature(report)).toBe(false);
+  });
+});

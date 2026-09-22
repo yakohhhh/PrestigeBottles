@@ -1,10 +1,13 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getTrustedClientIp } from "@/lib/auth/client-ip";
 
 function req(headers: Record<string, string>) {
   return { headers: new Headers(headers) };
 }
+
+beforeEach(() => vi.stubEnv("VERCEL", "1"));
+afterEach(() => vi.unstubAllEnvs());
 
 describe("getTrustedClientIp (revue PR #103, P1.2)", () => {
   it("ignore un X-Forwarded-For fourni par le client (contournement du rate limiting)", () => {
@@ -25,6 +28,16 @@ describe("getTrustedClientIp (revue PR #103, P1.2)", () => {
   it("rejette une valeur x-real-ip malformée", () => {
     expect(getTrustedClientIp(req({ "x-real-ip": "evil, 1.2.3.4" }))).toBe("127.0.0.1");
     expect(getTrustedClientIp(req({ "x-real-ip": "<script>" }))).toBe("127.0.0.1");
+  });
+
+  it("ignore les headers hors plateforme de confiance", () => {
+    vi.stubEnv("VERCEL", "");
+    vi.stubEnv("TRUST_PROXY_HEADERS", "");
+    expect(getTrustedClientIp(req({ "x-real-ip": "203.0.113.7" }))).toBe("127.0.0.1");
+  });
+
+  it.each(["::::", "....", "999.999.999.999"])("rejette %s", (ip) => {
+    expect(getTrustedClientIp(req({ "x-real-ip": ip }))).toBe("127.0.0.1");
   });
 
   it("retombe sur loopback sans en-tête plateforme (dev local)", () => {

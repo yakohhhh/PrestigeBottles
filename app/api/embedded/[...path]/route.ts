@@ -1,3 +1,18 @@
+import 'reflect-metadata';
+import sharp from 'sharp';
+import { isEmbeddedBackend } from '@/lib/server/embedded-mode';
+import { readBoundedBody, readJsonBody, validateDto } from '@/lib/server/validation';
+import { limitEmbeddedRequest } from '@/lib/server/embedded-rate-limit';
+import { RegisterDto } from '@/backend/src/auth/dto/register.dto';
+import { LoginDto } from '@/backend/src/auth/dto/login.dto';
+import { ChangePasswordDto } from '@/backend/src/auth/dto/change-password.dto';
+import { UpdateProfileDto } from '@/backend/src/auth/dto/update-profile.dto';
+import { CreateBottleDto } from '@/backend/src/bottles/dto/create-bottle.dto';
+import { UpdateBottleDto } from '@/backend/src/bottles/dto/update-bottle.dto';
+import { ListBottlesQueryDto } from '@/backend/src/bottles/dto/list-bottles-query.dto';
+import { AssignCustodyDto } from '@/backend/src/storage/dto/assign-custody.dto';
+import { ReviewReportDto } from '@/backend/src/reports/dto/review-report.dto';
+import { NlQueryDto } from '@/backend/src/ai/dto/nl-query.dto';
 import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, SessionUser, verifySessionToken } from '@/lib/auth/session';
 import { getTrustedClientIp } from '@/lib/auth/client-ip';
@@ -38,17 +53,9 @@ async function getSessionUser(request: NextRequest): Promise<SessionUser | null>
   return verifySessionToken(token);
 }
 
-async function readJsonBody(request: NextRequest): Promise<Record<string, unknown>> {
-  try {
-    const parsed = (await request.json()) as unknown;
-    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
-}
-
 async function readImageUpload(request: NextRequest): Promise<{ buffer: Buffer; quantite?: number } | NextResponse> {
-  const form = await request.formData().catch(() => null);
+  const bytes = await readBoundedBody(request, MAX_UPLOAD_BYTES + 65536);
+  const form = await new Response(Buffer.from(bytes), { headers: request.headers }).formData().catch(() => null);
   const file = form?.get('image');
   if (!form || !(file instanceof File)) {
     return json({ statusCode: 400, message: 'Un fichier image est requis (champ: image)' }, 400);
@@ -56,7 +63,7 @@ async function readImageUpload(request: NextRequest): Promise<{ buffer: Buffer; 
   if (file.size > MAX_UPLOAD_BYTES) {
     return json({ statusCode: 400, message: 'Image trop volumineuse (10 Mo max)' }, 400);
   }
-  if (file.type && !ALLOWED_IMAGE_MIME.test(file.type)) {
+  if (!ALLOWED_IMAGE_MIME.test(file.type)) {
     return json({ statusCode: 400, message: `Type de fichier non supporté: ${file.type}` }, 400);
   }
   const rawQuantite = form.get('quantite');
@@ -64,7 +71,12 @@ async function readImageUpload(request: NextRequest): Promise<{ buffer: Buffer; 
   if (quantite !== undefined && (!Number.isInteger(quantite) || quantite < 1 || quantite > 1000)) {
     return json({ statusCode: 400, message: 'quantite doit être un entier entre 1 et 1000' }, 400);
   }
-  return { buffer: Buffer.from(await file.arrayBuffer()), quantite };
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const metadata = await sharp(buffer, { limitInputPixels: 40_000_000 }).metadata().catch(() => null);
+  if (!metadata?.format || !['jpeg', 'png', 'webp', 'heif'].includes(metadata.format)) {
+    return json({ statusCode: 400, message: 'Image invalide ou format non supporté' }, 400);
+  }
+  return { buffer, quantite };
 }
 
 interface NestLikeException {
@@ -123,6 +135,7 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
   };
 
   try {
+    limitEmbeddedRequest(getTrustedClientIp(request), path);
     // ── Santé ────────────────────────────────────────────────────────────────
     if (method === 'GET' && path === 'health') {
       return json({ status: 'ok', mode: 'embedded', timestamp: new Date().toISOString() });
@@ -133,23 +146,11 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
 
     // ── Auth ─────────────────────────────────────────────────────────────────
     if (method === 'POST' && path === 'auth/login') {
-      const body = await readJsonBody(request);
-      if (typeof body.email !== 'string' || typeof body.password !== 'string') {
-        return json({ statusCode: 400, message: 'email et password sont requis' }, 400);
-      }
+      const body = await validateDto(LoginDto, await readJsonBody(request));
       return json(await backend.auth.login(body.email, body.password, getTrustedClientIp(request)));
     }
     if (method === 'POST' && path === 'auth/register') {
-      const body = await readJsonBody(request);
-      if (
-        typeof body.email !== 'string' ||
-        typeof body.password !== 'string' ||
-        typeof body.name !== 'string' ||
-        body.password.length < 8 ||
-        !body.name.trim()
-      ) {
-        return json({ statusCode: 400, message: 'email, password (8+ caractères) et name sont requis' }, 400);
-      }
+      const body = await validateDto(RegisterDto, await readJsonBody(request));
       return json(await backend.auth.register(body.email, body.password, body.name), 201);
     }
     if (method === 'GET' && path === 'auth/me') {
@@ -160,24 +161,14 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
     if (method === 'PATCH' && path === 'auth/profile') {
       const u = requireUser();
       if (u instanceof NextResponse) return u;
-      const body = await readJsonBody(request);
-      if (typeof body.name !== 'string' || !body.name.trim() || body.name.length > 100) {
-        return json({ statusCode: 400, message: 'name est requis (1-100 caractères)' }, 400);
-      }
+      const body = await validateDto(UpdateProfileDto, await readJsonBody(request));
       backend.users.updateName(u.id, body.name);
       return json(backend.auth.issueForUser(u.id));
     }
     if (method === 'POST' && path === 'auth/change-password') {
       const u = requireUser();
       if (u instanceof NextResponse) return u;
-      const body = await readJsonBody(request);
-      if (
-        typeof body.currentPassword !== 'string' ||
-        typeof body.newPassword !== 'string' ||
-        body.newPassword.length < 8
-      ) {
-        return json({ statusCode: 400, message: 'currentPassword et newPassword (8+ caractères) sont requis' }, 400);
-      }
+      const body = await validateDto(ChangePasswordDto, await readJsonBody(request));
       await backend.users.changePassword(u.id, body.currentPassword, body.newPassword);
       return json({ ok: true });
     }
@@ -189,24 +180,12 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
 
     // Bouteilles
     if (path === 'bottles' && method === 'GET') {
-      const params = Object.fromEntries(request.nextUrl.searchParams.entries());
-      const query = {
-        page: params.page ? Number(params.page) : undefined,
-        pageSize: params.pageSize ? Math.min(Number(params.pageSize), 100) : undefined,
-        search: params.search,
-        region: params.region as never,
-        color: params.color as never,
-        millesime: params.millesime,
-        priceMin: params.priceMin ? Number(params.priceMin) : undefined,
-        priceMax: params.priceMax ? Number(params.priceMax) : undefined,
-        sortBy: params.sortBy as never,
-        sortOrder: params.sortOrder as never,
-      };
+      const query = await validateDto(ListBottlesQueryDto, Object.fromEntries(request.nextUrl.searchParams.entries()));
       return json(await backend.bottles.listBottles(query, ownerId));
     }
     if (path === 'bottles' && method === 'POST') {
-      const body = await readJsonBody(request);
-      return json(await backend.bottles.createBottle(body as never, ownerId), 201);
+      const body = await validateDto(CreateBottleDto, await readJsonBody(request));
+      return json(await backend.bottles.createBottle(body, ownerId), 201);
     }
     if (path === 'bottles/stats' && method === 'GET') {
       return json(await backend.bottles.getCellarStats(ownerId));
@@ -219,8 +198,8 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
         return bottle ? json(bottle) : json({ statusCode: 404, message: `Bottle with id ${id} not found` }, 404);
       }
       if (method === 'PUT') {
-        const body = await readJsonBody(request);
-        const updated = await backend.bottles.updateBottle(id, body as never, ownerId);
+        const body = await validateDto(UpdateBottleDto, await readJsonBody(request));
+        const updated = await backend.bottles.updateBottle(id, body, ownerId);
         return updated ? json(updated) : json({ statusCode: 404, message: `Bottle with id ${id} not found` }, 404);
       }
       if (method === 'DELETE') {
@@ -261,10 +240,7 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
     }
     const custodyMatch = path.match(/^storage\/bottles\/([^/]+)\/custody$/);
     if (custodyMatch && method === 'PUT') {
-      const body = await readJsonBody(request);
-      if (typeof body.type !== 'string') {
-        return json({ statusCode: 400, message: 'type est requis' }, 400);
-      }
+      const body = await validateDto(AssignCustodyDto, await readJsonBody(request));
       return json(
         await backend.storage.assignCustody(
           custodyMatch[1],
@@ -277,10 +253,7 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
 
     // IA (#88)
     if (path === 'ai/query' && method === 'POST') {
-      const body = await readJsonBody(request);
-      if (typeof body.question !== 'string' || body.question.length < 3 || body.question.length > 300) {
-        return json({ statusCode: 400, message: 'question est requise (3-300 caractères)' }, 400);
-      }
+      const body = await validateDto(NlQueryDto, await readJsonBody(request));
       return json(await backend.nlQuery.execute(body.question, ownerId));
     }
     const narrativeMatch = path.match(/^ai\/reports\/([^/]+)\/succession-narrative$/);
@@ -300,10 +273,7 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
     if (reportReviewMatch && method === 'POST') {
       const admin = requireAdmin();
       if (admin instanceof NextResponse) return admin;
-      const body = await readJsonBody(request);
-      if (typeof body.accreditation !== 'string' || body.accreditation.length < 3) {
-        return json({ statusCode: 400, message: 'accreditation est requise' }, 400);
-      }
+      const body = await validateDto(ReviewReportDto, await readJsonBody(request));
       return json(
         backend.reports.review(
           reportReviewMatch[1],
@@ -362,8 +332,9 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
 type RouteContext = { params: Promise<{ path: string[] }> };
 
 async function handle(request: NextRequest, context: RouteContext): Promise<NextResponse> {
+  if (!isEmbeddedBackend()) return json({ statusCode: 404, message: 'Not found' }, 404);
   const { path } = await context.params;
-  return dispatch(request, path ?? []);
+  try { return await dispatch(request, path ?? []); } catch (error) { return errorToResponse(error); }
 }
 
 export { handle as GET, handle as POST, handle as PUT, handle as PATCH, handle as DELETE };

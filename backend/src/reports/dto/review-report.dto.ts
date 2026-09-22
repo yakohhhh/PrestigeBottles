@@ -4,7 +4,7 @@ export class ReviewReportDto {
   /** Accréditation de l'expert (n° d'agrément, organisme). */
   @IsString()
   @Length(3, 200)
-  accreditation: string;
+  accreditation!: string;
 
   @IsOptional()
   @IsString()

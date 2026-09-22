@@ -12,6 +12,7 @@ export interface ValuationVersion {
   lastConfirmedAt: string;
   /** Empreinte SHA-256 des entrées (vin, millésime, appellation, état). */
   inputsHash: string;
+  evidenceHash: string;
   basis: MarketValuation['basis'];
   estimatedLow: number;
   estimatedMid: number;
@@ -46,6 +47,11 @@ export class ValuationHistoryService {
 
   record(bottleId: string, query: ValuationQuery, valuation: MarketValuation): ValuationVersion {
     const inputsHash = hashInputs(query);
+    const evidenceHash = createHash('sha256').update(JSON.stringify({
+      comparables: [...valuation.comparablesUsed].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
+      sources: [...valuation.sources].sort(), condition: valuation.conditionImpact,
+      stats: valuation.stats, fallbackReason: valuation.fallbackReason ?? null,
+    })).digest('hex');
     const versions = this.history.get(bottleId) ?? [];
     const latest = versions[versions.length - 1];
     const now = new Date().toISOString();
@@ -53,6 +59,7 @@ export class ValuationHistoryService {
     const sameAsLatest =
       latest &&
       latest.inputsHash === inputsHash &&
+      latest.evidenceHash === evidenceHash &&
       latest.estimatedMid === valuation.estimatedMid &&
       latest.estimatedLow === valuation.estimatedLow &&
       latest.estimatedHigh === valuation.estimatedHigh &&
@@ -69,12 +76,13 @@ export class ValuationHistoryService {
       recordedAt: now,
       lastConfirmedAt: now,
       inputsHash,
+      evidenceHash,
       basis: valuation.basis,
       estimatedLow: valuation.estimatedLow,
       estimatedMid: valuation.estimatedMid,
       estimatedHigh: valuation.estimatedHigh,
       conditionMultiplier: valuation.conditionImpact.multiplier,
-      sources: valuation.sources,
+      sources: [...valuation.sources],
       comparableRefs: valuation.comparablesUsed
         .map((c) => c.reference ?? `${c.source}@${c.saleDate}`)
         .sort(),

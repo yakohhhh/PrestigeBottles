@@ -99,6 +99,9 @@ jobs:
       - run: npm run build:backend
       - run: npm run build
       - run: npm run test:smoke
+      - run: npm run test:smoke
+        env:
+          EMBEDDED_BACKEND: '1'
       - name: Install browser for security checks
         run: npx playwright install --with-deps chromium
       - name: Verify CSP enforcement and browser integrations

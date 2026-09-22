@@ -67,3 +67,14 @@ describe('ValuationHistoryService (#72)', () => {
     expect(history.getHistory('b2')).toHaveLength(0);
   });
 });
+
+
+it('archive un changement de source même lorsque les prix restent identiques', async () => {
+  const history = new ValuationHistoryService();
+  const valuation = await estimate();
+  history.record('provenance', QUERY, valuation);
+  const changed = structuredClone(valuation);
+  changed.comparablesUsed[0].reference = 'nouvelle-observation';
+  history.record('provenance', QUERY, changed);
+  expect(history.getHistory('provenance')).toHaveLength(2);
+});

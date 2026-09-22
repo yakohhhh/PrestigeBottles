@@ -26,9 +26,12 @@ export function AccessibilityPopup() {
   // Focus initial dans la boîte de dialogue + restauration à la fermeture (#67).
   useEffect(() => {
     if (!visible) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     previousFocusRef.current = document.activeElement as HTMLElement | null;
     panelRef.current?.focus();
     return () => {
+      document.body.style.overflow = previousOverflow;
       previousFocusRef.current?.focus?.();
     };
   }, [visible]);

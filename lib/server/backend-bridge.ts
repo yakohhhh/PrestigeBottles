@@ -1,3 +1,9 @@
+import { proxyClientHeaders } from '@/backend/src/common/proxy-client-ip';
+import { validateDto } from './validation';
+import { limitEmbeddedRequest } from './embedded-rate-limit';
+import { RegisterDto } from '@/backend/src/auth/dto/register.dto';
+import { LoginDto } from '@/backend/src/auth/dto/login.dto';
+import { ChangePasswordDto } from '@/backend/src/auth/dto/change-password.dto';
 /**
  * Pont serveur → backend pour les route handlers Next et les server
  * components : appels HTTP vers le backend NestJS (local ou BACKEND_INTERNAL_URL)
@@ -42,7 +48,7 @@ async function httpRequest(
 ): Promise<BridgeResult> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (init.token) headers.Authorization = `Bearer ${init.token}`;
-  if (init.clientIp) headers['X-Forwarded-For'] = init.clientIp;
+  if (init.clientIp) Object.assign(headers, proxyClientHeaders(init.clientIp, init.method, new URL(getServerApiBase() + path).pathname));
 
   const response = await fetch(`${getServerApiBase()}${path}`, {
     method: init.method,
@@ -68,6 +74,8 @@ export async function bridgeLogin(email: string, password: string, clientIp: str
     return httpRequest('/auth/login', { method: 'POST', body: { email, password }, clientIp });
   }
   try {
+    limitEmbeddedRequest(clientIp, 'auth/login');
+    await validateDto(LoginDto, { email, password });
     const backend = await embedded();
     return { status: 200, data: (await backend.auth.login(email, password, clientIp)) as never };
   } catch (error) {
@@ -88,6 +96,8 @@ export async function bridgeRegister(
     return { status: 400, data: { statusCode: 400, message: 'email, password (8+ caractères) et name sont requis' } };
   }
   try {
+    limitEmbeddedRequest(clientIp, 'auth/register');
+    await validateDto(RegisterDto, { email, password, name });
     const backend = await embedded();
     return { status: 201, data: (await backend.auth.register(email, password, name)) as never };
   } catch (error) {
@@ -133,6 +143,8 @@ export async function bridgeChangePassword(
     return { status: 400, data: { statusCode: 400, message: 'newPassword doit faire 8+ caractères' } };
   }
   try {
+    limitEmbeddedRequest(clientIp, 'auth/change-password');
+    await validateDto(ChangePasswordDto, { currentPassword, newPassword });
     const backend = await embedded();
     await backend.users.changePassword(user.id, currentPassword, newPassword);
     return { status: 200, data: { ok: true } };

@@ -3,7 +3,7 @@ import { CUSTODY_TYPES, CustodyType } from '../../shared/types';
 
 export class AssignCustodyDto {
   @IsIn(CUSTODY_TYPES)
-  type: CustodyType;
+  type!: CustodyType;
 
   /** Requis pour entrepot-pro et sous-douane. */
   @IsOptional()

@@ -1,5 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { createHash } from 'node:crypto';
+import { createHmac } from 'node:crypto';
+import { AUTH_SECRET } from '../auth/constants';
 import { v4 as uuidv4 } from 'uuid';
 import { AuthenticatedUser } from '../auth/constants';
 import { BottlesService } from '../bottles/bottles.service';
@@ -104,46 +105,34 @@ export class ReportsService {
       decision,
       comment,
       signedAt,
-      signatureHash: this.computeSignatureHash(report, expert, decision, signedAt),
+      signatureHash: '',
     };
 
     report.review = review;
     report.status = decision === 'certifie' ? 'certifie-expert' : 'rejete-expert';
+    review.signatureHash = this.computeSignatureHash(report);
     return report;
   }
 
   /** Recalcule l'empreinte pour vérifier qu'un rapport certifié n'a pas été altéré. */
   verifySignature(report: ValuationReport): boolean {
     if (!report.review) return false;
-    const expected = this.computeSignatureHash(
-      report,
-      {
-        id: report.review.expertId,
-        email: report.review.expertEmail,
-        name: report.review.expertName,
-        role: 'admin',
-      },
-      report.review.decision,
-      report.review.signedAt,
-    );
-    return expected === report.review.signatureHash;
+    return this.computeSignatureHash(report) === report.review.signatureHash;
   }
 
-  private computeSignatureHash(
-    report: ValuationReport,
-    expert: AuthenticatedUser,
-    decision: string,
-    signedAt: string,
-  ): string {
+  private computeSignatureHash(report: ValuationReport): string {
+    const review = report.review!;
     const payload = JSON.stringify({
-      reportId: report.id,
-      lines: report.lines,
-      totalMarketValue: report.totalMarketValue,
-      expertId: expert.id,
-      expertEmail: expert.email,
-      decision,
-      signedAt,
+      id: report.id, createdAt: report.createdAt,
+      requestedById: report.requestedById, requestedByEmail: report.requestedByEmail,
+      lines: report.lines, totalMarketValue: report.totalMarketValue,
+      expertThreshold: report.expertThreshold, status: report.status,
+      review: {
+        expertId: review.expertId, expertName: review.expertName, expertEmail: review.expertEmail,
+        accreditation: review.accreditation, decision: review.decision,
+        comment: review.comment ?? null, signedAt: review.signedAt,
+      },
     });
-    return createHash('sha256').update(payload).digest('hex');
+    return createHmac('sha256', AUTH_SECRET).update('pb-report-v1:' + payload).digest('hex');
   }
 }

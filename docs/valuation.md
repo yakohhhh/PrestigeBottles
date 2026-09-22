@@ -5,7 +5,7 @@
 ```
 market/
   market-source.interface.ts   # contrat des connecteurs (Wine-Searcher, iDealwine, Liv-ex, enchères…)
-  sources/local-snapshot.*     # cache d'ingestion embarqué (même format ComparableSale)
+  sources/local-snapshot.*     # fixtures synthétiques réservées aux tests
   market-valuation.service.ts  # médiane pondérée + fourchette P25/P75 + repli documenté (#69)
   condition-factors.ts         # pondération état/provenance : ullage, OWC, étiquette… (#71)
   confidence.ts                # score de confiance basé données (#70)
@@ -19,8 +19,7 @@ reports/                       # rapports + contre-signature expert (#78)
 
 - **Entrée** : nom/domaine, millésime, appellation, état (#71).
 - **Comparables** : collectés auprès de toutes les sources actives (`MARKET_SOURCES`).
-  Un connecteur = une implémentation de `MarketSource` ; le snapshot local embarqué
-  sert de cache d'ingestion et sera complété par les connecteurs temps réel (binôme).
+  Un connecteur = une implémentation de `MarketSource`. Aucun connecteur réel n'est encore branché (#69) : le jeu local est synthétique et chargé uniquement dans les tests. En développement et production, le moteur utilise donc le repli heuristique explicite.
 - **Algo** : prix normalisés à l'équivalent 75 cl, pondérés par récence
   (demi-vie 12 mois) et format ; `mid` = médiane pondérée, `low/high` = P25/P75
   pondérés ; l'état s'applique en dernier.
@@ -60,22 +59,22 @@ liquidité, écart marché/valeur en cave. Chaque action (`boire`/`garder`/
   `en-attente-expert`, sinon `auto`.
 - `POST /api/reports/:id/certify|reject` (expert accrédité — rôle admin) :
   enregistre identité, accréditation, commentaire, date et une **empreinte
-  SHA-256** du contenu signé. `GET /api/reports/:id` renvoie `signatureValid`
-  (toute altération post-signature invalide la preuve).
+  HMAC-SHA-256** du rapport et de tous les champs de revue. `GET /api/reports/:id` renvoie `signatureValid`
+  (toute altération invalide le sceau serveur). L'accréditation reste déclarative : ce sceau ne constitue pas une signature légale ni une validation de qualification professionnelle. La rotation du secret invalide les anciens sceaux ; une gestion de clés dédiée reste nécessaire pour des rapports durables.
 
 ## Endpoints
 
 | Méthode | Route | Auth | Description |
 | --- | --- | --- | --- |
-| GET | `/api/insights/bottles/:id` | — | valorisation marché + confiance + authenticité + reco (+ fenêtre #79) |
-| GET | `/api/insights/bottles/:id/valuations` | — | historique versionné & auditable des valorisations (#72) |
-| GET | `/api/insights/recommendations` | — | actions recommandées au niveau cave |
-| GET | `/api/analytics/portfolio` | — | ROI, volatilité, liquidité, diversification (#80) |
-| GET | `/api/alerts` | — | alertes prix / pic de valeur / apogée / incohérences (#82) |
-| GET | `/api/storage/warehouses` | — | entrepôts partenaires pro & sous douane (#85) |
-| PUT | `/api/storage/bottles/:id/custody` | — | affecter la garde d'une bouteille (#85) |
-| GET | `/api/storage/sellable` | — | bouteilles vendables sans déplacement (#85) |
-| POST | `/api/ai/query` | — | requête en langage naturel sur la cave (#88) |
+| GET | `/api/insights/bottles/:id` | JWT | valorisation marché + confiance + authenticité + reco (+ fenêtre #79) |
+| GET | `/api/insights/bottles/:id/valuations` | JWT | historique versionné & auditable des valorisations (#72) |
+| GET | `/api/insights/recommendations` | JWT | actions recommandées au niveau cave |
+| GET | `/api/analytics/portfolio` | JWT | ROI, volatilité, liquidité, diversification (#80) |
+| GET | `/api/alerts` | JWT | alertes prix / pic de valeur / apogée / incohérences (#82) |
+| GET | `/api/storage/warehouses` | JWT | entrepôts partenaires pro & sous douane (#85) |
+| PUT | `/api/storage/bottles/:id/custody` | JWT | affecter la garde d'une bouteille (#85) |
+| GET | `/api/storage/sellable` | JWT | bouteilles vendables sans déplacement (#85) |
+| POST | `/api/ai/query` | JWT | requête en langage naturel sur la cave (#88) |
 | GET | `/api/ai/reports/:id/succession-narrative` | JWT | récit de succession généré depuis un rapport (#88) |
 | POST | `/api/reports` | JWT | crée un rapport de valorisation |
 | GET | `/api/reports`, `/api/reports/:id` | JWT | liste / détail (+ `signatureValid`) |
