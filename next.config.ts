@@ -44,14 +44,8 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  async rewrites() {
-    return [
-      {
-        source: "/backend-api/:path*",
-        destination: "http://127.0.0.1:3001/api/:path*",
-      },
-    ];
-  },
+  // Modules natifs / lourds à ne pas bundler (OCR serverless).
+  serverExternalPackages: ["tesseract.js", "sharp", "@nestjs/mapped-types", "class-transformer", "class-validator"],
 };
 
 export default nextConfig;

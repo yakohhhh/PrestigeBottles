@@ -6,7 +6,12 @@ import {
   KNOWN_DOMAINS,
 } from './wine-database';
 
-function getQualityMultiplier(quality: string): number {
+// NOTE (#69) : ce module est le barème HEURISTIQUE de repli. Le chemin de
+// valorisation principal passe par MarketValuationService (médiane de ventes
+// comparables réelles). Toute composante pseudo-aléatoire (seededRandom) a été
+// supprimée : une même étiquette donne toujours la même estimation.
+
+export function getQualityMultiplier(quality: string): number {
   switch (quality) {
     case 'Grand Cru Classe': return 3.5;
     case 'Grand Cru': return 2.5;
@@ -17,7 +22,7 @@ function getQualityMultiplier(quality: string): number {
   }
 }
 
-function getVintageMultiplier(vintage: number | null): number {
+export function getVintageMultiplier(vintage: number | null): number {
   if (!vintage) return 1.0;
   if (EXCEPTIONAL_VINTAGES[vintage]) return EXCEPTIONAL_VINTAGES[vintage];
   if (WEAK_VINTAGES.includes(vintage)) return 0.6;
@@ -26,14 +31,6 @@ function getVintageMultiplier(vintage: number | null): number {
   if (age > 20) return 1.4;
   if (age > 10) return 1.2;
   return 1.0;
-}
-
-function seededRandom(seed: string): number {
-  let h = 0;
-  for (let i = 0; i < seed.length; i++) {
-    h = ((h << 5) - h + seed.charCodeAt(i)) | 0;
-  }
-  return ((h & 0x7fffffff) % 1000) / 1000;
 }
 
 function determineTrend(vintage: number | null, quality: string): MarketTrend {
@@ -59,14 +56,11 @@ function calculateLiquidity(region: string, vintage: number | null, quality: str
   if (quality === 'Grand Cru Classe' || quality === 'Grand Cru') base += 10;
   if (quality === 'Premier Cru') base += 5;
   if (vintage && EXCEPTIONAL_VINTAGES[vintage]) base += 10;
-  const seed = `${region}-${vintage}-${quality}-liq`;
-  base += Math.round((seededRandom(seed) - 0.5) * 10);
   return Math.max(15, Math.min(98, base));
 }
 
 export function estimateValue(scanData: ScanData): ValuationResult {
   const { detectedDomain, detectedVintage, detectedAppellation, detectedQuality, confidence: ocrConf } = scanData;
-  const seed = `${detectedDomain}-${detectedVintage}-${detectedAppellation}`;
 
   let basePrice: number;
   const knownDomain = Object.entries(KNOWN_DOMAINS).find(
@@ -78,15 +72,14 @@ export function estimateValue(scanData: ScanData): ValuationResult {
   } else if (APPELLATIONS[detectedAppellation]) {
     basePrice = APPELLATIONS[detectedAppellation].base;
   } else {
-    basePrice = 15 + seededRandom(seed) * 30;
+    // Vin non référencé : base fixe documentée (pas de bruit aléatoire).
+    basePrice = 25;
   }
 
   const vintageMultiplier = getVintageMultiplier(detectedVintage);
   const qualityMultiplier = getQualityMultiplier(detectedQuality);
 
-  const rawMid = basePrice * vintageMultiplier * qualityMultiplier;
-  const noise = (seededRandom(seed + 'noise') - 0.5) * 0.2 * rawMid;
-  const estimatedMid = Math.round(rawMid + noise);
+  const estimatedMid = Math.round(basePrice * vintageMultiplier * qualityMultiplier);
   const estimatedLow = Math.round(estimatedMid * 0.82);
   const estimatedHigh = Math.round(estimatedMid * 1.18);
 
@@ -99,8 +92,7 @@ export function estimateValue(scanData: ScanData): ValuationResult {
   const valuationConfidence = Math.round(
     ocrConf * 0.5 +
     (knownDomain ? 30 : appellationData ? 20 : 5) +
-    (detectedVintage ? 15 : 0) +
-    seededRandom(seed + 'conf') * 5,
+    (detectedVintage ? 15 : 0),
   );
 
   return {
@@ -114,9 +106,9 @@ export function estimateValue(scanData: ScanData): ValuationResult {
 }
 
 export function trendToPercent(trend: MarketTrend, vintage: number | null): number {
-  const seed = `trend-${trend}-${vintage}`;
-  const r = seededRandom(seed);
-  if (trend === 'up') return parseFloat((5 + r * 15).toFixed(1));
-  if (trend === 'down') return parseFloat((-1 - r * 8).toFixed(1));
-  return parseFloat((0.5 + r * 3).toFixed(1));
+  // Pourcentage indicatif déterministe, fonction de la tendance et de l'âge.
+  const age = vintage ? Math.max(0, new Date().getFullYear() - vintage) : 0;
+  if (trend === 'up') return parseFloat((5 + Math.min(age, 20) * 0.4).toFixed(1));
+  if (trend === 'down') return parseFloat((-2 - Math.min(age, 10) * 0.3).toFixed(1));
+  return 1.5;
 }

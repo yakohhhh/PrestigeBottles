@@ -1,0 +1,340 @@
+import 'reflect-metadata';
+import sharp from 'sharp';
+import { isEmbeddedBackend } from '@/lib/server/embedded-mode';
+import { readBoundedBody, readJsonBody, validateDto } from '@/lib/server/validation';
+import { limitEmbeddedRequest } from '@/lib/server/embedded-rate-limit';
+import { RegisterDto } from '@/backend/src/auth/dto/register.dto';
+import { LoginDto } from '@/backend/src/auth/dto/login.dto';
+import { ChangePasswordDto } from '@/backend/src/auth/dto/change-password.dto';
+import { UpdateProfileDto } from '@/backend/src/auth/dto/update-profile.dto';
+import { CreateBottleDto } from '@/backend/src/bottles/dto/create-bottle.dto';
+import { UpdateBottleDto } from '@/backend/src/bottles/dto/update-bottle.dto';
+import { ListBottlesQueryDto } from '@/backend/src/bottles/dto/list-bottles-query.dto';
+import { AssignCustodyDto } from '@/backend/src/storage/dto/assign-custody.dto';
+import { ReviewReportDto } from '@/backend/src/reports/dto/review-report.dto';
+import { NlQueryDto } from '@/backend/src/ai/dto/nl-query.dto';
+import { NextRequest, NextResponse } from 'next/server';
+import { SESSION_COOKIE, SessionUser, verifySessionToken } from '@/lib/auth/session';
+import { getTrustedClientIp } from '@/lib/auth/client-ip';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+// L'OCR (Tesseract) peut être long au démarrage à froid.
+export const maxDuration = 60;
+
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+const ALLOWED_IMAGE_MIME = /^image\/(jpe?g|png|webp|heic|heif)$/i;
+
+/** Mêmes en-têtes de sécurité que le backend NestJS (backend/src/main.ts). */
+function secure(response: NextResponse): NextResponse {
+  response.headers.set(
+    'Content-Security-Policy',
+    "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+  );
+  response.headers.set('X-Frame-Options', 'DENY');
+  response.headers.set('X-Content-Type-Options', 'nosniff');
+  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  response.headers.set('Cache-Control', 'private, no-store, max-age=0');
+  return response;
+}
+
+function json(body: unknown, status = 200, extraHeaders?: Record<string, string>): NextResponse {
+  const response = NextResponse.json(body, { status });
+  for (const [key, value] of Object.entries(extraHeaders ?? {})) {
+    response.headers.set(key, value);
+  }
+  return secure(response);
+}
+
+async function getSessionUser(request: NextRequest): Promise<SessionUser | null> {
+  const header = request.headers.get('authorization');
+  const bearer = header?.startsWith('Bearer ') ? header.slice('Bearer '.length) : undefined;
+  const token = bearer ?? request.cookies.get(SESSION_COOKIE)?.value;
+  return verifySessionToken(token);
+}
+
+async function readImageUpload(request: NextRequest): Promise<{ buffer: Buffer; quantite?: number } | NextResponse> {
+  const bytes = await readBoundedBody(request, MAX_UPLOAD_BYTES + 65536);
+  const form = await new Response(Buffer.from(bytes), { headers: request.headers }).formData().catch(() => null);
+  const file = form?.get('image');
+  if (!form || !(file instanceof File)) {
+    return json({ statusCode: 400, message: 'Un fichier image est requis (champ: image)' }, 400);
+  }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    return json({ statusCode: 400, message: 'Image trop volumineuse (10 Mo max)' }, 400);
+  }
+  if (!ALLOWED_IMAGE_MIME.test(file.type)) {
+    return json({ statusCode: 400, message: `Type de fichier non supporté: ${file.type}` }, 400);
+  }
+  const rawQuantite = form.get('quantite');
+  const quantite = typeof rawQuantite === 'string' && rawQuantite ? Number(rawQuantite) : undefined;
+  if (quantite !== undefined && (!Number.isInteger(quantite) || quantite < 1 || quantite > 1000)) {
+    return json({ statusCode: 400, message: 'quantite doit être un entier entre 1 et 1000' }, 400);
+  }
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const metadata = await sharp(buffer, { limitInputPixels: 40_000_000 }).metadata().catch(() => null);
+  if (!metadata?.format || !['jpeg', 'png', 'webp', 'heif'].includes(metadata.format)) {
+    return json({ statusCode: 400, message: 'Image invalide ou format non supporté' }, 400);
+  }
+  return { buffer, quantite };
+}
+
+interface NestLikeException {
+  getStatus?: () => number;
+  getResponse?: () => unknown;
+}
+
+function errorToResponse(error: unknown): NextResponse {
+  const nestError = error as NestLikeException;
+  if (typeof nestError?.getStatus === 'function' && typeof nestError?.getResponse === 'function') {
+    const status = nestError.getStatus();
+    const body = nestError.getResponse();
+    const payload =
+      typeof body === 'string' ? { statusCode: status, message: body } : (body as Record<string, unknown>);
+    const retryAfter = (payload as { retryAfter?: unknown }).retryAfter;
+    return json(
+      payload,
+      status,
+      typeof retryAfter === 'number' ? { 'Retry-After': String(retryAfter) } : undefined,
+    );
+  }
+  console.error('[embedded-backend] unhandled error:', error);
+  return json({ statusCode: 500, message: 'Internal server error' }, 500);
+}
+
+async function dispatch(request: NextRequest, segments: string[]): Promise<NextResponse> {
+  // Import dynamique : si la configuration est invalide (ex. AUTH_SECRET
+  // manquant en production), on renvoie une erreur actionnable plutôt que de
+  // casser tout le déploiement.
+  let backendModule: typeof import('@/lib/server/embedded-backend');
+  try {
+    backendModule = await import('@/lib/server/embedded-backend');
+  } catch (error) {
+    console.error('[embedded-backend] init failed:', error);
+    return json(
+      {
+        statusCode: 503,
+        message:
+          "Backend embarqué non configuré : définissez AUTH_SECRET (32+ caractères) dans les variables d'environnement du déploiement.",
+      },
+      503,
+    );
+  }
+  const backend = backendModule.getEmbeddedBackend();
+
+  const method = request.method.toUpperCase();
+  const path = segments.join('/');
+  const user = await getSessionUser(request);
+
+  const requireUser = (): SessionUser | NextResponse =>
+    user ?? json({ statusCode: 401, message: 'Token manquant' }, 401);
+  const requireAdmin = (): SessionUser | NextResponse => {
+    if (!user) return json({ statusCode: 401, message: 'Token manquant' }, 401);
+    if (user.role !== 'admin') return json({ statusCode: 403, message: 'Accès réservé' }, 403);
+    return user;
+  };
+
+  try {
+    limitEmbeddedRequest(getTrustedClientIp(request), path);
+    // ── Santé ────────────────────────────────────────────────────────────────
+    if (method === 'GET' && path === 'health') {
+      return json({ status: 'ok', mode: 'embedded', timestamp: new Date().toISOString() });
+    }
+    if (method === 'GET' && path === 'health/ollama') {
+      return json({ status: 'unavailable', reason: 'Ollama non disponible en serverless' });
+    }
+
+    // ── Auth ─────────────────────────────────────────────────────────────────
+    if (method === 'POST' && path === 'auth/login') {
+      const body = await validateDto(LoginDto, await readJsonBody(request));
+      return json(await backend.auth.login(body.email, body.password, getTrustedClientIp(request)));
+    }
+    if (method === 'POST' && path === 'auth/register') {
+      const body = await validateDto(RegisterDto, await readJsonBody(request));
+      return json(await backend.auth.register(body.email, body.password, body.name), 201);
+    }
+    if (method === 'GET' && path === 'auth/me') {
+      const u = requireUser();
+      if (u instanceof NextResponse) return u;
+      return json({ user: u });
+    }
+    if (method === 'PATCH' && path === 'auth/profile') {
+      const u = requireUser();
+      if (u instanceof NextResponse) return u;
+      const body = await validateDto(UpdateProfileDto, await readJsonBody(request));
+      backend.users.updateName(u.id, body.name);
+      return json(backend.auth.issueForUser(u.id));
+    }
+    if (method === 'POST' && path === 'auth/change-password') {
+      const u = requireUser();
+      if (u instanceof NextResponse) return u;
+      const body = await validateDto(ChangePasswordDto, await readJsonBody(request));
+      await backend.users.changePassword(u.id, body.currentPassword, body.newPassword);
+      return json({ ok: true });
+    }
+
+    // ── Tout le reste exige une session ──────────────────────────────────────
+    const sessionUser = requireUser();
+    if (sessionUser instanceof NextResponse) return sessionUser;
+    const ownerId = sessionUser.id;
+
+    // Bouteilles
+    if (path === 'bottles' && method === 'GET') {
+      const query = await validateDto(ListBottlesQueryDto, Object.fromEntries(request.nextUrl.searchParams.entries()));
+      return json(await backend.bottles.listBottles(query, ownerId));
+    }
+    if (path === 'bottles' && method === 'POST') {
+      const body = await validateDto(CreateBottleDto, await readJsonBody(request));
+      return json(await backend.bottles.createBottle(body, ownerId), 201);
+    }
+    if (path === 'bottles/stats' && method === 'GET') {
+      return json(await backend.bottles.getCellarStats(ownerId));
+    }
+    const bottleMatch = path.match(/^bottles\/([^/]+)$/);
+    if (bottleMatch) {
+      const id = bottleMatch[1];
+      if (method === 'GET') {
+        const bottle = await backend.bottles.getBottleById(id, ownerId);
+        return bottle ? json(bottle) : json({ statusCode: 404, message: `Bottle with id ${id} not found` }, 404);
+      }
+      if (method === 'PUT') {
+        const body = await validateDto(UpdateBottleDto, await readJsonBody(request));
+        const updated = await backend.bottles.updateBottle(id, body, ownerId);
+        return updated ? json(updated) : json({ statusCode: 404, message: `Bottle with id ${id} not found` }, 404);
+      }
+      if (method === 'DELETE') {
+        const deleted = await backend.bottles.deleteBottle(id, ownerId);
+        return deleted
+          ? json({ message: `Bottle ${id} deleted successfully` })
+          : json({ statusCode: 404, message: `Bottle with id ${id} not found` }, 404);
+      }
+    }
+
+    // Insights
+    if (path === 'insights/recommendations' && method === 'GET') {
+      return json(await backend.insights.getCellarRecommendations(ownerId));
+    }
+    const valuationsMatch = path.match(/^insights\/bottles\/([^/]+)\/valuations$/);
+    if (valuationsMatch && method === 'GET') {
+      return json(await backend.insights.getValuationHistory(valuationsMatch[1], ownerId));
+    }
+    const insightMatch = path.match(/^insights\/bottles\/([^/]+)$/);
+    if (insightMatch && method === 'GET') {
+      return json(await backend.insights.getBottleInsight(insightMatch[1], ownerId));
+    }
+
+    // Analytics / alertes
+    if (path === 'analytics/portfolio' && method === 'GET') {
+      return json(await backend.analytics.getPortfolioAnalytics(ownerId));
+    }
+    if (path === 'alerts' && method === 'GET') {
+      return json(await backend.alerts.getAlerts(ownerId));
+    }
+
+    // Stockage (#85)
+    if (path === 'storage/warehouses' && method === 'GET') {
+      return json(backend.storage.listWarehouses());
+    }
+    if (path === 'storage/sellable' && method === 'GET') {
+      return json(await backend.storage.getSellableInPlace(ownerId));
+    }
+    const custodyMatch = path.match(/^storage\/bottles\/([^/]+)\/custody$/);
+    if (custodyMatch && method === 'PUT') {
+      const body = await validateDto(AssignCustodyDto, await readJsonBody(request));
+      return json(
+        await backend.storage.assignCustody(
+          custodyMatch[1],
+          body.type as never,
+          typeof body.warehouseId === 'string' ? body.warehouseId : undefined,
+          ownerId,
+        ),
+      );
+    }
+
+    // IA (#88)
+    if (path === 'ai/query' && method === 'POST') {
+      const body = await validateDto(NlQueryDto, await readJsonBody(request));
+      return json(await backend.nlQuery.execute(body.question, ownerId));
+    }
+    const narrativeMatch = path.match(/^ai\/reports\/([^/]+)\/succession-narrative$/);
+    if (narrativeMatch && method === 'GET') {
+      const report = backend.reports.getReport(narrativeMatch[1], sessionUser);
+      return json(backend.narrative.generate(report));
+    }
+
+    // Rapports (#78)
+    if (path === 'reports' && method === 'POST') {
+      return json(await backend.reports.createReport(sessionUser), 201);
+    }
+    if (path === 'reports' && method === 'GET') {
+      return json(backend.reports.listReports(sessionUser));
+    }
+    const reportReviewMatch = path.match(/^reports\/([^/]+)\/(certify|reject)$/);
+    if (reportReviewMatch && method === 'POST') {
+      const admin = requireAdmin();
+      if (admin instanceof NextResponse) return admin;
+      const body = await validateDto(ReviewReportDto, await readJsonBody(request));
+      return json(
+        backend.reports.review(
+          reportReviewMatch[1],
+          admin,
+          reportReviewMatch[2] === 'certify' ? 'certifie' : 'rejete',
+          body.accreditation,
+          typeof body.comment === 'string' ? body.comment : undefined,
+        ),
+      );
+    }
+    const reportMatch = path.match(/^reports\/([^/]+)$/);
+    if (reportMatch && method === 'GET') {
+      const report = backend.reports.getReport(reportMatch[1], sessionUser);
+      return json({
+        ...report,
+        signatureValid: report.review ? backend.reports.verifySignature(report) : null,
+      });
+    }
+
+    // Scan (#OCR) — reconnaissance d'étiquette
+    if (path === 'ocr/scan' && method === 'POST') {
+      const upload = await readImageUpload(request);
+      if (upload instanceof NextResponse) return upload;
+      const result = await backend.ocr.scanLabel(upload.buffer);
+      return json({
+        success: true,
+        message: 'Wine bottle scanned successfully',
+        scanResult: result,
+        timestamp: new Date().toISOString(),
+      });
+    }
+    if (path === 'scan-and-add' && method === 'POST') {
+      const upload = await readImageUpload(request);
+      if (upload instanceof NextResponse) return upload;
+      const queryQuantite = request.nextUrl.searchParams.get('quantite');
+      const quantite = upload.quantite ?? (queryQuantite ? Number(queryQuantite) : 1);
+      if (!Number.isInteger(quantite) || quantite < 1 || quantite > 1000) {
+        return json({ statusCode: 400, message: 'quantite doit être un entier entre 1 et 1000' }, 400);
+      }
+      return json(await backend.scanAndAdd.scanAndAddBottle(upload.buffer, quantite, ownerId));
+    }
+
+    // Admin
+    if (path === 'admin/stats' && method === 'GET') {
+      const admin = requireAdmin();
+      if (admin instanceof NextResponse) return admin;
+      return json(await backend.admin.getStats());
+    }
+
+    return json({ statusCode: 404, message: `Cannot ${method} /api/${path}` }, 404);
+  } catch (error) {
+    return errorToResponse(error);
+  }
+}
+
+type RouteContext = { params: Promise<{ path: string[] }> };
+
+async function handle(request: NextRequest, context: RouteContext): Promise<NextResponse> {
+  if (!isEmbeddedBackend()) return json({ statusCode: 404, message: 'Not found' }, 404);
+  const { path } = await context.params;
+  try { return await dispatch(request, path ?? []); } catch (error) { return errorToResponse(error); }
+}
+
+export { handle as GET, handle as POST, handle as PUT, handle as PATCH, handle as DELETE };

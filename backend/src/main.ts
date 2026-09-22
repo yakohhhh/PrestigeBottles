@@ -1,7 +1,11 @@
 import 'reflect-metadata';
+import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import os from 'node:os';
 import { AppModule } from './app.module';
+import { AllExceptionsFilter } from './common/http-exception.filter';
+import { verifiedProxyClientIp } from './common/proxy-client-ip';
 import type { Request, Response, NextFunction } from 'express';
 
 function getAllowedOrigins(): string[] {
@@ -21,8 +25,23 @@ function getAllowedOrigins(): string[] {
 }
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bodyParser: false,
+  });
   const port = Number(process.env.PORT ?? 3001);
+
+  // Limite la taille des payloads JSON/urlencoded (les uploads multipart sont
+  // limités séparément dans les FileInterceptor).
+  app.useBodyParser('json', { limit: '1mb' });
+  app.useBodyParser('urlencoded', { limit: '1mb', extended: true });
+
+  // Seule une identité IP signée par Next est acceptée ; le XFF brut est ignoré.
+  app.set('trust proxy', false);
+  app.use((request: Request, _response: Response, next: NextFunction) => {
+    const ip = verifiedProxyClientIp(request.headers, request.method, request.path);
+    if (ip) Object.defineProperty(request, 'ip', { value: ip, configurable: true });
+    next();
+  });
 
   // Protect API responses at their origin, including external Next.js rewrites.
   app.getHttpAdapter().getInstance().disable('x-powered-by');
@@ -37,6 +56,15 @@ async function bootstrap() {
     }
     next();
   });
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
+  app.useGlobalFilters(new AllExceptionsFilter());
 
   app.enableCors({
     origin: getAllowedOrigins(),

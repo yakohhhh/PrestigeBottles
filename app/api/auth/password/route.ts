@@ -1,0 +1,30 @@
+import { readJsonBody } from '@/lib/server/validation';
+import { NextRequest, NextResponse } from 'next/server';
+import { getTrustedClientIp } from '@/lib/auth/client-ip';
+import { getSessionToken } from '@/lib/auth/server';
+import { bridgeChangePassword } from '@/lib/server/backend-bridge';
+
+export async function POST(request: NextRequest) {
+  const token = await getSessionToken();
+  if (!token) {
+    return NextResponse.json({ message: 'Non authentifié' }, { status: 401 });
+  }
+
+  let body: { currentPassword?: unknown; newPassword?: unknown };
+  try {
+    body = await readJsonBody(request);
+  } catch {
+    return NextResponse.json({ message: 'Corps de requête invalide' }, { status: 400 });
+  }
+  if (typeof body.currentPassword !== 'string' || typeof body.newPassword !== 'string') {
+    return NextResponse.json({ message: 'currentPassword et newPassword sont requis' }, { status: 400 });
+  }
+
+  const result = await bridgeChangePassword(
+    token,
+    body.currentPassword,
+    body.newPassword,
+    getTrustedClientIp(request),
+  );
+  return NextResponse.json(result.data, { status: result.status });
+}

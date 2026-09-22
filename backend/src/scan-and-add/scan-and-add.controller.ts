@@ -1,29 +1,51 @@
 import {
+  Body,
   Controller,
   Post,
+  UseGuards,
   UseInterceptors,
   UploadedFile,
   Query,
-  BadRequestException,
+  ParseFilePipe,
+  MaxFileSizeValidator,
+  FileTypeValidator,
+  Req,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ScanAndAddService } from './scan-and-add.service';
+import {
+  ScanAndAddBodyDto,
+  ScanAndAddQueryDto,
+  resolveScanQuantite,
+} from './dto/scan-and-add-query.dto';
+import { ALLOWED_IMAGE_MIME_REGEX, MAX_IMAGE_SIZE_BYTES } from '../common/upload.constants';
+import { AuthenticatedRequest, JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 @Controller('api/scan-and-add')
+@UseGuards(JwtAuthGuard)
 export class ScanAndAddController {
   constructor(private readonly scanAndAddService: ScanAndAddService) {}
 
   @Post()
-  @UseInterceptors(FileInterceptor('image'))
+  @UseInterceptors(
+    FileInterceptor('image', { limits: { fileSize: MAX_IMAGE_SIZE_BYTES, files: 1 } }),
+  )
   async scanAndAdd(
-    @UploadedFile() file: Express.Multer.File,
-    @Query('quantite') quantiteStr?: string,
+    @UploadedFile(
+      new ParseFilePipe({
+        fileIsRequired: true,
+        validators: [
+          new MaxFileSizeValidator({ maxSize: MAX_IMAGE_SIZE_BYTES }),
+          new FileTypeValidator({ fileType: ALLOWED_IMAGE_MIME_REGEX }),
+        ],
+      }),
+    )
+    file: Express.Multer.File,
+    @Body() body: ScanAndAddBodyDto,
+    @Query() query: ScanAndAddQueryDto,
+    @Req() req: AuthenticatedRequest,
   ) {
-    if (!file) {
-      throw new BadRequestException('Un fichier image est requis (champ: image)');
-    }
-
-    const quantite = quantiteStr ? parseInt(quantiteStr, 10) : 1;
-    return this.scanAndAddService.scanAndAddBottle(file.buffer, quantite);
+    const quantite = resolveScanQuantite(body.quantite, query.quantite);
+    return this.scanAndAddService.scanAndAddBottle(file.buffer, quantite, req.user.id);
   }
 }

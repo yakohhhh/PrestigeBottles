@@ -1,0 +1,37 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getServerApiBase } from '@/lib/auth/server';
+import { getTrustedClientIp } from '@/lib/auth/client-ip';
+import { isEmbeddedBackend } from '@/lib/server/embedded-mode';
+import { proxyClientHeaders } from '@/backend/src/common/proxy-client-ip';
+import { readBoundedBody } from '@/lib/server/validation';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
+type Context = { params: Promise<{ path: string[] }> };
+async function handle(request: NextRequest, context: Context) {
+  if (isEmbeddedBackend()) {
+    const embedded = await import('@/app/api/embedded/[...path]/route');
+    return embedded.GET(request, context);
+  }
+  const { path } = await context.params;
+  const url = new URL(getServerApiBase() + '/' + path.map(encodeURIComponent).join('/'));
+  url.search = request.nextUrl.search;
+  const headers = new Headers(proxyClientHeaders(getTrustedClientIp(request), request.method, url.pathname));
+  for (const name of ['content-type', 'authorization', 'cookie', 'accept']) {
+    const value = request.headers.get(name);
+    if (value) headers.set(name, value);
+  }
+  try {
+    const body = ['GET', 'HEAD'].includes(request.method) ? undefined : Buffer.from(await readBoundedBody(request, 10 * 1024 * 1024 + 65536));
+    const upstream = await fetch(url, { method: request.method, headers, body, cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(55000) });
+    const responseHeaders = new Headers(upstream.headers);
+    for (const name of ['connection', 'transfer-encoding', 'content-encoding', 'content-length']) responseHeaders.delete(name);
+    responseHeaders.set('Cache-Control', 'private, no-store');
+    return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
+  } catch (error) {
+    const tooLarge = error instanceof Error && 'getStatus' in error && (error as { getStatus(): number }).getStatus() === 413;
+    return NextResponse.json({ message: tooLarge ? 'Payload trop volumineux' : 'Backend indisponible' }, { status: tooLarge ? 413 : 502 });
+  }
+}
+export { handle as GET, handle as POST, handle as PUT, handle as PATCH, handle as DELETE };
