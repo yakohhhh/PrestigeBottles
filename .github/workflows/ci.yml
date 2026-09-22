@@ -74,6 +74,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
         env:
           HUSKY: '0'
+      - name: Reject high and critical dependency vulnerabilities
+        run: npm audit --package-lock-only --audit-level=high
       - run: npm test
       - run: npm run test:automation
 
@@ -152,6 +154,8 @@ jobs:
           cache: npm
           cache-dependency-path: mobile/package-lock.json
       - run: npm ci --no-audit --no-fund
+      - name: Reject high and critical mobile vulnerabilities
+        run: npm audit --package-lock-only --audit-level=high
       - run: npm run check:dependencies
       - run: npm run typecheck
       - run: npm run build:check

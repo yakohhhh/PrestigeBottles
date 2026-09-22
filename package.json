@@ -87,5 +87,12 @@
   },
   "engines": {
     "node": ">=22.22.2 <23"
+  },
+  "overrides": {
+    "@nestjs/platform-express": {
+      "body-parser": "1.20.6"
+    },
+    "qs": "6.16.0",
+    "multer": "2.4.0"
   }
 }
