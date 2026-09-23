@@ -1,0 +1,111 @@
+import { ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { v4 as uuidv4 } from 'uuid';
+import bcrypt from 'bcryptjs';
+import { DEV_DEMO_USER_ID, UserRole } from './constants';
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  passwordHash: string;
+  role: UserRole;
+  createdAt: string;
+}
+
+const SALT_ROUNDS = 10;
+
+@Injectable()
+export class UsersService {
+  private readonly users = new Map<string, User>(); // clé: email normalisé
+
+  constructor() {
+    const adminEmail = process.env.ADMIN_EMAIL?.trim();
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    if (process.env.NODE_ENV === 'production') {
+      if (adminEmail || adminPassword) {
+        if (!adminEmail || !adminPassword || adminPassword.length < 12) {
+          throw new Error('Admin bootstrap requires ADMIN_EMAIL and an ADMIN_PASSWORD of at least 12 characters.');
+        }
+        this.seed(adminEmail, adminPassword, 'Administrateur', 'admin');
+      }
+      return;
+    }
+    // Known demo credentials are restricted to development and unit tests.
+    this.seed(adminEmail ?? 'admin@prestigebottles.fr', adminPassword ?? 'Admin123!', 'Administrateur', 'admin');
+    // Id stable : la cave de démonstration seedée appartient à ce compte.
+    this.seed('demo@prestigebottles.fr', 'Demo1234!', 'Utilisateur Démo', 'user', DEV_DEMO_USER_ID);
+  }
+
+  private seed(email: string, password: string, name: string, role: UserRole, id?: string) {
+    const normalized = email.trim().toLowerCase();
+    this.users.set(normalized, {
+      id: id ?? uuidv4(),
+      email: normalized,
+      name,
+      passwordHash: bcrypt.hashSync(password, SALT_ROUNDS),
+      role,
+      createdAt: new Date().toISOString(),
+    });
+  }
+
+  findByEmail(email: string): User | undefined {
+    return this.users.get(email.trim().toLowerCase());
+  }
+
+  findById(id: string): User | undefined {
+    return [...this.users.values()].find((user) => user.id === id);
+  }
+
+  /** Met à jour le nom affiché (#25). */
+  updateName(id: string, name: string): User {
+    const user = this.findById(id);
+    if (!user) {
+      throw new NotFoundException('Utilisateur introuvable');
+    }
+    user.name = name.trim();
+    return user;
+  }
+
+  /** Change le mot de passe après vérification de l'actuel (#25). */
+  async changePassword(id: string, currentPassword: string, newPassword: string): Promise<void> {
+    const user = this.findById(id);
+    if (!user) {
+      throw new NotFoundException('Utilisateur introuvable');
+    }
+    const valid = await bcrypt.compare(currentPassword, user.passwordHash);
+    if (!valid) {
+      throw new UnauthorizedException('Mot de passe actuel incorrect');
+    }
+    user.passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+  }
+
+  count(): number {
+    return this.users.size;
+  }
+
+  async create(email: string, password: string, name: string, role: UserRole = 'user'): Promise<User> {
+    const normalized = email.trim().toLowerCase();
+    if (this.users.has(normalized)) {
+      throw new ConflictException('Un compte existe déjà avec cet email');
+    }
+
+    const user: User = {
+      id: uuidv4(),
+      email: normalized,
+      name: name.trim(),
+      passwordHash: await bcrypt.hash(password, SALT_ROUNDS),
+      role,
+      createdAt: new Date().toISOString(),
+    };
+    // Hashing yields to concurrent requests; check again before inserting.
+    if (this.users.has(normalized)) {
+      throw new ConflictException('Un compte existe déjà avec cet email');
+    }
+    this.users.set(normalized, user);
+    return user;
+  }
+
+  async verifyPassword(user: User, password: string): Promise<boolean> {
+    return bcrypt.compare(password, user.passwordHash);
+  }
+}

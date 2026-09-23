@@ -1,4 +1,12 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "@playwright/test";
+
+// Production-mode tests create their own users; no demo account is seeded.
+async function registerTestUser(request: APIRequestContext) {
+  const response = await request.post("/api/auth/register", {
+    data: { email: `security-${crypto.randomUUID()}@example.test`, password: "BrowserTest123!", name: "Security test" },
+  });
+  expect(response.status()).toBe(201);
+}
 
 test.beforeEach(async ({ context }) => {
   // These checks exercise the app after the separate age-verification flow.
@@ -6,6 +14,7 @@ test.beforeEach(async ({ context }) => {
 });
 
 test("HTML uses fresh nonces and all routes retain their security headers", async ({ request }) => {
+  await registerTestUser(request);
   let lastNonce = "";
   for (const path of ["/", "/", "/dashboard", "/dashboard/cave", "/missing-security-test"]) {
     const response = await request.get(path, { headers: { "x-nonce": "untrusted-caller", "Content-Security-Policy": "script-src *" } });
@@ -46,6 +55,8 @@ test("hydration, client navigation, camera and API work without CSP violations",
     localStorage.setItem("prestige-bottles-accessibility-popup-shown", "true");
     localStorage.setItem("prestige-bottles-accessibility-mode", "normal");
   });
+  // page.request partage le cookie jar du contexte : la session vaut pour page.goto.
+  await registerTestUser(page.request);
   await page.goto("/dashboard");
   await page.getByRole("link", { name: /ma cave/i }).first().click();
   await expect(page).toHaveURL(/\/dashboard\/cave/);

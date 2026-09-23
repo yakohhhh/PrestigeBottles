@@ -1,0 +1,82 @@
+// @vitest-environment node
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NextRequest } from 'next/server';
+import { SignJWT } from 'jose';
+import { randomBytes } from 'node:crypto';
+import { GET as handle } from '@/app/api/embedded/[...path]/route';
+import { validateDto, readBoundedBody } from '@/lib/server/validation';
+import { RegisterDto } from '@/backend/src/auth/dto/register.dto';
+import { proxyClientHeaders, verifiedProxyClientIp } from '@/backend/src/common/proxy-client-ip';
+import { limitEmbeddedRequest } from '@/lib/server/embedded-rate-limit';
+import { isEmbeddedBackend } from '@/lib/server/embedded-mode';
+import { LocalSnapshotSource } from '@/backend/src/market/sources/local-snapshot.source';
+
+beforeEach(() => { vi.stubEnv('EMBEDDED_BACKEND', '1'); vi.stubEnv('BACKEND_ORIGIN', ''); vi.stubEnv('BACKEND_INTERNAL_URL', ''); });
+afterEach(() => vi.unstubAllEnvs());
+async function token(id: string) {
+  return new SignJWT({ email: id + '@example.test', name: id, role: 'user' }).setSubject(id).setIssuedAt().setExpirationTime('1h')
+    .setProtectedHeader({ alg: 'HS256' }).sign(new TextEncoder().encode(process.env.AUTH_SECRET || 'prestige-bottles-dev-secret-change-me'));
+}
+async function request(path: string, method = 'GET', body?: unknown, id?: string) {
+  const headers = new Headers();
+  if (id) headers.set('authorization', 'Bearer ' + await token(id));
+  if (body && !(body instanceof FormData)) headers.set('content-type', 'application/json');
+  return handle(new NextRequest('http://localhost/api/embedded/' + path, { method, headers, body: body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body) }), { params: Promise.resolve({ path: path.split('/') }) });
+}
+const bottle = { nom: 'Test', appellation: 'Margaux', region: 'Bordeaux', millesime: '2015', quantite: 1, valeurUnitaire: 100, confiance: 50, liquidite: 50, tendance12m: 0 };
+
+describe('embedded API security', () => {
+  it('rejects anonymous cellar access', async () => {
+    expect((await request('bottles')).status).toBe(401);
+  });
+  it('prevents overwriting another user bottle through a submitted id', async () => {
+    const created = await request('bottles', 'POST', bottle, 'owner-a');
+    expect(created.status).toBe(201);
+    const saved = await created.json();
+    expect((await request('bottles', 'POST', { ...bottle, id: saved.id }, 'owner-b')).status).toBe(400);
+    expect((await request('bottles/' + saved.id, 'PUT', { ownerId: 'owner-b' }, 'owner-a')).status).toBe(400);
+    expect((await request('bottles/' + saved.id, 'DELETE', undefined, 'owner-b')).status).toBe(404);
+    expect((await request('bottles/' + saved.id, 'GET', undefined, 'owner-a')).status).toBe(200);
+  });
+  it('validates create, update and pagination using the Nest contract', async () => {
+    expect((await request('bottles', 'POST', { ...bottle, quantite: -1 }, 'validator')).status).toBe(400);
+    const response = await handle(new NextRequest('http://localhost/api/embedded/bottles?page=0', { headers: { authorization: 'Bearer ' + await token('validator') } }), { params: Promise.resolve({ path: ['bottles'] }) });
+    expect(response.status).toBe(400);
+  });
+  it.each(['', 'image/png'])('rejects arbitrary upload bytes with MIME %s', async mime => {
+    const form = new FormData(); form.set('image', new Blob(['not an image'], { type: mime }), 'photo.png');
+    expect((await request('ocr/scan', 'POST', form, 'scanner')).status).toBe(400);
+  });
+  it('hides the embedded API when using an external backend', async () => {
+    vi.stubEnv('BACKEND_ORIGIN', 'https://backend.example.test');
+    expect(isEmbeddedBackend()).toBe(false);
+    expect((await request('health')).status).toBe(404);
+  });
+  it.each([{ email: 'invalid' }, { password: 'a'.repeat(73) }, { name: 'a'.repeat(101) }])('validates registration %j', async invalid => {
+    await expect(validateDto(RegisterDto, { email: 'valid@example.test', password: 'password12', name: 'Test', ...invalid })).rejects.toThrow();
+  });
+  it('bounds the real body size even without Content-Length', async () => {
+    await expect(readBoundedBody(new Request('http://localhost', { method: 'POST', body: '123456' }), 5)).rejects.toThrow();
+  });
+  it('limits login by IP even when email changes', () => {
+    for (let i = 0; i < 5; i++) limitEmbeddedRequest('test-limit', 'auth/login', 1000);
+    expect(() => limitEmbeddedRequest('test-limit', 'auth/login', 1000)).toThrow();
+    expect(() => limitEmbeddedRequest('test-limit', 'auth/login', 61001)).not.toThrow();
+  });
+  it('never exposes synthetic comparables outside tests', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    expect(await new LocalSnapshotSource().findComparables({ nom: 'Chateau Margaux', millesime: '2015' })).toEqual([]);
+  });
+});
+
+describe('authenticated proxy client identity', () => {
+  it('accepts a signed IP, rejects tampering, expiry and unsigned headers', () => {
+    vi.stubEnv('AUTH_SECRET', randomBytes(32).toString('hex'));
+    const headers = proxyClientHeaders('203.0.113.1', 'POST', '/api/auth/login', 100000);
+    expect(verifiedProxyClientIp(headers, 'POST', '/api/auth/login', 100010)).toBe('203.0.113.1');
+    expect(verifiedProxyClientIp({ ...headers, 'x-pb-client-ip': '203.0.113.2' }, 'POST', '/api/auth/login', 100010)).toBeUndefined();
+    expect(verifiedProxyClientIp(headers, 'POST', '/api/auth/register', 100010)).toBeUndefined();
+    expect(verifiedProxyClientIp(headers, 'POST', '/api/auth/login', 170000)).toBeUndefined();
+    expect(verifiedProxyClientIp({ 'x-forwarded-for': '203.0.113.1' }, 'POST', '/api/auth/login')).toBeUndefined();
+  });
+});

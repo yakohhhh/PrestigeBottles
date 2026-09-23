@@ -13,6 +13,7 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     // Build artifacts & tooling
+    "coverage/**",
     "**/dist/**",
     "**/node_modules/**",
     "backend/test-ocr*.js",

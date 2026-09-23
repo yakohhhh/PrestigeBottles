@@ -50,3 +50,4 @@ audit-results/
 # Browser security test output
 /test-results/
 /playwright-report/
+/*.traineddata

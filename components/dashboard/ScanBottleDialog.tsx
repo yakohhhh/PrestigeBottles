@@ -80,7 +80,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
       const msg = err instanceof Error ? err.message : "Erreur inconnue";
       if (msg.includes("fetch")) {
         setError(
-          "Impossible de contacter le backend. Verifiez que le serveur NestJS est demarre sur le port 3001."
+          "Impossible de contacter le serveur. Reconnectez-vous, puis réessayez ; en développement local, vérifiez que le backend est démarré (npm run dev)."
         );
       } else {
         setError(msg);

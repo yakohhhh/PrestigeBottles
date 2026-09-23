@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AccessibilityProvider } from "@/context/accessibility-context";
 import { AgeVerificationGate } from "@/components/age-verification-gate";
+import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -32,6 +33,7 @@ export default async function RootLayout({
         <AccessibilityProvider>
           <TooltipProvider>{children}</TooltipProvider>
           <AgeVerificationGate />
+          <CookieConsentBanner />
           <Toaster />
         </AccessibilityProvider>
       </body>

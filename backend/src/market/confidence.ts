@@ -1,0 +1,124 @@
+export type ConfidenceLevel = 'eleve' | 'moyen' | 'faible';
+
+export interface ConfidenceInput {
+  /** Nombre de comparables retenus pour l'estimation. */
+  comparablesCount: number;
+  /** Nombre de sources distinctes concordantes. */
+  sourcesCount: number;
+  /** Dispersion relative des prix ((p75 - p25) / médiane), null si inconnu. */
+  dispersionRatio: number | null;
+  /** Ancienneté médiane des comparables en jours, null si inconnu. */
+  medianAgeDays: number | null;
+  /** Confiance OCR (0-100) si l'entrée provient d'un scan. */
+  ocrConfidence?: number;
+  /** Score de risque contrefaçon/incohérence (0-100), voir #73. */
+  authenticityRiskScore?: number;
+  /** L'état/provenance (#71) est-il renseigné ? */
+  hasCondition?: boolean;
+}
+
+export interface ConfidenceResult {
+  /** Score 0-100, reproductible pour une même entrée. */
+  score: number;
+  level: ConfidenceLevel;
+  /** Justification lisible de chaque composante du score. */
+  reasons: string[];
+}
+
+/**
+ * Score de confiance basé sur la donnée (#70) : fonction pure et déterministe
+ * de la quantité/qualité des comparables, de leur concordance, de la
+ * fraîcheur, de l'OCR et des signaux d'authenticité.
+ */
+export function computeConfidence(input: ConfidenceInput): ConfidenceResult {
+  const reasons: string[] = [];
+  let score = 0;
+
+  // 1. Volume de comparables — la composante principale.
+  const { comparablesCount } = input;
+  if (comparablesCount === 0) {
+    score += 10;
+    reasons.push('Aucune vente comparable : estimation de repli, fiabilité limitée');
+  } else if (comparablesCount < 3) {
+    score += 25;
+    reasons.push(`Seulement ${comparablesCount} comparable(s) : échantillon insuffisant`);
+  } else if (comparablesCount < 5) {
+    score += 40;
+    reasons.push(`${comparablesCount} comparables retenus`);
+  } else if (comparablesCount < 8) {
+    score += 50;
+    reasons.push(`${comparablesCount} comparables retenus : bon échantillon`);
+  } else {
+    score += 55;
+    reasons.push(`${comparablesCount} comparables retenus : échantillon solide`);
+  }
+
+  // 2. Concordance inter-sources.
+  if (input.sourcesCount >= 2) {
+    const bonus = Math.min(15, (input.sourcesCount - 1) * 5);
+    score += bonus;
+    reasons.push(`${input.sourcesCount} sources indépendantes concordantes`);
+  } else if (comparablesCount > 0) {
+    reasons.push('Une seule source de marché : pas de recoupement');
+  }
+
+  // 3. Fraîcheur des données.
+  if (input.medianAgeDays !== null) {
+    if (input.medianAgeDays <= 60) {
+      score += 10;
+      reasons.push('Comparables récents (moins de 2 mois)');
+    } else if (input.medianAgeDays <= 180) {
+      score += 6;
+      reasons.push('Comparables de moins de 6 mois');
+    } else if (input.medianAgeDays <= 365) {
+      score += 3;
+      reasons.push('Comparables de moins d\'un an');
+    } else {
+      reasons.push('Comparables anciens (plus d\'un an)');
+    }
+  }
+
+  // 4. Dispersion des prix.
+  if (input.dispersionRatio !== null) {
+    if (input.dispersionRatio <= 0.05) {
+      score += 12;
+      reasons.push('Prix très homogènes entre les ventes');
+    } else if (input.dispersionRatio <= 0.15) {
+      score += 8;
+      reasons.push('Prix homogènes entre les ventes');
+    } else if (input.dispersionRatio <= 0.3) {
+      score += 4;
+      reasons.push('Dispersion de prix modérée');
+    } else {
+      score -= 5;
+      reasons.push('Prix très dispersés entre les ventes : fourchette élargie');
+    }
+  }
+
+  // 5. Qualité de la lecture OCR le cas échéant.
+  if (input.ocrConfidence !== undefined) {
+    const bonus = Math.round((Math.max(0, Math.min(100, input.ocrConfidence)) / 100) * 8);
+    score += bonus;
+    reasons.push(`Lecture d'étiquette : confiance OCR ${Math.round(input.ocrConfidence)}%`);
+  }
+
+  // 6. État/provenance renseignés (#71).
+  if (input.hasCondition) {
+    score += 5;
+    reasons.push('État et provenance renseignés');
+  } else {
+    reasons.push('État/provenance non renseignés');
+  }
+
+  // 7. Signaux d'incohérence (#73).
+  if (input.authenticityRiskScore !== undefined && input.authenticityRiskScore > 0) {
+    const penalty = Math.round(input.authenticityRiskScore * 0.5);
+    score -= penalty;
+    reasons.push(`Signaux d'incohérence détectés : -${penalty} points`);
+  }
+
+  const finalScore = Math.max(0, Math.min(100, Math.round(score)));
+  const level: ConfidenceLevel = finalScore >= 70 ? 'eleve' : finalScore >= 45 ? 'moyen' : 'faible';
+
+  return { score: finalScore, level, reasons };
+}

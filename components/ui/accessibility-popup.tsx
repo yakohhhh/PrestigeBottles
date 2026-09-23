@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Eye, Layers, X } from "lucide-react";
 import { useAccessibility } from "@/context/accessibility-context";
 
@@ -9,6 +9,8 @@ const POPUP_SHOWN_KEY = "prestige-bottles-accessibility-popup-shown";
 export function AccessibilityPopup() {
   const [visible, setVisible] = useState(false);
   const { setMode } = useAccessibility();
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     // N'afficher le popup que si l'utilisateur n'a pas déjà fait un choix
@@ -21,6 +23,19 @@ export function AccessibilityPopup() {
     }
   }, []);
 
+  // Focus initial dans la boîte de dialogue + restauration à la fermeture (#67).
+  useEffect(() => {
+    if (!visible) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    panelRef.current?.focus();
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      previousFocusRef.current?.focus?.();
+    };
+  }, [visible]);
+
   const handleChoice = (mode: "normal" | "accessible") => {
     setMode(mode);
     sessionStorage.setItem(POPUP_SHOWN_KEY, "true");
@@ -32,6 +47,40 @@ export function AccessibilityPopup() {
     setVisible(false);
   };
 
+  // Piège à focus : Tab et Maj+Tab restent dans le dialogue, Échap ferme (#67).
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      handleDismiss();
+      return;
+    }
+    if (event.key !== "Tab") return;
+
+    const panel = panelRef.current;
+    if (!panel) return;
+    const focusables = Array.from(
+      panel.querySelectorAll<HTMLElement>('button, [href], [tabindex]:not([tabindex="-1"])'),
+    );
+    if (focusables.length === 0) return;
+
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement as HTMLElement | null;
+
+    if (event.shiftKey) {
+      if (active === first || active === panel) {
+        event.preventDefault();
+        last.focus();
+      }
+    } else if (active === last) {
+      event.preventDefault();
+      first.focus();
+    } else if (active === panel) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+
   if (!visible) return null;
 
   return (
@@ -40,9 +89,14 @@ export function AccessibilityPopup() {
       aria-modal="true"
       aria-labelledby="accessibility-popup-title"
       aria-describedby="accessibility-popup-desc"
+      onKeyDown={handleKeyDown}
       className="fixed inset-0 z-9999 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-300"
     >
-      <div className="relative bg-white rounded-2xl shadow-2xl max-w-lg w-full p-8 border border-surface-border">
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        className="relative bg-white rounded-2xl shadow-2xl max-w-lg w-full p-8 border border-surface-border focus:outline-none"
+      >
         {/* Bouton fermer */}
         <button
           onClick={handleDismiss}
