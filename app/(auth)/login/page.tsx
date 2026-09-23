@@ -13,14 +13,14 @@ export const metadata: Metadata = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ callbackUrl?: string | string[]; error?: string | string[] }>;
+  searchParams: Promise<{ callbackUrl?: string | string[]; redirect?: string | string[]; error?: string | string[] }>;
 }) {
   const params = await searchParams;
   const error = Array.isArray(params.error) ? params.error[0] : params.error;
 
   return (
     <LoginForm
-      callbackUrl={safeCallbackUrl(params.callbackUrl)}
+      callbackUrl={safeCallbackUrl(params.callbackUrl ?? params.redirect)}
       oauthError={error}
     />
   );

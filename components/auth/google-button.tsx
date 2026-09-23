@@ -1,8 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { signIn } from "next-auth/react";
-import { Loader2 } from "lucide-react";
+import { useId } from "react";
 
 import { Button } from "@/components/ui/button";
 
@@ -32,38 +30,17 @@ function GoogleLogo() {
   );
 }
 
-export function GoogleButton({
-  callbackUrl = "/dashboard",
-  label = "Continuer avec Google",
-  disabled,
-}: {
-  callbackUrl?: string;
-  label?: string;
-  disabled?: boolean;
-}) {
-  const [isPending, setIsPending] = useState(false);
-
+export function GoogleButton({ label = "Continuer avec Google" }: { label?: string }) {
+  const descriptionId = useId();
   return (
-    <Button
-      type="button"
-      variant="outline"
-      className="w-full gap-2"
-      // On ne remet jamais isPending à false en cas de succès : la navigation
-      // vers Google fait disparaître la page. Le spinner reste donc affiché
-      // pendant toute la redirection, ce qui est le comportement voulu.
-      onClick={() => {
-        setIsPending(true);
-        void signIn("google", { callbackUrl }).catch(() => setIsPending(false));
-      }}
-      disabled={disabled || isPending}
-      aria-busy={isPending}
-    >
-      {isPending ? (
-        <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-      ) : (
+    <div className="space-y-2">
+      <Button type="button" variant="outline" className="w-full gap-2" disabled aria-describedby={descriptionId}>
         <GoogleLogo />
-      )}
-      {label}
-    </Button>
+        {label}
+      </Button>
+      <p id={descriptionId} className="text-center text-xs text-muted-foreground">
+        La connexion avec Google n&apos;est pas encore disponible.
+      </p>
+    </div>
   );
 }

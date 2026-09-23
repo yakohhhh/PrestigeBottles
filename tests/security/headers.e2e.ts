@@ -1,4 +1,12 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "@playwright/test";
+
+// Production-mode tests create their own users; no demo account is seeded.
+async function registerTestUser(request: APIRequestContext) {
+  const response = await request.post("/api/auth/register", {
+    data: { email: `security-${crypto.randomUUID()}@example.test`, password: "BrowserTest123!", name: "Security test" },
+  });
+  expect(response.status()).toBe(201);
+}
 
 test.beforeEach(async ({ context }) => {
   // These checks exercise the app after the separate age-verification flow.
@@ -6,6 +14,7 @@ test.beforeEach(async ({ context }) => {
 });
 
 test("HTML uses fresh nonces and all routes retain their security headers", async ({ request }) => {
+  await registerTestUser(request);
   let lastNonce = "";
   for (const path of ["/", "/", "/dashboard", "/dashboard/cave", "/missing-security-test"]) {
     const response = await request.get(path, { headers: { "x-nonce": "untrusted-caller", "Content-Security-Policy": "script-src *" } });
@@ -46,6 +55,23 @@ test("hydration, client navigation, camera and API work without CSP violations",
     localStorage.setItem("prestige-bottles-accessibility-popup-shown", "true");
     localStorage.setItem("prestige-bottles-accessibility-mode", "normal");
   });
+  // Parcours navigateur réel : le formulaire ouvre la session de l'API existante.
+  const email = `browser-${crypto.randomUUID()}@example.test`;
+  await page.goto("/register?callbackUrl=%2Fdashboard%2Fcave");
+  await page.getByLabel("Nom", { exact: true }).fill("Browser test");
+  await page.getByLabel("Adresse email", { exact: true }).fill(email);
+  await page.getByLabel("Mot de passe", { exact: true }).fill("BrowserTest123!");
+  await page.getByLabel("Confirmer le mot de passe", { exact: true }).fill("BrowserTest123!");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Créer mon compte", exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard\/cave$/);
+  expect((await page.context().cookies()).find(cookie => cookie.name === "pb_session")?.httpOnly).toBe(true);
+  expect((await page.request.post("/api/auth/logout")).ok()).toBe(true);
+  await page.goto("/login?redirect=%2Fdashboard%2Fcave");
+  await page.getByLabel("Adresse email", { exact: true }).fill(email);
+  await page.getByLabel("Mot de passe", { exact: true }).fill("BrowserTest123!");
+  await page.getByRole("button", { name: "Se connecter", exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard\/cave$/);
   await page.goto("/dashboard");
   await page.getByRole("link", { name: /ma cave/i }).first().click();
   await expect(page).toHaveURL(/\/dashboard\/cave/);

@@ -1352,7 +1352,7 @@ export default function MarketplacePage() {
       setBottles(data);
     } catch {
       setApiError(
-        "Impossible de charger les bouteilles. Vérifiez que le backend NestJS est démarré sur le port 3001."
+        "Impossible de charger les bouteilles. Reconnectez-vous, puis réessayez ; en développement local, vérifiez que le backend est démarré (npm run dev)."
       );
     } finally {
       setLoading(false);

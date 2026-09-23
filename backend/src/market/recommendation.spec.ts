@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+import { Bottle } from '../shared/types';
+import { recommend } from './recommendation';
+
+function makeBottle(overrides: Partial<Bottle> = {}): Bottle {
+  return {
+    id: 'b1',
+    ownerId: 'owner-1',
+    nom: 'Chateau Test',
+    appellation: 'Margaux',
+    region: 'Bordeaux',
+    millesime: '2015',
+    quantite: 2,
+    valeurUnitaire: 500,
+    confiance: 90,
+    liquidite: 60,
+    tendance12m: 2,
+    addedAt: new Date().toISOString(),
+    ...overrides,
+  };
+}
+
+describe('recommend (#81)', () => {
+  it('chaque recommandation est explicable (raisons non vides)', () => {
+    const cases = [
+      makeBottle(),
+      makeBottle({ millesime: 'NV', region: 'Champagne' }),
+      makeBottle({ tendance12m: -4, liquidite: 85 }),
+      makeBottle({ region: 'Provence', millesime: '2015', liquidite: 40 }),
+    ];
+    for (const bottle of cases) {
+      const reco = recommend(bottle);
+      expect(['boire', 'garder', 'vendre']).toContain(reco.action);
+      expect(reco.reasons.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('recommande de vendre quand la tendance baisse et que le marché est liquide', () => {
+    const reco = recommend(makeBottle({ tendance12m: -3, liquidite: 82 }));
+    expect(reco.action).toBe('vendre');
+    expect(reco.horizon).toBe('ce-trimestre');
+    expect(reco.marketplacePath).toBe('/dashboard/marketplace');
+    expect(reco.reasons.join(' ')).toContain('baisse');
+  });
+
+  it('recommande de vendre en cas de forte plus-value et de momentum faible', () => {
+    const reco = recommend(makeBottle({ valeurUnitaire: 500, tendance12m: 1 }), { marketMidEur: 700 });
+    expect(reco.action).toBe('vendre');
+    expect(reco.reasons.join(' ')).toContain('supérieure');
+  });
+
+  it('recommande de boire une bouteille au-delà de sa fenêtre, peu liquide', () => {
+    const reco = recommend(makeBottle({ region: 'Provence', millesime: '2015', liquidite: 40 }));
+    expect(reco.action).toBe('boire');
+    expect(reco.reasons.join(' ')).toContain('fenêtre de dégustation');
+  });
+
+  it('recommande de vendre une bouteille dépassée mais encore liquide', () => {
+    const reco = recommend(makeBottle({ region: 'Provence', millesime: '2015', liquidite: 85 }));
+    expect(reco.action).toBe('vendre');
+  });
+
+  it('recommande la garde longue pour un millésime jeune', () => {
+    const reco = recommend(makeBottle({ millesime: '2022' }));
+    expect(reco.action).toBe('garder');
+    expect(reco.horizon).toBe('long-terme');
+    expect(reco.drinkWindow).toMatchObject({ from: 2030, to: 2057, status: 'en-garde' });
+  });
+
+  it('recommande de garder une bouteille dans sa fenêtre avec tendance positive', () => {
+    const reco = recommend(makeBottle({ millesime: '2015', tendance12m: 6 }));
+    expect(reco.action).toBe('garder');
+    expect(reco.reasons.join(' ')).toContain('fenêtre de dégustation');
+  });
+
+  it('oriente les cuvées non millésimées vers la consommation', () => {
+    const reco = recommend(makeBottle({ millesime: 'NV', region: 'Champagne', tendance12m: -1 }));
+    expect(reco.action).toBe('boire');
+    expect(reco.reasons.join(' ')).toContain('non millésimée');
+  });
+
+  it('est déterministe', () => {
+    const bottle = makeBottle();
+    expect(recommend(bottle)).toEqual(recommend(bottle));
+  });
+});

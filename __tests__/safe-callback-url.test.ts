@@ -47,3 +47,7 @@ describe("safeCallbackUrl", () => {
     expect(safeCallbackUrl(["/dashboard/cave", "/autre"])).toBe("/dashboard/cave")
   })
 })
+
+it.each(["/\n/evil.example", "/\t/evil.example", "/dashboard/../login", "/login#fragment", "/a/../../login"])("rejects browser-normalised unsafe destination %j", (value) => {
+  expect(safeCallbackUrl(value)).toBe(DEFAULT_REDIRECT)
+})

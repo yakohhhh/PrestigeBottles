@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { signIn } from "next-auth/react";
+import { safeCallbackUrl } from "@/lib/safe-callback-url";
 
 import { registerSchema, type RegisterValues } from "@/lib/validations/auth";
 import { Input } from "@/components/ui/input";
@@ -52,56 +52,29 @@ export function RegisterForm({ callbackUrl }: { callbackUrl: string }) {
   async function onSubmit(values: RegisterValues) {
     setFormError(null);
 
-    // 1. Création du compte (app/api/register/route.ts)
-    const response = await fetch("/api/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email: values.email,
-        password: values.password,
-        name: values.name || undefined,
-      }),
-    });
-
-    if (!response.ok) {
-      const payload = (await response.json().catch(() => null)) as
-        | { error?: string }
-        | null;
-
-      // 409 : email déjà pris → on rattache l'erreur au champ concerné plutôt
-      // que de l'afficher en haut du formulaire, l'utilisateur voit
-      // directement quoi corriger.
-      if (response.status === 409) {
-        form.setError("email", {
-          message: payload?.error ?? "Un compte existe déjà avec cet email.",
-        });
-        form.setFocus("email");
+    try {
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: values.name, email: values.email, password: values.password }),
+      });
+      if (!response.ok) {
+        if (response.status === 409) {
+          form.setError("email", { message: "Impossible de créer un compte avec cette adresse." });
+          form.setFocus("email");
+        } else if (response.status === 429) {
+          setFormError("Trop de tentatives. Veuillez patienter avant de réessayer.");
+        } else {
+          setFormError("La création du compte est indisponible. Veuillez réessayer plus tard.");
+        }
         return;
       }
-
-      setFormError(
-        payload?.error ?? "La création du compte a échoué. Veuillez réessayer.",
-      );
-      return;
+      // L'API existante crée déjà la session HttpOnly lors de l'inscription.
+      router.push(safeCallbackUrl(callbackUrl));
+      router.refresh();
+    } catch {
+      setFormError("Impossible de contacter le serveur. Réessayez plus tard.");
     }
-
-    // 2. Connexion automatique dans la foulée : demander à l'utilisateur de
-    // ressaisir ses identifiants juste après l'inscription serait inutile.
-    const result = await signIn("credentials", {
-      email: values.email,
-      password: values.password,
-      redirect: false,
-    });
-
-    if (!result || result.error) {
-      // Cas limite : le compte est bien créé mais la connexion échoue.
-      // On ne renvoie surtout pas vers /register, ce qui donnerait un 409.
-      router.push("/login");
-      return;
-    }
-
-    router.push(callbackUrl);
-    router.refresh();
   }
 
   return (
@@ -122,7 +95,7 @@ export function RegisterForm({ callbackUrl }: { callbackUrl: string }) {
       }
     >
       <div className="space-y-5">
-        <GoogleButton callbackUrl={callbackUrl} label="S'inscrire avec Google" disabled={isPending} />
+        <GoogleButton label="S'inscrire avec Google" />
 
         <div className="relative">
           <Separator />
@@ -140,12 +113,7 @@ export function RegisterForm({ callbackUrl }: { callbackUrl: string }) {
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>
-                    Nom{" "}
-                    <span className="font-normal text-muted-foreground">
-                      (facultatif)
-                    </span>
-                  </FormLabel>
+                  <FormLabel>Nom</FormLabel>
                   <FormControl>
                     <Input
                       {...field}

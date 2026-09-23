@@ -75,12 +75,12 @@ describe("registerSchema", () => {
     expect(registerSchema.safeParse(validRegister).success).toBe(true)
   })
 
-  it("accepts an omitted name, which is optional", () => {
+  it("rejects an empty name as required by the active API", () => {
     const result = registerSchema.safeParse({ ...validRegister, name: "" })
-    expect(result.success).toBe(true)
+    expect(result.success).toBe(false)
   })
 
-  // Doit rester aligné sur MIN_PASSWORD_LENGTH de app/api/register/route.ts :
+  // Doit rester aligné sur MIN_PASSWORD_LENGTH de backend/src/auth/dto/register.dto.ts :
   // une divergence produirait un 400 que le formulaire n'aurait pas anticipé.
   it(`rejects a password shorter than ${MIN_PASSWORD_LENGTH} characters`, () => {
     const short = "a".repeat(MIN_PASSWORD_LENGTH - 1)

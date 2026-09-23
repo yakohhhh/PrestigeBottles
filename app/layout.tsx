@@ -5,8 +5,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AccessibilityProvider } from "@/context/accessibility-context";
 import { AgeVerificationGate } from "@/components/age-verification-gate";
+import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 import "./globals.css";
-import { Providers } from "./providers";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const atkinson = Atkinson_Hyperlegible({
@@ -30,15 +30,12 @@ export default async function RootLayout({
   return (
     <html lang="fr">
       <body className={`${inter.variable} ${atkinson.variable} font-sans`}>
-        {/* Providers = SessionProvider : doit envelopper toute l'app pour que
-            useSession() soit disponible partout, y compris dans le dashboard. */}
-        <Providers>
-          <AccessibilityProvider>
-            <TooltipProvider>{children}</TooltipProvider>
-            <AgeVerificationGate />
-            <Toaster />
-          </AccessibilityProvider>
-        </Providers>
+        <AccessibilityProvider>
+          <TooltipProvider>{children}</TooltipProvider>
+          <AgeVerificationGate />
+          <CookieConsentBanner />
+          <Toaster />
+        </AccessibilityProvider>
       </body>
     </html>
   );

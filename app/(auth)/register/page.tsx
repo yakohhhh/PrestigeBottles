@@ -11,9 +11,9 @@ export const metadata: Metadata = {
 export default async function RegisterPage({
   searchParams,
 }: {
-  searchParams: Promise<{ callbackUrl?: string | string[] }>;
+  searchParams: Promise<{ callbackUrl?: string | string[]; redirect?: string | string[] }>;
 }) {
   const params = await searchParams;
 
-  return <RegisterForm callbackUrl={safeCallbackUrl(params.callbackUrl)} />;
+  return <RegisterForm callbackUrl={safeCallbackUrl(params.callbackUrl ?? params.redirect)} />;
 }

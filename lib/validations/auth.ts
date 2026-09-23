@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 // Source de vérité de la validation côté client.
-// ⚠️ Ces règles doivent rester alignées sur celles de app/api/register/route.ts
+// ⚠️ Ces règles doivent rester alignées sur celles de backend/src/auth/dto/register.dto.ts
 // (MIN_PASSWORD_LENGTH = 8). Une divergence produirait des erreurs 400 que le
 // formulaire n'aurait pas anticipées.
 export const MIN_PASSWORD_LENGTH = 8;
@@ -11,20 +11,21 @@ export const MIN_PASSWORD_LENGTH = 8;
 // une adresse saisie « gabin@exemple.fr » avec une espace de trop — fréquent en
 // copier-coller ou avec la correction automatique mobile — serait rejetée comme
 // invalide. La normalisation reproduit celle du backend
-// (app/api/register/route.ts), pour que l'utilisateur valide exactement la
+// (backend/src/auth/dto/register.dto.ts), pour que l'utilisateur valide exactement la
 // valeur qui sera envoyée.
 const email = z
   .string()
   .trim()
   .toLowerCase()
   .min(1, "L'adresse email est requise.")
+  .max(254, "L'adresse email est trop longue.")
   .email("Format d'adresse email invalide.");
 
 export const loginSchema = z.object({
   email,
   // Pas de contrainte de longueur à la connexion : un compte créé avant un
   // durcissement de la règle doit toujours pouvoir se connecter.
-  password: z.string().min(1, "Le mot de passe est requis."),
+  password: z.string().min(1, "Le mot de passe est requis.").max(72, "Le mot de passe est trop long."),
 });
 
 export const registerSchema = z
@@ -32,9 +33,8 @@ export const registerSchema = z
     name: z
       .string()
       .trim()
-      .max(80, "Le nom ne peut pas dépasser 80 caractères.")
-      .optional()
-      .or(z.literal("")),
+      .min(1, "Le nom est requis.")
+      .max(100, "Le nom ne peut pas dépasser 100 caractères."),
     email,
     password: z
       .string()

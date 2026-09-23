@@ -4,7 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
-import { auth } from "@/auth";
+import { getSession } from "@/lib/auth/server";
 
 export const metadata: Metadata = {
   // noindex : les pages d'auth n'ont aucune raison d'être référencées.
@@ -18,8 +18,8 @@ export default async function AuthLayout({
 }) {
   // Un utilisateur déjà connecté n'a rien à faire sur /login ou /register.
   // Le proxy ne couvre que /dashboard : cette garde-là est donc bien nécessaire.
-  const session = await auth();
-  if (session?.user) redirect("/dashboard");
+  const session = await getSession();
+  if (session) redirect("/dashboard");
 
   return (
     <div className="grid min-h-svh lg:grid-cols-2">
@@ -48,31 +48,18 @@ export default async function AuthLayout({
 
           <div className="max-w-md">
             <p className="mb-4 text-xs font-medium uppercase tracking-[0.25em] text-gold">
-              Valorisation certifiée
+              Votre cave, en perspective
             </p>
             <p className="text-2xl font-semibold leading-snug tracking-tight text-white">
-              Transformez votre cave en un actif financier défendable.
+              Retrouvez vos bouteilles et préparez vos prochaines dégustations.
             </p>
             <p className="mt-4 text-sm leading-relaxed text-white/60">
-              Estimations fondées sur les résultats d&apos;enchères, les ventes
-              négociants et les transactions des plateformes spécialisées.
+              Un espace pour organiser votre collection et consulter des
+              estimations indicatives, avec leurs limites et leur niveau de confiance.
             </p>
           </div>
 
-          <div className="flex items-center gap-8">
-            <div>
-              <div className="text-2xl font-bold text-gold">12 400+</div>
-              <div className="text-[10px] uppercase tracking-wider text-white/40">
-                Références suivies
-              </div>
-            </div>
-            <div>
-              <div className="text-2xl font-bold text-gold">78</div>
-              <div className="text-[10px] uppercase tracking-wider text-white/40">
-                Score liquidité moyen
-              </div>
-            </div>
-          </div>
+
         </div>
       </aside>
 

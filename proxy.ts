@@ -1,54 +1,68 @@
-import NextAuth from "next-auth";
-import { NextResponse } from "next/server";
-import { authConfig } from "@/auth.config";
+import { NextRequest, NextResponse } from "next/server";
 import { contentSecurityPolicy } from "./lib/security-headers";
+import { SESSION_COOKIE, verifySessionToken } from "./lib/auth/session";
 
-// Next.js n'autorise qu'UN seul proxy (ex-"middleware") par application. Ce
-// fichier fusionne donc deux responsabilités :
-//   1. la protection des routes /dashboard (ticket #23) ;
-//   2. l'injection des en-têtes de sécurité / du nonce CSP (PR #101).
-//
-// Il est instancié avec la config edge-safe (SANS adapter Prisma ni bcrypt),
-// car le proxy tourne sur le runtime Edge.
-const { auth } = NextAuth(authConfig);
+const PROTECTED_PREFIXES = ["/dashboard", "/admin"];
 
-// À noter : dès qu'on passe une fonction à `auth()`, NextAuth n'applique plus
-// lui-même le callback `authorized` — c'est à nous de décider de la redirection.
-// La logique de protection vit donc ici, et nulle part ailleurs.
-export default auth((request) => {
-  const { nextUrl } = request;
-  const isLoggedIn = Boolean(request.auth?.user);
-  const isOnDashboard = nextUrl.pathname.startsWith("/dashboard");
+function isProtectedPath(pathname: string): boolean {
+  return PROTECTED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
 
+/**
+ * - Sécurité HTTP (#101) : CSP avec nonce frais + Cache-Control sur toutes les
+ *   pages, y compris les redirections émises ici.
+ * - Protection des routes (#23 / #32) : /dashboard/* et /admin/* exigent une
+ *   session valide, /admin/* le rôle `admin` ; /login et /register redirigent
+ *   vers le dashboard si déjà connecté.
+ */
+export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString("base64");
   const development = process.env.NODE_ENV === "development";
   const policy = contentSecurityPolicy({
     development,
     apiBaseUrl: process.env.NEXT_PUBLIC_API_BASE_URL,
-    devOrigins: ["localhost", "127.0.0.1", nextUrl.hostname],
+    devOrigins: ["localhost", "127.0.0.1", request.nextUrl.hostname],
   }, nonce);
-
-  // Non connecté sur le dashboard → /login, en conservant la destination
-  // initiale dans callbackUrl pour y revenir après connexion.
-  if (isOnDashboard && !isLoggedIn) {
-    const signInUrl = nextUrl.clone();
-    signInUrl.pathname = "/login";
-    signInUrl.search = "";
-    signInUrl.searchParams.set("callbackUrl", `${nextUrl.pathname}${nextUrl.search}`);
-    const redirect = NextResponse.redirect(signInUrl);
-    redirect.headers.set("Cache-Control", "private, no-store, max-age=0");
-    return redirect;
-  }
-
   const requestHeaders = new Headers(request.headers);
   // Never trust a nonce or policy provided by the caller.
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", policy);
-  const response = NextResponse.next({ request: { headers: requestHeaders } });
-  response.headers.set("Content-Security-Policy", policy);
-  response.headers.set("Cache-Control", "private, no-store, max-age=0");
-  return response;
-});
+
+  const secure = (response: NextResponse) => {
+    response.headers.set("Content-Security-Policy", policy);
+    response.headers.set("Cache-Control", "private, no-store, max-age=0");
+    return response;
+  };
+
+  const { pathname, search } = request.nextUrl;
+  const isAuthPage = pathname === "/login" || pathname === "/register";
+
+  if (isAuthPage || isProtectedPath(pathname)) {
+    const token = request.cookies.get(SESSION_COOKIE)?.value;
+    const session = await verifySessionToken(token);
+
+    if (isAuthPage) {
+      if (session) {
+        return secure(NextResponse.redirect(new URL("/dashboard", request.url)));
+      }
+    } else if (!session) {
+      const loginUrl = new URL("/login", request.url);
+      loginUrl.searchParams.set("redirect", pathname + search);
+      const response = secure(NextResponse.redirect(loginUrl));
+      if (token) {
+        // Cookie invalide ou expiré : on le purge.
+        response.cookies.delete(SESSION_COOKIE);
+      }
+      return response;
+    } else if (pathname.startsWith("/admin") && session.role !== "admin") {
+      return secure(NextResponse.redirect(new URL("/dashboard", request.url)));
+    }
+  }
+
+  return secure(NextResponse.next({ request: { headers: requestHeaders } }));
+}
 
 export const config = {
   matcher: ["/((?!api(?:/|$)|backend-api(?:/|$)|_next/|.*\\.(?:png|jpg|jpeg|svg|webp|gif|ico|woff2?|mp4|webm)$).*)"],

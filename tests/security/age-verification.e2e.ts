@@ -1,6 +1,19 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type BrowserContext } from "@playwright/test";
 
-test.beforeEach(async ({ page }) => {
+// /dashboard/* est protégé par session (issue #23) : les parcours checkout
+// se font connecté, la vérification d'âge restant contrôlée indépendamment.
+let sessionCookies: Awaited<ReturnType<BrowserContext["cookies"]>> = [];
+
+test.beforeAll(async ({ request }) => {
+  const response = await request.post("/api/auth/register", {
+    data: { email: `age-${crypto.randomUUID()}@example.test`, password: "BrowserTest123!", name: "Age test" },
+  });
+  expect(response.status()).toBe(201);
+  sessionCookies = (await request.storageState()).cookies;
+});
+
+test.beforeEach(async ({ page, context }) => {
+  await context.addCookies(sessionCookies);
   await page.addInitScript(() => {
     localStorage.setItem("prestige-bottles-accessibility-popup-shown", "true");
     localStorage.setItem("prestige-bottles-accessibility-mode", "normal");

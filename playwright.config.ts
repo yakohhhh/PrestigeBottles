@@ -1,4 +1,7 @@
+import { randomBytes } from "node:crypto";
 import { defineConfig } from "@playwright/test";
+
+const testAuth = { AUTH_SECRET: randomBytes(32).toString("hex") };
 
 export default defineConfig({
   testDir: "./tests/security",
@@ -13,7 +16,7 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: [
-    { command: "npm run start --workspace backend", env: { NODE_ENV: "production" }, url: "http://127.0.0.1:3001/api/health", timeout: 30_000 },
-    { command: "npm start", url: "http://localhost:3000", timeout: 30_000 },
+    { command: "npm run start --workspace backend", env: { ...testAuth, NODE_ENV: "production" }, url: "http://127.0.0.1:3001/api/health", timeout: 30_000 },
+    { command: "npm start", env: testAuth, url: "http://localhost:3000", timeout: 30_000 },
   ],
 });

@@ -1,161 +1,95 @@
-import { describe, it, expect, vi, beforeEach } from "vitest"
-import { render, screen, fireEvent, waitFor } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { LoginForm } from "@/app/(auth)/login/login-form";
 
-import { LoginForm } from "@/app/(auth)/login/login-form"
-
-const signIn = vi.fn()
-const push = vi.fn()
-const refresh = vi.fn()
-
-vi.mock("next-auth/react", () => ({
-  signIn: (...args: unknown[]) => signIn(...args),
-}))
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push, refresh }),
-}))
-
-// Libellés exacts : une recherche approximative sur /mot de passe/i matcherait
-// aussi l'aria-label « Afficher le mot de passe » du bouton de bascule.
-const EMAIL = "Adresse email"
-const PASSWORD = "Mot de passe"
-
-function fill(label: string, value: string) {
-  fireEvent.change(screen.getByLabelText(label), { target: { value } })
+const fetchMock = vi.fn();
+const push = vi.fn();
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
+beforeEach(() => { vi.clearAllMocks(); fetchMock.mockReset(); vi.stubGlobal("fetch", fetchMock); });
+afterEach(() => vi.unstubAllGlobals());
+function submit() {
+  fireEvent.change(screen.getByLabelText("Adresse email"), { target: { value: "gabin@exemple.fr" } });
+  fireEvent.change(screen.getByLabelText("Mot de passe"), { target: { value: "motdepasse1" } });
+  fireEvent.click(screen.getByRole("button", { name: "Se connecter" }));
 }
 
 describe("LoginForm", () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
-  it("associates every field with its label and the right autocomplete", () => {
-    render(<LoginForm callbackUrl="/dashboard" />)
-
-    // getByLabelText échoue si le label n'est pas réellement rattaché au champ :
-    // ce test échouerait si on perdait le htmlFor/id au profit d'un placeholder.
-    expect(screen.getByLabelText(EMAIL)).toHaveAttribute("autocomplete", "email")
-    expect(screen.getByLabelText(PASSWORD)).toHaveAttribute(
-      "autocomplete",
-      "current-password",
-    )
-  })
-
-  it("blocks submission and reports field errors when empty", async () => {
-    render(<LoginForm callbackUrl="/dashboard" />)
-
-    fireEvent.click(screen.getByRole("button", { name: /se connecter/i }))
-
-    expect(await screen.findByText(/l'adresse email est requise/i)).toBeInTheDocument()
-    expect(screen.getByText(/le mot de passe est requis/i)).toBeInTheDocument()
-    expect(signIn).not.toHaveBeenCalled()
-  })
-
-  it("reports a malformed email", async () => {
-    render(<LoginForm callbackUrl="/dashboard" />)
-
-    fill(EMAIL, "pas-un-email")
-    fill(PASSWORD, "motdepasse1")
-    fireEvent.click(screen.getByRole("button", { name: /se connecter/i }))
-
-    expect(await screen.findByText(/format d'adresse email invalide/i)).toBeInTheDocument()
-    expect(signIn).not.toHaveBeenCalled()
-  })
-
-  it("marks the invalid field with aria-invalid for screen readers", async () => {
-    render(<LoginForm callbackUrl="/dashboard" />)
-
-    fill(EMAIL, "pas-un-email")
-    fireEvent.click(screen.getByRole("button", { name: /se connecter/i }))
-
-    await waitFor(() => {
-      expect(screen.getByLabelText(EMAIL)).toHaveAttribute("aria-invalid", "true")
-    })
-  })
-
-  it("signs in without redirecting, so errors stay in the form", async () => {
-    signIn.mockResolvedValue({ error: null, ok: true })
-    render(<LoginForm callbackUrl="/dashboard/cave" />)
-
-    fill(EMAIL, "gabin@exemple.fr")
-    fill(PASSWORD, "motdepasse1")
-    fireEvent.click(screen.getByRole("button", { name: /se connecter/i }))
-
-    await waitFor(() => {
-      expect(signIn).toHaveBeenCalledWith("credentials", {
-        email: "gabin@exemple.fr",
-        password: "motdepasse1",
-        redirect: false,
-      })
-    })
-  })
-
-  it("redirects to the callbackUrl, not to a hardcoded /dashboard", async () => {
-    signIn.mockResolvedValue({ error: null, ok: true })
-    render(<LoginForm callbackUrl="/dashboard/cave" />)
-
-    fill(EMAIL, "gabin@exemple.fr")
-    fill(PASSWORD, "motdepasse1")
-    fireEvent.click(screen.getByRole("button", { name: /se connecter/i }))
-
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard/cave"))
-    // refresh() est indispensable : sans lui les Server Components garderaient
-    // l'état « déconnecté ».
-    expect(refresh).toHaveBeenCalled()
-  })
-
-  it("shows a generic error on bad credentials and announces it", async () => {
-    signIn.mockResolvedValue({ error: "CredentialsSignin", ok: false })
-    render(<LoginForm callbackUrl="/dashboard" />)
-
-    fill(EMAIL, "gabin@exemple.fr")
-    fill(PASSWORD, "mauvais-mot-de-passe")
-    fireEvent.click(screen.getByRole("button", { name: /se connecter/i }))
-
-    const alert = await screen.findByRole("alert")
-
-    // Le message ne doit jamais dire lequel des deux champs est faux : ça
-    // permettrait d'énumérer les comptes existants.
-    expect(alert).toHaveTextContent(/email ou mot de passe incorrect/i)
-    expect(push).not.toHaveBeenCalled()
-  })
-
-  it("clears the password field after a failed attempt", async () => {
-    signIn.mockResolvedValue({ error: "CredentialsSignin", ok: false })
-    render(<LoginForm callbackUrl="/dashboard" />)
-
-    fill(EMAIL, "gabin@exemple.fr")
-    fill(PASSWORD, "mauvais-mot-de-passe")
-    fireEvent.click(screen.getByRole("button", { name: /se connecter/i }))
-
-    await waitFor(() => {
-      expect(screen.getByLabelText(PASSWORD)).toHaveValue("")
-    })
-  })
-
-  it("passes the callbackUrl through to the Google provider", () => {
-    render(<LoginForm callbackUrl="/dashboard/cave" />)
-
-    fireEvent.click(screen.getByRole("button", { name: /continuer avec google/i }))
-
-    expect(signIn).toHaveBeenCalledWith("google", { callbackUrl: "/dashboard/cave" })
-  })
-
-  it("surfaces the OAuthAccountNotLinked error coming back in the URL", () => {
-    render(<LoginForm callbackUrl="/dashboard" oauthError="OAuthAccountNotLinked" />)
-
-    expect(screen.getByRole("alert")).toHaveTextContent(/un compte existe déjà/i)
-  })
-
-  it("exposes a labelled show/hide toggle for the password", () => {
-    render(<LoginForm callbackUrl="/dashboard" />)
-
-    const toggle = screen.getByRole("button", { name: /afficher le mot de passe/i })
-    expect(screen.getByLabelText(PASSWORD)).toHaveAttribute("type", "password")
-
-    fireEvent.click(toggle)
-
-    expect(screen.getByLabelText(PASSWORD)).toHaveAttribute("type", "text")
-    expect(screen.getByRole("button", { name: /masquer le mot de passe/i })).toBeInTheDocument()
-  })
-})
+  it("associates labels and autocomplete with both fields", () => {
+    render(<LoginForm callbackUrl="/dashboard" />);
+    expect(screen.getByLabelText("Adresse email")).toHaveAttribute("autocomplete", "email");
+    expect(screen.getByLabelText("Mot de passe")).toHaveAttribute("autocomplete", "current-password");
+  });
+  it("blocks empty submissions with accessible field errors", async () => {
+    render(<LoginForm callbackUrl="/dashboard" />);
+    fireEvent.click(screen.getByRole("button", { name: "Se connecter" }));
+    expect(await screen.findByText(/l'adresse email est requise/i)).toBeInTheDocument();
+    expect(screen.getByText(/le mot de passe est requis/i)).toBeInTheDocument();
+    expect(screen.getByLabelText("Adresse email")).toHaveAttribute("aria-invalid", "true");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it("rejects malformed emails before making a request", async () => {
+    render(<LoginForm callbackUrl="/dashboard" />);
+    fireEvent.change(screen.getByLabelText("Adresse email"), { target: { value: "invalid" } });
+    fireEvent.click(screen.getByRole("button", { name: "Se connecter" }));
+    expect(await screen.findByText(/format d'adresse email invalide/i)).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it("uses the active API then redirects to the requested cellar page", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
+    render(<LoginForm callbackUrl="/dashboard/cave" />); submit();
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard/cave"));
+    expect(fetchMock).toHaveBeenCalledWith("/api/auth/login", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "gabin@exemple.fr", password: "motdepasse1" }),
+    });
+    expect(refresh).toHaveBeenCalled();
+  });
+  it("refuses an external callback even if the form receives it directly", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
+    render(<LoginForm callbackUrl="https://evil.example" />); submit();
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"));
+  });
+  it("announces bad credentials without identifying the account and clears the password", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
+    render(<LoginForm callbackUrl="/dashboard" />); submit();
+    expect(await screen.findByRole("alert")).toHaveTextContent(/email ou mot de passe incorrect/i);
+    expect(screen.getByLabelText("Mot de passe")).toHaveValue("");
+    expect(push).not.toHaveBeenCalled();
+  });
+  it.each([[429, /trop de tentatives/i], [503, /temporairement indisponible/i]])("reports status %s without claiming bad credentials", async (status, message) => {
+    fetchMock.mockResolvedValue(new Response(null, { status: status as number }));
+    render(<LoginForm callbackUrl="/dashboard" />); submit();
+    expect(await screen.findByRole("alert")).toHaveTextContent(message as RegExp);
+    expect(push).not.toHaveBeenCalled();
+  });
+  it("recovers the submit button after a network failure", async () => {
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    render(<LoginForm callbackUrl="/dashboard" />); submit();
+    expect(await screen.findByRole("alert")).toHaveTextContent(/impossible de contacter/i);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Se connecter" })).toBeEnabled());
+  });
+  it("shows pending state while waiting for the API", async () => {
+    let resolve!: (response: Response) => void;
+    fetchMock.mockReturnValue(new Promise<Response>((done) => { resolve = done; }));
+    render(<LoginForm callbackUrl="/dashboard" />); submit();
+    expect(await screen.findByRole("button", { name: /connexion en cours/i })).toBeDisabled();
+    resolve(new Response(null, { status: 200 }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"));
+  });
+  it("makes the unavailable Google option explicit", () => {
+    render(<LoginForm callbackUrl="/dashboard" />);
+    const google = screen.getByRole("button", { name: /continuer avec google/i });
+    expect(google).toBeDisabled();
+    expect(google).toHaveAccessibleDescription(/pas encore disponible/i);
+    fireEvent.click(google);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it("exposes a labelled show/hide password toggle", () => {
+    render(<LoginForm callbackUrl="/dashboard" />);
+    expect(screen.getByLabelText("Mot de passe")).toHaveAttribute("type", "password");
+    fireEvent.click(screen.getByRole("button", { name: /afficher le mot de passe/i }));
+    expect(screen.getByLabelText("Mot de passe")).toHaveAttribute("type", "text");
+    expect(screen.getByRole("button", { name: /masquer le mot de passe/i })).toBeInTheDocument();
+  });
+});

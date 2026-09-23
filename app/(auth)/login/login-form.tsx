@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { signIn } from "next-auth/react";
+import { safeCallbackUrl } from "@/lib/safe-callback-url";
 
 import { loginSchema, type LoginValues } from "@/lib/validations/auth";
 import { Input } from "@/components/ui/input";
@@ -58,28 +58,29 @@ export function LoginForm({
   async function onSubmit(values: LoginValues) {
     setFormError(null);
 
-    // redirect: false — sans ça, NextAuth redirigerait lui-même vers une page
-    // d'erreur et on perdrait la possibilité d'afficher le message dans le
-    // formulaire.
-    const result = await signIn("credentials", {
-      email: values.email,
-      password: values.password,
-      redirect: false,
-    });
-
-    if (!result || result.error) {
-      // Message volontairement générique : préciser si c'est l'email ou le mot
-      // de passe qui est faux permettrait d'énumérer les comptes existants.
-      setFormError("Email ou mot de passe incorrect.");
-      form.setValue("password", "");
-      form.setFocus("password");
-      return;
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(values),
+      });
+      if (!response.ok) {
+        if (response.status === 401) {
+          setFormError("Email ou mot de passe incorrect.");
+          form.setValue("password", "");
+          form.setFocus("password");
+        } else if (response.status === 429) {
+          setFormError("Trop de tentatives. Veuillez patienter avant de réessayer.");
+        } else {
+          setFormError("Le service est temporairement indisponible. Veuillez réessayer plus tard.");
+        }
+        return;
+      }
+      router.push(safeCallbackUrl(callbackUrl));
+      router.refresh();
+    } catch {
+      setFormError("Impossible de contacter le serveur. Réessayez plus tard.");
     }
-
-    router.push(callbackUrl);
-    // Indispensable : rafraîchit les Server Components pour qu'ils voient la
-    // nouvelle session (sans ça, le layout garderait l'état "déconnecté").
-    router.refresh();
   }
 
   return (
@@ -100,7 +101,7 @@ export function LoginForm({
       }
     >
       <div className="space-y-5">
-        <GoogleButton callbackUrl={callbackUrl} disabled={isPending} />
+        <GoogleButton />
 
         <div className="relative">
           <Separator />
