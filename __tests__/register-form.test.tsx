@@ -1,0 +1,50 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { RegisterForm } from "@/app/(auth)/register/register-form";
+import { ForgotPasswordForm } from "@/app/(auth)/forgot-password/forgot-password-form";
+const fetchMock = vi.fn();
+const push = vi.fn();
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
+beforeEach(() => { vi.clearAllMocks(); fetchMock.mockReset(); vi.stubGlobal("fetch", fetchMock); vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} }); });
+afterEach(() => vi.unstubAllGlobals());
+function submit() {
+  for (const [label, value] of [["Nom", "Gabin"], ["Adresse email", "gabin@exemple.fr"], ["Mot de passe", "motdepasse1"], ["Confirmer le mot de passe", "motdepasse1"]]) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  }
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Créer mon compte" }));
+}
+describe("registration API integration", () => {
+  it("creates the account once and uses the session returned by the API", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 201 }));
+    render(<RegisterForm callbackUrl="/dashboard/cave" />); submit();
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard/cave"));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith("/api/auth/register", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Gabin", email: "gabin@exemple.fr", password: "motdepasse1" }),
+    });
+    expect(refresh).toHaveBeenCalled();
+  });
+  it("attaches a duplicate-account error to the email field", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 409 }));
+    render(<RegisterForm callbackUrl="/dashboard" />); submit();
+    expect(await screen.findByText(/impossible de créer un compte avec cette adresse/i)).toBeInTheDocument();
+    expect(screen.getByLabelText("Adresse email")).toHaveAttribute("aria-invalid", "true");
+    expect(push).not.toHaveBeenCalled();
+  });
+  it("handles network errors and allows another attempt", async () => {
+    fetchMock.mockRejectedValue(new TypeError("offline"));
+    render(<RegisterForm callbackUrl="/dashboard" />); submit();
+    expect(await screen.findByRole("alert")).toHaveTextContent(/impossible de contacter/i);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Créer mon compte" })).toBeEnabled());
+  });
+  it("never claims to send a reset email while the service is unavailable", () => {
+    render(<ForgotPasswordForm />);
+    expect(screen.getByText(/réinitialisation par e-mail n'est pas encore disponible/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /envoyer un lien/i })).toBeDisabled();
+    expect(screen.queryByText(/vient d'être envoyé/i)).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
