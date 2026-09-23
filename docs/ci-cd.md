@@ -147,13 +147,16 @@ compatibilité du SDK Expo avant de fusionner les mises à jour mobiles.
 `security.yml` audite les lockfiles lors de leurs modifications, chaque lundi et
 sur demande. Les rapports JSON sont conservés 14 jours et les nombres par
 sévérité figurent dans le résumé du run. Une erreur du registre ou de l'outil
-est toujours un échec. Les vulnérabilités high/critical sont d'abord signalées
-sans bloquer, conformément au ticket #65 ; leur correction est suivie dans #61.
+est toujours un échec. Les vulnérabilités high/critical font échouer le workflow
+(`SECURITY_AUDIT_BLOCKING` est fixé à `true` dans le workflow).
 
-Après correction de #61, définir la variable de dépôt
-`SECURITY_AUDIT_BLOCKING=true` et rendre les deux jobs audit obligatoires via un
-ruleset/workflow requis adapté. La variable seule ne rend pas ces checks
-obligatoires à la fusion. Aucune mise à jour automatique n'est fusionnée sans CI.
+Les jobs Test et Mobile de `ci.yml` exécutent également l'audit de leur lockfile
+avec `--audit-level=high`. Leur résultat est transmis à `CI gate`, déjà requis
+pour fusionner dans main : une nouvelle vulnérabilité high/critical bloque donc
+la fusion, sans dépendre d'une variable de dépôt ni de checks supplémentaires.
+Les rapports et les alertes modérées restantes sont documentés dans
+`docs/security/dependency-audit-2026-09-23.md`. Aucune mise à jour automatique
+n'est fusionnée sans CI.
 
 ## Références
 

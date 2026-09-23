@@ -24,6 +24,21 @@ L'API `/api/embedded/*` est désactivée quand un backend externe est configuré
 - `OLLAMA_URL` : optionnel ; sinon Tesseract sur Vercel.
 - `REPORT_EXPERT_THRESHOLD` : seuil de revue des rapports, 10 000 EUR par défaut.
 
+## Erreur 503 au démarrage embarqué
+
+Si le chargement ou la construction des services échoue, l'inscription, la
+connexion et l'API embarquée répondent 503 avec un message d'indisponibilité.
+Aucune session n'est créée. Le détail technique reste dans les logs serveur
+(`backend-bridge` ou `embedded-backend`) : le message public ne suppose pas
+que toute erreur vient du secret et n'affiche pas la configuration interne.
+
+Pour le cas Vercel, vérifier `AUTH_SECRET` dans chaque environnement utilisé
+(Production et Preview), puis redéployer. Utiliser un secret aléatoire de
+32 octets minimum, jamais le secret de développement. Si un administrateur
+est préconfiguré, renseigner ensemble `ADMIN_EMAIL` et `ADMIN_PASSWORD`
+(12 caractères minimum). Les limites de persistance ci-dessous restent valables
+même après correction de la configuration.
+
 ## IP et limites
 
 Next accepte `x-real-ip` uniquement sur Vercel, où la plateforme l'écrase.

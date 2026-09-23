@@ -1,5 +1,7 @@
 # Audit des dépendances — 22 septembre 2026 (#61)
 
+Résultat historique. Voir la [révision du 23 septembre](dependency-audit-2026-09-23.md) pour l'état après synchronisation avec main et migration NestJS 12.
+
 ## Résultat des lockfiles
 
 Commande : `npm audit --package-lock-only --audit-level=high --json`, à la
