@@ -16,7 +16,6 @@ const eslintConfig = defineConfig([
     "coverage/**",
     "**/dist/**",
     "**/node_modules/**",
-    "backend/test-ocr*.js",
     "tools/**",
     "mobile/.expo/**",
   ]),
