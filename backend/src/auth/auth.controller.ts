@@ -7,6 +7,7 @@ import { RegisterDto } from './dto/register.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { AuthenticatedRequest, JwtAuthGuard } from './jwt-auth.guard';
 import { UsersService } from './users.service';
+import { TrackEvent } from '../metrics/track-event.decorator';
 
 @Controller('api/auth')
 export class AuthController {
@@ -17,6 +18,7 @@ export class AuthController {
 
   /** Limites renforcées : 5 tentatives / minute / IP sur le login. */
   @Post('login')
+  @TrackEvent('auth', 'login')
   @HttpCode(200)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   async login(@Body() dto: LoginDto, @Ip() ip: string) {
@@ -25,6 +27,7 @@ export class AuthController {
 
   /** Limites renforcées : 3 inscriptions / minute / IP. */
   @Post('register')
+  @TrackEvent('auth', 'register')
   @Throttle({ default: { limit: 3, ttl: 60_000 } })
   async register(@Body() dto: RegisterDto) {
     return this.authService.register(dto.email, dto.password, dto.name);
@@ -46,6 +49,7 @@ export class AuthController {
 
   /** Changement de mot de passe (#25), limité contre le brute-force. */
   @Post('change-password')
+  @TrackEvent('auth', 'change_password')
   @HttpCode(200)
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })

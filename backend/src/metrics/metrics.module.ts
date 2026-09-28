@@ -1,4 +1,6 @@
 import { Global, MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
+import { FeatureEventInterceptor } from './feature-event.interceptor';
 import { HttpMetricsMiddleware } from './http-metrics.middleware';
 import { MetricsController } from './metrics.controller';
 import { MetricsService } from './metrics.service';
@@ -10,7 +12,7 @@ import { MetricsService } from './metrics.service';
 @Global()
 @Module({
   controllers: [MetricsController],
-  providers: [MetricsService],
+  providers: [MetricsService, { provide: APP_INTERCEPTOR, useClass: FeatureEventInterceptor }],
   exports: [MetricsService],
 })
 export class MetricsModule implements NestModule {
