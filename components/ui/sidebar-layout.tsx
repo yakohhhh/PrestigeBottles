@@ -19,6 +19,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { toast } from 'sonner';
 
 export function SidebarLayout({ children }: { children: React.ReactNode }) {
   const links = [
@@ -137,17 +138,25 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
 export const LogoutButton = () => {
   const { open, animate } = useSidebar();
   const router = useRouter();
+  const [pending, setPending] = useState(false);
 
   const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
-    router.refresh();
+    setPending(true);
+    try {
+      const response = await fetch("/api/auth/logout", { method: "POST" });
+      if (!response.ok) throw new Error('Logout failed');
+      router.push("/login");
+      router.refresh();
+    } catch {
+      toast.error('La déconnexion a échoué. Veuillez réessayer.');
+    } finally { setPending(false); }
   };
 
   return (
     <button
       type="button"
       aria-label="Se déconnecter"
+      disabled={pending}
       onClick={handleLogout}
       className="flex items-center justify-start gap-2 group/sidebar py-2 cursor-pointer"
     >

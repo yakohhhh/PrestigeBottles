@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException, UnauthorizedException
 import { v4 as uuidv4 } from 'uuid';
 import bcrypt from 'bcryptjs';
 import { DEV_DEMO_USER_ID, UserRole } from './constants';
+import { usesSupabaseAuth } from './supabase-auth';
 
 export interface User {
   id: string;
@@ -19,6 +20,7 @@ export class UsersService {
   private readonly users = new Map<string, User>(); // clé: email normalisé
 
   constructor() {
+    if (usesSupabaseAuth()) return;
     const adminEmail = process.env.ADMIN_EMAIL?.trim();
     const adminPassword = process.env.ADMIN_PASSWORD;
     if (process.env.NODE_ENV === 'production') {
@@ -79,7 +81,9 @@ export class UsersService {
     user.passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
   }
 
-  count(): number {
+  count(): number | null {
+    // Counting auth.users requires privileged access; never expose a service-role key here.
+    if (usesSupabaseAuth()) return null;
     return this.users.size;
   }
 

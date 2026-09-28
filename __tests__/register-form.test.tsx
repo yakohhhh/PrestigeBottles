@@ -17,13 +17,13 @@ function submit() {
 }
 describe("registration API integration", () => {
   it("creates the account once and uses the session returned by the API", async () => {
-    fetchMock.mockResolvedValue(new Response(null, { status: 201 }));
+    fetchMock.mockResolvedValue(Response.json({ user: { name: 'Gabin' } }, { status: 201 }));
     render(<RegisterForm callbackUrl="/dashboard/cave" />); submit();
     await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard/cave"));
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith("/api/auth/register", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: "Gabin", email: "gabin@exemple.fr", password: "motdepasse1" }),
+      body: JSON.stringify({ name: "Gabin", email: "gabin@exemple.fr", password: "motdepasse1", callbackUrl: '/dashboard/cave' }),
     });
     expect(refresh).toHaveBeenCalled();
   });
@@ -33,6 +33,13 @@ describe("registration API integration", () => {
     expect(await screen.findByText(/impossible de créer un compte avec cette adresse/i)).toBeInTheDocument();
     expect(screen.getByLabelText("Adresse email")).toHaveAttribute("aria-invalid", "true");
     expect(push).not.toHaveBeenCalled();
+  });
+  it('waits for email confirmation instead of claiming the user is signed in', async () => {
+    fetchMock.mockResolvedValue(Response.json({ requiresEmailConfirmation: true }, { status: 201 }));
+    render(<RegisterForm callbackUrl="/dashboard" />); submit();
+    expect(await screen.findByText(/consultez votre boîte mail/i)).toHaveAttribute('role', 'status');
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Mot de passe')).toHaveValue('');
   });
   it("handles network errors and allows another attempt", async () => {
     fetchMock.mockRejectedValue(new TypeError("offline"));

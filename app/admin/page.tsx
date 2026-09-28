@@ -10,7 +10,7 @@ interface AdminStats {
   kpis: {
     revenue30d: number | null;
     orders30d: number | null;
-    usersCount: number;
+    usersCount: number | null;
     criticalStockCount: number;
     totalValue: number;
     totalBottles: number;
@@ -100,7 +100,7 @@ export default async function AdminOverviewPage() {
           value={kpis.orders30d === null ? "Indisponible" : String(kpis.orders30d)}
           icon={ShoppingCart}
         />
-        <Kpi title="Utilisateurs" value={String(kpis.usersCount)} icon={Users} />
+        <Kpi title="Utilisateurs" value={kpis.usersCount === null ? '—' : String(kpis.usersCount)} icon={Users} />
         <Kpi
           title="Stock critique"
           value={String(kpis.criticalStockCount)}

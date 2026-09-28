@@ -1,0 +1,98 @@
+import { createClient, AuthApiError, type AuthError, type User } from '@supabase/supabase-js';
+import { HttpException } from '@nestjs/common';
+import type { AuthenticatedUser } from './constants';
+
+function runtimeEnv(name: string): string | undefined {
+  // Reflect keeps Next's static NEXT_PUBLIC_* replacement out of this server-only lookup.
+  return Reflect.get(process.env, name);
+}
+
+/** Any partial configuration selects Supabase too: never silently fall back to demo auth. */
+export function usesSupabaseAuth(): boolean {
+  return Boolean(runtimeEnv('NEXT_PUBLIC_SUPABASE_URL') || runtimeEnv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY'));
+}
+
+export function supabaseConfig() {
+  // Server runtime values, including when Next was built with different local settings.
+  const url = runtimeEnv('NEXT_PUBLIC_SUPABASE_URL')?.trim();
+  const key = runtimeEnv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY')?.trim();
+  if (!url || !key || key.startsWith('sb_secret_')) throw new Error('Supabase public configuration is missing or invalid');
+  const parsed = new URL(url);
+  if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(parsed.hostname))) {
+    throw new Error('Supabase requires HTTPS outside localhost');
+  }
+  return { url: parsed.origin, key };
+}
+
+/** New client per operation; no session shared between users or serverless requests. */
+export function supabaseClient(accessToken?: string) {
+  const { url, key } = supabaseConfig();
+  return createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: {
+      fetch: (input, init) => fetch(input, { ...init, cache: 'no-store', signal: AbortSignal.timeout(10000) }),
+      ...(accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : {}),
+    },
+  });
+}
+
+export function supabaseUser(user: User): AuthenticatedUser {
+  return {
+    id: user.id,
+    email: user.email ?? '',
+    name: typeof user.user_metadata?.name === 'string' ? user.user_metadata.name :
+      typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name : '',
+    // user_metadata is writable by the user; it must NEVER grant privileges.
+    role: user.app_metadata?.role === 'admin' ? 'admin' : 'user',
+  };
+}
+
+export async function verifySupabaseToken(token: string): Promise<AuthenticatedUser | null> {
+  try {
+    const { data, error } = await supabaseClient().auth.getUser(token);
+    return !error && data.user && !data.user.is_anonymous && data.user.email_confirmed_at
+      ? supabaseUser(data.user) : null;
+  } catch { return null; }
+}
+
+export function assertSupabaseSuccess(error: AuthError | null): void {
+  if (!error) return;
+  const status = error.status === 429 ? 429 : error.code === 'email_not_confirmed' ? 403 :
+    error.code === 'invalid_credentials' ? 401 : !error.status || error.status >= 500 ? 503 : 400;
+  const message = status === 429 ? 'Trop de tentatives. Veuillez patienter.' :
+    status === 403 ? 'Confirmez votre adresse email avant de vous connecter.' :
+    status === 401 ? 'Email ou mot de passe incorrect' :
+    status === 503 ? 'Authentification temporairement indisponible' : 'Impossible de terminer cette demande.';
+  throw new HttpException({ statusCode: status, message }, status);
+}
+
+export async function updateSupabaseProfile(token: string, name: string) {
+  const user = await updateSupabaseUser(token, { data: { name: name.trim() } });
+  return { user: supabaseUser(user), accessToken: token };
+}
+
+async function updateSupabaseUser(token: string, attributes: { data?: { name: string }; password?: string }): Promise<User> {
+  // The Nest/mobile API receives an access token, not an SSR refresh session.
+  const { url, key } = supabaseConfig();
+  const response = await fetch(`${url}/auth/v1/user`, {
+    method: 'PUT', headers: { apikey: key, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(attributes), cache: 'no-store', signal: AbortSignal.timeout(10000),
+  });
+  const data = await response.json();
+  if (!response.ok) assertSupabaseSuccess(new AuthApiError('Auth update failed', response.status, data.code));
+  return data as User;
+}
+
+export async function changeSupabasePassword(token: string, currentPassword: string, newPassword: string) {
+  const user = await verifySupabaseToken(token);
+  if (!user) throw new HttpException('Non authentifié', 401);
+  // Reauthenticate in an isolated client without replacing the browser's current session.
+  const verification = supabaseClient();
+  const { error } = await verification.auth.signInWithPassword({ email: user.email, password: currentPassword });
+  assertSupabaseSuccess(error);
+  try {
+    await updateSupabaseUser(token, { password: newPassword });
+  } finally {
+    await verification.auth.signOut({ scope: 'local' });
+  }
+}

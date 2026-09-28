@@ -14,8 +14,10 @@ import { AssignCustodyDto } from '@/backend/src/storage/dto/assign-custody.dto';
 import { ReviewReportDto } from '@/backend/src/reports/dto/review-report.dto';
 import { NlQueryDto } from '@/backend/src/ai/dto/nl-query.dto';
 import { NextRequest, NextResponse } from 'next/server';
-import { SESSION_COOKIE, SessionUser, verifySessionToken } from '@/lib/auth/session';
+import { SessionUser, verifySessionToken } from '@/lib/auth/session';
 import { getTrustedClientIp } from '@/lib/auth/client-ip';
+import { requestAccessToken } from '@/lib/supabase/server';
+import { usesSupabaseAuth, updateSupabaseProfile, changeSupabasePassword } from '@/backend/src/auth/supabase-auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -47,9 +49,7 @@ function json(body: unknown, status = 200, extraHeaders?: Record<string, string>
 }
 
 async function getSessionUser(request: NextRequest): Promise<SessionUser | null> {
-  const header = request.headers.get('authorization');
-  const bearer = header?.startsWith('Bearer ') ? header.slice('Bearer '.length) : undefined;
-  const token = bearer ?? request.cookies.get(SESSION_COOKIE)?.value;
+  const token = await requestAccessToken(request);
   return verifySessionToken(token);
 }
 
@@ -155,6 +155,7 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
       const u = requireUser();
       if (u instanceof NextResponse) return u;
       const body = await validateDto(UpdateProfileDto, await readJsonBody(request));
+      if (usesSupabaseAuth()) return json(await updateSupabaseProfile((await requestAccessToken(request))!, body.name));
       backend.users.updateName(u.id, body.name);
       return json(backend.auth.issueForUser(u.id));
     }
@@ -162,6 +163,10 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
       const u = requireUser();
       if (u instanceof NextResponse) return u;
       const body = await validateDto(ChangePasswordDto, await readJsonBody(request));
+      if (usesSupabaseAuth()) {
+        await changeSupabasePassword((await requestAccessToken(request))!, body.currentPassword, body.newPassword);
+        return json({ ok: true });
+      }
       await backend.users.changePassword(u.id, body.currentPassword, body.newPassword);
       return json({ ok: true });
     }

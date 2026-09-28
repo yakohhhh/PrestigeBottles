@@ -108,6 +108,11 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Verify CSP enforcement and browser integrations
         run: npm run test:security
+      - name: Verify persistent authentication with local Supabase
+        run: |
+          trap 'npx --yes supabase@2.118.0 stop --no-backup >/dev/null 2>&1' EXIT
+          npx --yes supabase@2.118.0 start >/tmp/supabase-start.log 2>&1 || { sed -E 's/(eyJ|sb_secret_)[A-Za-z0-9_.-]+/[redacted]/g' /tmp/supabase-start.log; exit 1; }
+          npm run test:supabase
       - name: Upload browser failure traces
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

@@ -5,6 +5,8 @@ import { setTimeout } from 'node:timers/promises';
 
 const testAuth = {
   AUTH_SECRET: randomBytes(32).toString('hex'),
+  NEXT_PUBLIC_SUPABASE_URL: '',
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: '',
   ADMIN_EMAIL: 'smoke-admin@example.test',
   ADMIN_PASSWORD: randomBytes(24).toString('hex'),
 };

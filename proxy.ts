@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { contentSecurityPolicy } from "./lib/security-headers";
 import { SESSION_COOKIE, verifySessionToken } from "./lib/auth/session";
+import { usesSupabaseAuth, supabaseUser } from "./backend/src/auth/supabase-auth";
+import { createSupabaseServerClient } from "./lib/supabase/server";
+import type { CookieOptions } from '@supabase/ssr';
+import type { SessionUser } from './lib/auth/session';
 
 const PROTECTED_PREFIXES = ["/dashboard", "/admin"];
 
@@ -30,18 +34,43 @@ export async function proxy(request: NextRequest) {
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", policy);
 
+  const refreshedCookies = new Map<string, { name: string; value: string; options: CookieOptions }>();
+
   const secure = (response: NextResponse) => {
-    response.headers.set("Content-Security-Policy", policy);
+    const api = /^\/(api|backend-api)(\/|$)/.test(request.nextUrl.pathname);
+    response.headers.set("Content-Security-Policy", api ? "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" : policy);
     response.headers.set("Cache-Control", "private, no-store, max-age=0");
+    response.headers.set('Pragma', 'no-cache');
+    response.headers.set('Expires', '0');
+    refreshedCookies.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
     return response;
   };
 
   const { pathname, search } = request.nextUrl;
   const isAuthPage = pathname === "/login" || pathname === "/register";
 
+  let supabaseSession: SessionUser | null = null;
+  if (usesSupabaseAuth()) {
+    try {
+      const client = createSupabaseServerClient({
+        getAll: () => request.cookies.getAll(),
+        setAll: (values) => values.forEach((cookie) => {
+          request.cookies.set(cookie.name, cookie.value);
+          refreshedCookies.set(cookie.name, cookie);
+        }),
+      });
+      const { data, error } = await client.auth.getUser();
+      if (!error && data.user && !data.user.is_anonymous && data.user.email_confirmed_at) supabaseSession = supabaseUser(data.user);
+      // Both the current route and the browser must receive the rotated tokens.
+      requestHeaders.set('cookie', request.cookies.toString());
+    } catch {
+      return secure(NextResponse.json({ message: 'Authentification temporairement indisponible' }, { status: 503 }));
+    }
+  }
+
   if (isAuthPage || isProtectedPath(pathname)) {
     const token = request.cookies.get(SESSION_COOKIE)?.value;
-    const session = await verifySessionToken(token);
+    const session = usesSupabaseAuth() ? supabaseSession : await verifySessionToken(token);
 
     if (isAuthPage) {
       if (session) {
@@ -65,5 +94,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api(?:/|$)|backend-api(?:/|$)|_next/|.*\\.(?:png|jpg|jpeg|svg|webp|gif|ico|woff2?|mp4|webm)$).*)"],
+  matcher: ["/((?!_next/|.*\\.(?:png|jpg|jpeg|svg|webp|gif|ico|woff2?|mp4|webm)$).*)"],
 };

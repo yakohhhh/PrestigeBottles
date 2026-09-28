@@ -2,10 +2,14 @@ import { HttpException, HttpStatus, Injectable, UnauthorizedException } from '@n
 import { JwtService } from '@nestjs/jwt';
 import { AuthenticatedUser } from './constants';
 import { User, UsersService } from './users.service';
+import { usesSupabaseAuth, supabaseClient, supabaseUser, assertSupabaseSuccess } from './supabase-auth';
 
 export interface AuthResult {
-  accessToken: string;
-  user: AuthenticatedUser;
+  accessToken: string | null;
+  user: AuthenticatedUser | null;
+  refreshToken?: string;
+  expiresAt?: number;
+  requiresEmailConfirmation?: boolean;
 }
 
 interface FailureRecord {
@@ -49,6 +53,12 @@ export class AuthService {
   ) {}
 
   async register(email: string, password: string, name: string): Promise<AuthResult> {
+    if (usesSupabaseAuth()) {
+      const { data, error } = await supabaseClient().auth.signUp({ email: email.trim().toLowerCase(), password, options: { data: { name: name.trim() } } });
+      assertSupabaseSuccess(error);
+      return { accessToken: data.session?.access_token ?? null, refreshToken: data.session?.refresh_token,
+        expiresAt: data.session?.expires_at, user: data.session && data.user ? supabaseUser(data.user) : null, requiresEmailConfirmation: !data.session };
+    }
     const user = await this.usersService.create(email, password, name);
     return this.buildAuthResult(user);
   }
@@ -56,6 +66,15 @@ export class AuthService {
   async login(email: string, password: string, ip: string): Promise<AuthResult> {
     const key = this.failureKey(ip, email);
     this.assertNotLocked(key);
+
+    if (usesSupabaseAuth()) {
+      const { data, error } = await supabaseClient().auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+      if (error?.code === 'invalid_credentials') this.recordFailure(key);
+      assertSupabaseSuccess(error);
+      this.failures.delete(key);
+      return { accessToken: data.session!.access_token, refreshToken: data.session!.refresh_token,
+        expiresAt: data.session!.expires_at, user: supabaseUser(data.user!) };
+    }
 
     const user = this.usersService.findByEmail(email);
     const valid = user ? await this.usersService.verifyPassword(user, password) : false;

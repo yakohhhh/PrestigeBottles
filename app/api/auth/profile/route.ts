@@ -3,8 +3,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSessionToken } from '@/lib/auth/server';
 import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS } from '@/lib/auth/session';
 import { bridgeUpdateProfile } from '@/lib/server/backend-bridge';
+import { usesSupabaseAuth } from '@/backend/src/auth/supabase-auth';
+import { supabaseAuthRoute } from '@/lib/supabase/auth-routes';
 
 export async function PATCH(request: NextRequest) {
+  if (usesSupabaseAuth()) return supabaseAuthRoute(request, 'profile');
   const token = await getSessionToken();
   if (!token) {
     return NextResponse.json({ message: 'Non authentifié' }, { status: 401 });

@@ -3,8 +3,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getTrustedClientIp } from '@/lib/auth/client-ip';
 import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS } from '@/lib/auth/session';
 import { bridgeRegister } from '@/lib/server/backend-bridge';
+import { usesSupabaseAuth } from '@/backend/src/auth/supabase-auth';
+import { supabaseAuthRoute } from '@/lib/supabase/auth-routes';
 
 export async function POST(request: NextRequest) {
+  if (usesSupabaseAuth()) return supabaseAuthRoute(request, 'register');
   let body: { email?: unknown; password?: unknown; name?: unknown };
   try {
     body = await readJsonBody(request);

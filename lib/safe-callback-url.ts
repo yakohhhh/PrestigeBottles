@@ -10,6 +10,7 @@ export function safeCallbackUrl(value: string | string[] | undefined): string {
     const url = new URL(candidate, "https://prestigebottles.invalid");
     if (url.origin !== "https://prestigebottles.invalid") return DEFAULT_REDIRECT;
     if (/^\/(login|register|forgot-password)(\/|$)/.test(url.pathname)) return DEFAULT_REDIRECT;
+    if (/^\/(api|backend-api)(\/|$)/.test(url.pathname)) return DEFAULT_REDIRECT;
     return url.pathname + url.search + url.hash;
   } catch {
     return DEFAULT_REDIRECT;

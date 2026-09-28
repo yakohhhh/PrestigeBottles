@@ -17,6 +17,7 @@ import { verifySessionToken } from '@/lib/auth/session';
 // backend, qui valide AUTH_SECRET à l'import (casserait `next build`).
 import { EMBEDDED_CONFIG_ERROR, isEmbeddedBackend } from '@/lib/server/embedded-mode';
 import { ServiceUnavailableException } from '@nestjs/common';
+import { usesSupabaseAuth, updateSupabaseProfile, changeSupabasePassword } from '@/backend/src/auth/supabase-auth';
 
 export interface BridgeResult {
   status: number;
@@ -122,6 +123,7 @@ export async function bridgeUpdateProfile(token: string, name: string): Promise<
     return { status: 400, data: { statusCode: 400, message: 'name est requis (1-100 caractères)' } };
   }
   try {
+    if (usesSupabaseAuth()) return { status: 200, data: await updateSupabaseProfile(token, name) as never };
     const backend = await embedded();
     backend.users.updateName(user.id, name);
     return { status: 200, data: backend.auth.issueForUser(user.id) as never };
@@ -152,6 +154,10 @@ export async function bridgeChangePassword(
   try {
     limitEmbeddedRequest(clientIp, 'auth/change-password');
     await validateDto(ChangePasswordDto, { currentPassword, newPassword });
+    if (usesSupabaseAuth()) {
+      await changeSupabasePassword(token, currentPassword, newPassword);
+      return { status: 200, data: { ok: true } };
+    }
     const backend = await embedded();
     await backend.users.changePassword(user.id, currentPassword, newPassword);
     return { status: 200, data: { ok: true } };

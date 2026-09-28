@@ -1,4 +1,5 @@
 import { jwtVerify } from 'jose';
+import { usesSupabaseAuth, verifySupabaseToken } from '@/backend/src/auth/supabase-auth';
 
 /** Cookie HttpOnly portant le JWT émis par le backend. */
 export const SESSION_COOKIE = 'pb_session';
@@ -31,6 +32,7 @@ function getSecretKey(): Uint8Array {
  */
 export async function verifySessionToken(token: string | undefined | null): Promise<SessionUser | null> {
   if (!token) return null;
+  if (usesSupabaseAuth()) return verifySupabaseToken(token);
 
   try {
     const { payload } = await jwtVerify(token, getSecretKey(), { algorithms: ['HS256'], requiredClaims: ['sub', 'email', 'iat', 'exp'] });

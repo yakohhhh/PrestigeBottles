@@ -1,17 +1,128 @@
-# Authentification locale et configuration de production
+# Authentification Supabase — ticket #23
 
-Le backend est actuellement exécuté en local. Les comptes de démonstration sont
-créés uniquement hors production. Les comptes, sessions et bouteilles utilisent
-encore un stockage en mémoire ; ils ne constituent pas un déploiement persistant.
+Les comptes, mots de passe, confirmations email et sessions sont conservés dans
+Supabase Auth. Le web utilise les routes `/api/auth/*` et des cookies `pb_auth`
+HttpOnly, Secure en production, SameSite=Lax. Aucun jeton n'est placé dans le
+localStorage ni renvoyé au JavaScript du navigateur. `@supabase/ssr` gère PKCE,
+le découpage des cookies et la rotation du refresh token dans `proxy.ts`.
 
-En production, fournir un `AUTH_SECRET` aléatoire d’au moins 32 octets, identique
-au serveur Next.js et à NestJS. Le backend refuse de démarrer avec un secret
-absent, trop court ou égal au secret de développement ; Next refuse ces sessions.
-Un administrateur initial n’est créé que si `ADMIN_EMAIL` et `ADMIN_PASSWORD`
-sont explicitement fournis (mot de passe d’au moins 12 caractères).
-`BACKEND_INTERNAL_URL` définit l’URL de l’API pour les appels serveur de Next.
-Aucun secret ne doit être placé dans une variable `NEXT_PUBLIC_*`.
+## Configuration de l'application
 
-Les tests smoke/Chromium génèrent leurs propres secrets et inscrivent leurs
-utilisateurs temporaires. Ils ne réactivent pas les comptes de démonstration
-lorsqu’ils exécutent les serveurs en mode production.
+Copier `.env.example` dans `.env.local`, puis renseigner :
+
+```dotenv
+NEXT_PUBLIC_SUPABASE_URL=https://drsnnhkvjbulywfvmhmd.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<clé publishable du projet>
+AUTH_SECRET=<secret aléatoire généré avec openssl rand -hex 32>
+```
+
+`npm run dev` charge la même configuration pour Next et Nest. Un backend distant
+doit recevoir les mêmes variables. `AUTH_SECRET` reste nécessaire pour les
+signatures internes (rapports et identité IP du proxy) ; les JWT Supabase sont
+vérifiés auprès de Supabase, jamais avec ce secret.
+
+La clé **publishable** peut être publique. Ne jamais utiliser une clé `secret`
+ou `service_role` dans une variable `NEXT_PUBLIC_*`. Aucune clé d'administration
+n'est nécessaire à l'application. `.env.local` est ignoré par Git.
+
+## Confirmation email et adresses de retour
+
+Dans [Authentication → URL Configuration](https://supabase.com/dashboard/project/drsnnhkvjbulywfvmhmd/auth/url-configuration) :
+
+1. En local, définir Site URL sur `http://localhost:3000`.
+2. Ajouter `http://localhost:3000/api/auth/callback**` aux Redirect URLs.
+3. Si utilisé, ajouter aussi `http://127.0.0.1:3000/api/auth/callback**`.
+4. Pour le déploiement, remplacer Site URL par l'origine HTTPS du site et ajouter
+   `https://<domaine-du-site>/api/auth/callback**`. Éviter les domaines génériques
+   et les jokers couvrant des sites tiers.
+
+Garder **Confirm email** activé. Le template de confirmation standard utilisant
+`{{ .ConfirmationURL }}` convient au flux PKCE. Après inscription, l'interface
+demande de consulter la messagerie ; elle ne prétend pas que la session existe.
+Le lien doit être ouvert dans le navigateur qui a commencé l'inscription.
+Le callback échange le code à usage unique, pose les cookies et revient à la
+page demandée. Un lien expiré ou ouvert dans un autre navigateur renvoie une
+erreur explicite, sans exposer de code ni de détail du fournisseur.
+
+Le service email intégré de Supabase est restreint et limité : configurer un
+[SMTP dédié](https://supabase.com/docs/guides/auth/auth-smtp) avant d'ouvrir
+l'inscription à tous les utilisateurs. La récupération de mot de passe reste
+suivie séparément dans #24/#63 ; elle n'est pas annoncée comme disponible ici.
+
+## Activer Google
+
+Le bouton s'active automatiquement lorsque le fournisseur Google est activé
+dans Supabase. Au contrôle initial du projet, Google était désactivé et aucun
+client OAuth Google n'avait encore été créé.
+
+1. Dans [Google Cloud](https://console.cloud.google.com/auth/overview), créer ou
+   sélectionner un projet, configurer l'écran de consentement et créer un client
+   OAuth de type **Application Web**. En mode test, ajouter les membres de
+   l'équipe comme utilisateurs de test.
+2. Ajouter l'origine autorisée `http://localhost:3000`, puis l'origine HTTPS du
+   site quand elle est disponible. L'URI de redirection Google exacte est :
+   `https://drsnnhkvjbulywfvmhmd.supabase.co/auth/v1/callback`.
+3. Dans [Supabase → Authentication → Sign In / Providers](https://supabase.com/dashboard/project/drsnnhkvjbulywfvmhmd/auth/providers),
+   ouvrir Google, saisir le Client ID et le Client Secret **dans Supabase**,
+   activer le fournisseur et enregistrer. Ne pas mettre ce secret dans Git,
+   dans le navigateur ou dans une conversation.
+4. Vérifier les Redirect URLs de l'application ci-dessus, puis tester Google
+   depuis `/login`. Le code et le vérificateur PKCE relient le retour au navigateur
+   qui a lancé la connexion ; seules les destinations internes sont acceptées.
+
+Référence : [guide officiel Google/Supabase](https://supabase.com/docs/guides/auth/social-login/auth-google).
+
+## Contrôles d'accès et limites
+
+Next, les routes embarquées et Nest vérifient le jeton auprès de l'instance
+Supabase configurée (`auth.getUser`). Ils ne font pas confiance à l'objet user
+contenu dans les cookies. Le rôle d'administration vient uniquement de
+`app_metadata.role`, modifiable par un administrateur Supabase. Un champ
+`user_metadata.role` envoyé à l'inscription ou modifié par l'utilisateur ne
+donne aucun privilège. Le JWT standard porte le rôle Supabase `authenticated`,
+qui n'est pas un rôle d'administration de PrestigeBottles.
+
+Créer les administrateurs dans Supabase avec `app_metadata: { "role": "admin" }`
+via un outil d'administration de confiance. Les identifiants de démonstration
+et `ADMIN_EMAIL`/`ADMIN_PASSWORD` ne créent aucun compte lorsque Supabase est
+configuré. Le compteur global d'utilisateurs affiche `—`, car la clé publique
+ne doit pas donner accès à la liste des comptes.
+
+La déconnexion révoque le refresh token de la session courante et supprime les
+cookies. Comme avec les JWT Supabase, un access token déjà copié peut rester
+valide jusqu'à son expiration ; ne pas annoncer une révocation instantanée de
+tous les access tokens. Les limites de tentatives Supabase complètent celles
+des routes Next/Nest. Les erreurs ne divulguent pas les réponses internes du
+fournisseur.
+
+Sans variables Supabase, l'ancien mode démo en mémoire reste disponible pour
+les tests et le développement hors ligne. Une configuration partielle échoue
+explicitement : elle ne bascule pas silencieusement vers des comptes locaux.
+Les caves, rapports et données métier restent en mémoire ; ce ticket rend
+persistante l'authentification, pas toutes les données de l'application.
+
+## Vérifications reproductibles
+
+```bash
+npm ci
+npm test
+npm run typecheck
+npm run build:backend
+npm run build
+npx --yes supabase@2.118.0 start
+npm run test:supabase
+npx --yes supabase@2.118.0 stop
+```
+
+Docker et Node 22 sont nécessaires. Les ports 3000, 3001, 54331, 54332 et 54334
+doivent être disponibles. `supabase/config.toml` est exclusivement local : **ne
+pas lancer `supabase config push` avec ce fichier sur le projet de production**.
+Les emails de test restent dans Mailpit local ; aucun mail n'est envoyé à un tiers.
+
+Le test réel couvre confirmation email et PKCE, persistance après redémarrage
+de Next/Nest, cookies, protection des API, isolation des rôles, renouvellement,
+profil, changement de mot de passe et révocation à la déconnexion, dans les deux
+modes backend. Il supprime ses comptes temporaires même en cas d'échec. Les tests
+unitaires couvrent aussi les erreurs OAuth et les redirections malveillantes.
+Google réel reste à vérifier après création du client OAuth dans le compte Google.
+La CI lance ces vérifications sans accès au projet Supabase cloud.
