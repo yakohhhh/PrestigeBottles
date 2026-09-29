@@ -25,6 +25,31 @@ donc plus servies en SSG/ISR ou mises en cache par le CDN ; les assets Next.js
 restent statiques et cachables. Ce choix augmente le travail du serveur et doit
 être pris en compte lors des mesures de performance.
 
+### Conséquence sur le catalogue (#28)
+
+La fiche produit `/products/[slug]` demandait un rendu SSG/ISR. Ce n'est pas
+réalisable tant que la CSP à nonce est en place : la documentation Next.js le
+formule sans ambiguïté — « to use a nonce, your page must be dynamically
+rendered ». La page conserve malgré tout `generateStaticParams` et
+`dynamicParams = false`, qui servent à refuser les slugs hors catalogue par un
+404 ; le jour où la contrainte CSP est levée, le pré-rendu s'active sans
+modification de code.
+
+Le surcoût a été mesuré sur un build de production, 25 requêtes par route :
+
+| Route | Médiane | p95 |
+| --- | --- | --- |
+| `/products/[slug]` | 9,4 ms | 14,5 ms |
+| `/products` | 12,7 ms | 19,3 ms |
+| `/` (référence) | 16,5 ms | 27,3 ms |
+
+Les données du catalogue étant en mémoire et synchrones, le rendu à la demande
+coûte moins cher que la page d'accueil. Passer ces routes en pré-rendu
+imposerait `'unsafe-inline'` sur `script-src` — la page sert deux scripts
+inline exécutables, dont le contenu varie d'une fiche à l'autre, ce qui exclut
+aussi les hash. Le gain resterait par ailleurs théorique : la mise en cache CDN
+est de toute façon interdite par `Cache-Control: private, no-store`.
+
 Les styles inline restent autorisés pour Radix, Framer Motion et Recharts.
 Cette exception concerne les styles, pas les scripts. `object-src 'none'`,
 `base-uri 'none'` et `frame-ancestors 'none'` bloquent plugins, changement de
