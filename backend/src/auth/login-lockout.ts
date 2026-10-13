@@ -7,13 +7,10 @@ export const MAX_FAILED_ATTEMPTS = 5;
 export const FAILURE_WINDOW_MS = 15 * 60 * 1000;
 /** Durée du verrouillage après dépassement du seuil (ms). */
 export const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
-/**
- * Échecs tolérés sur un même compte, toutes IP confondues, dans la fenêtre :
- * au-delà, une seule tentative par minute est acceptée pour ce compte.
- */
+/** Échecs (et tentatives en cours) acceptés sur un même compte, toutes IP confondues, par fenêtre glissante. */
 export const ACCOUNT_FAILURE_THRESHOLD = 20;
-/** Délai imposé entre deux tentatives sur un compte visé par plusieurs IP (ms). */
-export const ACCOUNT_COOLDOWN_MS = 60 * 1000;
+/** Durée pendant laquelle une IP qui s'est connectée avec succès à un compte reste reconnue (ms). */
+export const TRUSTED_CLIENT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 /** Au-delà, les entrées expirées sont purgées pour borner la mémoire. */
 const MAX_TRACKED = 10_000;
 
@@ -41,9 +38,20 @@ interface FailureRecord {
 }
 
 interface AccountRecord {
-  count: number;
-  firstFailureAt: number;
-  nextAttemptAt: number;
+  /** Horodatages des échecs récents, toutes IP confondues. */
+  failures: number[];
+  /** Tentatives en cours de vérification (mot de passe en cours de contrôle). */
+  inFlight: number;
+}
+
+/** Une tentative de connexion enregistrée par {@link LoginLockout.begin}. */
+export interface LoginAttempt {
+  /** Identifiants refusés. */
+  fail(): void;
+  /** Connexion réussie. */
+  succeed(): void;
+  /** Fin sans verdict (erreur technique) ; sans effet si fail/succeed a été appelé. */
+  end(): void;
 }
 
 /**
@@ -51,18 +59,24 @@ interface AccountRecord {
  *
  * - par couple IP + compte : après MAX_FAILED_ATTEMPTS échecs dans la fenêtre, même
  *   le bon mot de passe est refusé pendant LOCKOUT_DURATION_MS ;
- * - par compte, toutes IP confondues : après ACCOUNT_FAILURE_THRESHOLD échecs, une
- *   seule tentative par minute. Une attaque distribuée sur un compte est ainsi
- *   ralentie sans permettre de bloquer durablement son propriétaire.
+ * - par compte, toutes IP confondues : au plus ACCOUNT_FAILURE_THRESHOLD échecs par
+ *   fenêtre glissante, tentatives en cours comprises (des requêtes simultanées ne
+ *   peuvent pas dépasser la limite). Une IP qui s'est déjà connectée avec succès à
+ *   ce compte n'est pas concernée : une attaque distribuée ne bloque pas le
+ *   propriétaire depuis ses appareils habituels.
  *
  * Les IPv6 sont regroupées par /64 (voir rateLimitKey).
  */
 export class LoginLockout {
   private readonly failures = new Map<string, FailureRecord>();
   private readonly accounts = new Map<string, AccountRecord>();
+  private readonly trusted = new Map<string, number>();
 
-  /** Lève AccountLockedException (429) si ce couple ou ce compte est verrouillé. */
-  assertNotLocked(ip: string, email: string): void {
+  /**
+   * Vérifie les verrous (429 sinon) puis réserve la tentative. Le résultat doit
+   * être signalé sur l'objet renvoyé ; appeler `end()` dans un `finally`.
+   */
+  begin(ip: string, email: string): LoginAttempt {
     const now = Date.now();
     const key = this.key(ip, email);
     const record = this.failures.get(key);
@@ -72,16 +86,64 @@ export class LoginLockout {
       // Verrou expiré : on repart de zéro.
       this.failures.delete(key);
     }
-    const account = this.accounts.get(this.account(email));
-    if (account && account.nextAttemptAt > now) {
-      throw new AccountLockedException(Math.ceil((account.nextAttemptAt - now) / 1000));
+
+    const trustedAt = this.trusted.get(key);
+    const knownClient = trustedAt !== undefined && now - trustedAt < TRUSTED_CLIENT_TTL_MS;
+    const accountKey = this.account(email);
+    let reserved = false;
+    if (!knownClient) {
+      const account = this.accountRecord(accountKey, now);
+      if (account.failures.length + account.inFlight >= ACCOUNT_FAILURE_THRESHOLD) {
+        const oldest = account.failures[0];
+        const retryAfterMs = oldest === undefined ? 60_000 : Math.max(1_000, oldest + FAILURE_WINDOW_MS - now);
+        throw new AccountLockedException(Math.ceil(retryAfterMs / 1000));
+      }
+      // Réservation synchrone, avant la vérification asynchrone du mot de passe.
+      account.inFlight += 1;
+      reserved = true;
     }
+
+    let settled = false;
+    const release = () => {
+      if (!reserved) return;
+      reserved = false;
+      const account = this.accounts.get(accountKey);
+      if (account) account.inFlight = Math.max(0, account.inFlight - 1);
+    };
+    return {
+      fail: () => {
+        if (settled) return;
+        settled = true;
+        release();
+        this.recordFailure(key, accountKey);
+      },
+      succeed: () => {
+        if (settled) return;
+        settled = true;
+        release();
+        this.failures.delete(key);
+        this.trusted.set(key, Date.now());
+        // Les échecs du compte sont conservés : une attaque en cours reste ralentie
+        // pour les autres clients.
+      },
+      end: () => {
+        if (settled) return;
+        settled = true;
+        release();
+      },
+    };
   }
 
-  recordFailure(ip: string, email: string): void {
+  /** Secondes restantes de verrouillage du couple IP + compte, 0 si non verrouillé. */
+  remainingSeconds(ip: string, email: string): number {
+    const record = this.failures.get(this.key(ip, email));
+    if (!record?.lockedUntil) return 0;
+    return Math.max(0, Math.ceil((record.lockedUntil - Date.now()) / 1000));
+  }
+
+  private recordFailure(key: string, accountKey: string): void {
     const now = Date.now();
     this.prune(now);
-    const key = this.key(ip, email);
     const record = this.failures.get(key);
     if (!record || now - record.firstFailureAt > FAILURE_WINDOW_MS) {
       this.failures.set(key, { count: 1, firstFailureAt: now, lockedUntil: null });
@@ -89,28 +151,21 @@ export class LoginLockout {
       record.count += 1;
       if (record.count >= MAX_FAILED_ATTEMPTS) record.lockedUntil = now + LOCKOUT_DURATION_MS;
     }
+    const account = this.accountRecord(accountKey, now);
+    account.failures.push(now);
+    // Seuls les échecs utiles au calcul sont conservés.
+    if (account.failures.length > ACCOUNT_FAILURE_THRESHOLD) account.failures.splice(0, account.failures.length - ACCOUNT_FAILURE_THRESHOLD);
+  }
 
-    const accountKey = this.account(email);
-    const account = this.accounts.get(accountKey);
-    if (!account || now - account.firstFailureAt > FAILURE_WINDOW_MS) {
-      this.accounts.set(accountKey, { count: 1, firstFailureAt: now, nextAttemptAt: 0 });
-    } else {
-      account.count += 1;
-      if (account.count >= ACCOUNT_FAILURE_THRESHOLD) account.nextAttemptAt = now + ACCOUNT_COOLDOWN_MS;
+  /** Enregistrement du compte, échecs sortis de la fenêtre glissante retirés. */
+  private accountRecord(accountKey: string, now: number): AccountRecord {
+    let account = this.accounts.get(accountKey);
+    if (!account) {
+      account = { failures: [], inFlight: 0 };
+      this.accounts.set(accountKey, account);
     }
-  }
-
-  /** Connexion réussie : les échecs précédents sont oubliés. */
-  reset(ip: string, email: string): void {
-    this.failures.delete(this.key(ip, email));
-    this.accounts.delete(this.account(email));
-  }
-
-  /** Secondes restantes de verrouillage, 0 si non verrouillé. */
-  remainingSeconds(ip: string, email: string): number {
-    const record = this.failures.get(this.key(ip, email));
-    if (!record?.lockedUntil) return 0;
-    return Math.max(0, Math.ceil((record.lockedUntil - Date.now()) / 1000));
+    while (account.failures.length && now - account.failures[0] >= FAILURE_WINDOW_MS) account.failures.shift();
+    return account;
   }
 
   private key(ip: string, email: string): string {
@@ -129,8 +184,11 @@ export class LoginLockout {
     }
     if (this.accounts.size >= MAX_TRACKED) {
       for (const [key, record] of this.accounts) {
-        if (record.nextAttemptAt <= now && now - record.firstFailureAt > FAILURE_WINDOW_MS) this.accounts.delete(key);
+        if (record.inFlight === 0 && record.failures.every((time) => now - time >= FAILURE_WINDOW_MS)) this.accounts.delete(key);
       }
+    }
+    if (this.trusted.size >= MAX_TRACKED) {
+      for (const [key, time] of this.trusted) if (now - time >= TRUSTED_CLIENT_TTL_MS) this.trusted.delete(key);
     }
   }
 }

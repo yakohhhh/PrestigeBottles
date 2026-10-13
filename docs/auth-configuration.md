@@ -113,9 +113,14 @@ authentifiée par cookie ne renvoie de jeton.
 Les routes Next et le backend embarqué limitent les tentatives par IP (5
 connexions/min, 3 inscriptions/min) et verrouillent un couple IP + compte
 pendant 15 minutes après 5 échecs. Un compte visé depuis de nombreuses IP
-(20 échecs en 15 minutes) n'accepte plus qu'une tentative par minute, sans
-blocage durable de son propriétaire. Les adresses IPv6 d'un même préfixe /64
-comptent comme un seul client, y compris pour la limitation globale de Nest.
+n'accepte pas plus de 20 échecs par fenêtre glissante de 15 minutes, tentatives
+simultanées comprises. Les IP depuis lesquelles le compte s'est déjà connecté
+avec succès (30 jours) ne sont pas concernées : le propriétaire garde l'accès
+depuis ses appareils habituels pendant une attaque. Ces verrous sont propres à
+chaque processus : `/api/auth/login` (Next) et Nest en mode backend distant
+tiennent des compteurs séparés. Les adresses IPv6 d'un même préfixe /64 (et les
+IPv4 encapsulées, dont NAT64) comptent comme un seul client, y compris pour la
+limitation globale de Nest.
 Toute réponse 429 porte un en-tête `Retry-After`. Hors Vercel, définir
 `TRUST_PROXY_HEADERS=1` derrière un proxy qui pose `x-real-ip` : sinon tous les
 visiteurs partagent la même identité, et un avertissement est journalisé en

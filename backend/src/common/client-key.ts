@@ -13,8 +13,11 @@ export function rateLimitKey(ip: string): string {
   if (isIPv4(value)) return value;
   if (!isIPv6(value)) return value;
   const hextets = expandIPv6(value.split('%')[0]);
+  // IPv4 encapsulée : ::ffff:0:0/96 (IPv4-mapped) et 64:ff9b::/96 (NAT64), où chaque
+  // client IPv4 d'une passerelle partagerait sinon le même /64.
   const mapped = hextets.slice(0, 5).every((part) => part === 0) && hextets[5] === 0xffff;
-  if (mapped) return `${hextets[6] >> 8}.${hextets[6] & 0xff}.${hextets[7] >> 8}.${hextets[7] & 0xff}`;
+  const nat64 = hextets[0] === 0x64 && hextets[1] === 0xff9b && hextets.slice(2, 6).every((part) => part === 0);
+  if (mapped || nat64) return `${hextets[6] >> 8}.${hextets[6] & 0xff}.${hextets[7] >> 8}.${hextets[7] & 0xff}`;
   return `${hextets.slice(0, 4).map((part) => part.toString(16)).join(':')}::/64`;
 }
 

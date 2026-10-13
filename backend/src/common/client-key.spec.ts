@@ -17,6 +17,8 @@ describe('rateLimitKey (#63)', () => {
   it('ramène une IPv4 encapsulée à l’IPv4', () => {
     expect(rateLimitKey('::ffff:203.0.113.7')).toBe('203.0.113.7');
     expect(rateLimitKey('::ffff:cb00:7107')).toBe('203.0.113.7');
+    expect(rateLimitKey('64:ff9b::203.0.113.7')).toBe('203.0.113.7');
+    expect(rateLimitKey('64:ff9b::198.51.100.1')).not.toBe(rateLimitKey('64:ff9b::203.0.113.7'));
   });
 
   it('laisse inchangée une valeur qui n’est pas une IP', () => {

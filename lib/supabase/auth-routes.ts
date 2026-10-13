@@ -80,13 +80,16 @@ export async function supabaseAuthRoute(request: NextRequest, operation: Operati
       // Même verrou IP + compte que le mode local et `/backend-api/auth/login` (#63) :
       // Supabase ne verrouille pas un compte après plusieurs échecs.
       const ip = getTrustedClientIp(request);
-      const lockout = sharedLoginLockout();
-      lockout.assertNotLocked(ip, body.email);
-      const { data, error } = await client.auth.signInWithPassword({ email: body.email.trim().toLowerCase(), password: body.password });
-      if (error?.code === 'invalid_credentials') lockout.recordFailure(ip, body.email);
-      assertSupabaseSuccess(error);
-      lockout.reset(ip, body.email);
-      return finish(NextResponse.json({ user: supabaseUser(data.user!) }));
+      const attempt = sharedLoginLockout().begin(ip, body.email);
+      try {
+        const { data, error } = await client.auth.signInWithPassword({ email: body.email.trim().toLowerCase(), password: body.password });
+        if (error?.code === 'invalid_credentials') attempt.fail();
+        assertSupabaseSuccess(error);
+        attempt.succeed();
+        return finish(NextResponse.json({ user: supabaseUser(data.user!) }));
+      } finally {
+        attempt.end();
+      }
     }
     if (operation === 'register') {
       const { callbackUrl, ...fields } = input;
