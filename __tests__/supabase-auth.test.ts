@@ -8,6 +8,7 @@ import { POST as logout } from '@/app/api/auth/logout/route';
 import { GET as callback } from '@/app/api/auth/callback/route';
 import { POST as forgotPassword } from '@/app/api/auth/forgot-password/route';
 import { POST as resetPassword } from '@/app/api/auth/reset-password/route';
+import { isRecentRecoverySession, RECOVERY_SESSION_MAX_AGE_MS } from '@/lib/supabase/auth-routes';
 import { GET as embedded } from '@/app/api/embedded/[...path]/route';
 import { proxy } from '@/proxy';
 import { verifySessionToken } from '@/lib/auth/session';
@@ -25,12 +26,17 @@ function token(exp = issuedAt + 3600) {
     Buffer.from(JSON.stringify({ sub: user.id, exp, iat: exp - 3600, aud: 'authenticated', iss: `${supabaseUrl}/auth/v1` })).toString('base64url'), 'testsignature'].join('.');
 }
 function session() { return { access_token: token(), refresh_token: 'refresh-new', token_type: 'bearer', expires_in: 3600, user }; }
-/** Jeton d'une session ouverte par un lien de réinitialisation (amr « recovery »). */
-function recoveryToken(at = issuedAt) {
+/**
+ * Jeton d'une session ouverte par un lien de réinitialisation (amr « recovery »).
+ * Un jeton rafraîchi garde l'horodatage de récupération d'origine : `recoveredAt`
+ * peut donc précéder largement son émission.
+ */
+function recoveryToken(recoveredAt = issuedAt) {
   return [Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url'),
-    Buffer.from(JSON.stringify({ sub: user.id, exp: at + 3600, iat: at, aud: 'authenticated', iss: `${supabaseUrl}/auth/v1`,
-      amr: [{ method: 'recovery', timestamp: at }] })).toString('base64url'), 'testsignature'].join('.');
+    Buffer.from(JSON.stringify({ sub: user.id, exp: issuedAt + 3600, iat: issuedAt, aud: 'authenticated', iss: `${supabaseUrl}/auth/v1`,
+      amr: [{ method: 'recovery', timestamp: recoveredAt }] })).toString('base64url'), 'testsignature'].join('.');
 }
+const staleRecoveryToken = () => recoveryToken(issuedAt - 3600);
 function sessionCookie(accessToken: string) {
   const stored = { ...session(), access_token: accessToken, expires_at: issuedAt + 3600 };
   return 'pb_auth=base64-' + Buffer.from(JSON.stringify(stored)).toString('base64url');
@@ -62,7 +68,7 @@ beforeEach(() => {
     }
     if (url.pathname === '/auth/v1/user') {
       const authorization = new Headers(init?.headers).get('authorization');
-      if (authorization !== `Bearer ${token()}` && authorization !== `Bearer ${recoveryToken()}`) return Response.json({ msg: 'Invalid JWT' }, { status: 401 });
+      if (![token(), recoveryToken(), staleRecoveryToken()].some((valid) => authorization === `Bearer ${valid}`)) return Response.json({ msg: 'Invalid JWT' }, { status: 401 });
       return Response.json(user);
     }
     if (url.pathname === '/auth/v1/recover') return Response.json({});
@@ -189,7 +195,7 @@ describe('Supabase authentication boundary', () => {
     expect(response.cookies.getAll().some(c => c.name.startsWith('pb_auth') && c.name.includes('code-verifier') && c.httpOnly)).toBe(true);
   });
 
-  it('limits recovery emails per address, whatever the IP', async () => {
+  it('limits recovery emails per address', async () => {
     const ask = () => {
       (globalThis as { __pbRateLimits?: Map<string, unknown> }).__pbRateLimits?.clear();
       return forgotPassword(request('/api/auth/forgot-password', { email: 'flood@example.test' }));
@@ -206,13 +212,28 @@ describe('Supabase authentication boundary', () => {
     expect(ordinary.status).toBe(403);
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
 
-    const stale = await resetPassword(request('/api/auth/reset-password', body, sessionCookie(recoveryToken(issuedAt - 3600))));
-    expect([401, 403]).toContain(stale.status);
+    // Jeton valide, mais récupération vieille d'une heure : la fenêtre de 15 minutes est dépassée.
+    const stale = await resetPassword(request('/api/auth/reset-password', body, sessionCookie(staleRecoveryToken())));
+    expect(stale.status).toBe(403);
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
 
     const recovered = await resetPassword(request('/api/auth/reset-password', body, sessionCookie(recoveryToken())));
     expect(recovered.status).toBe(200);
     const update = fetchMock.mock.calls.find(([url, init]) => String(url).endsWith('/auth/v1/user') && init?.method === 'PUT')!;
     expect(JSON.parse(String(update[1]?.body))).toMatchObject({ password: body.newPassword });
+  });
+
+  it('answers a recovery request the same way when Supabase limits an existing account', async () => {
+    fetchMock.mockImplementation(async (input: string) => {
+      if (new URL(String(input)).pathname === '/auth/v1/recover') {
+        return Response.json({ code: 'over_email_send_rate_limit', error_code: 'over_email_send_rate_limit', msg: 'For security purposes, you can only request this after 60 seconds.' },
+          { status: 429, headers: { 'X-Supabase-Api-Version': '2024-01-01' } });
+      }
+      throw new Error(`Unexpected auth request: ${input}`);
+    });
+    const response = await forgotPassword(request('/api/auth/forgot-password', { email: 'member@example.test' }));
+    expect(response.status).toBe(202);
+    expect(await response.json()).toEqual({ ok: true });
   });
 
   it('does not contact Supabase to render public pages', async () => {
@@ -257,5 +278,29 @@ describe('Supabase authentication boundary', () => {
     expect(response.status).toBe(200);
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/logout?scope=local'))).toBe(true);
     expect(response.cookies.getAll()).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'pb_auth', maxAge: 0 })]));
+  });
+});
+
+describe('isRecentRecoverySession', () => {
+  const jwt = (payload: unknown) => ['e30', Buffer.from(JSON.stringify(payload)).toString('base64url'), 'sig'].join('.');
+  const now = 1_800_000_000_000;
+  const at = (ms: number) => jwt({ amr: [{ method: 'password', timestamp: now / 1000 - 10 }, { method: 'recovery', timestamp: Math.floor(ms / 1000) }] });
+
+  it('accepts a recovery authenticated within the window (timestamps in seconds)', () => {
+    expect(isRecentRecoverySession(at(now - 60_000), now)).toBe(true);
+    expect(isRecentRecoverySession(at(now - RECOVERY_SESSION_MAX_AGE_MS), now)).toBe(true);
+  });
+
+  it('rejects an old, future-dated or non-recovery authentication', () => {
+    expect(isRecentRecoverySession(at(now - RECOVERY_SESSION_MAX_AGE_MS - 1000), now)).toBe(false);
+    expect(isRecentRecoverySession(at(now + 5 * 60_000), now)).toBe(false);
+    expect(isRecentRecoverySession(jwt({ amr: [{ method: 'password', timestamp: now / 1000 }] }), now)).toBe(false);
+    expect(isRecentRecoverySession(jwt({ amr: [{ method: 'recovery', timestamp: String(now / 1000) }] }), now)).toBe(false);
+  });
+
+  it('rejects missing or malformed tokens', () => {
+    for (const value of [undefined, '', 'pas-un-jwt', 'a.b', jwt({}), jwt({ amr: 'recovery' })]) {
+      expect(isRecentRecoverySession(value, now)).toBe(false);
+    }
   });
 });

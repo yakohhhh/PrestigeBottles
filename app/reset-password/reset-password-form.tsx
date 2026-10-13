@@ -15,8 +15,19 @@ import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, For
 
 const linkClass = "font-medium text-wine underline-offset-4 hover:underline focus-visible:outline-2";
 
+/**
+ * Le lien reçu est à usage unique : pour en demander un autre, la session de
+ * récupération est d'abord fermée (la page /forgot-password renvoie les
+ * utilisateurs connectés vers le tableau de bord).
+ */
+async function requestNewLink() {
+  await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+  window.location.assign("/forgot-password");
+}
+
 export function ResetPasswordForm({ available = false }: { available?: boolean }) {
   const [formError, setFormError] = useState<string | null>(null);
+  const [expired, setExpired] = useState(false);
   const [done, setDone] = useState(false);
   const form = useForm<ResetPasswordValues>({
     resolver: zodResolver(resetPasswordSchema),
@@ -41,10 +52,11 @@ export function ResetPasswordForm({ available = false }: { available?: boolean }
       const payload = await response.json().catch(() => null);
       if (response.status === 429) {
         setFormError("Trop de tentatives. Veuillez patienter avant de réessayer.");
-      } else if ([400, 403].includes(response.status) && typeof payload?.message === "string") {
+      } else if (response.status === 401 || response.status === 403) {
+        setExpired(true);
+        setFormError("Ce lien n'est plus valable. Demandez un nouveau lien de réinitialisation.");
+      } else if (response.status === 400 && typeof payload?.message === "string") {
         setFormError(payload.message);
-      } else if (response.status === 401) {
-        setFormError("Le lien a expiré. Demandez un nouveau lien de réinitialisation.");
       } else {
         setFormError("La réinitialisation est temporairement indisponible. Réessayez plus tard.");
       }
@@ -58,7 +70,11 @@ export function ResetPasswordForm({ available = false }: { available?: boolean }
       eyebrow="Réinitialisation"
       title="Nouveau mot de passe"
       description={available ? "Choisissez le mot de passe de votre compte." : "La réinitialisation par e-mail n'est pas encore disponible."}
-      footer={<Link href="/forgot-password" className={linkClass}>Demander un nouveau lien</Link>}
+      footer={
+        <button type="button" onClick={requestNewLink} className={linkClass}>
+          Demander un nouveau lien
+        </button>
+      }
     >
       {done ? (
         <p role="status" className="rounded-md border p-4 text-sm">
@@ -68,6 +84,11 @@ export function ResetPasswordForm({ available = false }: { available?: boolean }
       ) : available ? (
         <div className="space-y-4">
           {formError ? <FormAlert>{formError}</FormAlert> : null}
+          {expired ? (
+            <button type="button" onClick={requestNewLink} className={linkClass}>
+              Recevoir un nouveau lien
+            </button>
+          ) : null}
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
               <FormField

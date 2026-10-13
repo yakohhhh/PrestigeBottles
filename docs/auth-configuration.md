@@ -52,8 +52,13 @@ l'inscription à tous les utilisateurs.
 ## Mot de passe oublié (#24)
 
 `/forgot-password` envoie un lien de réinitialisation (`resetPasswordForEmail`,
-flux PKCE). La réponse est la même que le compte existe ou non. Les demandes
-sont limitées à 3 par minute et par IP, et à 3 par heure et par adresse. Le lien
+flux PKCE). La réponse est la même que le compte existe ou non, y compris quand
+Supabase limite les envois d'un compte existant ; seule une panne de connexion
+à Supabase est signalée. Les demandes sont limitées à 3 par minute et par IP,
+à 3 par heure pour une adresse depuis un même client, et à 10 par heure par
+adresse : un tiers ne peut pas épuiser le quota du titulaire depuis ses
+propres IP. Un lien expiré propose d'en demander un nouveau, après fermeture de
+la session de récupération. Le lien
 passe par `/api/auth/callback`, qui ouvre une session de récupération puis
 redirige vers `/reset-password`. Comme pour la confirmation d'inscription, il
 doit être ouvert dans le navigateur qui a fait la demande.

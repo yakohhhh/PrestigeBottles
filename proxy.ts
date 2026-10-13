@@ -54,7 +54,8 @@ export async function proxy(request: NextRequest) {
   // connexion et API. Les pages publiques n'appellent pas Supabase (ni rafraîchissement
   // de jeton) : moins de latence, et moins de requêtes comptées dans les limites
   // par IP que Supabase applique à l'IP du serveur.
-  const needsSession = isAuthPage || isProtectedPath(pathname) || /^\/(api|backend-api)(\/|$)/.test(pathname);
+  // /forgot-password : sa mise en page lit la session, qu'un composant serveur ne peut pas rafraîchir.
+  const needsSession = isAuthPage || pathname === "/forgot-password" || isProtectedPath(pathname) || /^\/(api|backend-api)(\/|$)/.test(pathname);
   let supabaseSession: SessionUser | null = null;
   if (usesSupabaseAuth() && needsSession) {
     try {

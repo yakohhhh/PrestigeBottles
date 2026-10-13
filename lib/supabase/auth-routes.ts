@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { CookieOptions } from '@supabase/ssr';
+import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { createSupabaseServerClient, googleAvailable, SUPABASE_COOKIE, boundedCookieOptions, supabaseCookieOptions } from './server';
 import { assertSupabaseSuccess, supabaseUser } from '@/backend/src/auth/supabase-auth';
 import { RegisterDto } from '@/backend/src/auth/dto/register.dto';
@@ -117,13 +118,18 @@ export async function supabaseAuthRoute(request: NextRequest, operation: Operati
     if (operation === 'forgot-password') {
       const body = await validateDto(ForgotPasswordDto, { ...input, email: typeof input.email === 'string' ? input.email.trim() : input.email });
       const email = body.email.toLowerCase();
-      limitResetRequest(email);
+      limitResetRequest(email, getTrustedClientIp(request));
       // Le lien ramène au callback PKCE commun, puis à la page de nouveau mot de passe.
       const callback = new URL('/api/auth/callback', request.url);
       callback.searchParams.set('next', '/reset-password');
       const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: callback.toString() });
-      // Supabase répond pareil que le compte existe ou non : seules les pannes et limites remontent.
-      assertSupabaseSuccess(error);
+      if (error) {
+        // Supabase ne limite et n'envoie d'e-mail que pour un compte existant : propager
+        // ses erreurs (429 par compte, échec SMTP) révélerait l'existence du compte.
+        // Seule une panne de connexion, indépendante du compte, est signalée.
+        if (isAuthRetryableFetchError(error)) assertSupabaseSuccess(error);
+        console.warn('[auth] password recovery request not sent:', error.code ?? error.status);
+      }
       return finish(NextResponse.json({ ok: true }, { status: 202 }));
     }
     if (operation === 'register') {

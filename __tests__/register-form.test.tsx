@@ -54,7 +54,7 @@ describe("registration API integration", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/impossible de contacter/i);
     await waitFor(() => expect(screen.getByRole("button", { name: "Créer mon compte" })).toBeEnabled());
   });
-  it("requests a reset link and answers the same way whether the account exists or not", async () => {
+  it("requests a reset link and shows a neutral confirmation", async () => {
     fetchMock.mockResolvedValue(Response.json({ ok: true }, { status: 202 }));
     render(<ForgotPasswordForm available />);
     fireEvent.change(screen.getByLabelText("Adresse email"), { target: { value: " Gabin@Exemple.fr " } });
@@ -81,7 +81,8 @@ describe("registration API integration", () => {
     fireEvent.change(screen.getByLabelText("Nouveau mot de passe"), { target: { value: "motdepasse-neuf" } });
     fireEvent.change(screen.getByLabelText("Confirmer le mot de passe"), { target: { value: "motdepasse-neuf" } });
     fireEvent.click(screen.getByRole("button", { name: /enregistrer le mot de passe/i }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/ouvrez le lien de réinitialisation/i);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/n'est plus valable/i);
+    expect(screen.getByRole("button", { name: /recevoir un nouveau lien/i })).toBeInTheDocument();
   });
   it("never claims to send a reset email while the service is unavailable", () => {
     render(<ForgotPasswordForm />);
