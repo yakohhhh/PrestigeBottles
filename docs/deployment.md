@@ -17,6 +17,10 @@ L'API `/api/embedded/*` est désactivée quand un backend externe est configuré
 
 ## Configuration
 
+- `NEXT_PUBLIC_SITE_URL` : origine publique du site (par exemple
+  `https://prestigebottles.example`), utilisée pour les URL canoniques, le
+  sitemap et `robots.txt`. Sur Vercel, l'URL de production fournie par la
+  plateforme est utilisée si cette variable est absente.
 - `AUTH_SECRET` : secret aléatoire partagé entre Next et Nest (32 octets minimum,
   par exemple `openssl rand -hex 32`). Obligatoire en production, jamais public.
 - `ADMIN_EMAIL` / `ADMIN_PASSWORD` : création facultative d'un administrateur

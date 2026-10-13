@@ -4,8 +4,9 @@ import { safeCallbackUrl } from "@/lib/safe-callback-url";
 import { RegisterForm } from "./register-form";
 
 export const metadata: Metadata = {
-  title: "Créer un compte | PrestigeBottles",
+  title: "Créer un compte",
   description: "Créez votre compte PrestigeBottles et estimez la valeur de votre cave.",
+  alternates: { canonical: "/register" },
 };
 
 export default async function RegisterPage({

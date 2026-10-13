@@ -4,8 +4,9 @@ import { safeCallbackUrl } from "@/lib/safe-callback-url";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = {
-  title: "Connexion | PrestigeBottles",
+  title: "Connexion",
   description: "Connectez-vous pour accéder à la valorisation de votre cave.",
+  alternates: { canonical: "/login" },
 };
 
 // Les searchParams sont lus côté serveur puis passés en props : ça évite
