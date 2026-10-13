@@ -13,8 +13,8 @@ const euro = new Intl.NumberFormat("fr-FR", {
   maximumFractionDigits: 0,
 });
 
-/** Trois par ligne au plus, dans un conteneur plafonné à 1152px. */
-const CARD_SIZES = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 360px";
+/** Quatre par ligne au plus (catalogue dès `xl`, similaires dès `lg`). */
+const CARD_SIZES = "(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 300px";
 
 export function ProductCard({ product }: { product: Product }) {
   const cover = product.images[0];
