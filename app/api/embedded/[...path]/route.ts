@@ -14,7 +14,7 @@ import { AssignCustodyDto } from '@/backend/src/storage/dto/assign-custody.dto';
 import { ReviewReportDto } from '@/backend/src/reports/dto/review-report.dto';
 import { NlQueryDto } from '@/backend/src/ai/dto/nl-query.dto';
 import { NextRequest, NextResponse } from 'next/server';
-import { SessionUser, verifySessionToken } from '@/lib/auth/session';
+import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS, SessionUser, verifySessionToken } from '@/lib/auth/session';
 import { getTrustedClientIp } from '@/lib/auth/client-ip';
 import { requestAccessToken } from '@/lib/supabase/server';
 import { usesSupabaseAuth, updateSupabaseProfile, changeSupabasePassword } from '@/backend/src/auth/supabase-auth';
@@ -157,7 +157,14 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
       const body = await validateDto(UpdateProfileDto, await readJsonBody(request));
       if (usesSupabaseAuth()) return json(await updateSupabaseProfile((await requestAccessToken(request))!, body.name));
       backend.users.updateName(u.id, body.name);
-      return json(backend.auth.issueForUser(u.id));
+      const result = backend.auth.issueForUser(u.id);
+      if (request.headers.get('authorization')) return json(result);
+      // Session navigateur : le jeton frais reste dans le cookie HttpOnly, jamais dans la réponse.
+      const response = json({ user: result.user });
+      response.cookies.set(SESSION_COOKIE, String(result.accessToken), {
+        httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: SESSION_MAX_AGE_SECONDS,
+      });
+      return response;
     }
     if (method === 'POST' && path === 'auth/change-password') {
       const u = requireUser();

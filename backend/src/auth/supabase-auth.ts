@@ -95,7 +95,10 @@ async function updateSupabaseUser(token: string, attributes: { data?: { name: st
     body: JSON.stringify(attributes), cache: 'no-store', signal: AbortSignal.timeout(10000),
   });
   const data = await response.json();
-  if (!response.ok) assertSupabaseSuccess(new AuthApiError('Auth update failed', response.status, data.code));
+  // Sans en-tête de version d'API, GoTrue renvoie le code d'erreur dans `error_code`
+  // (et le statut HTTP numérique dans `code`).
+  const code = typeof data.error_code === 'string' ? data.error_code : typeof data.code === 'string' ? data.code : undefined;
+  if (!response.ok) assertSupabaseSuccess(new AuthApiError('Auth update failed', response.status, code));
   return data as User;
 }
 

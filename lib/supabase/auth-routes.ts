@@ -33,7 +33,9 @@ export function routeSupabase(request: NextRequest) {
     response.headers.set('Expires', '0');
     return response;
   }
-  return { client, finish };
+  /** Oublie les cookies posés par le SDK pendant la requête (déconnexion). */
+  const discard = () => pending.clear();
+  return { client, finish, discard };
 }
 
 /** Durée pendant laquelle une session ouverte par un lien de réinitialisation peut changer le mot de passe. */
@@ -74,7 +76,9 @@ export async function supabaseAuthRoute(request: NextRequest, operation: Operati
     if (operation === 'logout') {
       const { error } = await client.auth.signOut({ scope: 'local' });
       // La session locale est toujours fermée, même si Supabase est injoignable :
-      // sur un poste partagé, l'utilisateur ne doit pas rester connecté.
+      // sur un poste partagé, l'utilisateur ne doit pas rester connecté. Un jeton
+      // rafraîchi pendant signOut ne doit pas remplacer les suppressions ci-dessous.
+      route.discard();
       const response = NextResponse.json(error ? { ok: true, revoked: false } : { ok: true });
       if (error) console.warn('[auth] Supabase logout failed; local session cleared without revoking the refresh token.');
       for (const cookie of request.cookies.getAll()) {
@@ -99,13 +103,16 @@ export async function supabaseAuthRoute(request: NextRequest, operation: Operati
       // Même verrou IP + compte que le mode local et `/backend-api/auth/login` (#63) :
       // Supabase ne verrouille pas un compte après plusieurs échecs.
       const ip = getTrustedClientIp(request);
-      const lockout = sharedLoginLockout();
-      lockout.assertNotLocked(ip, body.email);
-      const { data, error } = await client.auth.signInWithPassword({ email: body.email.trim().toLowerCase(), password: body.password });
-      if (error?.code === 'invalid_credentials') lockout.recordFailure(ip, body.email);
-      assertSupabaseSuccess(error);
-      lockout.reset(ip, body.email);
-      return finish(NextResponse.json({ user: supabaseUser(data.user!) }));
+      const attempt = sharedLoginLockout().begin(ip, body.email);
+      try {
+        const { data, error } = await client.auth.signInWithPassword({ email: body.email.trim().toLowerCase(), password: body.password });
+        if (error?.code === 'invalid_credentials') attempt.fail();
+        assertSupabaseSuccess(error);
+        attempt.succeed();
+        return finish(NextResponse.json({ user: supabaseUser(data.user!) }));
+      } finally {
+        attempt.end();
+      }
     }
     if (operation === 'forgot-password') {
       const body = await validateDto(ForgotPasswordDto, { ...input, email: typeof input.email === 'string' ? input.email.trim() : input.email });

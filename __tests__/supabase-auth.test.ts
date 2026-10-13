@@ -223,7 +223,7 @@ describe('Supabase authentication boundary', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('never returns a Supabase access token from the cookie-authenticated profile API', async () => {
+  it('never returns the Supabase access token from the profile API', async () => {
     vi.stubEnv('EMBEDDED_BACKEND', '1');
     vi.stubEnv('BACKEND_ORIGIN', '');
     vi.stubEnv('BACKEND_INTERNAL_URL', '');

@@ -41,27 +41,30 @@ export class AuthService {
   }
 
   async login(email: string, password: string, ip: string): Promise<AuthResult> {
-    this.lockout.assertNotLocked(ip, email);
+    const attempt = this.lockout.begin(ip, email);
+    try {
+      if (usesSupabaseAuth()) {
+        const { data, error } = await supabaseClient().auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+        if (error?.code === 'invalid_credentials') attempt.fail();
+        assertSupabaseSuccess(error);
+        attempt.succeed();
+        return { accessToken: data.session!.access_token, refreshToken: data.session!.refresh_token,
+          expiresAt: data.session!.expires_at, user: supabaseUser(data.user!) };
+      }
 
-    if (usesSupabaseAuth()) {
-      const { data, error } = await supabaseClient().auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
-      if (error?.code === 'invalid_credentials') this.lockout.recordFailure(ip, email);
-      assertSupabaseSuccess(error);
-      this.lockout.reset(ip, email);
-      return { accessToken: data.session!.access_token, refreshToken: data.session!.refresh_token,
-        expiresAt: data.session!.expires_at, user: supabaseUser(data.user!) };
+      const user = this.usersService.findByEmail(email);
+      const valid = user ? await this.usersService.verifyPassword(user, password) : await this.usersService.verifyUnknownUser(password);
+
+      if (!user || !valid) {
+        attempt.fail();
+        throw new UnauthorizedException('Email ou mot de passe incorrect');
+      }
+
+      attempt.succeed();
+      return this.buildAuthResult(user);
+    } finally {
+      attempt.end();
     }
-
-    const user = this.usersService.findByEmail(email);
-    const valid = user ? await this.usersService.verifyPassword(user, password) : await this.usersService.verifyUnknownUser(password);
-
-    if (!user || !valid) {
-      this.lockout.recordFailure(ip, email);
-      throw new UnauthorizedException('Email ou mot de passe incorrect');
-    }
-
-    this.lockout.reset(ip, email);
-    return this.buildAuthResult(user);
   }
 
   /** Ré-émet un jeton pour un utilisateur (après mise à jour du profil, #25). */
