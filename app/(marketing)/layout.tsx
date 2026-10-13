@@ -4,7 +4,7 @@ import { AccessibilityPopup } from "@/components/ui/accessibility-popup";
 const navItems = [
   { name: 'Dashboard', url: '/dashboard' },
   { name: 'Portfolio', url: '#' },
-  { name: 'Bottles', url: '#' },
+  { name: 'Catalogue', url: '/products' },
   { name: 'Valuation', url: '#' },
   { name: 'Reports', url: '#' },
   { name: 'Methodology', url: '#' },
