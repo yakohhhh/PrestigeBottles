@@ -75,6 +75,19 @@
   /* Courbes d'animation : génèrent ease-out-strong / ease-in-out-strong */
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
+
+  /* Landing « registre » : polices chargées par components/landing/landing-page.tsx */
+  --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-body: var(--font-jost), ui-sans-serif, system-ui, sans-serif;
+  --color-ink: #17120f;
+  --color-paper: #f4eee3;
+  --color-paper-deep: #ebe2d2;
+  --color-oxblood: #3a1418;
+}
+
+/* Grain papier : bruit SVG statique en alpha, sans mix-blend (aucun coût au scroll). */
+.paper-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 /* Light theme variables — PrestigeBottles palette */
@@ -354,4 +367,10 @@
   border-radius: 999px;
   pointer-events: none;
   letter-spacing: 0.02em;
+}
+
+/* Invite au défilement du hero (components/ui/home.tsx) */
+@keyframes scroll-cue {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(200%); }
 }

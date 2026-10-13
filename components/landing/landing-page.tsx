@@ -1,15 +1,17 @@
 "use client";
 
-import { MotionConfig } from "framer-motion";
+import { MotionConfig, motion } from "framer-motion";
+import { Cormorant_Garamond, Jost } from "next/font/google";
 import ScrollExpandMedia from "@/components/ui/home";
-import { ContainerScroll } from "@/components/ui/container-scroll-animation";
 import Image from "next/image";
-import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { ArrowRight, Shield, Droplets } from "lucide-react";
 import { FlipWords } from "@/components/ui/flip-words";
 import {
-  pressable,
+  btnPrimary,
+  btnGhost,
+  Eyebrow,
+  Seal,
+  reveal,
   FeaturedBottlesSection,
   CategoriesSection,
   FeaturesSection,
@@ -22,139 +24,136 @@ import {
   Footer,
 } from "@/components/landing/LandingComponents";
 
+// Polices de la landing seulement : exposées en variables, consommées par font-display / font-body (globals.css).
+const cormorant = Cormorant_Garamond({
+  subsets: ["latin"],
+  weight: ["300", "400", "500"],
+  style: ["normal", "italic"],
+  variable: "--font-cormorant",
+});
+const jost = Jost({ subsets: ["latin"], weight: ["300", "400", "500"], variable: "--font-jost" });
+
+const heroStats = [
+  { label: "Valeur Estimee", value: "48 750 EUR", hint: "326 bouteilles - 87 references" },
+  { label: "Score de Confiance", value: "87/100", hint: "Donnees marche secondaire verifiees" },
+  { label: "Score de Liquidite", value: "78/100", hint: "Vendabilite mesuree sur le marche" },
+];
+
 export function LandingPage() {
   const flipWords = ["patrimonial", "d'exception", "certifie", "mesurable"];
 
   return (
     // reducedMotion="user" : toutes les animations framer-motion respectent prefers-reduced-motion.
     <MotionConfig reducedMotion="user">
-      <ScrollExpandMedia
-        mediaSrc="/image2.png"
-        bgImageSrc="/image2.png"
-        bgVideoSrc="/bg-vineyard.mp4"
-        title="Prestige Bottles"
-        date="Valorisation Patrimoniale de Caves a Vin"
-        scrollToExpand="Scroll pour entrer"
-        textBlend={false}
-      >
-        <div className="flex flex-col overflow-hidden min-h-screen bg-surface-bg">
-          <ContainerScroll
-            titleComponent={
-              <div className="px-4">
-                <p className="text-xs uppercase tracking-[0.25em] text-gold font-medium mb-6">
-                  Valorisation Patrimoniale Certifiee
-                </p>
-                <h1 className="text-3xl sm:text-4xl md:text-6xl lg:text-7xl font-semibold text-charcoal mb-6 tracking-tight leading-[1.1]">
-                  Votre cave a vin est un
-                  <br />
-                  <span className="font-serif italic text-wine">
-                    actif <FlipWords words={flipWords} className="text-wine" />
-                  </span>
-                </h1>
-                <p className="mt-4 mb-4 text-sm sm:text-base md:text-lg text-slate max-w-2xl mx-auto leading-relaxed">
-                  Estimation certifiee basee sur le marche secondaire reel.
-                  <br className="hidden sm:block" />
-                  Score de Confiance, Score de Liquidite et rapport opposable
-                  <br className="hidden sm:block" />
-                  pour succession, assurance et gestion de patrimoine.
-                </p>
+      <div className={`${cormorant.variable} ${jost.variable} font-body bg-paper text-ink antialiased`}>
+        {/* Grain papier sur toute la page, sous la navbar (z-50). */}
+        <div aria-hidden className="paper-grain pointer-events-none fixed inset-0 z-40 opacity-[0.07]" />
 
-                {/* Proposition de valeur forte */}
-                <div className="flex items-center justify-center gap-4 mb-8">
-                  <div className="flex items-center gap-1.5 text-xs text-slate">
-                    <Shield className="w-3.5 h-3.5 text-wine" />
-                    <span>Donnees marche reel</span>
-                  </div>
-                  <div className="w-px h-3 bg-surface-border" />
-                  <div className="flex items-center gap-1.5 text-xs text-slate">
-                    <Droplets className="w-3.5 h-3.5 text-gold" />
-                    <span>Score de Liquidite exclusif</span>
-                  </div>
-                </div>
-
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-10">
-                  <Button
-                    asChild
-                    size="lg"
-                    className={`bg-wine hover:bg-wine-hover text-white font-semibold px-8 h-12 w-full sm:w-auto ${pressable}`}
+        <ScrollExpandMedia
+          mediaSrc="/image2.png"
+          bgImageSrc="/image2.png"
+          bgVideoSrc="/bg-vineyard.mp4"
+          title="Prestige Bottles"
+          date="Valorisation Patrimoniale de Caves a Vin"
+          scrollToExpand="Scroll pour entrer"
+          textBlend={false}
+        >
+          <div className="flex flex-col overflow-x-clip min-h-screen bg-paper">
+            <section className="relative pt-32 pb-12 md:pt-40 md:pb-16">
+              <div className="max-w-7xl mx-auto px-5 sm:px-8 grid lg:grid-cols-12 gap-16 lg:gap-10 items-center">
+                <div className="lg:col-span-7">
+                  <motion.div {...reveal(0)}>
+                    <Eyebrow>Valorisation Patrimoniale Certifiee</Eyebrow>
+                  </motion.div>
+                  <motion.h1
+                    {...reveal(0.08, 24)}
+                    className="font-display font-light text-[2.3rem] sm:text-6xl lg:text-[4.5rem] leading-[0.98] tracking-[-0.015em] text-ink mt-8"
                   >
-                    <Link href="/dashboard">
+                    Votre cave a vin est un
+                    <br />
+                    <span className="italic text-wine">
+                      actif <FlipWords words={flipWords} className="text-wine" />
+                    </span>
+                  </motion.h1>
+                  <motion.p
+                    {...reveal(0.16)}
+                    className="mt-10 max-w-xl text-base md:text-lg font-light leading-relaxed text-ink/70 text-pretty"
+                  >
+                    Estimation certifiee basee sur le marche secondaire reel.{" "}
+                    <br className="hidden sm:block" />
+                    Score de Confiance, Score de Liquidite et rapport opposable{" "}
+                    <br className="hidden sm:block" />
+                    pour succession, assurance et gestion de patrimoine.
+                  </motion.p>
+
+                  {/* Proposition de valeur forte */}
+                  <motion.ul {...reveal(0.22)} className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-[0.7rem] uppercase tracking-[0.22em] text-ink/60">
+                    <li className="flex items-center gap-2.5">
+                      <span aria-hidden className="size-1.5 rotate-45 bg-gold" />
+                      Donnees marche reel
+                    </li>
+                    <li className="flex items-center gap-2.5">
+                      <span aria-hidden className="size-1.5 rotate-45 bg-gold" />
+                      Score de Liquidite exclusif
+                    </li>
+                  </motion.ul>
+
+                  <motion.div {...reveal(0.28)} className="mt-12 flex flex-col sm:flex-row sm:items-center gap-6 sm:gap-10">
+                    <Link href="/dashboard" className={btnPrimary}>
                       Valoriser ma cave
-                      <ArrowRight className="ml-2 w-4 h-4" />
                     </Link>
-                  </Button>
-                  <Button
-                    asChild
-                    variant="outline"
-                    size="lg"
-                    className={`border-surface-border text-charcoal hover:bg-surface-bg h-12 px-8 w-full sm:w-auto ${pressable}`}
-                  >
-                    <Link href="#comment-ca-marche">Comment ça marche</Link>
-                  </Button>
+                    <Link href="#comment-ca-marche" className={btnGhost}>
+                      Comment ça marche
+                    </Link>
+                  </motion.div>
                 </div>
-              </div>
-            }
-          >
-            <div className="w-full h-full relative rounded-2xl overflow-hidden">
-              <Image
-                src="https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?q=80&w=2940&auto=format&fit=crop"
-                alt="Cave a vin prestigieuse"
-                fill
-                sizes="(min-width: 1024px) 1024px, 100vw"
-                className="object-cover"
-                draggable={false}
-              />
-              <div className="absolute inset-0 bg-linear-to-t from-black/70 via-black/20 to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4 sm:bottom-8 sm:left-8 sm:right-8 flex gap-3 sm:gap-4">
-                <div className="bg-white/95 backdrop-blur-sm p-3 sm:p-4 rounded-lg flex-1">
-                  <div className="text-[10px] text-wine uppercase tracking-widest font-semibold">
-                    Valeur Estimee
-                  </div>
-                  <div className="text-xl sm:text-2xl font-semibold text-charcoal mt-1">
-                    48 750 EUR
-                  </div>
-                  <div className="text-[11px] sm:text-xs text-slate mt-1">
-                    326 bouteilles - 87 references
-                  </div>
-                </div>
-                <div className="bg-white/95 backdrop-blur-sm p-3 sm:p-4 rounded-lg flex-1 hidden sm:block">
-                  <div className="text-[10px] text-gold uppercase tracking-widest font-semibold">
-                    Score de Confiance
-                  </div>
-                  <div className="text-xl sm:text-2xl font-semibold text-charcoal mt-1">
-                    87/100
-                  </div>
-                  <div className="text-[11px] sm:text-xs text-slate mt-1">
-                    Donnees marche secondaire verifiees
-                  </div>
-                </div>
-                <div className="bg-white/95 backdrop-blur-sm p-3 sm:p-4 rounded-lg flex-1 hidden md:block">
-                  <div className="text-[10px] text-wine uppercase tracking-widest font-semibold">
-                    Score de Liquidite
-                  </div>
-                  <div className="text-xl sm:text-2xl font-semibold text-charcoal mt-1">
-                    78/100
-                  </div>
-                  <div className="text-[11px] sm:text-xs text-slate mt-1">
-                    Vendabilite mesuree sur le marche
-                  </div>
-                </div>
-              </div>
-            </div>
-          </ContainerScroll>
 
-          <FeaturedBottlesSection />
-          <CategoriesSection />
-          <FeaturesSection />
-          <HowItWorks />
-          <ReportExampleSection />
-          <TestimonialsSection />
-          <PricingSection />
-          <FAQSection />
-          <CTASection />
-          <Footer />
-        </div>
-      </ScrollExpandMedia>
+                {/* Planche photo encadrée, sceau et relevé qui débordent du cadre */}
+                <motion.div {...reveal(0.2, 32)} className="lg:col-span-5 relative mx-auto w-full max-w-md lg:max-w-none">
+                  <div className="relative aspect-[4/5] border border-ink/15 p-3 sm:p-4">
+                    <div className="relative h-full w-full overflow-hidden">
+                      <Image
+                        src="https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?q=80&w=2940&auto=format&fit=crop"
+                        alt="Cave a vin prestigieuse"
+                        fill
+                        sizes="(min-width: 1024px) 480px, 90vw"
+                        className="object-cover"
+                        draggable={false}
+                      />
+                      <div className="absolute inset-0 bg-linear-to-t from-ink/50 via-transparent to-transparent" />
+                    </div>
+                  </div>
+                  <Seal className="absolute -top-10 -right-4 sm:-right-10 size-28 sm:size-32 text-wine" />
+
+                  <dl className="relative -mt-24 ml-6 sm:-ml-12 mr-6 sm:mr-12 bg-ink text-paper px-6 py-5 sm:px-8 sm:py-6 shadow-[0_30px_60px_-20px_rgb(23_18_15/0.45)]">
+                    {heroStats.map((s, i) => (
+                      <div
+                        key={s.label}
+                        className={`grid grid-cols-[1fr_auto] items-center gap-x-4 py-3 ${i > 0 ? "border-t border-paper/10" : ""}`}
+                      >
+                        <dt className="text-[0.62rem] uppercase tracking-[0.24em] text-gold">{s.label}</dt>
+                        <dd className="row-span-2 font-display text-2xl sm:text-3xl font-light tabular-nums whitespace-nowrap">{s.value}</dd>
+                        <dd className="text-xs text-paper/50 mt-1 font-light">{s.hint}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </motion.div>
+              </div>
+            </section>
+
+            <FeaturedBottlesSection />
+            <CategoriesSection />
+            <FeaturesSection />
+            <HowItWorks />
+            <ReportExampleSection />
+            <TestimonialsSection />
+            <PricingSection />
+            <FAQSection />
+            <CTASection />
+            <Footer />
+          </div>
+        </ScrollExpandMedia>
+      </div>
     </MotionConfig>
   );
 }

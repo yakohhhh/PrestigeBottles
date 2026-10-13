@@ -195,9 +195,9 @@ const ScrollExpandMedia = ({
   return (
     <div
       ref={sectionRef}
-      className='transition-colors duration-700 ease-in-out overflow-x-hidden'
+      className='transition-colors duration-700 ease-in-out overflow-x-clip'
     >
-      <section className='relative flex flex-col items-center justify-start min-h-[100dvh]'>
+      <section className='relative flex flex-col items-center justify-start min-h-[100dvh] bg-ink'>
         <div className='relative w-full flex flex-col items-center min-h-[100dvh]'>
           {/* Background (video ou image) */}
           <motion.div
@@ -232,7 +232,7 @@ const ScrollExpandMedia = ({
               )
             )}
 
-            <div className='absolute inset-0 bg-black/10' />
+            <div className='absolute inset-0 bg-linear-to-b from-black/30 via-black/15 to-black/45' />
           </motion.div>
 
           <div className='w-full flex flex-col items-center justify-start relative z-10'>
@@ -295,15 +295,8 @@ const ScrollExpandMedia = ({
                 }`}
               >
                 <motion.h2
-                  className="text-5xl md:text-6xl lg:text-7xl font-semibold tracking-tight drop-shadow-[0_10px_35px_rgba(0,0,0,0.55)]"
-                  style={{
-                    transform: `translateY(${scrollProgress * -10}px)`,
-                    backgroundImage:
-                      "linear-gradient(90deg, rgba(255,255,255,0.97) 0%, rgba(184,150,62,0.9) 50%, rgba(114,47,55,0.85) 100%)",
-                    WebkitBackgroundClip: "text",
-                    backgroundClip: "text",
-                    color: "transparent",
-                  }}
+                  className="font-display font-light uppercase text-white text-[clamp(2.4rem,8vw,7.5rem)] leading-none tracking-[0.14em] pl-[0.14em] drop-shadow-[0_10px_40px_rgba(0,0,0,0.45)]"
+                  style={{ transform: `translateY(${scrollProgress * -10}px)` }}
                 >
                   {title}
                 </motion.h2>
@@ -313,13 +306,17 @@ const ScrollExpandMedia = ({
               {bgVideoSrc && (
                 <div className='mt-6 flex flex-col items-center text-center relative z-10 transition-none'>
                   {date && (
-                    <p className='text-xl md:text-2xl text-white/80 drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]'>
+                    <p className='font-display italic font-light text-xl md:text-3xl text-white/90 drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]'>
                       {date}
                     </p>
                   )}
                   {scrollToExpand && (
-                    <p className='mt-2 text-white/70 font-medium drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]'>
+                    <p className='mt-16 flex flex-col items-center gap-4 text-[0.65rem] uppercase tracking-[0.32em] text-white/75'>
                       {scrollToExpand}
+                      {/* Filet vertical qui s'écoule : invite au défilement, coupé en reduced-motion. */}
+                      <span aria-hidden className='relative h-14 w-px overflow-hidden bg-white/20'>
+                        <span className='absolute inset-x-0 top-0 h-1/2 bg-white motion-safe:animate-[scroll-cue_2.2s_cubic-bezier(0.77,0,0.175,1)_infinite]' />
+                      </span>
                     </p>
                   )}
                 </div>
