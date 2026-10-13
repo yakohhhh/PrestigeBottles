@@ -20,6 +20,7 @@ import {
 } from './dto/scan-and-add-query.dto';
 import { ALLOWED_IMAGE_MIME_REGEX, MAX_IMAGE_SIZE_BYTES } from '../common/upload.constants';
 import { AuthenticatedRequest, JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { TrackEvent } from '../metrics/track-event.decorator';
 
 @Controller('api/scan-and-add')
 @UseGuards(JwtAuthGuard)
@@ -27,6 +28,7 @@ export class ScanAndAddController {
   constructor(private readonly scanAndAddService: ScanAndAddService) {}
 
   @Post()
+  @TrackEvent('scan-and-add', 'scan_and_add')
   @UseInterceptors(
     FileInterceptor('image', { limits: { fileSize: MAX_IMAGE_SIZE_BYTES, files: 1 } }),
   )
