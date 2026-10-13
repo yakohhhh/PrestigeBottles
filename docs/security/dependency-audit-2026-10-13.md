@@ -16,7 +16,7 @@ Commande : `npm audit --package-lock-only --audit-level=high --json`, à la raci
 
 Les entrées de lockfile reprennent exactement la résolution de Dependabot dans #153 (next, sharp, proxy-addr) et #152 (concurrently, shell-quote), sans les autres mises à jour de ces groupes, qui restent dans leurs PR. Chaque dépendance du lockfile modifié a été revérifiée par rapport aux versions demandées.
 
-## Avis restants : décision d'équipe nécessaire
+## Avis restants : exceptions datées (décision du 14 octobre)
 
 | Paquet | Sévérité | Avis | Situation |
 | --- | --- | --- | --- |
@@ -29,11 +29,21 @@ Les autres paquets signalés ne sont vulnérables que par ces avis : micromatch,
 - **braces** n'est atteint que par l'outillage de développement et de build (eslint-config-next → fast-glob → micromatch, ts-node-dev → chokidar, lint-staged ; Metro et Jest côté mobile), sur des motifs de fichiers définis dans le dépôt. Aucune donnée utilisateur n'atteint l'expansion d'accolades à l'exécution.
 - **node-forge** n'est utilisé que par `@expo/code-signing-certificates` (Expo CLI) pour signer les mises à jour EAS. L'application n'utilise ni `expo-updates` ni la signature de code.
 
-Tant que braces et node-forge n'ont pas de version corrigée, l'audit bloquant ne peut plus réussir et bloque toutes les fusions. Options possibles, à arbitrer par l'équipe :
+Sans version corrigée, braces et node-forge faisaient échouer l'audit bloquant sur toutes les PR. Options étudiées :
 
 1. Accepter ces avis précisément (identifiant GHSA, justification, ticket, date d'expiration courte), le reste de l'audit restant bloquant.
 2. Limiter l'audit bloquant aux dépendances de production (`--omit=dev`) et garder l'audit complet en information. Côté mobile, Metro et Expo CLI sont des dépendances de production, donc cela ne suffit pas.
 3. Retirer les chemins concernés : remplacer `ts-node-dev` (chokidar 3) est possible, mais eslint-config-next, Metro et Expo CLI dépendent toujours de braces ou node-forge.
+
+**Décision (14 octobre 2026) : option 1.** Les exceptions sont dans [`.github/audit-allowlist.json`](../../.github/audit-allowlist.json) et appliquées par `scripts/github/audit.mjs` dans les jobs Test et Mobile et dans le workflow *Dependency audit* :
+
+| Avis | Périmètre | Expire le | Action attendue avant l'expiration |
+| --- | --- | --- | --- |
+| GHSA-vfj7-8cjw-p6xm (braces) | web, mobile | 2026-11-14 | vérifier si un correctif est publié ; sinon renouveler avec justification ou retirer l'outil concerné |
+| GHSA-86w9-cpqp-85rv (node-forge) | mobile | 2026-11-14 | idem |
+| GHSA-68fv-2mgg-jv7q (source-map-js) | web, mobile | 2026-10-28 | `npm update source-map-js` à la racine et dans `mobile/`, puis supprimer l'entrée |
+
+Un paquet n'est accepté que si tous les avis high/critical qui l'atteignent, directement ou par ses dépendances, sont couverts : tout autre avis reste bloquant. Une exception expirée, mal renseignée ou de plus de 92 jours fait de nouveau échouer l'audit. Les paquets acceptés restent visibles en avertissement dans chaque PR.
 
 ## Autres points
 
