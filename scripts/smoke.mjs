@@ -145,6 +145,47 @@ async function checkAuthFlows() {
   });
   assert.equal(stillThere.status, 200, 'user A bottle must remain intact');
   console.log('OK isolation des caves entre utilisateurs');
+
+  await checkCatalog(demoCookie, adminCookie);
+}
+
+/** Catalogue produits (#26) : lecture publique filtrée, écriture réservée à l'admin. */
+async function checkCatalog(userCookie, adminCookie) {
+  const api = 'http://127.0.0.1:3000/backend-api';
+  const listing = await fetch(`${api}/products?category=vins&priceMax=1000&sortBy=price&sortOrder=asc`, { signal: AbortSignal.timeout(6000) });
+  assert.equal(listing.status, 200, 'anonymous catalogue listing should be 200');
+  const page = await listing.json();
+  assert.ok(page.items.length > 0, 'catalogue should not be empty');
+  assert.ok(page.items.every((item) => item.category === 'vins' && item.price <= 1000), 'catalogue filters should apply');
+  const prices = page.items.map((item) => item.price);
+  assert.deepEqual(prices, [...prices].sort((a, b) => a - b), 'catalogue should be sorted by price');
+  const invalid = await fetch(`${api}/products?pageSize=1000`, { signal: AbortSignal.timeout(6000) });
+  assert.equal(invalid.status, 400, 'invalid catalogue query should be 400');
+
+  const product = {
+    name: 'Cuvée Smoke', description: 'Référence de smoke test', price: 42, category: 'vins', subcategory: 'vins-blancs',
+    brand: 'Domaine Smoke', volume: 750, alcoholPercentage: 13, vintage: '2021', region: 'Loire', stock: 3,
+  };
+  const create = (cookie) => fetch(`${api}/products`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(cookie ? { cookie } : {}) },
+    body: JSON.stringify(product),
+    signal: AbortSignal.timeout(6000),
+  });
+  assert.equal((await create()).status, 401, 'anonymous product creation should be 401');
+  assert.equal((await create(userCookie)).status, 403, 'non-admin product creation should be 403');
+  const created = await create(adminCookie);
+  assert.equal(created.status, 201, 'admin product creation should be 201');
+  const saved = await created.json();
+  const read = await fetch(`${api}/products/${saved.slug}`, { signal: AbortSignal.timeout(6000) });
+  assert.equal(read.status, 200, 'created product should be publicly readable by slug');
+  const removed = await fetch(`${api}/products/${saved.id}`, {
+    method: 'DELETE', headers: { cookie: adminCookie }, signal: AbortSignal.timeout(6000),
+  });
+  assert.equal(removed.status, 200, 'admin product deletion should be 200');
+  const gone = await fetch(`${api}/products/${saved.slug}`, { signal: AbortSignal.timeout(6000) });
+  assert.equal(gone.status, 404, 'deleted product should be 404');
+  console.log('OK catalogue produits (lecture publique, écriture admin)');
 }
 
 try {

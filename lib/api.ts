@@ -150,6 +150,139 @@ export async function createBottle(data: Omit<Bottle, 'id' | 'addedAt'>): Promis
   return res.json();
 }
 
+// ─── Catalogue produits (#26) ─────────────────────────────────────────────────
+
+export interface ProductCategory {
+  id: string;
+  name: string;
+  slug: string;
+  image?: string;
+  /** `null` pour une catégorie racine. */
+  parentId: string | null;
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  /** Prix TTC en euros. */
+  price: number;
+  compareAtPrice?: number;
+  images: string[];
+  /** Slug de la catégorie racine. */
+  category: string;
+  subcategory?: string;
+  brand: string;
+  /** Contenance en millilitres. */
+  volume: number;
+  alcoholPercentage: number;
+  /** Millésime sur 4 chiffres ou `NV`. */
+  vintage: string;
+  region: Region;
+  stock: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PaginatedProducts {
+  items: Product[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface ListProductsParams {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  /** Slug d'une catégorie racine ou d'une sous-catégorie. */
+  category?: string;
+  brand?: string;
+  region?: Region;
+  vintage?: string;
+  priceMin?: number;
+  priceMax?: number;
+  inStock?: boolean;
+  sortBy?: 'createdAt' | 'price' | 'name' | 'vintage';
+  sortOrder?: 'asc' | 'desc';
+}
+
+/** Données d'une référence : le slug est généré depuis le nom et le millésime s'il est absent. */
+export type ProductInput = Omit<Product, 'id' | 'slug' | 'images' | 'isActive' | 'createdAt' | 'updatedAt'> & {
+  slug?: string;
+  images?: string[];
+  isActive?: boolean;
+};
+
+/** `null` retire un champ facultatif (prix barré, sous-catégorie). */
+export type ProductUpdate = Partial<Omit<ProductInput, 'compareAtPrice' | 'subcategory'>> & {
+  compareAtPrice?: number | null;
+  subcategory?: string | null;
+};
+
+function queryString(params: object): string {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') query.set(key, String(value));
+  }
+  return query.size > 0 ? `?${query.toString()}` : '';
+}
+
+/** Catalogue public : références actives, paginées, filtrées et triées côté serveur. */
+export async function fetchProducts(params: ListProductsParams = {}): Promise<PaginatedProducts> {
+  const res = await fetch(`${API_BASE}/products${queryString(params)}`);
+  if (!res.ok) throw new Error(`Failed to fetch products: ${res.status}`);
+  return res.json();
+}
+
+/** Fiche produit par slug (ou par id). */
+export async function fetchProduct(idOrSlug: string): Promise<Product> {
+  const res = await fetch(`${API_BASE}/products/${encodeURIComponent(idOrSlug)}`);
+  if (!res.ok) throw new Error(`Failed to fetch product: ${res.status}`);
+  return res.json();
+}
+
+export async function fetchProductCategories(): Promise<ProductCategory[]> {
+  const res = await fetch(`${API_BASE}/categories`);
+  if (!res.ok) throw new Error(`Failed to fetch categories: ${res.status}`);
+  return res.json();
+}
+
+/** Administration : catalogue complet, références inactives comprises. */
+export async function fetchAdminProducts(params: ListProductsParams = {}): Promise<PaginatedProducts> {
+  const res = await fetch(`${API_BASE}/admin/products${queryString(params)}`);
+  if (!res.ok) throw new Error(`Failed to fetch admin products: ${res.status}`);
+  return res.json();
+}
+
+export async function createProduct(data: ProductInput): Promise<Product> {
+  const res = await fetch(`${API_BASE}/products`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(`Failed to create product: ${res.status}`);
+  return res.json();
+}
+
+export async function updateProduct(id: string, data: ProductUpdate): Promise<Product> {
+  const res = await fetch(`${API_BASE}/products/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(`Failed to update product: ${res.status}`);
+  return res.json();
+}
+
+export async function deleteProduct(id: string): Promise<void> {
+  const res = await fetch(`${API_BASE}/products/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  if (!res.ok) throw new Error(`Failed to delete product: ${res.status}`);
+}
+
 // ─── Insights (valorisation marché, confiance, authenticité, reco) ───────────
 
 export type RecommendationAction = 'boire' | 'garder' | 'vendre';

@@ -15,6 +15,7 @@ import { AlertsModule } from './alerts/alerts.module';
 import { StorageModule } from './storage/storage.module';
 import { AiModule } from './ai/ai.module';
 import { MetricsModule } from './metrics/metrics.module';
+import { ProductsModule } from './products/products.module';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { MetricsModule } from './metrics/metrics.module';
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
     OcrModule,
     BottlesModule,
+    ProductsModule,
     ScanAndAddModule,
     HealthModule,
     AuthModule,
