@@ -77,10 +77,14 @@ jobs:
       - run: npm test
       - run: npm run test:automation
       # Toujours bloquant ; exécuté après les tests pour que leur résultat reste
-      # visible quand un nouvel avis de sécurité apparaît.
+      # visible quand un nouvel avis de sécurité apparaît. Exceptions justifiées
+      # et datées : .github/audit-allowlist.json.
       - name: Reject high and critical dependency vulnerabilities
         if: ${{ !cancelled() }}
-        run: npm audit --package-lock-only --audit-level=high
+        env:
+          AUDIT_SCOPE: web-backend
+          SECURITY_AUDIT_BLOCKING: 'true'
+        run: node scripts/github/audit.mjs
 
   build:
     name: Build
@@ -172,7 +176,10 @@ jobs:
       - run: npm run build:check
       - name: Reject high and critical mobile vulnerabilities
         if: ${{ !cancelled() }}
-        run: npm audit --package-lock-only --audit-level=high
+        env:
+          AUDIT_SCOPE: mobile
+          SECURITY_AUDIT_BLOCKING: 'true'
+        run: node ../scripts/github/audit.mjs
 
   workflows:
     name: Workflows

@@ -3,10 +3,10 @@ name: Dependency audit
 on:
   pull_request:
     branches: [main, develop]
-    paths: ['**/package.json', '**/package-lock.json', '.github/workflows/security.yml', 'scripts/github/audit.mjs']
+    paths: ['**/package.json', '**/package-lock.json', '.github/workflows/security.yml', '.github/audit-allowlist.json', 'scripts/github/audit.mjs']
   push:
     branches: [main]
-    paths: ['**/package.json', '**/package-lock.json', '.github/workflows/security.yml', 'scripts/github/audit.mjs']
+    paths: ['**/package.json', '**/package-lock.json', '.github/workflows/security.yml', '.github/audit-allowlist.json', 'scripts/github/audit.mjs']
   schedule:
     - cron: '41 6 * * 1'
   workflow_dispatch:
