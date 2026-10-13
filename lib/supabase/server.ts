@@ -6,19 +6,26 @@ import { SESSION_MAX_AGE_SECONDS } from '@/lib/auth/session';
 
 export const SUPABASE_COOKIE = 'pb_auth';
 
-/**
- * Cookies HttpOnly, renouvelés à chaque rafraîchissement de session : sans
- * activité pendant 7 jours (comme les sessions locales), il faut se reconnecter.
- * Sans `maxAge`, @supabase/ssr conserve les cookies 400 jours.
- */
 export function supabaseCookieOptions() {
   return {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax' as const,
     path: '/',
-    maxAge: SESSION_MAX_AGE_SECONDS,
   };
+}
+
+/**
+ * Cookies renouvelés à chaque rafraîchissement de session : sans activité
+ * pendant 7 jours (comme les sessions locales), il faut se reconnecter.
+ * @supabase/ssr impose 400 jours quelle que soit l'option `maxAge` ; la durée
+ * est donc bornée au moment de poser chaque cookie. Une suppression (maxAge 0)
+ * est conservée telle quelle.
+ */
+export function boundedCookieOptions<T extends { maxAge?: number }>(options: T): T {
+  return options.maxAge !== undefined && options.maxAge > SESSION_MAX_AGE_SECONDS
+    ? { ...options, maxAge: SESSION_MAX_AGE_SECONDS }
+    : options;
 }
 
 /** Server-only auth: browser code calls our routes and never reads tokens. */
@@ -37,7 +44,7 @@ export async function serverSupabase() {
     getAll: () => store.getAll(),
     setAll: (values) => {
       // Server Components are read-only. Proxy performs refresh before rendering.
-      try { values.forEach(({ name, value, options }) => store.set(name, value, options)); } catch { /* read-only render */ }
+      try { values.forEach(({ name, value, options }) => store.set(name, value, boundedCookieOptions(options))); } catch { /* read-only render */ }
     },
   });
 }
