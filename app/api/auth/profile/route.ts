@@ -1,6 +1,7 @@
 import { readJsonBody } from '@/lib/server/validation';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionToken } from '@/lib/auth/server';
+import { getTrustedClientIp } from '@/lib/auth/client-ip';
 import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS } from '@/lib/auth/session';
 import { bridgeUpdateProfile } from '@/lib/server/backend-bridge';
 import { usesSupabaseAuth } from '@/backend/src/auth/supabase-auth';
@@ -23,7 +24,12 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ message: 'name est requis' }, { status: 400 });
   }
 
-  const result = await bridgeUpdateProfile(token, body.name);
+  const result = await bridgeUpdateProfile(token, body.name, getTrustedClientIp(request));
+  if (result.status === 429) {
+    const limited = NextResponse.json(result.data, { status: 429 });
+    if (result.retryAfter) limited.headers.set('Retry-After', result.retryAfter);
+    return limited;
+  }
   if (result.status >= 400) {
     return NextResponse.json(result.data, { status: result.status });
   }

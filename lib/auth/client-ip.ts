@@ -12,8 +12,18 @@
  */
 import { isIP } from 'node:net';
 
-export function getTrustedClientIp(request: { headers: Headers }): string {
-  if (process.env.VERCEL !== '1' && process.env.TRUST_PROXY_HEADERS !== '1') return '127.0.0.1';
+let warnedSharedIdentity = false;
+
+export function getTrustedClientIp(request: { headers: Pick<Headers, 'get'> }): string {
+  if (process.env.VERCEL !== '1' && process.env.TRUST_PROXY_HEADERS !== '1') {
+    if (process.env.NODE_ENV === 'production' && !warnedSharedIdentity) {
+      // Tous les visiteurs partageraient la même identité : limites et verrous
+      // de connexion (#63) deviendraient globaux au site.
+      warnedSharedIdentity = true;
+      console.error('[security] Client IP unknown: set TRUST_PROXY_HEADERS=1 behind a reverse proxy that sets x-real-ip (automatic on Vercel).');
+    }
+    return '127.0.0.1';
+  }
   const platformIp = request.headers.get('x-real-ip')?.trim();
   if (platformIp && isIP(platformIp)) {
     return platformIp;

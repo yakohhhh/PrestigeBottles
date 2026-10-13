@@ -1,4 +1,5 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
+import { rateLimitKey } from '../common/client-key';
 
 /** Nombre d'échecs autorisés avant verrouillage temporaire. */
 export const MAX_FAILED_ATTEMPTS = 5;
@@ -6,6 +7,15 @@ export const MAX_FAILED_ATTEMPTS = 5;
 export const FAILURE_WINDOW_MS = 15 * 60 * 1000;
 /** Durée du verrouillage après dépassement du seuil (ms). */
 export const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
+/**
+ * Échecs tolérés sur un même compte, toutes IP confondues, dans la fenêtre :
+ * au-delà, une seule tentative par minute est acceptée pour ce compte.
+ */
+export const ACCOUNT_FAILURE_THRESHOLD = 20;
+/** Délai imposé entre deux tentatives sur un compte visé par plusieurs IP (ms). */
+export const ACCOUNT_COOLDOWN_MS = 60 * 1000;
+/** Au-delà, les entrées expirées sont purgées pour borner la mémoire. */
+const MAX_TRACKED = 10_000;
 
 /**
  * Exception 429 dédiée au verrouillage de compte : le filtre d'exceptions la
@@ -30,40 +40,70 @@ interface FailureRecord {
   lockedUntil: number | null;
 }
 
+interface AccountRecord {
+  count: number;
+  firstFailureAt: number;
+  nextAttemptAt: number;
+}
+
 /**
- * Verrouillage anti brute-force par couple IP + compte (#63) : après
- * MAX_FAILED_ATTEMPTS échecs dans la fenêtre, même le bon mot de passe est
- * refusé pendant LOCKOUT_DURATION_MS. État en mémoire, propre au processus.
+ * Protection anti brute-force des connexions (#63), en mémoire et propre au processus :
+ *
+ * - par couple IP + compte : après MAX_FAILED_ATTEMPTS échecs dans la fenêtre, même
+ *   le bon mot de passe est refusé pendant LOCKOUT_DURATION_MS ;
+ * - par compte, toutes IP confondues : après ACCOUNT_FAILURE_THRESHOLD échecs, une
+ *   seule tentative par minute. Une attaque distribuée sur un compte est ainsi
+ *   ralentie sans permettre de bloquer durablement son propriétaire.
+ *
+ * Les IPv6 sont regroupées par /64 (voir rateLimitKey).
  */
 export class LoginLockout {
   private readonly failures = new Map<string, FailureRecord>();
+  private readonly accounts = new Map<string, AccountRecord>();
 
-  /** Lève AccountLockedException (429) si ce couple est verrouillé. */
+  /** Lève AccountLockedException (429) si ce couple ou ce compte est verrouillé. */
   assertNotLocked(ip: string, email: string): void {
+    const now = Date.now();
     const key = this.key(ip, email);
     const record = this.failures.get(key);
-    if (!record?.lockedUntil) return;
-    const remainingMs = record.lockedUntil - Date.now();
-    if (remainingMs > 0) throw new AccountLockedException(Math.ceil(remainingMs / 1000));
-    // Verrou expiré : on repart de zéro.
-    this.failures.delete(key);
+    if (record?.lockedUntil) {
+      const remainingMs = record.lockedUntil - now;
+      if (remainingMs > 0) throw new AccountLockedException(Math.ceil(remainingMs / 1000));
+      // Verrou expiré : on repart de zéro.
+      this.failures.delete(key);
+    }
+    const account = this.accounts.get(this.account(email));
+    if (account && account.nextAttemptAt > now) {
+      throw new AccountLockedException(Math.ceil((account.nextAttemptAt - now) / 1000));
+    }
   }
 
   recordFailure(ip: string, email: string): void {
-    const key = this.key(ip, email);
     const now = Date.now();
+    this.prune(now);
+    const key = this.key(ip, email);
     const record = this.failures.get(key);
     if (!record || now - record.firstFailureAt > FAILURE_WINDOW_MS) {
       this.failures.set(key, { count: 1, firstFailureAt: now, lockedUntil: null });
-      return;
+    } else {
+      record.count += 1;
+      if (record.count >= MAX_FAILED_ATTEMPTS) record.lockedUntil = now + LOCKOUT_DURATION_MS;
     }
-    record.count += 1;
-    if (record.count >= MAX_FAILED_ATTEMPTS) record.lockedUntil = now + LOCKOUT_DURATION_MS;
+
+    const accountKey = this.account(email);
+    const account = this.accounts.get(accountKey);
+    if (!account || now - account.firstFailureAt > FAILURE_WINDOW_MS) {
+      this.accounts.set(accountKey, { count: 1, firstFailureAt: now, nextAttemptAt: 0 });
+    } else {
+      account.count += 1;
+      if (account.count >= ACCOUNT_FAILURE_THRESHOLD) account.nextAttemptAt = now + ACCOUNT_COOLDOWN_MS;
+    }
   }
 
   /** Connexion réussie : les échecs précédents sont oubliés. */
   reset(ip: string, email: string): void {
     this.failures.delete(this.key(ip, email));
+    this.accounts.delete(this.account(email));
   }
 
   /** Secondes restantes de verrouillage, 0 si non verrouillé. */
@@ -74,7 +114,24 @@ export class LoginLockout {
   }
 
   private key(ip: string, email: string): string {
-    return `${ip}|${email.trim().toLowerCase()}`;
+    return `${rateLimitKey(ip)}|${this.account(email)}`;
+  }
+
+  private account(email: string): string {
+    return email.trim().toLowerCase();
+  }
+
+  private prune(now: number): void {
+    if (this.failures.size >= MAX_TRACKED) {
+      for (const [key, record] of this.failures) {
+        if ((record.lockedUntil ?? 0) <= now && now - record.firstFailureAt > FAILURE_WINDOW_MS) this.failures.delete(key);
+      }
+    }
+    if (this.accounts.size >= MAX_TRACKED) {
+      for (const [key, record] of this.accounts) {
+        if (record.nextAttemptAt <= now && now - record.firstFailureAt > FAILURE_WINDOW_MS) this.accounts.delete(key);
+      }
+    }
   }
 }
 

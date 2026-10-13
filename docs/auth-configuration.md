@@ -112,7 +112,14 @@ authentifiée par cookie ne renvoie de jeton.
 
 Les routes Next et le backend embarqué limitent les tentatives par IP (5
 connexions/min, 3 inscriptions/min) et verrouillent un couple IP + compte
-pendant 15 minutes après 5 échecs. Les appels à Supabase partent du serveur :
+pendant 15 minutes après 5 échecs. Un compte visé depuis de nombreuses IP
+(20 échecs en 15 minutes) n'accepte plus qu'une tentative par minute, sans
+blocage durable de son propriétaire. Les adresses IPv6 d'un même préfixe /64
+comptent comme un seul client, y compris pour la limitation globale de Nest.
+Toute réponse 429 porte un en-tête `Retry-After`. Hors Vercel, définir
+`TRUST_PROXY_HEADERS=1` derrière un proxy qui pose `x-real-ip` : sinon tous les
+visiteurs partagent la même identité, et un avertissement est journalisé en
+production. Les appels à Supabase partent du serveur :
 Supabase applique donc ses propres limites (par exemple 30 inscriptions et 150
 appels au point d'accès `token`, connexions et rafraîchissements compris, par
 tranche de 5 minutes) à **l'IP du serveur**, pour tous les utilisateurs à la

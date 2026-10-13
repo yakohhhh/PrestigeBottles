@@ -112,4 +112,16 @@ export class UsersService {
   async verifyPassword(user: User, password: string): Promise<boolean> {
     return bcrypt.compare(password, user.passwordHash);
   }
+
+  /**
+   * Même coût bcrypt qu'une vraie vérification pour un email inconnu : le temps
+   * de réponse ne révèle pas si un compte existe (#63). Renvoie toujours false.
+   */
+  async verifyUnknownUser(password: string): Promise<false> {
+    this.dummyHash ??= bcrypt.hash('prestige-bottles-unknown-user', SALT_ROUNDS);
+    await bcrypt.compare(password, await this.dummyHash);
+    return false;
+  }
+
+  private dummyHash?: Promise<string>;
 }

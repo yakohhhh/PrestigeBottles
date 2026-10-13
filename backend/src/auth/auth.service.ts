@@ -53,7 +53,7 @@ export class AuthService {
     }
 
     const user = this.usersService.findByEmail(email);
-    const valid = user ? await this.usersService.verifyPassword(user, password) : false;
+    const valid = user ? await this.usersService.verifyPassword(user, password) : await this.usersService.verifyUnknownUser(password);
 
     if (!user || !valid) {
       this.lockout.recordFailure(ip, email);

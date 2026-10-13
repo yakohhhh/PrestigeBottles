@@ -29,5 +29,7 @@ export async function POST(request: NextRequest) {
     body.newPassword,
     getTrustedClientIp(request),
   );
-  return NextResponse.json(result.data, { status: result.status });
+  const response = NextResponse.json(result.data, { status: result.status });
+  if (result.retryAfter) response.headers.set('Retry-After', result.retryAfter);
+  return response;
 }
