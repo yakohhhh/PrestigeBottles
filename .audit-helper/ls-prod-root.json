@@ -1,0 +1,25 @@
+{
+  "version": "0.1.0",
+  "name": "web",
+  "dependencies": {
+    "next": {
+      "version": "16.4.0",
+      "resolved": "https://registry.npmjs.org/next/-/next-16.4.0.tgz",
+      "overridden": false,
+      "dependencies": {
+        "postcss": {
+          "version": "8.5.23",
+          "resolved": "https://registry.npmjs.org/postcss/-/postcss-8.5.23.tgz",
+          "overridden": false,
+          "dependencies": {
+            "source-map-js": {
+              "version": "1.2.1",
+              "resolved": "https://registry.npmjs.org/source-map-js/-/source-map-js-1.2.1.tgz",
+              "overridden": false
+            }
+          }
+        }
+      }
+    }
+  }
+}
