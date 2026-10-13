@@ -115,9 +115,13 @@ const ScrollExpandMedia = ({
       setTouchStartY(0);
     };
 
+    // Molette et tactile sont déjà bloqués tant que le hero est replié : un scroll ici vient d'une ancre
+    // (navbar), du clavier ou d'une restauration de position. On déplie au lieu d'annuler le saut.
     const handleScroll = (): void => {
-      if (!mediaFullyExpanded) {
-        window.scrollTo(0, 0);
+      if (!mediaFullyExpanded && window.scrollY > 0) {
+        setScrollProgress(1);
+        setMediaFullyExpanded(true);
+        setShowContent(true);
       }
     };
 
