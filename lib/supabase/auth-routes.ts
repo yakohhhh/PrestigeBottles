@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { CookieOptions } from '@supabase/ssr';
-import { createSupabaseServerClient, googleAvailable, SUPABASE_COOKIE, supabaseCookieOptions } from './server';
+import { createSupabaseServerClient, googleAvailable, SUPABASE_COOKIE, boundedCookieOptions, supabaseCookieOptions } from './server';
 import { assertSupabaseSuccess, supabaseUser } from '@/backend/src/auth/supabase-auth';
 import { RegisterDto } from '@/backend/src/auth/dto/register.dto';
 import { LoginDto } from '@/backend/src/auth/dto/login.dto';
@@ -25,7 +25,7 @@ export function routeSupabase(request: NextRequest) {
     }),
   });
   function finish(response: NextResponse) {
-    pending.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+    pending.forEach(({ name, value, options }) => response.cookies.set(name, value, boundedCookieOptions(options)));
     response.headers.set('Cache-Control', 'private, no-store, max-age=0');
     response.headers.set('Pragma', 'no-cache');
     response.headers.set('Expires', '0');

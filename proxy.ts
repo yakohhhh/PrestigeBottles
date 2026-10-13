@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { contentSecurityPolicy } from "./lib/security-headers";
 import { SESSION_COOKIE, verifySessionToken } from "./lib/auth/session";
 import { usesSupabaseAuth, supabaseUser } from "./backend/src/auth/supabase-auth";
-import { createSupabaseServerClient } from "./lib/supabase/server";
+import { boundedCookieOptions, createSupabaseServerClient } from "./lib/supabase/server";
 import type { CookieOptions } from '@supabase/ssr';
 import type { SessionUser } from './lib/auth/session';
 
@@ -42,7 +42,7 @@ export async function proxy(request: NextRequest) {
     response.headers.set("Cache-Control", "private, no-store, max-age=0");
     response.headers.set('Pragma', 'no-cache');
     response.headers.set('Expires', '0');
-    refreshedCookies.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+    refreshedCookies.forEach(({ name, value, options }) => response.cookies.set(name, value, boundedCookieOptions(options)));
     return response;
   };
 
