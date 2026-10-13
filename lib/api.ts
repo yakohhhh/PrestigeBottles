@@ -93,7 +93,8 @@ export async function fetchBottlesPage(params: ListBottlesParams = {}): Promise<
       query.set(key, String(value));
     }
   }
-  const suffix = query.size > 0 ? `?${query.toString()}` : '';
+  const serialized = query.toString();
+  const suffix = serialized ? `?${serialized}` : '';
   const res = await fetch(`${API_BASE}/bottles${suffix}`);
   if (!res.ok) throw new Error(`Failed to fetch bottles: ${res.status}`);
   return res.json();
@@ -228,7 +229,9 @@ function queryString(params: object): string {
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== null && value !== '') query.set(key, String(value));
   }
-  return query.size > 0 ? `?${query.toString()}` : '';
+  // URLSearchParams.size n'existe pas sur les navigateurs antérieurs à 2023.
+  const serialized = query.toString();
+  return serialized ? `?${serialized}` : '';
 }
 
 /** Catalogue public : références actives, paginées, filtrées et triées côté serveur. */

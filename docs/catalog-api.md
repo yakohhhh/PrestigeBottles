@@ -8,7 +8,7 @@ Les mêmes services, DTO et règles d'accès sont utilisés par le backend NestJ
 
 | Champ | Type | Règles |
 | --- | --- | --- |
-| `id` | UUID | attribué par le serveur |
+| `id` | UUID | attribué par le serveur ; stable pour les références du catalogue initial (dérivé du slug) |
 | `name` | texte | 1 à 200 caractères |
 | `slug` | texte | unique ; minuscules, chiffres et tirets ; généré depuis le nom et le millésime s'il est absent |
 | `description` | texte | 1 à 5 000 caractères |
@@ -71,7 +71,7 @@ Réponse : `{ items, total, page, pageSize, totalPages }`, le même format que `
 
 ## Validation
 
-Les entrées sont validées par les DTO `class-validator` du backend (`backend/src/products/dto`), comme le reste de l'API (#64). Le ticket mentionnait Zod, mais NestJS et le mode embarqué partagent déjà ces DTO : utiliser Zod côté serveur aurait introduit un second contrat à maintenir. Les champs inconnus sont refusés et les nombres reçus sous forme de texte sont convertis.
+Les entrées sont validées par les DTO `class-validator` du backend (`backend/src/products/dto`), comme le reste de l'API (#64). Le ticket mentionnait Zod, mais NestJS et le mode embarqué partagent déjà ces DTO : utiliser Zod côté serveur aurait introduit un second contrat à maintenir. Les champs inconnus sont refusés. Dans le corps JSON, les nombres doivent être de vrais nombres : `"12"` ou `""` sont refusés. Dans la query string, les nombres et booléens sont convertis (`?page=2&inStock=true`).
 
 ## Limites
 

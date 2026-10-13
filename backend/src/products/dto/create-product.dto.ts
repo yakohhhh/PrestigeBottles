@@ -1,4 +1,3 @@
-import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
@@ -18,9 +17,13 @@ import { REGIONS, Region } from '../../shared/types';
 
 /** Segment d'URL : minuscules, chiffres et tirets simples (`chateau-margaux-2015`). */
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-/** Visuel servi par l'application (`/…`) ou URL HTTPS. */
-const IMAGE_PATTERN = /^(https:\/\/|\/(?!\/))\S+$/;
+/**
+ * Visuel servi par l'application (`/…`) ou URL HTTPS. Les antislashs sont refusés :
+ * un navigateur lit `/\\hôte` comme `//hôte`, une URL vers un autre domaine.
+ */
+const IMAGE_PATTERN = /^(https:\/\/[^\s\\]+|\/(?![\/\\])[^\s\\]*)$/;
 
+/** Corps JSON déjà typé : aucune conversion implicite ("" deviendrait 0). */
 export class CreateProductDto {
   @IsString()
   @Length(1, 200)
@@ -37,14 +40,12 @@ export class CreateProductDto {
   @Length(1, 5000)
   description!: string;
 
-  @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   @Max(10_000_000)
   price!: number;
 
   @IsOptional()
-  @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   @Max(10_000_000)
@@ -74,13 +75,11 @@ export class CreateProductDto {
   brand!: string;
 
   /** Contenance en millilitres (37,5 cl à Nabuchodonosor). */
-  @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(30_000)
   volume!: number;
 
-  @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 1 })
   @Min(0)
   @Max(100)
@@ -93,7 +92,6 @@ export class CreateProductDto {
   @IsIn(REGIONS)
   region!: Region;
 
-  @Type(() => Number)
   @IsInt()
   @Min(0)
   @Max(1_000_000)

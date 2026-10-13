@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import { v4 as uuidv4 } from 'uuid';
 import { SEED_CATEGORIES, SEED_PRODUCTS } from './catalog.data';
 import { CreateProductDto } from './dto/create-product.dto';
@@ -20,6 +21,18 @@ export function slugify(value: string): string {
 
 /** Champs facultatifs qu'une mise à jour peut retirer en envoyant `null`. */
 const CLEARABLE_FIELDS = new Set<keyof Product>(['compareAtPrice', 'subcategory']);
+
+/**
+ * Identifiant stable d'une référence du catalogue initial, dérivé de son slug
+ * (format UUID v5) : identique d'un redémarrage ou d'une instance serverless à l'autre.
+ */
+export function seedProductId(slug: string): string {
+  const hash = createHash('sha1').update(`prestige-bottles/product/${slug}`).digest();
+  hash[6] = (hash[6] & 0x0f) | 0x50;
+  hash[8] = (hash[8] & 0x3f) | 0x80;
+  const hex = hash.subarray(0, 16).toString('hex');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+}
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -45,10 +58,11 @@ export class ProductsService {
     SEED_PRODUCTS.forEach((seed, index) => {
       // Dates échelonnées : le tri par défaut (nouveautés) reste stable.
       const timestamp = new Date(seededAt + index * 3_600_000).toISOString();
+      const slug = this.uniqueSlug(slugify(`${seed.name} ${seed.vintage}`));
       const product: Product = {
         ...seed,
-        id: uuidv4(),
-        slug: this.uniqueSlug(slugify(`${seed.name} ${seed.vintage}`)),
+        id: seedProductId(slug),
+        slug,
         images: [...(seed.images ?? [])],
         isActive: seed.isActive ?? true,
         createdAt: timestamp,
@@ -120,7 +134,8 @@ export class ProductsService {
           order = a.name.localeCompare(b.name, 'fr');
           break;
         case 'vintage':
-          // Les non millésimés (NV) sont classés après les millésimes.
+          // Les non millésimés (NV) sont classés comme les plus récents : en tête en
+          // ordre décroissant, en fin en ordre croissant.
           order = vintageRank(a.vintage) - vintageRank(b.vintage);
           break;
         case 'createdAt':
@@ -148,9 +163,9 @@ export class ProductsService {
    * indiscernable d'une référence inexistante hors administration.
    */
   getProduct(idOrSlug: string, options: ListProductsOptions = {}): Product | null {
-    const product = UUID_PATTERN.test(idOrSlug)
-      ? this.products.get(idOrSlug)
-      : Array.from(this.products.values()).find((candidate) => candidate.slug === idOrSlug);
+    // Un slug peut avoir la forme d'un UUID : recherche par slug si l'id ne correspond à rien.
+    const product = (UUID_PATTERN.test(idOrSlug) ? this.products.get(idOrSlug.toLowerCase()) : undefined)
+      ?? Array.from(this.products.values()).find((candidate) => candidate.slug === idOrSlug);
     if (!product || (!product.isActive && !options.includeInactive)) return null;
     return copy(product);
   }

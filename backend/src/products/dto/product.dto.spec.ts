@@ -51,6 +51,9 @@ describe('CreateProductDto', () => {
     ['category', 'Vins Rouges'],
     ['images', ['javascript:alert(1)']],
     ['images', ['//evil.example/x.png']],
+    ['images', ['/\\evil.example/x.png']],
+    ['price', ''],
+    ['stock', true],
     ['images', Array.from({ length: 11 }, (_, i) => `/assets/${i}.jpg`)],
     ['isActive', 'oui'],
   ])('rejette %s = %j', async (field, value) => {
@@ -61,10 +64,9 @@ describe('CreateProductDto', () => {
     expect(await invalidProperties(CreateProductDto, { ...VALID_PAYLOAD, id: 'x', createdAt: 'x' })).toEqual(['createdAt', 'id']);
   });
 
-  it('convertit les nombres reçus en texte', () => {
-    const dto = plainToInstance(CreateProductDto, { ...VALID_PAYLOAD, price: '99.9', stock: '3' });
-    expect(dto.price).toBe(99.9);
-    expect(dto.stock).toBe(3);
+  it('ne convertit pas implicitement les nombres d’un corps JSON', async () => {
+    // Avec une conversion implicite, "" deviendrait 0 : un produit gratuit.
+    expect(await invalidProperties(CreateProductDto, { ...VALID_PAYLOAD, price: '99.9', stock: '3' })).toEqual(['price', 'stock']);
   });
 });
 

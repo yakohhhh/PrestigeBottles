@@ -29,6 +29,14 @@ describe('ProductsService — catalogue initial', () => {
     expect(items.find((product) => product.name === 'Château Pétrus')?.slug).toBe('chateau-petrus-2018');
   });
 
+  it('garde les mêmes identifiants d’un démarrage ou d’une instance à l’autre', () => {
+    const ids = (service: ProductsService) => service.listProducts({ pageSize: 100 }, { includeInactive: true }).items.map((p) => [p.slug, p.id]);
+    expect(ids(new ProductsService())).toEqual(ids(new ProductsService()));
+    const petrus = new ProductsService().getProduct('chateau-petrus-2018');
+    expect(petrus?.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(new ProductsService().getProduct(petrus!.id)?.slug).toBe('chateau-petrus-2018');
+  });
+
   it('expose les catégories racines et leurs sous-catégories', () => {
     const categories = new ProductsService().listCategories();
     const vins = categories.find((category) => category.slug === 'vins');
@@ -185,6 +193,15 @@ describe('ProductsService — CRUD', () => {
     created.images.push('/assets/autre.jpg');
     created.price = 1;
     expect(service.getProduct(created.id)).toMatchObject({ price: PRODUCT.price, images: ['/assets/test.jpg'] });
+  });
+});
+
+describe('recherche par slug', () => {
+  it('trouve un slug qui a la forme d’un UUID', () => {
+    const service = new ProductsService();
+    const slug = '123e4567-e89b-42d3-a456-426614174000';
+    service.createProduct({ ...PRODUCT, slug });
+    expect(service.getProduct(slug)?.slug).toBe(slug);
   });
 });
 
