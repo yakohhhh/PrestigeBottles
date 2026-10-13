@@ -38,9 +38,11 @@ groups:
           summary: "Feature {{ $labels.feature }} : taux d'erreur 5xx élevé"
           description: "{{ $value | humanizePercentage }} de réponses 5xx sur 5 min (seuil 1 %)."
 
+      # OCR, scan et IA appellent un modèle ou Tesseract : plusieurs secondes est
+      # leur régime normal, d'où des seuils dédiés (SlowFlowLatency*).
       - alert: FeatureLatencyCritical
         expr: |
-          histogram_quantile(0.95, sum by (feature, le) (rate(pb_http_request_duration_seconds_bucket{feature!="unknown"}[5m]))) > 2.5
+          histogram_quantile(0.95, sum by (feature, le) (rate(pb_http_request_duration_seconds_bucket{feature!="unknown",feature!~"ocr|scan-and-add|ai"}[5m]))) > 2.5
           and sum by (feature) (increase(pb_http_requests_total{feature!="unknown"}[5m])) >= 10
         for: 5m
         labels:
@@ -51,7 +53,7 @@ groups:
 
       - alert: FeatureLatencyHigh
         expr: |
-          histogram_quantile(0.95, sum by (feature, le) (rate(pb_http_request_duration_seconds_bucket{feature!="unknown"}[5m]))) > 1
+          histogram_quantile(0.95, sum by (feature, le) (rate(pb_http_request_duration_seconds_bucket{feature!="unknown",feature!~"ocr|scan-and-add|ai"}[5m]))) > 1
           and sum by (feature) (increase(pb_http_requests_total{feature!="unknown"}[5m])) >= 10
         for: 10m
         labels:
@@ -59,6 +61,28 @@ groups:
         annotations:
           summary: "Feature {{ $labels.feature }} : latence anormale"
           description: "p95 à {{ $value | humanizeDuration }} (seuil 1 s)."
+
+      - alert: SlowFlowLatencyCritical
+        expr: |
+          histogram_quantile(0.95, sum by (feature, le) (rate(pb_http_request_duration_seconds_bucket{feature=~"ocr|scan-and-add|ai"}[5m]))) > 25
+          and sum by (feature) (increase(pb_http_requests_total{feature=~"ocr|scan-and-add|ai"}[5m])) >= 10
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Feature {{ $labels.feature }} : latence critique"
+          description: "p95 à {{ $value | humanizeDuration }} (seuil 25 s, proche de la coupure du proxy à 55 s)."
+
+      - alert: SlowFlowLatencyHigh
+        expr: |
+          histogram_quantile(0.95, sum by (feature, le) (rate(pb_http_request_duration_seconds_bucket{feature=~"ocr|scan-and-add|ai"}[5m]))) > 10
+          and sum by (feature) (increase(pb_http_requests_total{feature=~"ocr|scan-and-add|ai"}[5m])) >= 10
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Feature {{ $labels.feature }} : latence anormale"
+          description: "p95 à {{ $value | humanizeDuration }} (seuil 10 s)."
 
       - alert: CriticalFlowFailing
         expr: |
@@ -74,14 +98,16 @@ groups:
           summary: "Flow {{ $labels.feature }}/{{ $labels.event }} en échec"
           description: "{{ $value | humanizePercentage }} d'échecs techniques (internal/upstream) sur 10 min. Les échecs utilisateur (mauvais mot de passe, validation) sont exclus."
 
+      # Compte les échecs même quand l'appelant bascule sur un repli (Ollama → Tesseract) :
+      # le client reçoit alors un succès, donc pb_errors_total ne les voit pas.
       - alert: UpstreamDependencyErrors
-        expr: sum by (feature) (increase(pb_errors_total{type="upstream"}[5m])) > 5
+        expr: sum by (dependency) (increase(pb_dependency_failures_total[5m])) > 5
         for: 5m
         labels:
           severity: warning
         annotations:
-          summary: "Feature {{ $labels.feature }} : dépendance externe en erreur"
-          description: "{{ $value | humanize }} erreurs upstream en 5 min (Ollama, API marché…)."
+          summary: "Dépendance {{ $labels.dependency }} en erreur"
+          description: "{{ $value | humanize }} appels en échec en 5 min ; les scans basculent sur le mode dégradé."
 
       - alert: EventLoopBlocked
         expr: pb_nodejs_eventloop_lag_p99_seconds > 0.5

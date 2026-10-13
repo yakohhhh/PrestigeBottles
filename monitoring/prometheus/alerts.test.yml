@@ -59,11 +59,31 @@ tests:
         alertname: FeatureErrorRateCritical
         exp_alerts: []
 
-  - name: latence p95 au-dessus de 2,5 s sur ocr
+  - name: latence p95 au-dessus de 2,5 s sur une feature rapide
     interval: 1m
     input_series:
-      - series: 'pb_http_request_duration_seconds_bucket{feature="ocr",le="1"}'
+      - series: 'pb_http_request_duration_seconds_bucket{feature="bottles",le="1"}'
         values: "0x20"
+      - series: 'pb_http_request_duration_seconds_bucket{feature="bottles",le="2.5"}'
+        values: "0x20"
+      - series: 'pb_http_request_duration_seconds_bucket{feature="bottles",le="5"}'
+        values: "0+10x20"
+      - series: 'pb_http_request_duration_seconds_bucket{feature="bottles",le="+Inf"}'
+        values: "0+10x20"
+      - series: 'pb_http_requests_total{feature="bottles",status_code="200"}'
+        values: "0+10x20"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: FeatureLatencyCritical
+        exp_alerts:
+          - exp_labels: { severity: critical, feature: bottles }
+            exp_annotations:
+              summary: "Feature bottles : latence critique"
+              description: "p95 à 4.875s (seuil 2,5 s)."
+
+  - name: quelques secondes restent normales pour l'OCR
+    interval: 1m
+    input_series:
       - series: 'pb_http_request_duration_seconds_bucket{feature="ocr",le="2.5"}'
         values: "0x20"
       - series: 'pb_http_request_duration_seconds_bucket{feature="ocr",le="5"}'
@@ -73,13 +93,46 @@ tests:
       - series: 'pb_http_requests_total{feature="ocr",status_code="201"}'
         values: "0+10x20"
     alert_rule_test:
-      - eval_time: 8m
+      - eval_time: 15m
         alertname: FeatureLatencyCritical
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: SlowFlowLatencyHigh
+        exp_alerts: []
+
+  - name: latence p95 au-dessus de 25 s sur l'OCR
+    interval: 1m
+    input_series:
+      - series: 'pb_http_request_duration_seconds_bucket{feature="ocr",le="25"}'
+        values: "0x20"
+      - series: 'pb_http_request_duration_seconds_bucket{feature="ocr",le="30"}'
+        values: "0+10x20"
+      - series: 'pb_http_request_duration_seconds_bucket{feature="ocr",le="+Inf"}'
+        values: "0+10x20"
+      - series: 'pb_http_requests_total{feature="ocr",status_code="201"}'
+        values: "0+10x20"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: SlowFlowLatencyCritical
         exp_alerts:
           - exp_labels: { severity: critical, feature: ocr }
             exp_annotations:
               summary: "Feature ocr : latence critique"
-              description: "p95 à 4.875s (seuil 2,5 s)."
+              description: "p95 à 29.75s (seuil 25 s, proche de la coupure du proxy à 55 s)."
+
+  - name: dépendance Ollama en échec malgré le repli
+    interval: 1m
+    input_series:
+      - series: 'pb_dependency_failures_total{dependency="ollama",operation="scan"}'
+        values: "0+2x20"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: UpstreamDependencyErrors
+        exp_alerts:
+          - exp_labels: { severity: warning, dependency: ollama }
+            exp_annotations:
+              summary: "Dépendance ollama en erreur"
+              description: "10 appels en échec en 5 min ; les scans basculent sur le mode dégradé."
 
   - name: échecs techniques d'un flow, échecs utilisateur ignorés
     interval: 1m

@@ -66,6 +66,18 @@ describe('HttpMetricsMiddleware', () => {
     expect((await metrics.httpRequestsInFlight.get()).values[0].value).toBe(0);
   });
 
+  it('compte une requête interrompue avant la réponse comme 499, pas comme un succès', async () => {
+    const metrics = new MetricsService();
+    const { request, response } = fakeExchange('/api/ocr/scan', 'POST');
+    new HttpMetricsMiddleware(metrics).use(request, response, vi.fn());
+    request.route = { path: '/api/ocr/scan' };
+    // statusCode vaut encore 200 par défaut, mais la réponse n'a jamais été envoyée.
+    response.emit('close');
+
+    expect(await counterValue(metrics, { feature: 'ocr', status_code: '499' })).toBe(1);
+    expect(await counterValue(metrics, { feature: 'ocr', status_code: '200' })).toBe(0);
+  });
+
   it('ignore le scrape /metrics', async () => {
     const metrics = new MetricsService();
     // Monté par Nest sur un chemin : `path` vaut '/', seul `originalUrl` est complet.

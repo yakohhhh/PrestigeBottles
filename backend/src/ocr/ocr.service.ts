@@ -1,5 +1,6 @@
 import { MarketValuationService } from '../market/market-valuation.service';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { MetricsService } from '../metrics/metrics.service';
 import * as fs from 'fs';
 import * as path from 'path';
 import axios from 'axios';
@@ -29,7 +30,11 @@ function resolveLangPath(): string {
 
 @Injectable()
 export class OcrService {
-  constructor(private readonly market: MarketValuationService) {}
+  constructor(
+    private readonly market: MarketValuationService,
+    // Absent en mode embarqué (Vercel), où le service est construit sans Nest.
+    @Optional() private readonly metrics?: MetricsService,
+  ) {}
   private readonly ollamaUrl = process.env.OLLAMA_URL || 'http://localhost:11434';
   private readonly ollamaModel =
     process.env.OLLAMA_SCAN_MODEL || process.env.OLLAMA_MODEL || 'kimi-k2.5:cloud';
@@ -56,6 +61,7 @@ export class OcrService {
       }
       console.log('📄 OCR Result from Ollama:', rawText);
     } catch (error) {
+      if (this.ollamaEnabled && Buffer.isBuffer(imageBuffer)) this.metrics?.recordDependencyFailure('ollama', 'scan');
       console.warn('⚠️ Ollama unavailable, falling back to Tesseract OCR:', error instanceof Error ? error.message : String(error));
       try {
         console.log(`🖼️ Raw buffer: ${imageBuffer.length} bytes, header: ${imageBuffer.slice(0, 4).toString('hex')}`);
@@ -231,6 +237,7 @@ ${rawText}`;
         detectedQuality: this.normalizeDetectedQuality(parsed.detectedQuality),
       };
     } catch (error) {
+      this.metrics?.recordDependencyFailure('ollama', 'extract');
       console.warn(
         '⚠️ Ollama structured extraction failed, falling back to local parsing:',
         error instanceof Error ? error.message : String(error),

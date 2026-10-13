@@ -147,6 +147,20 @@ async function checkAuthFlows() {
   console.log('OK isolation des caves entre utilisateurs');
 }
 
+/** #51 : /metrics n'est jamais public (production sans METRICS_TOKEN, proxy Next). */
+async function checkMetricsProtection() {
+  if (process.env.EMBEDDED_BACKEND !== '1') {
+    const direct = await fetch('http://127.0.0.1:3001/metrics', { signal: AbortSignal.timeout(6000) });
+    assert.equal(direct.status, 401, 'production /metrics without METRICS_TOKEN must be refused');
+  }
+  for (const path of ['metrics', 'api/../metrics', '%2e%2e/metrics']) {
+    const proxied = await fetch(`http://127.0.0.1:3000/backend-api/${path}`, { signal: AbortSignal.timeout(6000) });
+    assert.notEqual(proxied.status, 200, `/backend-api/${path} must not expose metrics`);
+    assert.doesNotMatch(await proxied.text(), /pb_http_requests_total/, `/backend-api/${path} must not expose metrics`);
+  }
+  console.log('OK /metrics protégé (direct et via le proxy)');
+}
+
 try {
   if (process.env.EMBEDDED_BACKEND !== '1') start(['dist/main.js'], new URL('../backend/', import.meta.url));
   start(['node_modules/next/dist/bin/next', 'start', '--port', '3000'], new URL('../', import.meta.url));
@@ -155,6 +169,7 @@ try {
   await check('http://127.0.0.1:3000/login');
   await check('http://127.0.0.1:3000/backend-api/health', true);
   await checkAuthFlows();
+  await checkMetricsProtection();
 } finally {
   for (const child of children) child.kill('SIGTERM');
 }

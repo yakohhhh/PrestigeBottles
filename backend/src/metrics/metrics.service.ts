@@ -58,6 +58,17 @@ export class MetricsService {
     registers: [this.registry],
   });
 
+  /**
+   * Échecs d'une dépendance externe, même quand l'appelant bascule sur une
+   * solution de repli (Ollama → Tesseract) : la réponse au client reste un succès.
+   */
+  readonly dependencyFailuresTotal = new Counter({
+    name: 'pb_dependency_failures_total',
+    help: 'Appels en échec vers une dépendance externe, par dépendance et opération',
+    labelNames: ['dependency', 'operation'] as const,
+    registers: [this.registry],
+  });
+
   constructor() {
     this.registry.setDefaultLabels({ app: 'prestige-bottles-backend' });
     // CPU, mémoire, event loop lag, GC… exposés sous le préfixe `pb_`.
@@ -73,6 +84,10 @@ export class MetricsService {
     const line = JSON.stringify({ kind: 'feature_event', feature, event, outcome, error_type, duration_ms: durationMs });
     if (outcome === 'failure') this.logger.warn(line);
     else this.logger.log(line);
+  }
+
+  recordDependencyFailure(dependency: string, operation: string) {
+    this.dependencyFailuresTotal.inc({ dependency, operation });
   }
 
   recordError(feature: string, type: ErrorType) {
