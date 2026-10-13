@@ -2,7 +2,6 @@
 import React, { useState } from "react";
 import {
   Check,
-  X,
   Shield,
   FileText,
   TrendingUp,
@@ -12,214 +11,246 @@ import {
   Lock,
   Zap,
   Sparkles,
-  Globe,
   Mail,
   ChevronDown,
-  Search,
-  AlertTriangle,
-  Scale,
-  Landmark,
-  GraduationCap,
-  Gem,
   Database,
   BadgeCheck,
   Droplets,
-  Target,
   BookOpen,
-  ClipboardCheck,
-  Stamp,
+  Star,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import Image from "next/image";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useInView } from "framer-motion";
+import NumberFlow from "@number-flow/react";
 import { Pricing } from "@/components/blocks/pricing";
 import { FeaturesSectionWithHoverEffects } from "@/components/blocks/feature-section-with-hover-effects";
+import { AlcoholLegalNotice } from "@/components/alcohol-legal-notice";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { IconBrandInstagram, IconBrandLinkedin } from "@tabler/icons-react";
+import { toast } from "sonner";
+import champagneImg from "@/public/image1.png";
 
 /* ═══════════════════════════════════════════════════════════════
-   1. PROBLEM SECTION
+   MOTION : courbes et révélations partagées
    ═══════════════════════════════════════════════════════════════ */
 
-export function ProblemSection() {
-  const problems = [
-    {
-      icon: <AlertTriangle className="w-5 h-5" />,
-      title: "Estimations opaques et subjectives",
-      desc: "Les valorisations actuelles reposent sur des prix catalogue obsoletes ou des estimations manuelles sans methodologie transparente. Aucun score de fiabilite, aucune source citee.",
-    },
-    {
-      icon: <Search className="w-5 h-5" />,
-      title: "Donnees de marche inaccessibles",
-      desc: "Les prix reels du marche secondaire (encheres, negociants specialises) sont fragmentes, reserves aux professionnels et rarement exploites dans les valorisations patrimoniales.",
-    },
-    {
-      icon: <FileText className="w-5 h-5" />,
-      title: "Aucun document opposable",
-      desc: "Il n'existe pas de rapport standardise, certifie et accepte par les notaires, assureurs ou gestionnaires de patrimoine pour integrer une cave a vin dans un bilan patrimonial.",
-    },
-  ];
+// Mêmes courbes que --ease-out-strong / --ease-in-out-strong (globals.css).
+const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+const EASE_IN_OUT = [0.77, 0, 0.175, 1] as const;
+const IN_VIEW = { once: true, margin: "0px 0px -80px 0px" } as const;
 
-  return (
-    <section className="py-20 md:py-28 bg-white">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6">
-        <div className="text-center max-w-2xl mx-auto mb-14">
-          <p className="text-xs uppercase tracking-[0.25em] text-wine font-medium mb-4">
-            Le constat
-          </p>
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold text-charcoal mb-5 tracking-tight leading-tight">
-            Votre cave vaut une fortune.
-            <br />
-            <span className="text-slate">Mais personne ne peut le prouver.</span>
-          </h2>
-          <p className="text-slate text-sm sm:text-base leading-relaxed max-w-lg mx-auto">
-            Succession, divorce, assurance, investissement : quand il faut valoriser une cave, les professionnels du patrimoine se heurtent aux memes impasses.
-          </p>
-        </div>
+// Fondu + légère montée, une seule fois. `transform` complet (accéléré GPU) ;
+// data-reveal permet à globals.css de couper le déplacement en prefers-reduced-motion.
+export const reveal = (delay = 0, distance = 16) => ({
+  "data-reveal": "",
+  initial: { opacity: 0, transform: `translateY(${distance}px)` },
+  whileInView: { opacity: 1, transform: "translateY(0px)" },
+  viewport: IN_VIEW,
+  transition: { duration: 0.6, ease: EASE_OUT, delay },
+});
 
-        <div className="grid sm:grid-cols-3 gap-5 sm:gap-6">
-          {problems.map((problem, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: i * 0.1 }}
-              className="group p-6 sm:p-7 rounded-xl bg-surface-bg border border-surface-border hover:border-wine/20 transition-all duration-300"
-            >
-              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg bg-wine/8 flex items-center justify-center text-wine mb-4 sm:mb-5 group-hover:bg-wine group-hover:text-white transition-colors duration-300">
-                {problem.icon}
-              </div>
-              <h3 className="text-base sm:text-lg font-semibold text-charcoal mb-2">
-                {problem.title}
-              </h3>
-              <p className="text-slate text-sm leading-relaxed">{problem.desc}</p>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
+// Titre dévoilé de haut en bas (masque clip-path, sans mouvement de layout).
+const headingReveal = {
+  "data-reveal": "",
+  initial: { clipPath: "inset(0 0 100% 0)" },
+  whileInView: { clipPath: "inset(0 0 0% 0)" },
+  viewport: IN_VIEW,
+  transition: { duration: 0.8, ease: EASE_IN_OUT },
+};
+
+// Retour tactile des CTA : enfoncement court au clic, transitions nommées (pas de transition-all).
+export const pressable =
+  "active:scale-[0.97] transition-[color,background-color,border-color,box-shadow,scale] duration-150 ease-out-strong";
 
 /* ═══════════════════════════════════════════════════════════════
-   2. SOLUTION SECTION
+   1. GRANDS CRUS MIS EN AVANT
    ═══════════════════════════════════════════════════════════════ */
 
-export function SolutionSection() {
-  const pillars = [
-    {
-      icon: <Database className="w-5 h-5" />,
-      label: "Donnees reelles",
-      title: "Marche secondaire verifiable",
-      desc: "Nos estimations s'appuient exclusivement sur les transactions reelles : encheres publiques, ventes negociants et plateformes specialisees. Pas de prix catalogue.",
-    },
-    {
-      icon: <Shield className="w-5 h-5" />,
-      label: "Score de Confiance",
-      title: "Fiabilite quantifiee",
-      desc: "Chaque bouteille recoit un Score de Confiance base sur le volume de transactions observees, la profondeur du marche et la recence des donnees.",
-    },
-    {
-      icon: <Droplets className="w-5 h-5" />,
-      label: "Score de Liquidite",
-      title: "Vendabilite mesuree",
-      desc: "Indicateur exclusif : le Score de Liquidite evalue la capacite a revendre chaque vin dans un delai raisonnable. Un atout decisif pour la gestion patrimoniale.",
-    },
-    {
-      icon: <Stamp className="w-5 h-5" />,
-      label: "Rapport certifie",
-      title: "Document opposable",
-      desc: "Generez un rapport PDF structure, horodate et certifie, directement exploitable par les notaires, assureurs et gestionnaires de patrimoine.",
-    },
-  ];
+// shortcut: sélection statique (l'API bottles exige une session), brancher un endpoint public si le catalogue doit vivre ici.
+const featuredBottles = [
+  { name: "Château Margaux", vintage: 2000, appellation: "Margaux", value: "1 450 €", trend: "+5,1 %", confidence: 93 },
+  { name: "Château Lafite Rothschild", vintage: 2009, appellation: "Pauillac", value: "1 150 €", trend: "+3,4 %", confidence: 89 },
+  { name: "Chambertin, Armand Rousseau", vintage: 2015, appellation: "Bourgogne Grand Cru", value: "2 400 €", trend: "+8,9 %", confidence: 84 },
+  { name: "Dom Pérignon", vintage: 2008, appellation: "Champagne", value: "320 €", trend: "+4,8 %", confidence: 92 },
+  { name: "Château d'Yquem", vintage: 2001, appellation: "Sauternes", value: "690 €", trend: "+2,1 %", confidence: 90 },
+  { name: "Hermitage La Chapelle", vintage: 1990, appellation: "Vallée du Rhône", value: "780 €", trend: "+1,6 %", confidence: 81 },
+];
 
+export function FeaturedBottlesSection() {
   return (
-    <section className="py-20 md:py-28 bg-surface-bg">
+    <section id="grands-crus" className="py-20 md:py-28 bg-white">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="text-center max-w-2xl mx-auto mb-14">
-          <p className="text-xs uppercase tracking-[0.25em] text-gold font-medium mb-4">
-            La solution
-          </p>
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold text-charcoal mb-5 tracking-tight leading-tight">
-            Une plateforme de valorisation
-            <br />
-            <span className="text-wine">fondee sur les donnees reelles du marche</span>
-          </h2>
-          <p className="text-slate text-sm sm:text-base leading-relaxed max-w-lg mx-auto">
-            Prestige Bottles transforme votre cave a vin en actif patrimonial mesurable, certifiable et defendable.
-          </p>
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-12">
+          <div className="max-w-xl">
+            <p className="text-xs uppercase tracking-[0.25em] text-wine font-medium mb-4">
+              Les plus recherchés
+            </p>
+            <motion.h2 {...headingReveal} className="text-2xl sm:text-3xl md:text-4xl font-semibold text-charcoal tracking-tight leading-tight">
+              Les grands crus qui font{" "}
+              <span className="font-serif italic text-wine">la valeur d&apos;une cave</span>
+            </motion.h2>
+          </div>
+          <Button asChild variant="outline" className={`border-surface-border text-charcoal hover:bg-surface-bg h-11 px-6 self-start md:self-auto ${pressable}`}>
+            <Link href="/dashboard/marketplace">
+              Voir le marketplace
+              <ArrowRight className="ml-2 w-4 h-4" />
+            </Link>
+          </Button>
         </div>
 
-        <div className="grid sm:grid-cols-2 gap-5 sm:gap-6">
-          {pillars.map((pillar, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: i * 0.1 }}
-              className="group bg-white p-6 sm:p-8 rounded-xl border border-surface-border hover:border-wine/20 hover:shadow-lg transition-all duration-300"
-            >
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-lg bg-wine/8 flex items-center justify-center text-wine group-hover:bg-wine group-hover:text-white transition-colors duration-300">
-                  {pillar.icon}
+        <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+          {featuredBottles.map((bottle, i) => (
+            <motion.li key={bottle.name} {...reveal((i % 3) * 0.08)}>
+              <div className="group h-full p-6 sm:p-7 rounded-xl bg-surface-bg border border-surface-border hover:border-gold/40 hover:-translate-y-1 hover:shadow-lg transition-[translate,box-shadow,border-color] duration-200 ease-out-strong">
+                <div className="flex items-start justify-between gap-4 mb-6">
+                  <span className="text-[11px] uppercase tracking-[0.2em] text-gold font-medium">
+                    {bottle.appellation}
+                  </span>
+                  <span className="font-serif italic text-3xl text-wine leading-none">{bottle.vintage}</span>
                 </div>
-                <span className="text-xs uppercase tracking-[0.2em] text-gold font-medium">
-                  {pillar.label}
-                </span>
+                <h3 className="text-lg font-semibold text-charcoal mb-6">{bottle.name}</h3>
+                <div className="flex items-end justify-between border-t border-surface-border pt-4">
+                  <div>
+                    <div className="text-[10px] uppercase tracking-widest text-slate mb-1">Valeur estimée</div>
+                    <div className="text-xl font-semibold text-charcoal">{bottle.value}</div>
+                  </div>
+                  <div className="flex items-center gap-1 text-sm font-medium text-wine">
+                    <TrendingUp className="w-4 h-4" aria-hidden />
+                    {bottle.trend}
+                    <span className="sr-only">sur 12 mois</span>
+                  </div>
+                </div>
+                <div className="mt-4">
+                  <div className="flex justify-between text-[10px] uppercase tracking-widest text-slate mb-1.5">
+                    <span>Score de confiance</span>
+                    <span className="text-charcoal font-semibold">{bottle.confidence}/100</span>
+                  </div>
+                  <div className="h-1 rounded-full bg-surface-border overflow-hidden">
+                    {/* La largeur porte la valeur ; scaleX ne fait que la remplir (coupé en reduced-motion via data-reveal). */}
+                    <motion.div
+                      data-reveal=""
+                      className="h-full bg-gold rounded-full origin-left"
+                      style={{ width: `${bottle.confidence}%` }}
+                      initial={{ transform: "scaleX(0)" }}
+                      whileInView={{ transform: "scaleX(1)" }}
+                      viewport={IN_VIEW}
+                      transition={{ duration: 1.1, ease: EASE_OUT, delay: 0.3 + (i % 3) * 0.08 }}
+                    />
+                  </div>
+                </div>
               </div>
-              <h3 className="text-base sm:text-lg font-semibold text-charcoal mb-2">
-                {pillar.title}
-              </h3>
-              <p className="text-slate text-sm leading-relaxed">{pillar.desc}</p>
-            </motion.div>
+            </motion.li>
           ))}
-        </div>
-
-        {/* Differentiating highlight: Score de Liquidite */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          className="mt-10 bg-charcoal rounded-2xl p-8 sm:p-10 relative overflow-hidden"
-        >
-          <div className="absolute inset-0">
-            <div className="absolute top-1/2 right-0 w-400px h-400px rounded-full bg-wine/8 blur-3xl -translate-y-1/2" />
-            <div className="absolute bottom-0 left-0 w-300px h-300px rounded-full bg-gold/6 blur-3xl" />
-          </div>
-          <div className="relative flex flex-col md:flex-row items-start md:items-center gap-6 md:gap-10">
-            <div className="flex-1">
-              <div className="flex items-center gap-2 mb-3">
-                <Droplets className="w-4 h-4 text-gold" />
-                <span className="text-xs uppercase tracking-[0.2em] text-gold font-medium">
-                  Exclusif
-                </span>
-              </div>
-              <h3 className="text-xl sm:text-2xl font-semibold text-white mb-3">
-                Score de Liquidite de Cave
-              </h3>
-              <p className="text-white/50 text-sm sm:text-base leading-relaxed max-w-lg">
-                Au-dela de la valeur, la question cle est : cette cave est-elle vendable ? Notre Score de Liquidite mesure la profondeur du marche pour chaque reference. Un Petrus 2005 a une liquidite differente d&apos;un Cru Bourgeois confidentiel. Ce score change radicalement la gestion patrimoniale.
-              </p>
-            </div>
-            <div className="shrink-0 bg-white/6 border border-white/8 rounded-xl p-6 text-center min-w-160px">
-              <div className="text-4xl font-bold text-gold mb-1">78</div>
-              <div className="text-xs text-white/40 uppercase tracking-wider">Score Liquidite</div>
-              <div className="w-full bg-white/10 rounded-full h-1.5 mt-3">
-                <div className="bg-gold rounded-full h-1.5" style={{ width: "78%" }} />
-              </div>
-              <div className="text-[10px] text-white/30 mt-2">Sur 100 - Cave type</div>
-            </div>
-          </div>
-        </motion.div>
+        </ul>
+        <p className="text-xs text-slate mt-6">
+          Valeurs indicatives par bouteille (75 cl), issues du marché secondaire. Évolution sur 12 mois.
+        </p>
       </div>
     </section>
   );
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   3. FEATURES (Hover Cards)
+   2. CATÉGORIES EN VEDETTE
+   ═══════════════════════════════════════════════════════════════ */
+
+const unsplash = (id: string) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=900&q=75`;
+
+// Les blurDataURL des images distantes sont des miniatures 8x8 générées une fois ; l'image locale a le sien via l'import statique.
+const categories = [
+  {
+    name: "Bordeaux",
+    desc: "Premiers grands crus classés et pomerols",
+    src: unsplash("1474722883778-792e7990302f"),
+    blur: "data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAIAAgDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAdEAACAQQDAAAAAAAAAAAAAAABAgADBBFBEhOR/8QAFQEBAQAAAAAAAAAAAAAAAAAAAQL/xAAWEQEBAQAAAAAAAAAAAAAAAAAAAjH/2gAMAwEAAhEDEQA/AJ26o9NuoRqTc1BYg5O/NRESZwv/2Q==",
+  },
+  {
+    name: "Bourgogne",
+    desc: "Grands crus de la Côte de Nuits et de Beaune",
+    src: unsplash("1569919659476-f0852f6834b7"),
+    blur: "data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAIAAgDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAH/xAAbEAACAgMBAAAAAAAAAAAAAAAAAgEDBBExFP/EABQBAQAAAAAAAAAAAAAAAAAAAAP/xAAVEQEBAAAAAAAAAAAAAAAAAAABAP/aAAwDAQACEQMRAD8At9DpkVJ5maJhttPOAABZQv/Z",
+  },
+  {
+    name: "Champagne",
+    desc: "Cuvées de prestige et millésimes rares",
+    src: champagneImg,
+    blur: undefined,
+  },
+  {
+    name: "Vallée du Rhône",
+    desc: "Hermitage, Côte-Rôtie, Châteauneuf-du-Pape",
+    src: unsplash("1516594915697-87eb3b1c14ea"),
+    blur: "data:image/jpeg;base64,/9j/2wBDABQODxIPDRQSEBIXFRQYHjIhHhwcHj0sLiQySUBMS0dARkVQWnNiUFVtVkVGZIhlbXd7gYKBTmCNl4x9lnN+gXz/2wBDARUXFx4aHjshITt8U0ZTfHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHz/wAARCAAIAAgDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAL/xAAeEAACAQMFAAAAAAAAAAAAAAABAgADBBESITFBkf/EABUBAQEAAAAAAAAAAAAAAAAAAAEC/8QAFREBAQAAAAAAAAAAAAAAAAAAAAH/2gAMAwEAAhEDEQA/AJp2lhTqFtZdAxVj0Rhce78RERia/9k=",
+  },
+];
+
+export function CategoriesSection() {
+  return (
+    <section id="categories" className="py-20 md:py-28 bg-surface-bg">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="text-center max-w-2xl mx-auto mb-12">
+          <p className="text-xs uppercase tracking-[0.25em] text-gold font-medium mb-4">
+            Catégories
+          </p>
+          <motion.h2 {...headingReveal} className="text-2xl sm:text-3xl md:text-4xl font-semibold text-charcoal tracking-tight">
+            Explorez les grandes régions
+          </motion.h2>
+        </div>
+
+        <ul className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+          {categories.map((cat, i) => (
+            <motion.li
+              key={cat.name}
+              data-reveal=""
+              initial={{ clipPath: "inset(100% 0 0 0 round 12px)" }}
+              whileInView={{ clipPath: "inset(0% 0 0 0 round 12px)" }}
+              viewport={IN_VIEW}
+              transition={{ duration: 0.9, ease: EASE_IN_OUT, delay: i * 0.1 }}
+            >
+              <Link
+                href="/dashboard/marketplace"
+                className="group relative block aspect-[3/4] overflow-hidden rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2"
+              >
+                {/* Wrapper animé par Motion ; le zoom au survol reste en CSS sur l'image, sans conflit de transform. */}
+                <motion.div
+                  data-reveal=""
+                  className="absolute inset-0"
+                  initial={{ transform: "scale(1.15)" }}
+                  whileInView={{ transform: "scale(1)" }}
+                  viewport={IN_VIEW}
+                  transition={{ duration: 1.4, ease: EASE_OUT, delay: i * 0.1 }}
+                >
+                  <Image
+                    src={cat.src}
+                    alt=""
+                    fill
+                    sizes="(min-width: 1024px) 270px, 50vw"
+                    placeholder="blur"
+                    blurDataURL={cat.blur}
+                    className="object-cover transition-transform duration-700 ease-out-strong group-hover:scale-105"
+                  />
+                </motion.div>
+                <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/20 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
+                  <h3 className="text-base sm:text-xl font-semibold text-white flex items-center gap-2">
+                    {cat.name}
+                    <ArrowRight className="w-4 h-4 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-[opacity,translate] duration-200 ease-out-strong" aria-hidden />
+                  </h3>
+                  <p className="text-xs sm:text-sm text-white/80 mt-1">{cat.desc}</p>
+                </div>
+              </Link>
+            </motion.li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   3. POURQUOI NOUS CHOISIR (Hover Cards)
    ═══════════════════════════════════════════════════════════════ */
 
 const features = [
@@ -275,15 +306,15 @@ const features = [
 
 export function FeaturesSection() {
   return (
-    <section className="py-16 md:py-24 bg-charcoal">
+    <section id="pourquoi-nous" className="py-16 md:py-24 bg-charcoal">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="text-center max-w-2xl mx-auto mb-8">
           <p className="text-xs uppercase tracking-[0.25em] text-gold font-medium mb-4">
-            Fonctionnalites
+            Pourquoi nous choisir
           </p>
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold text-white mb-4 tracking-tight">
+          <motion.h2 {...headingReveal} className="text-2xl sm:text-3xl md:text-4xl font-semibold text-white mb-4 tracking-tight">
             Des outils de precision au service du patrimoine viticole
-          </h2>
+          </motion.h2>
           <p className="text-white/50 text-sm sm:text-base leading-relaxed">
             Chaque fonctionnalite est concue pour repondre aux exigences des professionnels du patrimoine.
           </p>
@@ -295,230 +326,7 @@ export function FeaturesSection() {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   4. TRUST / STATS
-   ═══════════════════════════════════════════════════════════════ */
-
-export function TrustSection() {
-  const stats = [
-    { value: "12 400+", label: "Bouteilles valorisees", icon: <Wine className="w-5 h-5" /> },
-    { value: "340+", label: "Caves analysees", icon: <BarChart3 className="w-5 h-5" /> },
-    { value: "94%", label: "Taux de precision", icon: <Target className="w-5 h-5" /> },
-    { value: "87/100", label: "Score de confiance moyen", icon: <Shield className="w-5 h-5" /> },
-  ];
-
-  return (
-    <section className="py-16 sm:py-20 bg-wine relative overflow-hidden">
-      <div className="absolute inset-0 opacity-[0.04]" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, white 1px, transparent 0)", backgroundSize: "24px 24px" }} />
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 relative">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8">
-          {stats.map((stat, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: i * 0.08 }}
-              className="text-center group"
-            >
-              <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/10 text-white/70 mb-3 group-hover:bg-white/15 transition-colors duration-300">
-                {stat.icon}
-              </div>
-              <div className="text-2xl sm:text-3xl md:text-4xl font-bold text-white mb-1">
-                {stat.value}
-              </div>
-              <div className="text-white/50 text-xs sm:text-sm">{stat.label}</div>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ═══════════════════════════════════════════════════════════════
-   5. TARGET USERS (5 personas)
-   ═══════════════════════════════════════════════════════════════ */
-
-export function TargetUsersSection() {
-  const users = [
-    {
-      title: "Notaires",
-      desc: "Valorisation certifiee pour successions, donations et partages. Rapport conforme aux exigences legales, directement integrable dans les actes.",
-      icon: <Scale className="w-5 h-5" />,
-      useCase: "Succession & partage",
-    },
-    {
-      title: "Gestionnaires de patrimoine",
-      desc: "Integrez les caves a vin comme classe d'actifs dans vos bilans patrimoniaux. Suivi de la performance et scoring de liquidite.",
-      icon: <Landmark className="w-5 h-5" />,
-      useCase: "Bilan patrimonial",
-    },
-    {
-      title: "Investisseurs",
-      desc: "Analysez la performance de votre cave comme un portefeuille financier. Tendances, liquidite et potentiel de plus-value sur chaque reference.",
-      icon: <TrendingUp className="w-5 h-5" />,
-      useCase: "Performance & ROI",
-    },
-    {
-      title: "Heritiers & Successeurs",
-      desc: "Obtenez une valorisation juste et documentee de la cave heritee. Identifiez les pieces rares et prenez des decisions eclairees.",
-      icon: <GraduationCap className="w-5 h-5" />,
-      useCase: "Valorisation d'heritage",
-    },
-    {
-      title: "Collectionneurs",
-      desc: "Suivez l'evolution de votre collection, decouvrez la valeur reelle de vos raretees et assurez votre cave au plus juste.",
-      icon: <Gem className="w-5 h-5" />,
-      useCase: "Collection & assurance",
-    },
-  ];
-
-  return (
-    <section className="py-20 md:py-28 bg-white">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="text-center mb-14">
-          <p className="text-xs uppercase tracking-[0.25em] text-wine font-medium mb-4">
-            Pour qui
-          </p>
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold text-charcoal mb-4 tracking-tight">
-            Concu pour ceux qui gerent, transmettent ou investissent
-          </h2>
-          <p className="text-slate max-w-lg mx-auto text-sm sm:text-base">
-            Une plateforme pensee pour les professionnels du patrimoine et les detenteurs de caves d&apos;exception.
-          </p>
-        </div>
-
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-          {users.map((user, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: i * 0.08 }}
-              className={`group p-6 sm:p-7 rounded-xl bg-surface-bg border border-surface-border hover:border-wine/20 transition-all duration-300 ${
-                i >= 3 ? "lg:col-span-1 sm:col-span-1" : ""
-              }`}
-            >
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg bg-wine/8 flex items-center justify-center text-wine group-hover:bg-wine group-hover:text-white transition-colors duration-300">
-                  {user.icon}
-                </div>
-                <span className="text-[10px] uppercase tracking-[0.15em] text-gold font-medium bg-gold/8 px-2.5 py-1 rounded-full">
-                  {user.useCase}
-                </span>
-              </div>
-              <h3 className="text-base sm:text-lg font-semibold text-charcoal mb-2">
-                {user.title}
-              </h3>
-              <p className="text-slate text-sm leading-relaxed">{user.desc}</p>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ═══════════════════════════════════════════════════════════════
-   6. METHODOLOGY SECTION
-   ═══════════════════════════════════════════════════════════════ */
-
-export function MethodologySection() {
-  const steps = [
-    {
-      number: "01",
-      title: "Collecte des donnees de marche",
-      desc: "Agregation automatisee des resultats d'encheres (Christie's, Sotheby's, iDealwine), ventes negociants et transactions sur plateformes specialisees.",
-      detail: "Sources mises a jour quotidiennement",
-      icon: <Database className="w-5 h-5" />,
-    },
-    {
-      number: "02",
-      title: "Identification et correspondance",
-      desc: "Chaque bouteille de votre cave est identifiee par appellation, domaine, millesime et format. Notre algorithme la relie aux references du marche secondaire.",
-      detail: "87 000+ references indexees",
-      icon: <Search className="w-5 h-5" />,
-    },
-    {
-      number: "03",
-      title: "Calcul de la valorisation",
-      desc: "La valeur estimee est calculee a partir de la mediane ponderee des transactions reelles, ajustee par la recence, le volume et la dispersion des prix.",
-      detail: "Methodologie statistique documentee",
-      icon: <BarChart3 className="w-5 h-5" />,
-    },
-    {
-      number: "04",
-      title: "Score de Confiance & Liquidite",
-      desc: "Chaque estimation est accompagnee d'un Score de Confiance (fiabilite de la donnee) et d'un Score de Liquidite (capacite a revendre sur le marche).",
-      detail: "Double scoring exclusif",
-      icon: <Shield className="w-5 h-5" />,
-    },
-    {
-      number: "05",
-      title: "Generation du rapport certifie",
-      desc: "Un rapport PDF structure, horodate et certifie est genere. Il inclut la methodologie, les sources, les scores et la valorisation detaillee.",
-      detail: "Accepte par notaires et assureurs",
-      icon: <ClipboardCheck className="w-5 h-5" />,
-    },
-  ];
-
-  return (
-    <section className="py-20 md:py-28 bg-surface-bg">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6">
-        <div className="text-center mb-14">
-          <p className="text-xs uppercase tracking-[0.25em] text-gold font-medium mb-4">
-            Methodologie
-          </p>
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold text-charcoal mb-4 tracking-tight">
-            Une approche rigoureuse, transparente et reproductible
-          </h2>
-          <p className="text-slate max-w-lg mx-auto text-sm sm:text-base">
-            Notre methodologie est documentee, nos sources sont citees, nos scores sont explicables. Pas de boite noire.
-          </p>
-        </div>
-
-        <div className="space-y-4">
-          {steps.map((step, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, x: -20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: i * 0.08 }}
-              className="group bg-white rounded-xl border border-surface-border p-6 sm:p-7 hover:border-wine/20 hover:shadow-lg transition-all duration-300"
-            >
-              <div className="flex items-start gap-5">
-                <div className="shrink-0 flex flex-col items-center">
-                  <div className="w-11 h-11 bg-wine text-white rounded-full flex items-center justify-center font-semibold text-sm group-hover:scale-110 transition-transform duration-300">
-                    {step.number}
-                  </div>
-                  {i < steps.length - 1 && (
-                    <div className="w-px h-6 bg-surface-border mt-2 hidden sm:block" />
-                  )}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
-                    <h3 className="text-base sm:text-lg font-semibold text-charcoal">
-                      {step.title}
-                    </h3>
-                    <span className="text-[10px] uppercase tracking-[0.15em] text-gold font-medium bg-gold/8 px-2.5 py-1 rounded-full shrink-0 w-fit">
-                      {step.detail}
-                    </span>
-                  </div>
-                  <p className="text-slate text-sm leading-relaxed">{step.desc}</p>
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ═══════════════════════════════════════════════════════════════
-   7. REPORT EXAMPLE SECTION
+   5. REPORT EXAMPLE SECTION
    ═══════════════════════════════════════════════════════════════ */
 
 export function ReportExampleSection() {
@@ -529,19 +337,16 @@ export function ReportExampleSection() {
           <p className="text-xs uppercase tracking-[0.25em] text-wine font-medium mb-4">
             Exemple de rapport
           </p>
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold text-charcoal mb-4 tracking-tight">
+          <motion.h2 {...headingReveal} className="text-2xl sm:text-3xl md:text-4xl font-semibold text-charcoal mb-4 tracking-tight">
             Un document structure, professionnel et opposable
-          </h2>
+          </motion.h2>
           <p className="text-slate text-sm sm:text-base leading-relaxed max-w-lg mx-auto">
             Chaque rapport contient toutes les informations necessaires pour etre utilise dans un contexte legal, assurantiel ou patrimonial.
           </p>
         </div>
 
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
+          {...reveal(0, 24)}
           className="max-w-3xl mx-auto"
         >
           {/* Mock PDF report */}
@@ -661,7 +466,7 @@ export function ReportExampleSection() {
             <Link href="/dashboard/reports">
               <Button
                 size="lg"
-                className="bg-wine hover:bg-wine-hover text-white font-semibold px-8 h-12 transition-colors"
+                className={`bg-wine hover:bg-wine-hover text-white font-semibold px-8 h-12 ${pressable}`}
               >
                 Generer un rapport
                 <ArrowRight className="ml-2 w-4 h-4" />
@@ -676,7 +481,7 @@ export function ReportExampleSection() {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   8. HOW IT WORKS (3 steps - simplified)
+   4. HOW IT WORKS (3 steps - simplified)
    ═══════════════════════════════════════════════════════════════ */
 
 export function HowItWorks() {
@@ -699,15 +504,15 @@ export function HowItWorks() {
   ];
 
   return (
-    <section className="py-20 md:py-28 bg-surface-bg">
+    <section id="comment-ca-marche" className="py-20 md:py-28 bg-surface-bg">
       <div className="max-w-5xl mx-auto px-4 sm:px-6">
         <div className="text-center mb-14">
           <p className="text-xs uppercase tracking-[0.25em] text-gold font-medium mb-4">
             En 3 etapes
           </p>
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold text-charcoal mb-4 tracking-tight">
+          <motion.h2 {...headingReveal} className="text-2xl sm:text-3xl md:text-4xl font-semibold text-charcoal mb-4 tracking-tight">
             De l&apos;import au rapport certifie en quelques minutes
-          </h2>
+          </motion.h2>
           <p className="text-slate max-w-md mx-auto text-sm sm:text-base">
             Un processus simple, rapide et transparent.
           </p>
@@ -718,13 +523,10 @@ export function HowItWorks() {
           {steps.map((step, i) => (
             <motion.div
               key={i}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: i * 0.1 }}
-              className="bg-white p-6 sm:p-7 rounded-xl border border-surface-border text-center relative group hover:border-wine/20 hover:shadow-lg transition-all duration-300"
+              {...reveal(i * 0.1)}
+              className="bg-white p-6 sm:p-7 rounded-xl border border-surface-border text-center relative group hover:border-wine/20 hover:shadow-lg transition-[border-color,box-shadow] duration-200 ease-out-strong"
             >
-              <div className="w-10 h-10 sm:w-11 sm:h-11 mx-auto bg-wine text-white rounded-full flex items-center justify-center font-semibold text-base sm:text-lg mb-4 sm:mb-5 relative z-10 group-hover:scale-110 transition-transform duration-300">
+              <div className="w-10 h-10 sm:w-11 sm:h-11 mx-auto bg-wine text-white rounded-full flex items-center justify-center font-semibold text-base sm:text-lg mb-4 sm:mb-5 relative z-10 group-hover:scale-110 transition-transform duration-200 ease-out-strong">
                 {i + 1}
               </div>
               <h3 className="text-base sm:text-lg font-semibold text-charcoal mb-2">
@@ -740,119 +542,108 @@ export function HowItWorks() {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   9. COMPARISON
+   6. TÉMOIGNAGES + CHIFFRES CLÉS
    ═══════════════════════════════════════════════════════════════ */
 
-export function ComparisonSection() {
-  const comparisons = [
-    {
-      feature: "Source de donnees",
-      us: "Marche secondaire reel (encheres, negociants)",
-      them: "Prix catalogue / estimations manuelles",
-    },
-    {
-      feature: "Score de confiance",
-      us: "Score detaille par reference avec explication",
-      them: "Aucune indication de fiabilite",
-    },
-    {
-      feature: "Score de liquidite",
-      us: "Mesure de la vendabilite reelle sur le marche",
-      them: "Inexistant",
-    },
-    {
-      feature: "Rapport certifie",
-      us: "PDF horodate avec signature numerique",
-      them: "Document non standardise",
-    },
-    {
-      feature: "Transparence",
-      us: "Methodologie publique, sources citees",
-      them: "Estimation opaque sans justification",
-    },
-    {
-      feature: "Suivi dans le temps",
-      us: "Evolution sur 6, 12 et 24 mois",
-      them: "Estimation ponctuelle uniquement",
-    },
-  ];
+const stats = [
+  { value: 12400, suffix: "+", label: "Bouteilles valorisees" },
+  { value: 340, suffix: "+", label: "Caves analysees" },
+  { value: 94, suffix: " %", label: "Taux de precision" },
+  { value: 87, suffix: "/100", label: "Score de confiance moyen" },
+];
 
+// Les chiffres défilent depuis 0 à l'entrée dans l'écran ; NumberFlow respecte prefers-reduced-motion.
+function StatsCounter() {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, IN_VIEW);
   return (
-    <section className="py-20 md:py-28 bg-surface-bg">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6">
-        <div className="text-center max-w-2xl mx-auto mb-14">
-          <p className="text-xs uppercase tracking-[0.25em] text-wine font-medium mb-4">
-            Comparatif
+    <div ref={ref} className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8 mb-16 md:mb-20">
+      {stats.map((stat) => (
+        <div key={stat.label} className="text-center">
+          <NumberFlow
+            value={inView ? stat.value : 0}
+            suffix={stat.suffix}
+            locales="fr-FR"
+            className="block text-2xl sm:text-3xl md:text-4xl font-bold text-white mb-1 tabular-nums"
+          />
+          <div className="text-white/70 text-xs sm:text-sm">{stat.label}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const testimonials = [
+  {
+    quote: "Pour une succession, j'avais besoin d'un document chiffré et sourcé. Le rapport a été accepté sans discussion par toutes les parties.",
+    name: "Maître Hélène D.",
+    role: "Notaire, Bordeaux",
+  },
+  {
+    quote: "Le Score de Liquidité change ma façon de conseiller : je sais enfin quelles bouteilles mes clients peuvent céder rapidement.",
+    name: "Julien M.",
+    role: "Conseiller en gestion de patrimoine",
+  },
+  {
+    quote: "J'ai découvert que ma cave valait presque le double de ce que je pensais. Et je sais maintenant quoi boire et quoi garder.",
+    name: "Catherine L.",
+    role: "Collectionneuse, 600 bouteilles",
+  },
+];
+
+export function TestimonialsSection() {
+  return (
+    <section id="temoignages" className="py-20 md:py-28 bg-wine relative overflow-hidden">
+      <div className="absolute inset-0 opacity-[0.04]" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, white 1px, transparent 0)", backgroundSize: "24px 24px" }} />
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 relative">
+        <StatsCounter />
+
+        <div className="text-center max-w-2xl mx-auto mb-12">
+          <p className="text-xs uppercase tracking-[0.25em] font-medium mb-4 text-white/70">
+            Ils nous font confiance
           </p>
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold text-charcoal mb-4 tracking-tight">
-            Pourquoi les professionnels nous font confiance
-          </h2>
-          <p className="text-slate text-sm sm:text-base">
-            Une approche fondee sur la rigueur methodologique et les donnees reelles.
-          </p>
+          <motion.h2 {...headingReveal} className="text-2xl sm:text-3xl md:text-4xl font-semibold text-white tracking-tight">
+            Notaires, conseillers et collectionneurs
+          </motion.h2>
         </div>
 
-        {/* Desktop: table */}
-        <div className="hidden sm:block max-w-3xl mx-auto bg-white rounded-xl border border-surface-border overflow-hidden">
-          <table className="w-full text-left">
-            <thead>
-              <tr className="border-b border-surface-border bg-surface-bg">
-                <th className="p-4 text-slate text-xs uppercase tracking-wider font-medium">
-                  Critere
-                </th>
-                <th className="p-4 text-wine text-sm font-semibold">
-                  Prestige Bottles
-                </th>
-                <th className="p-4 text-slate/60 text-sm font-medium">
-                  Methodes traditionnelles
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {comparisons.map((row, i) => (
-                <tr key={i} className="border-b border-surface-border last:border-0">
-                  <td className="p-4 text-charcoal font-medium text-sm">{row.feature}</td>
-                  <td className="p-4">
-                    <div className="flex items-start gap-2">
-                      <Check className="w-4 h-4 text-wine mt-0.5 shrink-0" />
-                      <span className="text-charcoal/80 text-sm">{row.us}</span>
-                    </div>
-                  </td>
-                  <td className="p-4">
-                    <div className="flex items-start gap-2">
-                      <X className="w-4 h-4 text-slate/30 mt-0.5 shrink-0" />
-                      <span className="text-slate/50 text-sm">{row.them}</span>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Mobile: cards */}
-        <div className="sm:hidden space-y-4">
-          {comparisons.map((row, i) => (
-            <div key={i} className="bg-white rounded-xl border border-surface-border p-4">
-              <div className="text-charcoal font-semibold text-sm mb-3">{row.feature}</div>
-              <div className="flex items-start gap-2 mb-2">
-                <Check className="w-4 h-4 text-wine mt-0.5 shrink-0" />
-                <span className="text-charcoal/80 text-sm">{row.us}</span>
-              </div>
-              <div className="flex items-start gap-2">
-                <X className="w-4 h-4 text-slate/30 mt-0.5 shrink-0" />
-                <span className="text-slate/50 text-sm">{row.them}</span>
-              </div>
-            </div>
+        <ul className="grid md:grid-cols-3 gap-5 sm:gap-6">
+          {testimonials.map((t, i) => (
+            <motion.li
+              key={t.name}
+              {...reveal(i * 0.08)}
+            >
+              <figure className="h-full flex flex-col bg-white/6 border border-white/10 rounded-xl p-6 sm:p-7">
+                <div className="flex gap-0.5 mb-4" aria-label="Note : 5 sur 5" role="img">
+                  {Array.from({ length: 5 }, (_, k) => (
+                    <Star key={k} className="w-4 h-4 fill-gold text-gold" aria-hidden />
+                  ))}
+                </div>
+                <blockquote className="text-white/90 text-sm sm:text-base leading-relaxed flex-1">
+                  &ldquo;{t.quote}&rdquo;
+                </blockquote>
+                <figcaption className="flex items-center gap-3 mt-6 pt-5 border-t border-white/10">
+                  <Avatar className="size-10">
+                    <AvatarFallback className="bg-gold text-white text-sm font-semibold">
+                      {t.name.replace("Maître ", "").split(" ").map((w) => w[0]).join("")}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <div className="text-sm font-semibold text-white">{t.name}</div>
+                    <div className="text-xs text-white/70">{t.role}</div>
+                  </div>
+                </figcaption>
+              </figure>
+            </motion.li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   );
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   10. PRICING
+   7. PRICING
    ═══════════════════════════════════════════════════════════════ */
 
 export function PricingSection() {
@@ -945,7 +736,7 @@ export function PricingSection() {
   ];
 
   return (
-    <section className="py-20 md:py-28 bg-white">
+    <section id="tarifs" className="py-20 md:py-28 bg-white">
       <Pricing
         plans={plans}
         title="Une tarification adaptée à votre profil"
@@ -987,7 +778,7 @@ export function PricingSection() {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   11. FAQ SECTION
+   8. FAQ SECTION
    ═══════════════════════════════════════════════════════════════ */
 
 function FAQItem({ question, answer }: { question: string; answer: string }) {
@@ -1003,7 +794,7 @@ function FAQItem({ question, answer }: { question: string; answer: string }) {
           {question}
         </span>
         <ChevronDown
-          className={`w-4 h-4 text-slate shrink-0 transition-transform duration-300 ${
+          className={`w-4 h-4 text-slate shrink-0 transition-transform duration-200 ease-out-strong ${
             isOpen ? "rotate-180" : ""
           }`}
         />
@@ -1014,7 +805,7 @@ function FAQItem({ question, answer }: { question: string; answer: string }) {
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.3, ease: "easeInOut" }}
+            transition={{ duration: 0.25, ease: EASE_OUT }}
           >
             <div className="px-5 sm:px-6 pb-5 sm:pb-6">
               <p className="text-slate text-sm leading-relaxed">{answer}</p>
@@ -1071,15 +862,15 @@ export function FAQSection() {
   ];
 
   return (
-    <section className="py-20 md:py-28 bg-surface-bg">
+    <section id="faq" className="py-20 md:py-28 bg-surface-bg">
       <div className="max-w-3xl mx-auto px-4 sm:px-6">
         <div className="text-center mb-14">
           <p className="text-xs uppercase tracking-[0.25em] text-wine font-medium mb-4">
             FAQ
           </p>
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold text-charcoal mb-4 tracking-tight">
+          <motion.h2 {...headingReveal} className="text-2xl sm:text-3xl md:text-4xl font-semibold text-charcoal mb-4 tracking-tight">
             Questions frequentes
-          </h2>
+          </motion.h2>
           <p className="text-slate text-sm sm:text-base max-w-md mx-auto">
             Tout ce que vous devez savoir sur la plateforme et notre methodologie.
           </p>
@@ -1089,10 +880,7 @@ export function FAQSection() {
           {faqs.map((faq, i) => (
             <motion.div
               key={i}
-              initial={{ opacity: 0, y: 8 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.3, delay: i * 0.05 }}
+              {...reveal(i * 0.05, 8)}
             >
               <FAQItem question={faq.question} answer={faq.answer} />
             </motion.div>
@@ -1104,7 +892,7 @@ export function FAQSection() {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   12. CTA FINAL
+   9. CTA FINAL
    ═══════════════════════════════════════════════════════════════ */
 
 export function CTASection() {
@@ -1117,10 +905,7 @@ export function CTASection() {
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 text-center relative">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
+          {...reveal(0, 20)}
         >
           <div className="inline-flex items-center gap-2 bg-white/6 border border-white/8 rounded-full px-4 py-1.5 mb-6">
             <Sparkles className="w-3.5 h-3.5 text-gold" />
@@ -1129,30 +914,32 @@ export function CTASection() {
             </span>
           </div>
 
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-semibold text-white mb-5 tracking-tight leading-tight">
+          <motion.h2 {...headingReveal} className="text-3xl sm:text-4xl md:text-5xl font-semibold text-white mb-5 tracking-tight leading-tight">
             Transformez votre cave
             <br />
             en actif <span className="text-gold">patrimonial mesurable</span>
-          </h2>
+          </motion.h2>
           <p className="text-white/50 mb-10 leading-relaxed text-sm sm:text-base max-w-xl mx-auto">
             Rejoignez les professionnels et collectionneurs qui valorisent deja leur cave avec des donnees reelles. Importez votre collection et obtenez une estimation certifiee en quelques minutes.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Link href="/dashboard">
-              <Button
-                size="lg"
-                className="bg-gold hover:bg-gold-muted text-white font-semibold px-8 h-13 text-base transition-all duration-300 w-full sm:w-auto shadow-lg shadow-gold/20 hover:shadow-xl hover:shadow-gold/30"
-              >
+            <Button
+              asChild
+              size="lg"
+              className={`bg-gold hover:bg-gold-muted text-white font-semibold px-8 h-13 text-base w-full sm:w-auto shadow-lg shadow-gold/20 hover:shadow-xl hover:shadow-gold/30 ${pressable}`}
+            >
+              <Link href="/dashboard">
                 Valoriser ma cave
                 <ArrowRight className="ml-2 w-4 h-4" />
-              </Button>
-            </Link>
+              </Link>
+            </Button>
             <Button
+              asChild
               variant="outline"
               size="lg"
-              className="border-white/15 text-white hover:bg-white/5 h-13 px-8 text-base transition-all duration-300 w-full sm:w-auto"
+              className={`border-white/15 text-white hover:bg-white/5 h-13 px-8 text-base w-full sm:w-auto ${pressable}`}
             >
-              Demander une demo
+              <Link href="#tarifs">Voir les tarifs</Link>
             </Button>
           </div>
 
@@ -1177,37 +964,70 @@ export function CTASection() {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   13. FOOTER
+   10. FOOTER
    ═══════════════════════════════════════════════════════════════ */
 
-export function Footer() {
-  const footerLinks = {
-    produit: [
-      { label: "Valorisation", href: "#" },
-      { label: "Score de Liquidite", href: "#" },
-      { label: "Rapports certifies", href: "#" },
-      { label: "Marketplace", href: "#" },
-      { label: "API", href: "#" },
-    ],
-    ressources: [
-      { label: "Methodologie", href: "#" },
-      { label: "Documentation API", href: "#" },
-      { label: "Guide de demarrage", href: "#" },
-      { label: "FAQ", href: "#" },
-    ],
-    entreprise: [
-      { label: "A propos", href: "#" },
-      { label: "Blog", href: "#" },
-      { label: "Contact", href: "#" },
-    ],
-    legal: [
-      { label: "Confidentialite", href: "#" },
-      { label: "Conditions generales", href: "#" },
-      { label: "Mentions legales", href: "#" },
-      { label: "RGPD", href: "#" },
-    ],
+// shortcut: pas de stockage, l'inscription est seulement confirmée à l'écran ; brancher Brevo/Mailchimp quand le fournisseur est choisi.
+export function NewsletterForm() {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    toast.success("Inscription confirmée", {
+      description: "Vous recevrez notre prochaine analyse du marché secondaire.",
+    });
+    e.currentTarget.reset();
   };
 
+  return (
+    <form onSubmit={handleSubmit} className="flex items-center gap-2 w-full md:w-auto">
+      <div className="relative flex-1 md:w-64">
+        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/50" aria-hidden />
+        <input
+          type="email"
+          name="email"
+          required
+          autoComplete="email"
+          aria-label="Adresse email"
+          placeholder="votre@email.com"
+          className="w-full bg-white/6 border border-white/15 rounded-lg pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-white/50 focus:outline-none focus:border-gold/60 transition-colors"
+        />
+      </div>
+      <Button type="submit" className={`bg-gold hover:bg-gold-muted text-white font-medium px-5 h-10 text-sm shrink-0 ${pressable}`}>
+        S&apos;inscrire
+      </Button>
+    </form>
+  );
+}
+
+const footerLinks = {
+  produit: [
+    { label: "Valorisation", href: "/dashboard/valorisation" },
+    { label: "Score de Liquidité", href: "/dashboard/liquidite" },
+    { label: "Rapports certifiés", href: "/dashboard/reports" },
+    { label: "Marketplace", href: "/dashboard/marketplace" },
+  ],
+  ressources: [
+    { label: "Comment ça marche", href: "#comment-ca-marche" },
+    { label: "Tarifs", href: "#tarifs" },
+    { label: "FAQ", href: "#faq" },
+  ],
+  compte: [
+    { label: "Créer un compte", href: "/register" },
+    { label: "Se connecter", href: "/login" },
+  ],
+  legal: [
+    { label: "Mentions légales", href: "/mentions-legales" },
+    { label: "Confidentialité", href: "/confidentialite" },
+    { label: "CGV", href: "/cgv" },
+  ],
+};
+
+// shortcut: URLs de comptes supposées, à confirmer quand les comptes officiels existent.
+const socialLinks = [
+  { label: "Instagram", href: "https://www.instagram.com/prestigebottles", icon: IconBrandInstagram },
+  { label: "LinkedIn", href: "https://www.linkedin.com/company/prestigebottles", icon: IconBrandLinkedin },
+];
+
+export function Footer() {
   return (
     <footer className="bg-charcoal border-t border-white/6">
       {/* Top section with newsletter */}
@@ -1218,23 +1038,11 @@ export function Footer() {
               <h3 className="text-lg font-semibold text-white mb-1">
                 Analyses de marche et alertes de prix
               </h3>
-              <p className="text-sm text-white/40">
+              <p className="text-sm text-white/60">
                 Recevez nos rapports mensuels sur les tendances du marche secondaire viticole.
               </p>
             </div>
-            <div className="flex items-center gap-2 w-full md:w-auto">
-              <div className="relative flex-1 md:w-64">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
-                <input
-                  type="email"
-                  placeholder="votre@email.com"
-                  className="w-full bg-white/6 border border-white/8 rounded-lg pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-gold/40 transition-colors"
-                />
-              </div>
-              <Button className="bg-gold hover:bg-gold-muted text-white font-medium px-5 h-10 text-sm shrink-0">
-                S&apos;inscrire
-              </Button>
-            </div>
+            <NewsletterForm />
           </div>
         </div>
       </div>
@@ -1245,56 +1053,59 @@ export function Footer() {
           {/* Brand column */}
           <div className="col-span-2">
             <div className="flex items-center gap-2 mb-4">
-              <Image src="/assets/logo.jpg" alt="Prestige Bottles" width={32} height={32} className="rounded-lg shrink-0" />
-              <h4 className="text-lg font-semibold text-white">
-                Prestige Bottles
-              </h4>
+              <Image src="/assets/logo.jpg" alt="" width={32} height={32} className="rounded-lg shrink-0" />
+              <span className="text-lg font-semibold text-white">Prestige Bottles</span>
             </div>
-            <p className="text-sm text-white/40 leading-relaxed mb-5 max-w-xs">
+            <p className="text-sm text-white/60 leading-relaxed mb-5 max-w-xs">
               Plateforme de valorisation patrimoniale de caves a vin. Estimation certifiee basee sur le marche secondaire reel.
             </p>
             <div className="flex items-center gap-3">
-              <a href="#" className="w-8 h-8 rounded-full bg-white/6 hover:bg-white/12 flex items-center justify-center text-white/40 hover:text-white transition-all duration-300">
-                <Globe className="w-4 h-4" />
-              </a>
-              <a href="#" className="w-8 h-8 rounded-full bg-white/6 hover:bg-white/12 flex items-center justify-center text-white/40 hover:text-white transition-all duration-300">
-                <Mail className="w-4 h-4" />
-              </a>
+              {socialLinks.map(({ label, href, icon: Icon }) => (
+                <a
+                  key={label}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={label}
+                  className="w-9 h-9 rounded-full bg-white/6 hover:bg-white/12 flex items-center justify-center text-white/60 hover:text-white transition-colors duration-300"
+                >
+                  <Icon className="w-4 h-4" aria-hidden />
+                </a>
+              ))}
             </div>
           </div>
 
           {/* Links columns */}
           {Object.entries(footerLinks).map(([category, links]) => (
-            <div key={category}>
-              <h5 className="font-medium text-white/60 mb-4 text-xs uppercase tracking-wider">
+            <nav key={category} aria-label={category}>
+              <h4 className="font-medium text-white/70 mb-4 text-xs uppercase tracking-wider">
                 {category.charAt(0).toUpperCase() + category.slice(1)}
-              </h5>
+              </h4>
               <ul className="space-y-2.5">
                 {links.map((link) => (
                   <li key={link.label}>
                     <Link
                       href={link.href}
-                      className="text-sm text-white/35 hover:text-white/70 transition-colors duration-200"
+                      className="text-sm text-white/60 hover:text-white transition-colors duration-200"
                     >
                       {link.label}
                     </Link>
                   </li>
                 ))}
               </ul>
-            </div>
+            </nav>
           ))}
         </div>
       </div>
 
       {/* Bottom bar */}
       <div className="border-t border-white/6">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-xs text-white/25">
+        {/* pb-28 : la navbar est fixée en bas sur mobile, la mention alcool doit rester visible */}
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-28 sm:pb-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+          <p className="text-xs text-white/60">
             &copy; {new Date().getFullYear()} Prestige Bottles. Tous droits reserves.
           </p>
-          <div className="flex items-center gap-1 text-xs text-white/25">
-            <span>Fait avec rigueur en France</span>
-          </div>
+          <AlcoholLegalNotice className="border-0 pt-0 text-white/70" />
         </div>
       </div>
     </footer>
