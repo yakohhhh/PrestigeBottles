@@ -31,7 +31,9 @@ export function routeSupabase(request: NextRequest) {
     response.headers.set('Expires', '0');
     return response;
   }
-  return { client, finish };
+  /** Oublie les cookies posés par le SDK pendant la requête (déconnexion). */
+  const discard = () => pending.clear();
+  return { client, finish, discard };
 }
 
 /** Explicit origin check complements SameSite cookies for login/logout CSRF. */
@@ -51,7 +53,9 @@ export async function supabaseAuthRoute(request: NextRequest, operation: Operati
     if (operation === 'logout') {
       const { error } = await client.auth.signOut({ scope: 'local' });
       // La session locale est toujours fermée, même si Supabase est injoignable :
-      // sur un poste partagé, l'utilisateur ne doit pas rester connecté.
+      // sur un poste partagé, l'utilisateur ne doit pas rester connecté. Un jeton
+      // rafraîchi pendant signOut ne doit pas remplacer les suppressions ci-dessous.
+      route.discard();
       const response = NextResponse.json(error ? { ok: true, revoked: false } : { ok: true });
       if (error) console.warn('[auth] Supabase logout failed; local session cleared without revoking the refresh token.');
       for (const cookie of request.cookies.getAll()) {

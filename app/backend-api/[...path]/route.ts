@@ -23,8 +23,11 @@ async function handle(request: NextRequest, context: Context) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
+  const clientAuthorization = request.headers.get('authorization');
   const token = await requestAccessToken(request);
   if (token) headers.set('authorization', `Bearer ${token}`);
+  // Jeton tiré des cookies : le backend ne doit pas le renvoyer au navigateur.
+  if (token && !clientAuthorization) headers.set('x-pb-session-source', 'cookie');
   // The upstream only needs the access token, never the browser's refresh token.
   headers.delete('cookie');
   try {
