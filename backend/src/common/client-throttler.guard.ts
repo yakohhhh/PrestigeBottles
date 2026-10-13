@@ -8,7 +8,7 @@ import { rateLimitKey } from './client-key';
  */
 @Injectable()
 export class ClientThrottlerGuard extends ThrottlerGuard {
-  protected async getTracker(req: Record<string, any>): Promise<string> {
+  protected async getTracker(req: Record<string, unknown>): Promise<string> {
     return rateLimitKey(String(req.ip ?? ''));
   }
 }

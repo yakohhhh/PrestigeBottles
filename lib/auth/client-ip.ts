@@ -20,7 +20,7 @@ export function getTrustedClientIp(request: { headers: Pick<Headers, 'get'> }): 
       // Tous les visiteurs partageraient la même identité : limites et verrous
       // de connexion (#63) deviendraient globaux au site.
       warnedSharedIdentity = true;
-      console.error('[security] Client IP unknown: set TRUST_PROXY_HEADERS=1 behind a reverse proxy that sets x-real-ip (automatic on Vercel).');
+      console.warn('[security] Client IP unknown: set TRUST_PROXY_HEADERS=1 behind a reverse proxy that sets x-real-ip (automatic on Vercel).');
     }
     return '127.0.0.1';
   }
