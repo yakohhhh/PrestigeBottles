@@ -1100,8 +1100,7 @@ export function Footer() {
 
       {/* Bottom bar */}
       <div className="border-t border-white/6">
-        {/* pb-28 : la navbar est fixée en bas sur mobile, la mention alcool doit rester visible */}
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-28 sm:pb-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
           <p className="text-xs text-white/60">
             &copy; {new Date().getFullYear()} Prestige Bottles. Tous droits reserves.
           </p>
