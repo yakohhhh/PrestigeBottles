@@ -8,7 +8,7 @@ import {
   TouchEvent,
   WheelEvent,
 } from 'react';
-import Image from 'next/image';
+import Image, { getImageProps } from 'next/image';
 import { motion } from 'framer-motion';
 
 interface ScrollExpandMediaProps {
@@ -37,6 +37,12 @@ const ScrollExpandMedia = ({
   const [mediaFullyExpanded, setMediaFullyExpanded] = useState<boolean>(false);
   const [touchStartY, setTouchStartY] = useState<number>(0);
   const [isMobileState, setIsMobileState] = useState<boolean>(false);
+
+  // Poster optimisé par next/image, sans preload : le LCP est le texte du hero, pas l'image.
+  const posterSrc =
+    bgVideoSrc && bgImageSrc
+      ? getImageProps({ src: bgImageSrc, alt: '', width: 1920, height: 1080 }).props.src
+      : undefined;
 
   const sectionRef = useRef<HTMLDivElement | null>(null);
   const bgVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -160,8 +166,18 @@ const ScrollExpandMedia = ({
     return () => window.removeEventListener('resize', checkIfMobile);
   }, []);
 
+  // La vidéo (~10 Mo) n'est branchée qu'après le load : elle ne concurrence plus le poster ni le JS critique.
+  const [videoSrc, setVideoSrc] = useState<string>();
   useEffect(() => {
-    if (!bgVideoRef.current) return;
+    if (!bgVideoSrc) return;
+    const start = () => setVideoSrc(bgVideoSrc);
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once: true });
+    return () => window.removeEventListener('load', start);
+  }, [bgVideoSrc]);
+
+  useEffect(() => {
+    if (!bgVideoRef.current || !videoSrc) return;
     bgVideoRef.current.muted = true;
     bgVideoRef.current.volume = 0;
 
@@ -170,7 +186,7 @@ const ScrollExpandMedia = ({
       p.catch(() => {
       });
     }
-  }, [bgVideoSrc]);
+  }, [videoSrc]);
 
   const mediaWidth = 300 + scrollProgress * (isMobileState ? 650 : 1250);
   const mediaHeight = 400 + scrollProgress * (isMobileState ? 200 : 400);
@@ -193,13 +209,13 @@ const ScrollExpandMedia = ({
             {bgVideoSrc ? (
               <video
                 ref={bgVideoRef}
-                src={bgVideoSrc}
+                src={videoSrc}
                 autoPlay
                 muted
                 loop
                 playsInline
-                preload="auto"
-                poster={bgImageSrc} // fallback image while loading
+                preload="metadata"
+                poster={posterSrc}
                 className="w-screen h-screen object-cover"
               />
             ) : (
@@ -211,7 +227,7 @@ const ScrollExpandMedia = ({
                   height={1080}
                   className="w-screen h-screen"
                   style={{ objectFit: 'cover', objectPosition: 'center' }}
-                  priority
+                  preload
                 />
               )
             )}
@@ -239,7 +255,7 @@ const ScrollExpandMedia = ({
                       alt={title || 'Media content'}
                       fill
                       className='object-cover rounded-xl'
-                      priority
+                      preload
                     />
 
                     <motion.div
