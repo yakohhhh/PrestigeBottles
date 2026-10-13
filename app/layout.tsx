@@ -28,7 +28,7 @@ export default async function RootLayout({
   // A fresh CSP nonce requires rendering HTML for each request.
   await connection();
   return (
-    <html lang="fr">
+    <html lang="fr" data-scroll-behavior="smooth">
       <body className={`${inter.variable} ${atkinson.variable} font-sans`}>
         <AccessibilityProvider>
           <TooltipProvider>{children}</TooltipProvider>

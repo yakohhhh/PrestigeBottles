@@ -71,6 +71,10 @@
   --color-status-sell: #B23A48;
   --color-status-stable: #9CA3AF;
   --color-status-amber: #D4A373;
+
+  /* Courbes d'animation : génèrent ease-out-strong / ease-in-out-strong */
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 /* Light theme variables — PrestigeBottles palette */
@@ -160,6 +164,26 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /* Ancres en smooth scroll, sous la navbar fixe (en haut à partir de sm) */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+  @media (min-width: 640px) {
+    html {
+      scroll-padding-top: 6rem;
+    }
+  }
+}
+
+/* Reduced motion : les révélations Motion (data-reveal) gardent le fondu mais perdent
+   déplacement et masque. !important pour passer devant le style inline de Motion. */
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    transform: none !important;
+    clip-path: none !important;
   }
 }
 
