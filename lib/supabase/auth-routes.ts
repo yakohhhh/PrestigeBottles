@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { CookieOptions } from '@supabase/ssr';
-import { createSupabaseServerClient, googleAvailable } from './server';
+import { createSupabaseServerClient, googleAvailable, SUPABASE_COOKIE, supabaseCookieOptions } from './server';
 import { assertSupabaseSuccess, supabaseUser } from '@/backend/src/auth/supabase-auth';
 import { RegisterDto } from '@/backend/src/auth/dto/register.dto';
 import { LoginDto } from '@/backend/src/auth/dto/login.dto';
@@ -9,6 +9,7 @@ import { ChangePasswordDto } from '@/backend/src/auth/dto/change-password.dto';
 import { changeSupabasePassword } from '@/backend/src/auth/supabase-auth';
 import { readJsonBody, validateDto } from '@/lib/server/validation';
 import { limitEmbeddedRequest } from '@/lib/server/embedded-rate-limit';
+import { sharedLoginLockout } from '@/backend/src/auth/login-lockout';
 import { getTrustedClientIp } from '@/lib/auth/client-ip';
 import { safeCallbackUrl } from '@/lib/safe-callback-url';
 
@@ -49,8 +50,15 @@ export async function supabaseAuthRoute(request: NextRequest, operation: Operati
     finish = route.finish;
     if (operation === 'logout') {
       const { error } = await client.auth.signOut({ scope: 'local' });
-      assertSupabaseSuccess(error);
-      const response = NextResponse.json({ ok: true });
+      // La session locale est toujours fermée, même si Supabase est injoignable :
+      // sur un poste partagé, l'utilisateur ne doit pas rester connecté.
+      const response = NextResponse.json(error ? { ok: true, revoked: false } : { ok: true });
+      if (error) console.warn('[auth] Supabase logout failed; local session cleared without revoking the refresh token.');
+      for (const cookie of request.cookies.getAll()) {
+        if (cookie.name === SUPABASE_COOKIE || cookie.name.startsWith(`${SUPABASE_COOKIE}.`) || cookie.name.startsWith(`${SUPABASE_COOKIE}-`)) {
+          response.cookies.set(cookie.name, '', { ...supabaseCookieOptions(), maxAge: 0 });
+        }
+      }
       response.cookies.delete('pb_session');
       return finish(response);
     }
@@ -65,8 +73,15 @@ export async function supabaseAuthRoute(request: NextRequest, operation: Operati
     }
     if (operation === 'login') {
       const body = await validateDto(LoginDto, input);
+      // Même verrou IP + compte que le mode local et `/backend-api/auth/login` (#63) :
+      // Supabase ne verrouille pas un compte après plusieurs échecs.
+      const ip = getTrustedClientIp(request);
+      const lockout = sharedLoginLockout();
+      lockout.assertNotLocked(ip, body.email);
       const { data, error } = await client.auth.signInWithPassword({ email: body.email.trim().toLowerCase(), password: body.password });
+      if (error?.code === 'invalid_credentials') lockout.recordFailure(ip, body.email);
       assertSupabaseSuccess(error);
+      lockout.reset(ip, body.email);
       return finish(NextResponse.json({ user: supabaseUser(data.user!) }));
     }
     if (operation === 'register') {

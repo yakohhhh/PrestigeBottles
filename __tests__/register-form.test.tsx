@@ -34,6 +34,12 @@ describe("registration API integration", () => {
     expect(screen.getByLabelText("Adresse email")).toHaveAttribute("aria-invalid", "true");
     expect(push).not.toHaveBeenCalled();
   });
+  it("shows the server's reason when the password is rejected", async () => {
+    fetchMock.mockResolvedValue(Response.json({ statusCode: 400, message: "Mot de passe trop faible : choisissez un mot de passe plus long et moins courant." }, { status: 400 }));
+    render(<RegisterForm callbackUrl="/dashboard" />); submit();
+    expect(await screen.findByRole("alert")).toHaveTextContent(/mot de passe trop faible/i);
+    expect(push).not.toHaveBeenCalled();
+  });
   it('waits for email confirmation instead of claiming the user is signed in', async () => {
     fetchMock.mockResolvedValue(Response.json({ requiresEmailConfirmation: true }, { status: 201 }));
     render(<RegisterForm callbackUrl="/dashboard" />); submit();

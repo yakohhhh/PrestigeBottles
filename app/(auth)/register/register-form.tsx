@@ -65,6 +65,9 @@ export function RegisterForm({ callbackUrl, googleEnabled = false }: { callbackU
           form.setFocus("email");
         } else if (response.status === 429) {
           setFormError("Trop de tentatives. Veuillez patienter avant de réessayer.");
+        } else if (response.status === 400) {
+          const payload = await response.json().catch(() => null);
+          setFormError(typeof payload?.message === "string" ? payload.message : "Vérifiez les informations saisies.");
         } else {
           setFormError("La création du compte est indisponible. Veuillez réessayer plus tard.");
         }

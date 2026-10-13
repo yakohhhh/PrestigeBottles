@@ -2,14 +2,30 @@ import { createServerClient, type CookieMethodsServer } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import type { NextRequest } from 'next/server';
 import { supabaseConfig, usesSupabaseAuth } from '@/backend/src/auth/supabase-auth';
+import { SESSION_MAX_AGE_SECONDS } from '@/lib/auth/session';
 
 export const SUPABASE_COOKIE = 'pb_auth';
+
+/**
+ * Cookies HttpOnly, renouvelés à chaque rafraîchissement de session : sans
+ * activité pendant 7 jours (comme les sessions locales), il faut se reconnecter.
+ * Sans `maxAge`, @supabase/ssr conserve les cookies 400 jours.
+ */
+export function supabaseCookieOptions() {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax' as const,
+    path: '/',
+    maxAge: SESSION_MAX_AGE_SECONDS,
+  };
+}
 
 /** Server-only auth: browser code calls our routes and never reads tokens. */
 export function createSupabaseServerClient(cookieMethods: CookieMethodsServer) {
   const { url, key } = supabaseConfig();
   return createServerClient(url, key, {
-    cookieOptions: { name: SUPABASE_COOKIE, httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/' },
+    cookieOptions: { name: SUPABASE_COOKIE, ...supabaseCookieOptions() },
     cookies: cookieMethods,
     global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store', signal: AbortSignal.timeout(10000) }) },
   });
@@ -36,13 +52,29 @@ export async function requestAccessToken(request: NextRequest): Promise<string |
   return data.session?.access_token;
 }
 
+let googleSetting: { url: string; value: boolean; expiresAt: number } | undefined;
+
+/**
+ * Le fournisseur Google est-il activé ? Lu dans les réglages publics de Supabase
+ * et mis en cache (5 min, 1 min en cas d'échec) : les pages /login et /register
+ * n'ajoutent pas un appel réseau à chaque affichage.
+ */
 export async function googleAvailable(): Promise<boolean> {
   if (!usesSupabaseAuth()) return false;
+  let url: string;
+  let key: string;
+  try { ({ url, key } = supabaseConfig()); } catch { return false; }
+  if (googleSetting && googleSetting.url === url && googleSetting.expiresAt > Date.now()) return googleSetting.value;
+  let value = false;
+  let ok = false;
   try {
-    const { url, key } = supabaseConfig();
     const response = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key }, cache: 'no-store', signal: AbortSignal.timeout(5000) });
-    if (!response.ok) return false;
-    const settings = await response.json();
-    return settings.external?.google === true;
-  } catch { return false; }
+    if (response.ok) {
+      const settings = await response.json();
+      value = settings.external?.google === true;
+      ok = true;
+    }
+  } catch { /* Réglages indisponibles : bouton désactivé jusqu'au prochain essai. */ }
+  googleSetting = { url, value, expiresAt: Date.now() + (ok ? 300_000 : 60_000) };
+  return value;
 }

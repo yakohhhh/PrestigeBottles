@@ -49,8 +49,13 @@ export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const isAuthPage = pathname === "/login" || pathname === "/register";
 
+  // Session Supabase résolue seulement là où elle sert : pages protégées, pages de
+  // connexion et API. Les pages publiques n'appellent pas Supabase (ni rafraîchissement
+  // de jeton) : moins de latence, et moins de requêtes comptées dans les limites
+  // par IP que Supabase applique à l'IP du serveur.
+  const needsSession = isAuthPage || isProtectedPath(pathname) || /^\/(api|backend-api)(\/|$)/.test(pathname);
   let supabaseSession: SessionUser | null = null;
-  if (usesSupabaseAuth()) {
+  if (usesSupabaseAuth() && needsSession) {
     try {
       const client = createSupabaseServerClient({
         getAll: () => request.cookies.getAll(),

@@ -29,6 +29,19 @@ describe("safeCallbackUrl", () => {
     expect(safeCallbackUrl("//evil.example")).toBe(DEFAULT_REDIRECT)
   })
 
+  it("rejects paths that normalize to a protocol-relative URL", () => {
+    for (const value of ["/.//evil.example", "/%2e//evil.example", "/a/..//evil.example", "/./%2e//evil.example/x?y=1"]) {
+      expect(safeCallbackUrl(value)).toBe(DEFAULT_REDIRECT)
+    }
+  })
+
+  it("never returns a value that resolves to another origin", () => {
+    const base = "https://prestigebottles.example"
+    for (const value of ["/.//evil.example", "/dashboard/..//evil.example", "/dashboard/cave", "/x/./y"]) {
+      expect(new URL(safeCallbackUrl(value), base).origin).toBe(base)
+    }
+  })
+
   it("rejects the backslash variant some browsers accept", () => {
     expect(safeCallbackUrl("/\\evil.example")).toBe(DEFAULT_REDIRECT)
   })

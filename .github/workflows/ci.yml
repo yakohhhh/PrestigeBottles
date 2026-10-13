@@ -109,9 +109,13 @@ jobs:
       - name: Verify CSP enforcement and browser integrations
         run: npm run test:security
       - name: Verify persistent authentication with local Supabase
+        timeout-minutes: 15
         run: |
           trap 'npx --yes supabase@2.118.0 stop --no-backup >/dev/null 2>&1' EXIT
-          npx --yes supabase@2.118.0 start >/tmp/supabase-start.log 2>&1 || { sed -E 's/(eyJ|sb_secret_)[A-Za-z0-9_.-]+/[redacted]/g' /tmp/supabase-start.log; exit 1; }
+          start_supabase() { npx --yes supabase@2.118.0 start >/tmp/supabase-start.log 2>&1; }
+          # A transient registry or image pull failure must not fail the required Build check.
+          start_supabase || { npx --yes supabase@2.118.0 stop --no-backup >/dev/null 2>&1; sleep 15; start_supabase; } \
+            || { sed -E 's/(eyJ|sb_secret_)[A-Za-z0-9_.-]+/[redacted]/g' /tmp/supabase-start.log; exit 1; }
           npm run test:supabase
       - name: Upload browser failure traces
         if: failure()

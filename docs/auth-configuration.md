@@ -16,7 +16,8 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<clé publishable du projet>
 AUTH_SECRET=<secret aléatoire généré avec openssl rand -hex 32>
 ```
 
-`npm run dev` charge la même configuration pour Next et Nest. Un backend distant
+`npm run dev` charge la même configuration pour Next et Nest (Nest lit
+`.env.local` au démarrage, sans écraser les variables déjà définies). Un backend distant
 doit recevoir les mêmes variables. `AUTH_SECRET` reste nécessaire pour les
 signatures internes (rapports et identité IP du proxy) ; les JWT Supabase sont
 vérifiés auprès de Supabase, jamais avec ce secret.
@@ -89,11 +90,38 @@ configuré. Le compteur global d'utilisateurs affiche `—`, car la clé publiqu
 ne doit pas donner accès à la liste des comptes.
 
 La déconnexion révoque le refresh token de la session courante et supprime les
-cookies. Comme avec les JWT Supabase, un access token déjà copié peut rester
-valide jusqu'à son expiration ; ne pas annoncer une révocation instantanée de
-tous les access tokens. Les limites de tentatives Supabase complètent celles
-des routes Next/Nest. Les erreurs ne divulguent pas les réponses internes du
-fournisseur.
+cookies. Si Supabase est injoignable, les cookies sont tout de même supprimés et
+la réponse indique `revoked: false` : le refresh token reste valide jusqu'à son
+expiration côté Supabase. Comme avec les JWT Supabase, un access token déjà
+copié peut rester valide jusqu'à son expiration ; ne pas annoncer une révocation
+instantanée de tous les access tokens. Les erreurs ne divulguent pas les
+réponses internes du fournisseur.
+
+Les cookies `pb_auth` sont renouvelés à chaque rafraîchissement de session et
+expirent après 7 jours sans activité, comme les sessions locales
+(`@supabase/ssr` les conserverait sinon 400 jours). `proxy.ts` ne résout la
+session que pour les pages protégées, `/login`, `/register` et les API : les
+pages publiques n'appellent pas Supabase.
+
+Les routes `/backend-api/auth/login` et `/backend-api/auth/register` renvoient
+les jetons en JSON pour les clients API (mobile, scripts) ; l'interface web
+utilise uniquement `/api/auth/*` et les cookies HttpOnly. Aucune route
+authentifiée par cookie ne renvoie de jeton.
+
+### Limites de débit
+
+Les routes Next et le backend embarqué limitent les tentatives par IP (5
+connexions/min, 3 inscriptions/min) et verrouillent un couple IP + compte
+pendant 15 minutes après 5 échecs. Les appels à Supabase partent du serveur :
+Supabase applique donc ses propres limites (par exemple 30 inscriptions et 150
+appels au point d'accès `token`, connexions et rafraîchissements compris, par
+tranche de 5 minutes) à **l'IP du serveur**, pour tous les utilisateurs à la
+fois. Avant l'ouverture publique :
+
+1. relever ces limites dans [Authentication → Rate Limits](https://supabase.com/dashboard/project/drsnnhkvjbulywfvmhmd/auth/rate-limits) ;
+2. ou transmettre l'IP réelle du visiteur à Supabase (en-tête `Sb-Forwarded-For`,
+   qui exige une clé secrète côté serveur et l'activation de la transmission
+   d'IP dans le projet), puis vérifier le comportement avec la CI.
 
 Sans variables Supabase, l'ancien mode démo en mémoire reste disponible pour
 les tests et le développement hors ligne. Une configuration partielle échoue

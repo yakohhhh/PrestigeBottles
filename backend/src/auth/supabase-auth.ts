@@ -55,20 +55,36 @@ export async function verifySupabaseToken(token: string): Promise<AuthenticatedU
   } catch { return null; }
 }
 
+/** Codes d'erreur Supabase Auth traduits en statuts et messages exploitables par l'interface. */
+const KNOWN_ERRORS: Record<string, { status: number; message: string }> = {
+  email_not_confirmed: { status: 403, message: 'Confirmez votre adresse email avant de vous connecter.' },
+  invalid_credentials: { status: 401, message: 'Email ou mot de passe incorrect' },
+  weak_password: { status: 400, message: 'Mot de passe trop faible : choisissez un mot de passe plus long et moins courant.' },
+  same_password: { status: 400, message: 'Le nouveau mot de passe doit être différent de l’actuel.' },
+  // Message volontairement neutre : ne pas confirmer qu'un compte existe.
+  user_already_exists: { status: 409, message: 'Impossible de créer un compte avec cette adresse.' },
+  email_exists: { status: 409, message: 'Impossible de créer un compte avec cette adresse.' },
+  over_email_send_rate_limit: { status: 429, message: 'Trop de tentatives. Veuillez patienter.' },
+  over_request_rate_limit: { status: 429, message: 'Trop de tentatives. Veuillez patienter.' },
+};
+
 export function assertSupabaseSuccess(error: AuthError | null): void {
   if (!error) return;
-  const status = error.status === 429 ? 429 : error.code === 'email_not_confirmed' ? 403 :
-    error.code === 'invalid_credentials' ? 401 : !error.status || error.status >= 500 ? 503 : 400;
-  const message = status === 429 ? 'Trop de tentatives. Veuillez patienter.' :
-    status === 403 ? 'Confirmez votre adresse email avant de vous connecter.' :
-    status === 401 ? 'Email ou mot de passe incorrect' :
-    status === 503 ? 'Authentification temporairement indisponible' : 'Impossible de terminer cette demande.';
+  const known = error.code ? KNOWN_ERRORS[error.code] : undefined;
+  const status = known?.status ?? (error.status === 429 ? 429 : !error.status || error.status >= 500 ? 503 : 400);
+  const message = known?.message ?? (status === 429 ? 'Trop de tentatives. Veuillez patienter.' :
+    status === 503 ? 'Authentification temporairement indisponible' : 'Impossible de terminer cette demande.');
   throw new HttpException({ statusCode: status, message }, status);
 }
 
+/**
+ * Le jeton d'accès n'est pas renvoyé : cette route est aussi joignable avec le
+ * seul cookie HttpOnly (`/backend-api/auth/profile`), et un script de la page
+ * ne doit jamais pouvoir récupérer un jeton Supabase (#142).
+ */
 export async function updateSupabaseProfile(token: string, name: string) {
   const user = await updateSupabaseUser(token, { data: { name: name.trim() } });
-  return { user: supabaseUser(user), accessToken: token };
+  return { user: supabaseUser(user) };
 }
 
 async function updateSupabaseUser(token: string, attributes: { data?: { name: string }; password?: string }): Promise<User> {

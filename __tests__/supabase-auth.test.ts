@@ -6,6 +6,7 @@ import { POST as register } from '@/app/api/auth/register/route';
 import { POST as google } from '@/app/api/auth/google/route';
 import { POST as logout } from '@/app/api/auth/logout/route';
 import { GET as callback } from '@/app/api/auth/callback/route';
+import { GET as embedded } from '@/app/api/embedded/[...path]/route';
 import { proxy } from '@/proxy';
 import { verifySessionToken } from '@/lib/auth/session';
 import { JwtAuthGuard } from '@/backend/src/auth/jwt-auth.guard';
@@ -141,6 +142,62 @@ describe('Supabase authentication boundary', () => {
     expect(response.headers.get('location')).toContain('/login?error=confirmation_failed');
     expect(response.headers.get('location')).not.toMatch(/stolen|private-detail/);
     expect(response.cookies.getAll().filter(c => /^pb_auth(?:\.\d+)?$/.test(c.name) && c.maxAge !== 0)).toHaveLength(0);
+  });
+
+  it('locks the account for this IP after repeated wrong passwords, as in local mode', async () => {
+    fetchMock.mockImplementation(async (input: string) => {
+      if (new URL(String(input)).pathname === '/auth/v1/token') {
+        return Response.json({ code: 'invalid_credentials', error_code: 'invalid_credentials', msg: 'Invalid login credentials' },
+          { status: 400, headers: { 'X-Supabase-Api-Version': '2024-01-01' } });
+      }
+      throw new Error(`Unexpected auth request: ${input}`);
+    });
+    const attempt = () => {
+      // Fenêtre de la limite par minute écoulée ; le verrou (15 min) doit tenir seul.
+      (globalThis as { __pbRateLimits?: Map<string, unknown> }).__pbRateLimits?.clear();
+      return login(request('/api/auth/login', { ...credentials, email: 'locked-member@example.test' }));
+    };
+    for (let i = 0; i < 5; i++) expect((await attempt()).status).toBe(401);
+    const locked = await attempt();
+    expect(locked.status).toBe(429);
+    expect(Number(locked.headers.get('retry-after'))).toBeGreaterThan(60);
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+  });
+
+  it('does not contact Supabase to render public pages', async () => {
+    const stale = { ...session(), access_token: token(10), expires_at: 10 };
+    const cookie = 'pb_auth=base64-' + Buffer.from(JSON.stringify(stale)).toString('base64url');
+    const response = await proxy(new NextRequest('http://localhost:3000/', { headers: { cookie } }));
+    expect(response.headers.get('location')).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('never returns a Supabase access token from the cookie-authenticated profile API', async () => {
+    vi.stubEnv('EMBEDDED_BACKEND', '1');
+    vi.stubEnv('BACKEND_ORIGIN', '');
+    vi.stubEnv('BACKEND_INTERNAL_URL', '');
+    const response = await embedded(new NextRequest('http://localhost:3000/api/embedded/auth/profile', {
+      method: 'PATCH', headers: { authorization: `Bearer ${token()}`, 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Nouveau nom' }),
+    }), { params: Promise.resolve({ path: ['auth', 'profile'] }) });
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body).toEqual({ user: expect.objectContaining({ id: user.id, role: 'user' }) });
+    expect(JSON.stringify(body)).not.toContain(token());
+  });
+
+  it('ends the local session even when Supabase cannot revoke it', async () => {
+    const signedIn = await login(request('/api/auth/login'));
+    fetchMock.mockImplementation(async () => { throw new TypeError('fetch failed'); });
+    const response = await logout(request('/api/auth/logout', {}, cookieHeader(signedIn)));
+    expect(response.status).toBe(200);
+    expect(response.cookies.getAll()).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'pb_auth', maxAge: 0 })]));
+  });
+
+  it('keeps Supabase cookies for seven days of inactivity, not the library default of 400', async () => {
+    const response = await login(request('/api/auth/login'));
+    const authCookies = response.cookies.getAll().filter(c => /^pb_auth(?:\.\d+)?$/.test(c.name) && c.maxAge !== 0);
+    expect(authCookies.length).toBeGreaterThan(0);
+    for (const cookie of authCookies) expect(cookie.maxAge).toBe(7 * 24 * 60 * 60);
   });
 
   it('revokes only the current session and expires its cookies on logout', async () => {
