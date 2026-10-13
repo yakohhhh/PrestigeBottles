@@ -9,7 +9,7 @@ const WINDOW_MS = 60 * 60 * 1000;
 const MAX_TRACKED = 10_000;
 
 const holder = globalThis as typeof globalThis & { __pbResetRequests?: Map<string, number[]> };
-const requests = holder.__pbResetRequests ??= new Map();
+const requests: Map<string, number[]> = holder.__pbResetRequests ??= new Map<string, number[]>();
 
 function recent(key: string, now: number): number[] {
   return (requests.get(key) ?? []).filter((time) => now - time < WINDOW_MS);
