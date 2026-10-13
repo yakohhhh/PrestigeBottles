@@ -6,6 +6,8 @@ import { POST as register } from '@/app/api/auth/register/route';
 import { POST as google } from '@/app/api/auth/google/route';
 import { POST as logout } from '@/app/api/auth/logout/route';
 import { GET as callback } from '@/app/api/auth/callback/route';
+import { POST as forgotPassword } from '@/app/api/auth/forgot-password/route';
+import { POST as resetPassword } from '@/app/api/auth/reset-password/route';
 import { GET as embedded } from '@/app/api/embedded/[...path]/route';
 import { proxy } from '@/proxy';
 import { verifySessionToken } from '@/lib/auth/session';
@@ -23,6 +25,16 @@ function token(exp = issuedAt + 3600) {
     Buffer.from(JSON.stringify({ sub: user.id, exp, iat: exp - 3600, aud: 'authenticated', iss: `${supabaseUrl}/auth/v1` })).toString('base64url'), 'testsignature'].join('.');
 }
 function session() { return { access_token: token(), refresh_token: 'refresh-new', token_type: 'bearer', expires_in: 3600, user }; }
+/** Jeton d'une session ouverte par un lien de réinitialisation (amr « recovery »). */
+function recoveryToken(at = issuedAt) {
+  return [Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url'),
+    Buffer.from(JSON.stringify({ sub: user.id, exp: at + 3600, iat: at, aud: 'authenticated', iss: `${supabaseUrl}/auth/v1`,
+      amr: [{ method: 'recovery', timestamp: at }] })).toString('base64url'), 'testsignature'].join('.');
+}
+function sessionCookie(accessToken: string) {
+  const stored = { ...session(), access_token: accessToken, expires_at: issuedAt + 3600 };
+  return 'pb_auth=base64-' + Buffer.from(JSON.stringify(stored)).toString('base64url');
+}
 const fetchMock = vi.fn();
 const credentials = { email: user.email, password: 'strong-password-123' };
 function request(path: string, body: unknown = credentials, cookie = '', origin = 'http://localhost:3000') {
@@ -36,6 +48,7 @@ beforeEach(() => {
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', supabaseUrl);
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_test');
   (globalThis as { __pbRateLimits?: Map<string, unknown> }).__pbRateLimits?.clear();
+  (globalThis as { __pbResetRequests?: Map<string, unknown> }).__pbResetRequests?.clear();
   fetchMock.mockReset();
   fetchMock.mockImplementation(async (input: string, init?: RequestInit) => {
     const url = new URL(String(input));
@@ -48,9 +61,11 @@ beforeEach(() => {
       return Response.json(session());
     }
     if (url.pathname === '/auth/v1/user') {
-      if (new Headers(init?.headers).get('authorization') !== `Bearer ${token()}`) return Response.json({ msg: 'Invalid JWT' }, { status: 401 });
+      const authorization = new Headers(init?.headers).get('authorization');
+      if (authorization !== `Bearer ${token()}` && authorization !== `Bearer ${recoveryToken()}`) return Response.json({ msg: 'Invalid JWT' }, { status: 401 });
       return Response.json(user);
     }
+    if (url.pathname === '/auth/v1/recover') return Response.json({});
     if (url.pathname === '/auth/v1/logout') return new Response(null, { status: 204 });
     throw new Error(`Unexpected auth request: ${url.pathname}`);
   });
@@ -162,6 +177,42 @@ describe('Supabase authentication boundary', () => {
     expect(locked.status).toBe(429);
     expect(Number(locked.headers.get('retry-after'))).toBeGreaterThan(60);
     expect(fetchMock).toHaveBeenCalledTimes(5);
+  });
+
+  it('sends a PKCE recovery link that returns to the new-password page', async () => {
+    const response = await forgotPassword(request('/api/auth/forgot-password', { email: 'Member@Example.test ' }));
+    expect(response.status).toBe(202);
+    expect(await response.json()).toEqual({ ok: true });
+    const recover = fetchMock.mock.calls.find(([url]) => String(url).includes('/auth/v1/recover'))!;
+    expect(new URL(String(recover[0])).searchParams.get('redirect_to')).toBe('http://localhost:3000/api/auth/callback?next=%2Freset-password');
+    expect(JSON.parse(String(recover[1]?.body))).toMatchObject({ email: 'member@example.test', code_challenge_method: 's256' });
+    expect(response.cookies.getAll().some(c => c.name.startsWith('pb_auth') && c.name.includes('code-verifier') && c.httpOnly)).toBe(true);
+  });
+
+  it('limits recovery emails per address, whatever the IP', async () => {
+    const ask = () => {
+      (globalThis as { __pbRateLimits?: Map<string, unknown> }).__pbRateLimits?.clear();
+      return forgotPassword(request('/api/auth/forgot-password', { email: 'flood@example.test' }));
+    };
+    for (let i = 0; i < 3; i++) expect((await ask()).status).toBe(202);
+    const limited = await ask();
+    expect(limited.status).toBe(429);
+    expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
+  });
+
+  it('only lets a recent recovery session set a password without the current one', async () => {
+    const body = { newPassword: 'nouveau-mot-de-passe-solide' };
+    const ordinary = await resetPassword(request('/api/auth/reset-password', body, sessionCookie(token())));
+    expect(ordinary.status).toBe(403);
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
+
+    const stale = await resetPassword(request('/api/auth/reset-password', body, sessionCookie(recoveryToken(issuedAt - 3600))));
+    expect([401, 403]).toContain(stale.status);
+
+    const recovered = await resetPassword(request('/api/auth/reset-password', body, sessionCookie(recoveryToken())));
+    expect(recovered.status).toBe(200);
+    const update = fetchMock.mock.calls.find(([url, init]) => String(url).endsWith('/auth/v1/user') && init?.method === 'PUT')!;
+    expect(JSON.parse(String(update[1]?.body))).toMatchObject({ password: body.newPassword });
   });
 
   it('does not contact Supabase to render public pages', async () => {

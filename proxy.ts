@@ -6,7 +6,8 @@ import { boundedCookieOptions, createSupabaseServerClient } from "./lib/supabase
 import type { CookieOptions } from '@supabase/ssr';
 import type { SessionUser } from './lib/auth/session';
 
-const PROTECTED_PREFIXES = ["/dashboard", "/admin"];
+// /reset-password : session de récupération ouverte par le lien reçu par e-mail (#24).
+const PROTECTED_PREFIXES = ["/dashboard", "/admin", "/reset-password"];
 
 function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PREFIXES.some(

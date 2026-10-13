@@ -47,8 +47,23 @@ erreur explicite, sans exposer de code ni de détail du fournisseur.
 
 Le service email intégré de Supabase est restreint et limité : configurer un
 [SMTP dédié](https://supabase.com/docs/guides/auth/auth-smtp) avant d'ouvrir
-l'inscription à tous les utilisateurs. La récupération de mot de passe reste
-suivie séparément dans #24/#63 ; elle n'est pas annoncée comme disponible ici.
+l'inscription à tous les utilisateurs.
+
+## Mot de passe oublié (#24)
+
+`/forgot-password` envoie un lien de réinitialisation (`resetPasswordForEmail`,
+flux PKCE). La réponse est la même que le compte existe ou non. Les demandes
+sont limitées à 3 par minute et par IP, et à 3 par heure et par adresse. Le lien
+passe par `/api/auth/callback`, qui ouvre une session de récupération puis
+redirige vers `/reset-password`. Comme pour la confirmation d'inscription, il
+doit être ouvert dans le navigateur qui a fait la demande.
+
+`/api/auth/reset-password` n'accepte un nouveau mot de passe sans l'actuel que
+d'une session ouverte par ce lien depuis moins de 15 minutes (méthode `recovery`
+du jeton). Toute autre session passe par le changement de mot de passe du
+profil, qui exige le mot de passe actuel. Le modèle d'e-mail standard « Reset
+Password » de Supabase, qui utilise `{{ .ConfirmationURL }}`, convient. En mode
+démo, sans Supabase, la page indique que la fonctionnalité n'est pas disponible.
 
 ## Activer Google
 

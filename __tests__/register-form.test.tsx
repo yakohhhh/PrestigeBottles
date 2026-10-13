@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { RegisterForm } from "@/app/(auth)/register/register-form";
 import { ForgotPasswordForm } from "@/app/(auth)/forgot-password/forgot-password-form";
+import { ResetPasswordForm } from "@/app/reset-password/reset-password-form";
 const fetchMock = vi.fn();
 const push = vi.fn();
 const refresh = vi.fn();
@@ -52,6 +53,35 @@ describe("registration API integration", () => {
     render(<RegisterForm callbackUrl="/dashboard" />); submit();
     expect(await screen.findByRole("alert")).toHaveTextContent(/impossible de contacter/i);
     await waitFor(() => expect(screen.getByRole("button", { name: "Créer mon compte" })).toBeEnabled());
+  });
+  it("requests a reset link and answers the same way whether the account exists or not", async () => {
+    fetchMock.mockResolvedValue(Response.json({ ok: true }, { status: 202 }));
+    render(<ForgotPasswordForm available />);
+    fireEvent.change(screen.getByLabelText("Adresse email"), { target: { value: " Gabin@Exemple.fr " } });
+    fireEvent.click(screen.getByRole("button", { name: /envoyer un lien/i }));
+    expect(await screen.findByText(/si un compte existe pour cette adresse/i)).toHaveAttribute("role", "status");
+    expect(fetchMock).toHaveBeenCalledWith("/api/auth/forgot-password", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "gabin@exemple.fr" }),
+    });
+  });
+  it("sets the new password from the recovery session", async () => {
+    fetchMock.mockResolvedValue(Response.json({ ok: true }));
+    render(<ResetPasswordForm available />);
+    fireEvent.change(screen.getByLabelText("Nouveau mot de passe"), { target: { value: "motdepasse-neuf" } });
+    fireEvent.change(screen.getByLabelText("Confirmer le mot de passe"), { target: { value: "motdepasse-neuf" } });
+    fireEvent.click(screen.getByRole("button", { name: /enregistrer le mot de passe/i }));
+    expect(await screen.findByText(/votre mot de passe a été modifié/i)).toHaveAttribute("role", "status");
+    expect(fetchMock).toHaveBeenCalledWith("/api/auth/reset-password", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ newPassword: "motdepasse-neuf" }),
+    });
+  });
+  it("explains when the session does not come from a reset link", async () => {
+    fetchMock.mockResolvedValue(Response.json({ message: "Ouvrez le lien de réinitialisation reçu par e-mail pour choisir un nouveau mot de passe." }, { status: 403 }));
+    render(<ResetPasswordForm available />);
+    fireEvent.change(screen.getByLabelText("Nouveau mot de passe"), { target: { value: "motdepasse-neuf" } });
+    fireEvent.change(screen.getByLabelText("Confirmer le mot de passe"), { target: { value: "motdepasse-neuf" } });
+    fireEvent.click(screen.getByRole("button", { name: /enregistrer le mot de passe/i }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/ouvrez le lien de réinitialisation/i);
   });
   it("never claims to send a reset email while the service is unavailable", () => {
     render(<ForgotPasswordForm />);

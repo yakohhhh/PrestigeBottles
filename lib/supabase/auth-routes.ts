@@ -6,6 +6,8 @@ import { RegisterDto } from '@/backend/src/auth/dto/register.dto';
 import { LoginDto } from '@/backend/src/auth/dto/login.dto';
 import { UpdateProfileDto } from '@/backend/src/auth/dto/update-profile.dto';
 import { ChangePasswordDto } from '@/backend/src/auth/dto/change-password.dto';
+import { ForgotPasswordDto, ResetPasswordDto } from '@/backend/src/auth/dto/password-reset.dto';
+import { limitResetRequest } from '@/lib/server/reset-request-limit';
 import { changeSupabasePassword } from '@/backend/src/auth/supabase-auth';
 import { readJsonBody, validateDto } from '@/lib/server/validation';
 import { limitEmbeddedRequest } from '@/lib/server/embedded-rate-limit';
@@ -13,7 +15,7 @@ import { sharedLoginLockout } from '@/backend/src/auth/login-lockout';
 import { getTrustedClientIp } from '@/lib/auth/client-ip';
 import { safeCallbackUrl } from '@/lib/safe-callback-url';
 
-type Operation = 'login' | 'register' | 'logout' | 'profile' | 'password' | 'google';
+type Operation = 'login' | 'register' | 'logout' | 'profile' | 'password' | 'google' | 'forgot-password' | 'reset-password';
 
 export function routeSupabase(request: NextRequest) {
   const pending = new Map<string, { name: string; value: string; options: CookieOptions }>();
@@ -32,6 +34,27 @@ export function routeSupabase(request: NextRequest) {
     return response;
   }
   return { client, finish };
+}
+
+/** Durée pendant laquelle une session ouverte par un lien de réinitialisation peut changer le mot de passe. */
+export const RECOVERY_SESSION_MAX_AGE_MS = 15 * 60 * 1000;
+
+/**
+ * Le jeton a déjà été validé par Supabase (`getUser`) : on lit seulement sa
+ * méthode d'authentification (`amr`) pour vérifier qu'il vient d'un lien de
+ * réinitialisation récent.
+ */
+export function isRecentRecoverySession(accessToken: string | undefined, now = Date.now()): boolean {
+  if (!accessToken) return false;
+  try {
+    const payload = JSON.parse(Buffer.from(accessToken.split('.')[1] ?? '', 'base64url').toString('utf8')) as {
+      amr?: { method?: unknown; timestamp?: unknown }[];
+    };
+    return (payload.amr ?? []).some(({ method, timestamp }) => method === 'recovery' && typeof timestamp === 'number' &&
+      now - timestamp * 1000 <= RECOVERY_SESSION_MAX_AGE_MS && timestamp * 1000 <= now + 60_000);
+  } catch {
+    return false;
+  }
 }
 
 /** Explicit origin check complements SameSite cookies for login/logout CSRF. */
@@ -84,6 +107,18 @@ export async function supabaseAuthRoute(request: NextRequest, operation: Operati
       lockout.reset(ip, body.email);
       return finish(NextResponse.json({ user: supabaseUser(data.user!) }));
     }
+    if (operation === 'forgot-password') {
+      const body = await validateDto(ForgotPasswordDto, { ...input, email: typeof input.email === 'string' ? input.email.trim() : input.email });
+      const email = body.email.toLowerCase();
+      limitResetRequest(email);
+      // Le lien ramène au callback PKCE commun, puis à la page de nouveau mot de passe.
+      const callback = new URL('/api/auth/callback', request.url);
+      callback.searchParams.set('next', '/reset-password');
+      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: callback.toString() });
+      // Supabase répond pareil que le compte existe ou non : seules les pannes et limites remontent.
+      assertSupabaseSuccess(error);
+      return finish(NextResponse.json({ ok: true }, { status: 202 }));
+    }
     if (operation === 'register') {
       const { callbackUrl, ...fields } = input;
       const body = await validateDto(RegisterDto, fields);
@@ -105,6 +140,19 @@ export async function supabaseAuthRoute(request: NextRequest, operation: Operati
       const { data, error } = await client.auth.updateUser({ data: { name: body.name.trim() } });
       assertSupabaseSuccess(error);
       return finish(NextResponse.json({ user: supabaseUser(data.user!) }));
+    }
+    if (operation === 'reset-password') {
+      const body = await validateDto(ResetPasswordDto, input);
+      const { data } = await client.auth.getSession();
+      // Sans mot de passe actuel, seule une session ouverte par le lien reçu par
+      // e-mail, et depuis peu, peut définir un nouveau mot de passe. Les autres
+      // sessions passent par le changement de mot de passe du profil.
+      if (!isRecentRecoverySession(data.session?.access_token)) {
+        return finish(NextResponse.json({ message: 'Ouvrez le lien de réinitialisation reçu par e-mail pour choisir un nouveau mot de passe.' }, { status: 403 }));
+      }
+      const { error } = await client.auth.updateUser({ password: body.newPassword });
+      assertSupabaseSuccess(error);
+      return finish(NextResponse.json({ ok: true }));
     }
     const body = await validateDto(ChangePasswordDto, input);
     const { data } = await client.auth.getSession();
