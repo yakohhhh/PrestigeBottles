@@ -1,0 +1,93 @@
+groups:
+  - name: prestige-bottles-backend
+    rules:
+      - alert: BackendDown
+        expr: up{job="prestige-bottles-backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: Backend injoignable
+          description: Prometheus n'arrive plus à scraper /metrics depuis 1 minute (backend arrêté ou METRICS_TOKEN incorrect).
+
+      - alert: FeatureErrorRateCritical
+        expr: |
+          (
+            sum by (feature) (rate(pb_http_requests_total{feature!="unknown",status_code=~"5.."}[5m]))
+            / sum by (feature) (rate(pb_http_requests_total{feature!="unknown"}[5m]))
+          ) > 0.05
+          and sum by (feature) (increase(pb_http_requests_total{feature!="unknown"}[5m])) >= 10
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Feature {{ $labels.feature }} : taux d'erreur 5xx critique"
+          description: "{{ $value | humanizePercentage }} de réponses 5xx sur 5 min (seuil 5 %)."
+
+      - alert: FeatureErrorRateHigh
+        expr: |
+          (
+            sum by (feature) (rate(pb_http_requests_total{feature!="unknown",status_code=~"5.."}[5m]))
+            / sum by (feature) (rate(pb_http_requests_total{feature!="unknown"}[5m]))
+          ) > 0.01
+          and sum by (feature) (increase(pb_http_requests_total{feature!="unknown"}[5m])) >= 10
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Feature {{ $labels.feature }} : taux d'erreur 5xx élevé"
+          description: "{{ $value | humanizePercentage }} de réponses 5xx sur 5 min (seuil 1 %)."
+
+      - alert: FeatureLatencyCritical
+        expr: |
+          histogram_quantile(0.95, sum by (feature, le) (rate(pb_http_request_duration_seconds_bucket{feature!="unknown"}[5m]))) > 2.5
+          and sum by (feature) (increase(pb_http_requests_total{feature!="unknown"}[5m])) >= 10
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Feature {{ $labels.feature }} : latence critique"
+          description: "p95 à {{ $value | humanizeDuration }} (seuil 2,5 s)."
+
+      - alert: FeatureLatencyHigh
+        expr: |
+          histogram_quantile(0.95, sum by (feature, le) (rate(pb_http_request_duration_seconds_bucket{feature!="unknown"}[5m]))) > 1
+          and sum by (feature) (increase(pb_http_requests_total{feature!="unknown"}[5m])) >= 10
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Feature {{ $labels.feature }} : latence anormale"
+          description: "p95 à {{ $value | humanizeDuration }} (seuil 1 s)."
+
+      - alert: CriticalFlowFailing
+        expr: |
+          (
+            sum by (feature, event) (increase(pb_feature_events_total{outcome="failure",error_type=~"internal|upstream"}[10m]))
+            / sum by (feature, event) (increase(pb_feature_events_total[10m]))
+          ) > 0.2
+          and sum by (feature, event) (increase(pb_feature_events_total[10m])) >= 5
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Flow {{ $labels.feature }}/{{ $labels.event }} en échec"
+          description: "{{ $value | humanizePercentage }} d'échecs techniques (internal/upstream) sur 10 min. Les échecs utilisateur (mauvais mot de passe, validation) sont exclus."
+
+      - alert: UpstreamDependencyErrors
+        expr: sum by (feature) (increase(pb_errors_total{type="upstream"}[5m])) > 5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Feature {{ $labels.feature }} : dépendance externe en erreur"
+          description: "{{ $value | humanize }} erreurs upstream en 5 min (Ollama, API marché…)."
+
+      - alert: EventLoopBlocked
+        expr: pb_nodejs_eventloop_lag_p99_seconds > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Event loop Node.js bloquée
+          description: "Lag p99 à {{ $value | humanizeDuration }} : un traitement synchrone bloque le backend."
