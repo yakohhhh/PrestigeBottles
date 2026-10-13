@@ -126,7 +126,7 @@ tests:
       - series: 'pb_dependency_failures_total{dependency="ollama",operation="scan"}'
         values: "0+2x20"
     alert_rule_test:
-      - eval_time: 8m
+      - eval_time: 10m
         alertname: UpstreamDependencyErrors
         exp_alerts:
           - exp_labels: { severity: warning, dependency: ollama }

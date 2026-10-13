@@ -32,7 +32,8 @@ export class MetricsService {
     name: 'pb_http_request_duration_seconds',
     help: 'Durée des requêtes HTTP en secondes, par feature et route',
     labelNames: ['feature', 'method', 'route', 'status_code'] as const,
-    buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30],
+    // Bornes à 10 s et 25 s : seuils des flows lents (OCR, scan, IA) ; 60 s couvre la coupure du proxy (55 s).
+    buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 15, 20, 25, 30, 40, 60],
     registers: [this.registry],
   });
 

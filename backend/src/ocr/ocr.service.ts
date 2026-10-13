@@ -61,7 +61,9 @@ export class OcrService {
       }
       console.log('📄 OCR Result from Ollama:', rawText);
     } catch (error) {
-      if (this.ollamaEnabled && Buffer.isBuffer(imageBuffer)) this.metrics?.recordDependencyFailure('ollama', 'scan');
+      // Seules les erreurs d'appel (connexion, délai, HTTP) comptent : une image refusée
+      // ou illisible par le modèle n'est pas une panne de la dépendance.
+      if (axios.isAxiosError(error)) this.metrics?.recordDependencyFailure('ollama', 'scan');
       console.warn('⚠️ Ollama unavailable, falling back to Tesseract OCR:', error instanceof Error ? error.message : String(error));
       try {
         console.log(`🖼️ Raw buffer: ${imageBuffer.length} bytes, header: ${imageBuffer.slice(0, 4).toString('hex')}`);
@@ -237,7 +239,7 @@ ${rawText}`;
         detectedQuality: this.normalizeDetectedQuality(parsed.detectedQuality),
       };
     } catch (error) {
-      this.metrics?.recordDependencyFailure('ollama', 'extract');
+      if (axios.isAxiosError(error)) this.metrics?.recordDependencyFailure('ollama', 'extract');
       console.warn(
         '⚠️ Ollama structured extraction failed, falling back to local parsing:',
         error instanceof Error ? error.message : String(error),

@@ -16,6 +16,14 @@ const digest = (value: string) => createHash('sha256').update(value).digest();
 @Injectable()
 export class MetricsTokenGuard implements CanActivate {
   private readonly logger = new Logger(MetricsTokenGuard.name);
+  /** Prometheus interroge toutes les 15 s : une erreur de configuration n'est journalisée qu'une fois. */
+  private configurationLogged = false;
+
+  private logConfigurationError(message: string) {
+    if (this.configurationLogged) return;
+    this.configurationLogged = true;
+    this.logger.error(message);
+  }
 
   canActivate(context: ExecutionContext): boolean {
     const expected = process.env.METRICS_TOKEN;
@@ -23,13 +31,13 @@ export class MetricsTokenGuard implements CanActivate {
     if (!expected) {
       if (production) {
         // Réponse générique : ne pas indiquer au client quelle variable manque.
-        this.logger.error('Metrics disabled: METRICS_TOKEN is not configured');
+        this.logConfigurationError('Metrics disabled: METRICS_TOKEN is not configured');
         throw new UnauthorizedException();
       }
       return true;
     }
     if (production && expected.length < MIN_PRODUCTION_TOKEN_LENGTH) {
-      this.logger.error(`Metrics disabled: METRICS_TOKEN must be at least ${MIN_PRODUCTION_TOKEN_LENGTH} characters`);
+      this.logConfigurationError(`Metrics disabled: METRICS_TOKEN must be at least ${MIN_PRODUCTION_TOKEN_LENGTH} characters`);
       throw new UnauthorizedException();
     }
 

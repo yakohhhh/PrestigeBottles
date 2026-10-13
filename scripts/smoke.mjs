@@ -153,11 +153,11 @@ async function checkMetricsProtection() {
     const direct = await fetch('http://127.0.0.1:3001/metrics', { signal: AbortSignal.timeout(6000) });
     assert.equal(direct.status, 401, 'production /metrics without METRICS_TOKEN must be refused');
   }
-  for (const path of ['metrics', 'api/../metrics', '%2e%2e/metrics']) {
-    const proxied = await fetch(`http://127.0.0.1:3000/backend-api/${path}`, { signal: AbortSignal.timeout(6000) });
-    assert.notEqual(proxied.status, 200, `/backend-api/${path} must not expose metrics`);
-    assert.doesNotMatch(await proxied.text(), /pb_http_requests_total/, `/backend-api/${path} must not expose metrics`);
-  }
+  // `fetch` normalise `..` avant l'envoi : le refus des segments `.`/`..` est testé
+  // unitairement (__tests__/backend-api-proxy.test.ts).
+  const proxied = await fetch('http://127.0.0.1:3000/backend-api/metrics', { signal: AbortSignal.timeout(6000) });
+  assert.notEqual(proxied.status, 200, '/backend-api/metrics must not expose metrics');
+  assert.doesNotMatch(await proxied.text(), /pb_http_requests_total/, '/backend-api/metrics must not expose metrics');
   console.log('OK /metrics protégé (direct et via le proxy)');
 }
 

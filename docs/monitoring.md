@@ -64,11 +64,11 @@ suivi sans configuration.
 | `pb_http_requests_in_flight` | gauge | — | Requêtes en cours |
 | `pb_feature_events_total` | counter | `feature`, `event`, `outcome`, `error_type` | Utilisation et fiabilité des flows critiques |
 | `pb_errors_total` | counter | `feature`, `type` | Erreurs catégorisées par feature |
-| `pb_dependency_failures_total` | counter | `dependency`, `operation` | Échecs d'une dépendance externe (Ollama), même rattrapés par un repli |
+| `pb_dependency_failures_total` | counter | `dependency`, `operation` | Échecs de connexion à une dépendance externe (Ollama), même rattrapés par un repli |
+| `pb_process_*`, `pb_nodejs_*` | divers | — | CPU, mémoire, event loop, GC |
 
 Une requête interrompue avant la réponse (client parti, proxy Next qui abandonne
 après 55 s) est comptée avec `status_code="499"`, jamais comme un succès.
-| `pb_process_*`, `pb_nodejs_*` | divers | — | CPU, mémoire, event loop, GC |
 
 `route` est le template Nest (`/api/bottles/:id`), jamais l'URL réelle, pour
 éviter une série par identifiant. Les 404 sont regroupés sous `route="unmatched"`.
