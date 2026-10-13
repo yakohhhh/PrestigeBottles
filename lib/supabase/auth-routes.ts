@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { CookieOptions } from '@supabase/ssr';
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
-import { createSupabaseServerClient, googleAvailable, SUPABASE_COOKIE, boundedCookieOptions, supabaseCookieOptions } from './server';
+import { createSupabaseServerClient, googleAvailable, SUPABASE_COOKIE, SUPABASE_FETCH_TIMEOUT_MS, boundedCookieOptions, supabaseCookieOptions } from './server';
 import { assertSupabaseSuccess, supabaseUser } from '@/backend/src/auth/supabase-auth';
 import { RegisterDto } from '@/backend/src/auth/dto/register.dto';
 import { LoginDto } from '@/backend/src/auth/dto/login.dto';
@@ -14,7 +14,7 @@ import { readJsonBody, validateDto } from '@/lib/server/validation';
 import { limitEmbeddedRequest } from '@/lib/server/embedded-rate-limit';
 import { sharedLoginLockout } from '@/backend/src/auth/login-lockout';
 import { getTrustedClientIp } from '@/lib/auth/client-ip';
-import { safeCallbackUrl } from '@/lib/safe-callback-url';
+import { RESET_PASSWORD_PATH, safeCallbackUrl } from '@/lib/safe-callback-url';
 
 type Operation = 'login' | 'register' | 'logout' | 'profile' | 'password' | 'google' | 'forgot-password' | 'reset-password';
 
@@ -118,16 +118,21 @@ export async function supabaseAuthRoute(request: NextRequest, operation: Operati
     if (operation === 'forgot-password') {
       const body = await validateDto(ForgotPasswordDto, { ...input, email: typeof input.email === 'string' ? input.email.trim() : input.email });
       const email = body.email.toLowerCase();
-      limitResetRequest(email, getTrustedClientIp(request));
+      const ip = getTrustedClientIp(request);
+      limitResetRequest(email, ip, { knownClient: sharedLoginLockout().isKnownClient(ip, email) });
       // Le lien ramène au callback PKCE commun, puis à la page de nouveau mot de passe.
       const callback = new URL('/api/auth/callback', request.url);
-      callback.searchParams.set('next', '/reset-password');
+      callback.searchParams.set('next', RESET_PASSWORD_PATH);
+      const startedAt = Date.now();
       const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: callback.toString() });
       if (error) {
         // Supabase ne limite et n'envoie d'e-mail que pour un compte existant : propager
         // ses erreurs (429 par compte, échec SMTP) révélerait l'existence du compte.
-        // Seule une panne de connexion, indépendante du compte, est signalée.
-        if (isAuthRetryableFetchError(error)) assertSupabaseSuccess(error);
+        // Seule une panne de connexion rapide, indépendante du compte, est signalée :
+        // une réponse trop lente a pu être retardée par l'envoi de l'e-mail, donc
+        // seulement pour un compte existant.
+        const outage = isAuthRetryableFetchError(error) && Date.now() - startedAt < SUPABASE_FETCH_TIMEOUT_MS / 2;
+        if (outage) assertSupabaseSuccess(error);
         console.warn('[auth] password recovery request not sent:', error.code ?? error.status);
       }
       return finish(NextResponse.json({ ok: true }, { status: 202 }));

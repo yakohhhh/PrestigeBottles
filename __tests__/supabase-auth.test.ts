@@ -9,6 +9,7 @@ import { GET as callback } from '@/app/api/auth/callback/route';
 import { POST as forgotPassword } from '@/app/api/auth/forgot-password/route';
 import { POST as resetPassword } from '@/app/api/auth/reset-password/route';
 import { isRecentRecoverySession, RECOVERY_SESSION_MAX_AGE_MS } from '@/lib/supabase/auth-routes';
+import { SUPABASE_FETCH_TIMEOUT_MS } from '@/lib/supabase/server';
 import { GET as embedded } from '@/app/api/embedded/[...path]/route';
 import { proxy } from '@/proxy';
 import { verifySessionToken } from '@/lib/auth/session';
@@ -234,6 +235,65 @@ describe('Supabase authentication boundary', () => {
     const response = await forgotPassword(request('/api/auth/forgot-password', { email: 'member@example.test' }));
     expect(response.status).toBe(202);
     expect(await response.json()).toEqual({ ok: true });
+  });
+
+  it('reports a quick connection failure, but not a slow one that an e-mail being sent could explain', async () => {
+    fetchMock.mockImplementation(async (input: string) => {
+      if (new URL(String(input)).pathname === '/auth/v1/recover') throw new TypeError('fetch failed');
+      throw new Error(`Unexpected auth request: ${input}`);
+    });
+    const down = await forgotPassword(request('/api/auth/forgot-password', { email: 'member@example.test' }));
+    expect(down.status).toBe(503);
+
+    const realNow = Date.now.bind(Date);
+    let elapsed = 0;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => realNow() + elapsed);
+    try {
+      fetchMock.mockImplementation(async (input: string) => {
+        if (new URL(String(input)).pathname === '/auth/v1/recover') {
+          elapsed += SUPABASE_FETCH_TIMEOUT_MS;
+          throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+        }
+        throw new Error(`Unexpected auth request: ${input}`);
+      });
+      const slow = await forgotPassword(request('/api/auth/forgot-password', { email: 'member@example.test' }));
+      expect(slow.status).toBe(202);
+      expect(await slow.json()).toEqual({ ok: true });
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('keeps serving the account owner when other clients exhaust the per-address ceiling', async () => {
+    vi.stubEnv('TRUST_PROXY_HEADERS', '1');
+    const from = (ip: string, path: string, body: unknown) => new NextRequest(`http://localhost:3000${path}`, {
+      method: 'POST', body: JSON.stringify(body),
+      headers: { 'Content-Type': 'application/json', origin: 'http://localhost:3000', 'x-real-ip': ip },
+    });
+    // Le titulaire s'est déjà connecté depuis son réseau habituel.
+    expect((await login(from('198.51.100.7', '/api/auth/login', credentials))).status).toBe(200);
+    // Dix demandes depuis quatre clients, chacun sous ses propres limites.
+    for (let i = 0; i < 10; i++) {
+      const asked = await forgotPassword(from(`203.0.113.${Math.floor(i / 3) + 1}`, '/api/auth/forgot-password', { email: user.email }));
+      expect(asked.status).toBe(202);
+    }
+    expect((await forgotPassword(from('203.0.113.200', '/api/auth/forgot-password', { email: user.email }))).status).toBe(429);
+    expect((await forgotPassword(from('198.51.100.7', '/api/auth/forgot-password', { email: user.email }))).status).toBe(202);
+  });
+
+  it('sends a failed reset link to a new request instead of the login page', async () => {
+    const failed = await callback(new NextRequest('http://localhost:3000/api/auth/callback?code=used&next=%2Freset-password'));
+    expect(failed.headers.get('location')).toBe('http://localhost:3000/forgot-password?error=link_invalid');
+    const withoutSession = await proxy(new NextRequest('http://localhost:3000/reset-password'));
+    expect(withoutSession.headers.get('location')).toBe('http://localhost:3000/forgot-password?error=link_invalid');
+
+    const requested = await forgotPassword(request('/api/auth/forgot-password', { email: user.email }));
+    const opened = await callback(new NextRequest('http://localhost:3000/api/auth/callback?code=valid&next=%2Freset-password', { headers: { cookie: cookieHeader(requested) } }));
+    expect(opened.headers.get('location')).toBe('http://localhost:3000/reset-password');
+
+    // Une connexion ordinaire ne mène jamais à la page du nouveau mot de passe.
+    const started = await google(request('/api/auth/google', { callbackUrl: '/reset-password' }));
+    expect(new URL((await started.json()).url).searchParams.get('redirect_to')).toBe('http://localhost:3000/api/auth/callback?next=%2Fdashboard');
   });
 
   it('does not contact Supabase to render public pages', async () => {

@@ -5,14 +5,17 @@ import { usesSupabaseAuth, supabaseUser } from "./backend/src/auth/supabase-auth
 import { boundedCookieOptions, createSupabaseServerClient } from "./lib/supabase/server";
 import type { CookieOptions } from '@supabase/ssr';
 import type { SessionUser } from './lib/auth/session';
+import { RESET_PASSWORD_PATH } from "./lib/safe-callback-url";
 
 // /reset-password : session de récupération ouverte par le lien reçu par e-mail (#24).
-const PROTECTED_PREFIXES = ["/dashboard", "/admin", "/reset-password"];
+const PROTECTED_PREFIXES = ["/dashboard", "/admin", RESET_PASSWORD_PATH];
+
+function underPrefix(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
 
 function isProtectedPath(pathname: string): boolean {
-  return PROTECTED_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
+  return PROTECTED_PREFIXES.some((prefix) => underPrefix(pathname, prefix));
 }
 
 /**
@@ -21,6 +24,8 @@ function isProtectedPath(pathname: string): boolean {
  * - Protection des routes (#23 / #32) : /dashboard/* et /admin/* exigent une
  *   session valide, /admin/* le rôle `admin` ; /login et /register redirigent
  *   vers le dashboard si déjà connecté.
+ * - /reset-password (#24) exige la session ouverte par le lien reçu par e-mail ;
+ *   sans session, renvoi vers /forgot-password pour demander un nouveau lien.
  */
 export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString("base64");
@@ -84,9 +89,18 @@ export async function proxy(request: NextRequest) {
         return secure(NextResponse.redirect(new URL("/dashboard", request.url)));
       }
     } else if (!session) {
-      const loginUrl = new URL("/login", request.url);
-      loginUrl.searchParams.set("redirect", pathname + search);
-      const response = secure(NextResponse.redirect(loginUrl));
+      let target: URL;
+      if (underPrefix(pathname, RESET_PASSWORD_PATH)) {
+        // Sans session, le lien de réinitialisation a expiré ou a été ouvert dans
+        // un autre navigateur : se connecter n'y changerait rien. On propose
+        // directement d'en demander un nouveau.
+        target = new URL("/forgot-password", request.url);
+        target.searchParams.set("error", "link_invalid");
+      } else {
+        target = new URL("/login", request.url);
+        target.searchParams.set("redirect", pathname + search);
+      }
+      const response = secure(NextResponse.redirect(target));
       if (token) {
         // Cookie invalide ou expiré : on le purge.
         response.cookies.delete(SESSION_COOKIE);

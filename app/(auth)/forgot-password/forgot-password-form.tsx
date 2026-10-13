@@ -21,7 +21,7 @@ const backToLogin = (
   </Link>
 );
 
-export function ForgotPasswordForm({ available = false }: { available?: boolean }) {
+export function ForgotPasswordForm({ available = false, linkInvalid = false }: { available?: boolean; linkInvalid?: boolean }) {
   const [formError, setFormError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const form = useForm<ForgotPasswordValues>({
@@ -80,6 +80,12 @@ export function ForgotPasswordForm({ available = false }: { available?: boolean 
     >
       <div className="space-y-4">
         {formError ? <FormAlert>{formError}</FormAlert> : null}
+        {linkInvalid && !sent && !formError ? (
+          <FormAlert>
+            Ce lien de réinitialisation n&apos;est plus valable : il a expiré, a déjà servi ou a été ouvert dans un autre
+            navigateur. Demandez-en un nouveau depuis le navigateur dans lequel vous ouvrirez l&apos;e-mail.
+          </FormAlert>
+        ) : null}
         {sent ? (
           // Même message que le compte existe ou non : aucune information sur les comptes.
           <p role="status" className="rounded-md border p-4 text-sm">

@@ -11,6 +11,14 @@ export const metadata: Metadata = {
 // La disponibilité dépend de la configuration lue à l'exécution (Supabase ou mode démo).
 export const dynamic = "force-dynamic";
 
-export default function ForgotPasswordPage() {
-  return <ForgotPasswordForm available={usesSupabaseAuth()} />;
+export default async function ForgotPasswordPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string | string[] }>;
+}) {
+  const { error } = await searchParams;
+  const code = Array.isArray(error) ? error[0] : error;
+  // `link_invalid` : posé par le callback ou le proxy quand le lien reçu ne peut
+  // plus ouvrir de session de récupération.
+  return <ForgotPasswordForm available={usesSupabaseAuth()} linkInvalid={code === "link_invalid"} />;
 }

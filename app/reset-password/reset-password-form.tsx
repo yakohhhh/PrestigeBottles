@@ -71,9 +71,12 @@ export function ResetPasswordForm({ available = false }: { available?: boolean }
       title="Nouveau mot de passe"
       description={available ? "Choisissez le mot de passe de votre compte." : "La réinitialisation par e-mail n'est pas encore disponible."}
       footer={
-        <button type="button" onClick={requestNewLink} className={linkClass}>
-          Demander un nouveau lien
-        </button>
+        // Sans réinitialisation par e-mail (mode démo), ce bouton ne ferait que déconnecter.
+        available && !done ? (
+          <button type="button" onClick={requestNewLink} className={linkClass}>
+            Demander un nouveau lien
+          </button>
+        ) : undefined
       }
     >
       {done ? (

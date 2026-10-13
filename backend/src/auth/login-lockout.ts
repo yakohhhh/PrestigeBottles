@@ -87,8 +87,7 @@ export class LoginLockout {
       this.failures.delete(key);
     }
 
-    const trustedAt = this.trusted.get(key);
-    const knownClient = trustedAt !== undefined && now - trustedAt < TRUSTED_CLIENT_TTL_MS;
+    const knownClient = this.isKnownClient(ip, email, now);
     const accountKey = this.account(email);
     let reserved = false;
     if (!knownClient) {
@@ -132,6 +131,16 @@ export class LoginLockout {
         release();
       },
     };
+  }
+
+  /**
+   * Ce client (IP, ou /64 en IPv6) s'est-il connecté avec succès à ce compte
+   * depuis moins de TRUSTED_CLIENT_TTL_MS ? Sert aussi à la limite des liens de
+   * réinitialisation (#24).
+   */
+  isKnownClient(ip: string, email: string, now = Date.now()): boolean {
+    const trustedAt = this.trusted.get(this.key(ip, email));
+    return trustedAt !== undefined && now - trustedAt < TRUSTED_CLIENT_TTL_MS;
   }
 
   /** Secondes restantes de verrouillage du couple IP + compte, 0 si non verrouillé. */

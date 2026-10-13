@@ -5,6 +5,7 @@ import {
   FAILURE_WINDOW_MS,
   LoginLockout,
   MAX_FAILED_ATTEMPTS,
+  TRUSTED_CLIENT_TTL_MS,
 } from './login-lockout';
 
 const EMAIL = 'cible@example.test';
@@ -70,6 +71,18 @@ describe('LoginLockout (#63)', () => {
     expect(() => lockout.begin('192.0.2.3', EMAIL)).toThrow(AccountLockedException);
     vi.setSystemTime(Date.now() + FAILURE_WINDOW_MS + 1);
     expect(() => lockout.begin('192.0.2.3', EMAIL).end()).not.toThrow();
+  });
+
+  it('reconnaît pendant 30 jours un client qui s’est connecté au compte', () => {
+    const lockout = new LoginLockout();
+    lockout.begin('192.0.2.10', EMAIL).fail();
+    expect(lockout.isKnownClient('192.0.2.10', EMAIL)).toBe(false);
+    lockout.begin('192.0.2.10', EMAIL).succeed();
+    expect(lockout.isKnownClient('192.0.2.10', ` ${EMAIL.toUpperCase()} `)).toBe(true);
+    expect(lockout.isKnownClient('192.0.2.11', EMAIL)).toBe(false);
+    expect(lockout.isKnownClient('192.0.2.10', 'autre@example.test')).toBe(false);
+    vi.setSystemTime(Date.now() + TRUSTED_CLIENT_TTL_MS);
+    expect(lockout.isKnownClient('192.0.2.10', EMAIL)).toBe(false);
   });
 
   it('ignore un second verdict sur la même tentative', () => {

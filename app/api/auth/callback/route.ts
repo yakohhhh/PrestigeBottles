@@ -1,13 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { usesSupabaseAuth } from '@/backend/src/auth/supabase-auth';
 import { routeSupabase } from '@/lib/supabase/auth-routes';
-import { safeCallbackUrl } from '@/lib/safe-callback-url';
+import { RESET_PASSWORD_PATH, safeCallbackUrl } from '@/lib/safe-callback-url';
 
 export async function GET(request: NextRequest) {
-  const next = safeCallbackUrl(request.nextUrl.searchParams.get('next') ?? undefined);
-  const failure = new URL('/login', request.url);
-  failure.searchParams.set('error', 'confirmation_failed');
-  failure.searchParams.set('callbackUrl', next);
+  const requested = request.nextUrl.searchParams.get('next') ?? undefined;
+  // Lien de réinitialisation (#24) : seule destination admise ici que
+  // safeCallbackUrl refuse ailleurs.
+  const recovery = requested === RESET_PASSWORD_PATH;
+  const next = recovery ? RESET_PASSWORD_PATH : safeCallbackUrl(requested);
+  const failure = new URL(recovery ? '/forgot-password' : '/login', request.url);
+  if (recovery) {
+    // Lien expiré, déjà utilisé ou ouvert dans un autre navigateur : on propose
+    // directement d'en demander un nouveau.
+    failure.searchParams.set('error', 'link_invalid');
+  } else {
+    failure.searchParams.set('error', 'confirmation_failed');
+    failure.searchParams.set('callbackUrl', next);
+  }
   let finish = (response: NextResponse) => {
     response.headers.set('Cache-Control', 'private, no-store');
     return response;

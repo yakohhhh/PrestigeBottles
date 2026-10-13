@@ -28,13 +28,16 @@ export function boundedCookieOptions<T extends { maxAge?: number }>(options: T):
     : options;
 }
 
+/** Délai maximal d'un appel à Supabase Auth depuis le serveur. */
+export const SUPABASE_FETCH_TIMEOUT_MS = 10_000;
+
 /** Server-only auth: browser code calls our routes and never reads tokens. */
 export function createSupabaseServerClient(cookieMethods: CookieMethodsServer) {
   const { url, key } = supabaseConfig();
   return createServerClient(url, key, {
     cookieOptions: { name: SUPABASE_COOKIE, ...supabaseCookieOptions() },
     cookies: cookieMethods,
-    global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store', signal: AbortSignal.timeout(10000) }) },
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store', signal: AbortSignal.timeout(SUPABASE_FETCH_TIMEOUT_MS) }) },
   });
 }
 

@@ -84,6 +84,16 @@ describe("registration API integration", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/n'est plus valable/i);
     expect(screen.getByRole("button", { name: /recevoir un nouveau lien/i })).toBeInTheDocument();
   });
+  it("explains why a reset link failed and offers to send a new one", () => {
+    render(<ForgotPasswordForm available linkInvalid />);
+    expect(screen.getByRole("alert")).toHaveTextContent(/n'est plus valable/i);
+    expect(screen.getByRole("button", { name: /envoyer un lien/i })).toBeEnabled();
+  });
+  it("does not offer a new link, which would only sign out, when reset by e-mail is unavailable", () => {
+    render(<ResetPasswordForm />);
+    expect(screen.getByText(/réinitialisation par e-mail n'est pas encore disponible/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /nouveau lien/i })).not.toBeInTheDocument();
+  });
   it("never claims to send a reset email while the service is unavailable", () => {
     render(<ForgotPasswordForm />);
     expect(screen.getByText(/réinitialisation par e-mail n'est pas encore disponible/i)).toBeInTheDocument();

@@ -53,22 +53,49 @@ l'inscription à tous les utilisateurs.
 
 `/forgot-password` envoie un lien de réinitialisation (`resetPasswordForEmail`,
 flux PKCE). La réponse est la même que le compte existe ou non, y compris quand
-Supabase limite les envois d'un compte existant ; seule une panne de connexion
-à Supabase est signalée. Les demandes sont limitées à 3 par minute et par IP,
-à 3 par heure pour une adresse depuis un même client, et à 10 par heure par
-adresse : un tiers ne peut pas épuiser le quota du titulaire depuis ses
-propres IP. Un lien expiré propose d'en demander un nouveau, après fermeture de
-la session de récupération. Le lien
-passe par `/api/auth/callback`, qui ouvre une session de récupération puis
-redirige vers `/reset-password`. Comme pour la confirmation d'inscription, il
-doit être ouvert dans le navigateur qui a fait la demande.
+Supabase limite les envois d'un compte existant. Seule une panne de connexion
+rapide à Supabase est signalée (503) : un appel qui dépasse le délai a pu être
+ralenti par l'envoi de l'e-mail, donc seulement pour un compte existant, et
+reçoit la réponse habituelle.
+
+Les demandes sont limitées :
+
+- à 3 par minute et par IP ;
+- à 3 par heure pour une adresse depuis un même client (IP, ou /64 en IPv6) ;
+- à 10 par heure par adresse pour l'ensemble des clients inconnus, pour qu'on
+  ne puisse pas inonder une boîte. En contrepartie, un tiers qui dispose de
+  plusieurs IP peut épuiser ce plafond pendant une heure. Un client qui s'est
+  déjà connecté au compte (verrou de connexion, #63) n'y est pas soumis : le
+  titulaire garde l'accès depuis ses appareils habituels.
+
+Le lien passe par `/api/auth/callback`, qui ouvre une session de récupération
+puis redirige vers `/reset-password`. Comme pour la confirmation
+d'inscription, il doit être ouvert dans le navigateur qui a fait la demande.
+Un lien expiré, déjà utilisé ou ouvert ailleurs ramène sur `/forgot-password`,
+avec un message qui invite à en demander un nouveau ; `/reset-password` sans
+session aussi. Une connexion ordinaire ne mène jamais à cette page.
 
 `/api/auth/reset-password` n'accepte un nouveau mot de passe sans l'actuel que
 d'une session ouverte par ce lien depuis moins de 15 minutes (méthode `recovery`
-du jeton). Toute autre session passe par le changement de mot de passe du
-profil, qui exige le mot de passe actuel. Le modèle d'e-mail standard « Reset
-Password » de Supabase, qui utilise `{{ .ConfirmationURL }}`, convient. En mode
-démo, sans Supabase, la page indique que la fonctionnalité n'est pas disponible.
+du jeton). Au-delà, la page propose un nouveau lien, après fermeture de la
+session de récupération. Toute autre session passe par le changement de mot de
+passe du profil, qui exige le mot de passe actuel. Le modèle d'e-mail standard
+« Reset Password » de Supabase, qui utilise `{{ .ConfirmationURL }}`, convient.
+En mode démo, sans Supabase, la page indique que la fonctionnalité n'est pas
+disponible.
+
+Limites connues :
+
+- Supabase n'envoie l'e-mail que si le compte existe, et avant de répondre : le
+  temps de réponse peut donc révéler l'existence d'un compte. Un
+  [Send Email Hook](https://supabase.com/docs/guides/auth/auth-hooks/send-email-hook)
+  qui met l'envoi en file d'attente supprime cet écart.
+- La règle des 15 minutes est appliquée par nos routes. Un jeton d'accès volé
+  permettrait d'appeler directement l'API Supabase (`PUT /auth/v1/user`) ; les
+  jetons restent dans des cookies HttpOnly et ne sont jamais renvoyés aux
+  scripts de la page. L'option **Secure password change** de Supabase exigerait
+  une réauthentification pour les sessions de plus de 24 heures, que le
+  changement de mot de passe du profil ne gère pas encore.
 
 ## Activer Google
 

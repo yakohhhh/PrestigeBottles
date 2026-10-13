@@ -52,6 +52,11 @@ describe("safeCallbackUrl", () => {
     expect(safeCallbackUrl("/forgot-password?x=1")).toBe(DEFAULT_REDIRECT)
   })
 
+  it("keeps the new-password page for the reset link callback only", () => {
+    expect(safeCallbackUrl("/reset-password")).toBe(DEFAULT_REDIRECT)
+    expect(safeCallbackUrl("/reset-password?x=1")).toBe(DEFAULT_REDIRECT)
+  })
+
   it("does not reject a path that merely starts with those names", () => {
     expect(safeCallbackUrl("/registered-bottles")).toBe("/registered-bottles")
   })
