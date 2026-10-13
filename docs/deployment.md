@@ -27,6 +27,8 @@ L'API `/api/embedded/*` est désactivée quand un backend externe est configuré
   dans le mode démo sans Supabase uniquement (12 caractères minimum).
 - `OLLAMA_URL` : optionnel ; sinon Tesseract sur Vercel.
 - `REPORT_EXPERT_THRESHOLD` : seuil de revue des rapports, 10 000 EUR par défaut.
+- `METRICS_TOKEN` : Bearer exigé par `GET /metrics` (Prometheus). Obligatoire en
+  production, sinon l'endpoint est refusé. Voir [le monitoring](monitoring.md).
 
 ## Erreur 503 au démarrage embarqué
 

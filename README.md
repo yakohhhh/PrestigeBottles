@@ -71,6 +71,7 @@ PrestigeBottles/
 - [Fichiers versionnés, caches et modèles OCR](docs/repository.md)
 - [Tests et validation](docs/testing.md)
 - [Configuration des sessions](docs/auth-configuration.md)
+- [Monitoring serveur (métriques, dashboard, alertes)](docs/monitoring.md)
 - [Chaîne TypeScript](docs/typescript.md)
 - [Business model et offres](docs/offres.md)
 
