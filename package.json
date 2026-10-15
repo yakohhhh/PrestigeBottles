@@ -15,7 +15,7 @@
     "mobile": "concurrently --kill-others-on-fail -n frontend,backend,mobile \"npm run dev:frontend\" \"npm run dev:backend\" \"npm --prefix mobile run start\"",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint -f ./scripts/github/eslint-annotations.cjs",
+    "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
