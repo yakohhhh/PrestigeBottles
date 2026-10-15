@@ -14,7 +14,7 @@ import type { Product } from "@/lib/catalog/products";
  * désactive quand la référence est déjà au complet dans le panier.
  */
 export function AddToCart({ product }: { product: Product }) {
-  const { addItem, items } = useCart();
+  const { addItem, items, openCart } = useCart();
   const [quantite, setQuantite] = useState(1);
 
   const dejaAuPanier = items.find((item) => item.slug === product.slug)?.quantite ?? 0;
@@ -29,7 +29,10 @@ export function AddToCart({ product }: { product: Product }) {
     setQuantite(1);
     toast.success(
       `${product.nom} ${product.millesime} ajouté au panier`,
-      { description: quantiteEffective > 1 ? `${quantiteEffective} bouteilles` : "1 bouteille" },
+      {
+        description: quantiteEffective > 1 ? `${quantiteEffective} bouteilles` : "1 bouteille",
+        action: { label: "Voir le panier", onClick: openCart },
+      },
     );
   };
 
