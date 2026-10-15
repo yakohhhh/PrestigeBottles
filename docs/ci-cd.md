@@ -151,12 +151,22 @@ est toujours un échec. Les vulnérabilités high/critical font échouer le work
 (`SECURITY_AUDIT_BLOCKING` est fixé à `true` dans le workflow).
 
 Les jobs Test et Mobile de `ci.yml` exécutent également l'audit de leur lockfile
-avec `--audit-level=high`. Leur résultat est transmis à `CI gate`, déjà requis
-pour fusionner dans main : une nouvelle vulnérabilité high/critical bloque donc
-la fusion, sans dépendre d'une variable de dépôt ni de checks supplémentaires.
-Les rapports et les alertes modérées restantes sont documentés dans
-`docs/security/dependency-audit-2026-09-23.md`. Aucune mise à jour automatique
-n'est fusionnée sans CI.
+avec `scripts/github/audit.mjs`, après les tests pour conserver leur résultat.
+Leur résultat est transmis à `CI gate`, déjà requis pour fusionner dans main :
+une nouvelle vulnérabilité high/critical bloque donc la fusion, sans dépendre
+d'une variable de dépôt ni de checks supplémentaires. Chaque paquet vulnérable
+apparaît en annotation de la PR avec l'avis, les versions concernées et le
+correctif disponible.
+
+Un avis sans correctif, ou le temps d'appliquer un correctif, peut être
+accepté temporairement dans `.github/audit-allowlist.json` : identifiant GHSA,
+périmètre, justification, ticket et expiration à 92 jours maximum, après quoi
+il redevient bloquant. Un paquet n'est accepté que si tous les avis
+high/critical qui l'atteignent sont couverts ; il reste visible en
+avertissement dans la PR.
+Les rapports, les exceptions en cours et les alertes modérées restantes sont
+documentés dans `docs/security/dependency-audit-2026-10-13.md`. Aucune mise à
+jour automatique n'est fusionnée sans CI.
 
 ## Références
 

@@ -14,6 +14,7 @@ const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
 // Ancres absolues : elles fonctionnent aussi depuis les pages légales.
 const links = [
+  { label: "Catalogue", href: "/products" },
   { label: "Grands crus", href: "/#grands-crus" },
   { label: "La méthode", href: "/#comment-ca-marche" },
   { label: "Tarifs", href: "/#tarifs" },

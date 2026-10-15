@@ -1,5 +1,7 @@
 import { cookies } from 'next/headers';
 import { SESSION_COOKIE, SessionUser, verifySessionToken } from './session';
+import { usesSupabaseAuth } from '@/backend/src/auth/supabase-auth';
+import { serverSupabase } from '@/lib/supabase/server';
 
 /** Base URL du backend pour les appels server-side (route handlers, RSC). */
 export function getServerApiBase(): string {
@@ -10,6 +12,11 @@ export function getServerApiBase(): string {
 
 /** Token JWT brut de la session courante (ou null). */
 export async function getSessionToken(): Promise<string | null> {
+  if (usesSupabaseAuth()) {
+    const client = await serverSupabase();
+    const { data } = await client.auth.getSession();
+    return data.session?.access_token ?? null;
+  }
   const store = await cookies();
   return store.get(SESSION_COOKIE)?.value ?? null;
 }

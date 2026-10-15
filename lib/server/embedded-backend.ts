@@ -13,6 +13,7 @@ import { AdminService } from '@/backend/src/admin/admin.service';
 import { AlertsService } from '@/backend/src/alerts/alerts.service';
 import { AnalyticsService } from '@/backend/src/analytics/analytics.service';
 import { AuthService } from '@/backend/src/auth/auth.service';
+import { sharedLoginLockout } from '@/backend/src/auth/login-lockout';
 import { AUTH_SECRET, TOKEN_TTL } from '@/backend/src/auth/constants';
 import { UsersService } from '@/backend/src/auth/users.service';
 import { BottlesService } from '@/backend/src/bottles/bottles.service';
@@ -23,6 +24,7 @@ import { LocalSnapshotSource } from '@/backend/src/market/sources/local-snapshot
 import { NlQueryService } from '@/backend/src/ai/nl-query.service';
 import { SuccessionNarrativeService } from '@/backend/src/ai/succession-narrative.service';
 import { OcrService } from '@/backend/src/ocr/ocr.service';
+import { ProductsService } from '@/backend/src/products/products.service';
 import { ReportsService } from '@/backend/src/reports/reports.service';
 import { ScanAndAddService } from '@/backend/src/scan-and-add/scan-and-add.service';
 import { StorageService } from '@/backend/src/storage/storage.service';
@@ -31,6 +33,7 @@ export interface EmbeddedBackend {
   users: UsersService;
   auth: AuthService;
   bottles: BottlesService;
+  products: ProductsService;
   market: MarketValuationService;
   history: ValuationHistoryService;
   insights: InsightsService;
@@ -50,8 +53,10 @@ export { isEmbeddedBackend } from './embedded-mode';
 function build(): EmbeddedBackend {
   const users = new UsersService();
   const jwt = new JwtService({ secret: AUTH_SECRET, signOptions: { expiresIn: TOKEN_TTL } });
-  const auth = new AuthService(users, jwt);
+  // Verrou anti brute-force partagé avec les routes de connexion Next (#63).
+  const auth = new AuthService(users, jwt, sharedLoginLockout());
   const bottles = new BottlesService();
+  const products = new ProductsService();
   const market = new MarketValuationService([new LocalSnapshotSource()]);
   const history = new ValuationHistoryService();
   const insights = new InsightsService(bottles, market, history);
@@ -66,7 +71,7 @@ function build(): EmbeddedBackend {
   const admin = new AdminService(bottles, users);
 
   return {
-    users, auth, bottles, market, history, insights, analytics, alerts,
+    users, auth, bottles, products, market, history, insights, analytics, alerts,
     storage, reports, nlQuery, narrative, ocr, scanAndAdd, admin,
   };
 }

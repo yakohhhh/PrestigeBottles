@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { defineConfig } from "@playwright/test";
 
-const testAuth = { AUTH_SECRET: randomBytes(32).toString("hex") };
+const testAuth = { AUTH_SECRET: randomBytes(32).toString("hex"), NEXT_PUBLIC_SUPABASE_URL: '', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: '' };
 
 export default defineConfig({
   testDir: "./tests/security",

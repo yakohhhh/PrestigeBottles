@@ -13,9 +13,14 @@ import { ListBottlesQueryDto } from '@/backend/src/bottles/dto/list-bottles-quer
 import { AssignCustodyDto } from '@/backend/src/storage/dto/assign-custody.dto';
 import { ReviewReportDto } from '@/backend/src/reports/dto/review-report.dto';
 import { NlQueryDto } from '@/backend/src/ai/dto/nl-query.dto';
+import { CreateProductDto } from '@/backend/src/products/dto/create-product.dto';
+import { UpdateProductDto } from '@/backend/src/products/dto/update-product.dto';
+import { ListProductsQueryDto } from '@/backend/src/products/dto/list-products-query.dto';
 import { NextRequest, NextResponse } from 'next/server';
-import { SESSION_COOKIE, SessionUser, verifySessionToken } from '@/lib/auth/session';
+import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS, SessionUser, verifySessionToken } from '@/lib/auth/session';
 import { getTrustedClientIp } from '@/lib/auth/client-ip';
+import { requestAccessToken } from '@/lib/supabase/server';
+import { usesSupabaseAuth, updateSupabaseProfile, changeSupabasePassword } from '@/backend/src/auth/supabase-auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -24,6 +29,8 @@ export const maxDuration = 60;
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const ALLOWED_IMAGE_MIME = /^image\/(jpe?g|png|webp|heic|heif)$/i;
+/** Même contrôle que `ParseUUIDPipe` côté Nest. */
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Mêmes en-têtes de sécurité que le backend NestJS (backend/src/main.ts). */
 function secure(response: NextResponse): NextResponse {
@@ -47,9 +54,7 @@ function json(body: unknown, status = 200, extraHeaders?: Record<string, string>
 }
 
 async function getSessionUser(request: NextRequest): Promise<SessionUser | null> {
-  const header = request.headers.get('authorization');
-  const bearer = header?.startsWith('Bearer ') ? header.slice('Bearer '.length) : undefined;
-  const token = bearer ?? request.cookies.get(SESSION_COOKIE)?.value;
+  const token = await requestAccessToken(request);
   return verifySessionToken(token);
 }
 
@@ -155,15 +160,65 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
       const u = requireUser();
       if (u instanceof NextResponse) return u;
       const body = await validateDto(UpdateProfileDto, await readJsonBody(request));
+      if (usesSupabaseAuth()) return json(await updateSupabaseProfile((await requestAccessToken(request))!, body.name));
       backend.users.updateName(u.id, body.name);
-      return json(backend.auth.issueForUser(u.id));
+      const result = backend.auth.issueForUser(u.id);
+      if (request.headers.get('authorization')) return json(result);
+      // Session navigateur : le jeton frais reste dans le cookie HttpOnly, jamais dans la réponse.
+      const response = json({ user: result.user });
+      response.cookies.set(SESSION_COOKIE, String(result.accessToken), {
+        httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: SESSION_MAX_AGE_SECONDS,
+      });
+      return response;
     }
     if (method === 'POST' && path === 'auth/change-password') {
       const u = requireUser();
       if (u instanceof NextResponse) return u;
       const body = await validateDto(ChangePasswordDto, await readJsonBody(request));
+      if (usesSupabaseAuth()) {
+        await changeSupabasePassword((await requestAccessToken(request))!, body.currentPassword, body.newPassword);
+        return json({ ok: true });
+      }
       await backend.users.changePassword(u.id, body.currentPassword, body.newPassword);
       return json({ ok: true });
+    }
+
+    // ── Catalogue produits (#26) : lecture publique, écriture admin ──────────
+    if (path === 'categories' && method === 'GET') {
+      return json(backend.products.listCategories());
+    }
+    if (path === 'products' && method === 'GET') {
+      const query = await validateDto(ListProductsQueryDto, Object.fromEntries(request.nextUrl.searchParams.entries()));
+      return json(backend.products.listProducts(query));
+    }
+    if (path === 'products' && method === 'POST') {
+      const admin = requireAdmin();
+      if (admin instanceof NextResponse) return admin;
+      const body = await validateDto(CreateProductDto, await readJsonBody(request));
+      return json(backend.products.createProduct(body), 201);
+    }
+    const productMatch = path.match(/^products\/([^/]+)$/);
+    if (productMatch && method === 'GET') {
+      const product = backend.products.getProduct(productMatch[1]);
+      return product ? json(product) : json({ statusCode: 404, message: `Product ${productMatch[1]} not found` }, 404);
+    }
+    if (productMatch && (method === 'PUT' || method === 'DELETE')) {
+      const admin = requireAdmin();
+      if (admin instanceof NextResponse) return admin;
+      const id = productMatch[1];
+      if (!UUID_PATTERN.test(id)) return json({ statusCode: 400, message: 'Validation failed (uuid is expected)' }, 400);
+      if (method === 'PUT') {
+        const body = await validateDto(UpdateProductDto, await readJsonBody(request));
+        return json(backend.products.updateProduct(id, body));
+      }
+      backend.products.deleteProduct(id);
+      return json({ message: `Product ${id} deleted successfully` });
+    }
+    if (path === 'admin/products' && method === 'GET') {
+      const admin = requireAdmin();
+      if (admin instanceof NextResponse) return admin;
+      const query = await validateDto(ListProductsQueryDto, Object.fromEntries(request.nextUrl.searchParams.entries()));
+      return json(backend.products.listProducts(query, { includeInactive: true }));
     }
 
     // ── Tout le reste exige une session ──────────────────────────────────────

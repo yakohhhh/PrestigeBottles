@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { safeCallbackUrl } from "@/lib/safe-callback-url";
 import { LoginForm } from "./login-form";
+import { googleAvailable } from '@/lib/supabase/server';
 
 export const metadata: Metadata = {
   title: "Connexion | PrestigeBottles",
@@ -22,6 +23,7 @@ export default async function LoginPage({
     <LoginForm
       callbackUrl={safeCallbackUrl(params.callbackUrl ?? params.redirect)}
       oauthError={error}
+      googleEnabled={await googleAvailable()}
     />
   );
 }
