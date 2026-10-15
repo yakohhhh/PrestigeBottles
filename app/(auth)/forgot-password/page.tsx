@@ -4,8 +4,9 @@ import { usesSupabaseAuth } from "@/backend/src/auth/supabase-auth";
 import { ForgotPasswordForm } from "./forgot-password-form";
 
 export const metadata: Metadata = {
-  title: "Mot de passe oublié | PrestigeBottles",
+  title: "Mot de passe oublié",
   description: "Réinitialisez le mot de passe de votre compte PrestigeBottles.",
+  alternates: { canonical: "/forgot-password" },
 };
 
 // La disponibilité dépend de la configuration lue à l'exécution (Supabase ou mode démo).
