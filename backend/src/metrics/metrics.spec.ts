@@ -43,6 +43,15 @@ describe('MetricsTokenGuard', () => {
     expect(() => guard.canActivate(contextWithAuth())).toThrow(UnauthorizedException);
   });
 
+  it('refuse un token trop court en production, même correctement fourni', () => {
+    process.env.NODE_ENV = 'production';
+    process.env.METRICS_TOKEN = 'court';
+    expect(() => guard.canActivate(contextWithAuth('Bearer court'))).toThrow(UnauthorizedException);
+    process.env.METRICS_TOKEN = 'a'.repeat(32);
+    expect(guard.canActivate(contextWithAuth(`Bearer ${'a'.repeat(32)}`))).toBe(true);
+    expect(() => guard.canActivate(contextWithAuth(`Bearer ${'a'.repeat(31)}`))).toThrow(UnauthorizedException);
+  });
+
   it('exige le bon bearer token quand METRICS_TOKEN est défini', () => {
     process.env.METRICS_TOKEN = 'secret-token';
     expect(guard.canActivate(contextWithAuth('Bearer secret-token'))).toBe(true);

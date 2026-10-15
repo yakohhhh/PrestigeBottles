@@ -33,7 +33,10 @@ export function NavBar({ items, className }: NavBarProps) {
   return (
     <div
       className={cn(
-        "fixed bottom-0 sm:top-0 left-1/2 -translate-x-1/2 z-50 mb-6 sm:mt-6 w-auto",
+        // `bottom-0` et `sm:top-0` sont deux propriétés distinctes : sans
+        // `sm:bottom-auto`, le conteneur garde les deux et s'étire sur toute la
+        // hauteur du viewport, interceptant les clics dans une colonne invisible.
+        "fixed bottom-0 sm:bottom-auto sm:top-0 left-1/2 -translate-x-1/2 z-50 mb-6 sm:mb-0 sm:mt-6 w-auto",
         className
       )}
     >

@@ -4,6 +4,8 @@ import { MetricsService } from './metrics.service';
 
 /** Route non résolue (404) : un seul libellé pour éviter l'explosion de cardinalité. */
 export const UNMATCHED_ROUTE = 'unmatched';
+/** Requête interrompue avant la réponse (convention nginx « 499 Client Closed Request »). */
+export const ABORTED_STATUS = '499';
 
 /**
  * Déduit la feature depuis le template de route Nest : toutes les routes
@@ -36,7 +38,7 @@ export class HttpMetricsMiddleware implements NestMiddleware {
     this.metrics.httpRequestsInFlight.inc();
 
     let recorded = false;
-    const record = () => {
+    const record = (aborted: boolean) => {
       if (recorded) return;
       recorded = true;
       this.metrics.httpRequestsInFlight.dec();
@@ -48,15 +50,17 @@ export class HttpMetricsMiddleware implements NestMiddleware {
         feature: featureFromRoute(route),
         method: request.method,
         route,
-        status_code: String(response.statusCode),
+        // Connexion coupée avant la réponse (client parti, proxy Next qui abandonne
+        // après 55 s) : statusCode vaut encore 200 par défaut, ce n'est pas un succès.
+        status_code: aborted ? ABORTED_STATUS : String(response.statusCode),
       };
       this.metrics.httpRequestsTotal.inc(labels);
       stopTimer(labels);
     };
 
-    response.once('finish', record);
+    response.once('finish', () => record(false));
     // Client qui coupe la connexion avant la fin : la requête compte quand même.
-    response.once('close', record);
+    response.once('close', () => record(!response.writableFinished));
     next();
   }
 }
