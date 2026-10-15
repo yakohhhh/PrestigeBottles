@@ -92,7 +92,8 @@ function clampQuantity(quantite: number, stockMax: number): number {
 
 /** Même règle que le backend : URL https ou chemin du site, rien d'autre. */
 function isSafeImage(src: unknown): src is string {
-  return typeof src === "string" && src.length <= 2048 && /^(https:\/\/\S+|\/(?!\/)\S*)$/.test(src);
+  // Même règle que le serveur : pas d'antislash, qu'un navigateur lit comme `/`.
+  return typeof src === "string" && src.length <= 2048 && /^(https:\/\/[^\s\\]+|\/(?![\/\\])[^\s\\]*)$/.test(src);
 }
 
 function isCartItem(value: unknown): value is CartItem {

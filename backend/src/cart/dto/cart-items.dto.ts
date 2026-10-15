@@ -49,11 +49,14 @@ export class CartLineDto {
   @Max(100_000)
   stockMax!: number;
 
-  /** URL https ou chemin relatif au site ; jamais `//hote` ni `javascript:`. */
+  /**
+   * URL https ou chemin relatif au site ; jamais `//hote` ni `javascript:`.
+   * Les antislashs sont refusés : un navigateur lit `/\\hote` comme `//hote`.
+   */
   @IsOptional()
   @IsString()
   @MaxLength(2048)
-  @Matches(/^(https:\/\/[^\s]+|\/(?!\/)[^\s]*)$/, { message: 'image invalide' })
+  @Matches(/^(https:\/\/[^\s\\]+|\/(?![\/\\])[^\s\\]*)$/, { message: 'image invalide' })
   image?: string;
 }
 

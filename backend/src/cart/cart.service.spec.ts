@@ -92,6 +92,7 @@ describe('CartItemsDto', () => {
     ['un visuel en javascript:', { image: 'javascript:alert(1)' }],
     ['un visuel sur un autre hôte sans schéma', { image: '//evil.example/x.png' }],
     ['un visuel en http', { image: 'http://evil.example/x.png' }],
+    ['un visuel avec antislash, lu comme //hote', { image: '/\\evil.example/x.png' }],
   ])('refuse %s', async (_label, overrides) => {
     expect(await errors({ items: [line('a', 1, overrides as Partial<CartLine>)] })).not.toEqual([]);
   });
