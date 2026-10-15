@@ -17,8 +17,10 @@ import { CreateProductDto } from '@/backend/src/products/dto/create-product.dto'
 import { UpdateProductDto } from '@/backend/src/products/dto/update-product.dto';
 import { ListProductsQueryDto } from '@/backend/src/products/dto/list-products-query.dto';
 import { NextRequest, NextResponse } from 'next/server';
-import { SESSION_COOKIE, SessionUser, verifySessionToken } from '@/lib/auth/session';
+import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS, SessionUser, verifySessionToken } from '@/lib/auth/session';
 import { getTrustedClientIp } from '@/lib/auth/client-ip';
+import { requestAccessToken } from '@/lib/supabase/server';
+import { usesSupabaseAuth, updateSupabaseProfile, changeSupabasePassword } from '@/backend/src/auth/supabase-auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -52,9 +54,7 @@ function json(body: unknown, status = 200, extraHeaders?: Record<string, string>
 }
 
 async function getSessionUser(request: NextRequest): Promise<SessionUser | null> {
-  const header = request.headers.get('authorization');
-  const bearer = header?.startsWith('Bearer ') ? header.slice('Bearer '.length) : undefined;
-  const token = bearer ?? request.cookies.get(SESSION_COOKIE)?.value;
+  const token = await requestAccessToken(request);
   return verifySessionToken(token);
 }
 
@@ -160,13 +160,25 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
       const u = requireUser();
       if (u instanceof NextResponse) return u;
       const body = await validateDto(UpdateProfileDto, await readJsonBody(request));
+      if (usesSupabaseAuth()) return json(await updateSupabaseProfile((await requestAccessToken(request))!, body.name));
       backend.users.updateName(u.id, body.name);
-      return json(backend.auth.issueForUser(u.id));
+      const result = backend.auth.issueForUser(u.id);
+      if (request.headers.get('authorization')) return json(result);
+      // Session navigateur : le jeton frais reste dans le cookie HttpOnly, jamais dans la réponse.
+      const response = json({ user: result.user });
+      response.cookies.set(SESSION_COOKIE, String(result.accessToken), {
+        httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: SESSION_MAX_AGE_SECONDS,
+      });
+      return response;
     }
     if (method === 'POST' && path === 'auth/change-password') {
       const u = requireUser();
       if (u instanceof NextResponse) return u;
       const body = await validateDto(ChangePasswordDto, await readJsonBody(request));
+      if (usesSupabaseAuth()) {
+        await changeSupabasePassword((await requestAccessToken(request))!, body.currentPassword, body.newPassword);
+        return json({ ok: true });
+      }
       await backend.users.changePassword(u.id, body.currentPassword, body.newPassword);
       return json({ ok: true });
     }

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { ClientThrottlerGuard } from './common/client-throttler.guard';
 import { OcrModule } from './ocr/ocr.module';
 import { BottlesModule } from './bottles/bottles.module';
 import { ScanAndAddModule } from './scan-and-add/scan-and-add.module';
@@ -38,6 +39,6 @@ import { ProductsModule } from './products/products.module';
     AiModule,
     MetricsModule,
   ],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [{ provide: APP_GUARD, useClass: ClientThrottlerGuard }],
 })
 export class AppModule {}

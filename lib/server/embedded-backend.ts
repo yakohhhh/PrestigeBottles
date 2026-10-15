@@ -13,6 +13,7 @@ import { AdminService } from '@/backend/src/admin/admin.service';
 import { AlertsService } from '@/backend/src/alerts/alerts.service';
 import { AnalyticsService } from '@/backend/src/analytics/analytics.service';
 import { AuthService } from '@/backend/src/auth/auth.service';
+import { sharedLoginLockout } from '@/backend/src/auth/login-lockout';
 import { AUTH_SECRET, TOKEN_TTL } from '@/backend/src/auth/constants';
 import { UsersService } from '@/backend/src/auth/users.service';
 import { BottlesService } from '@/backend/src/bottles/bottles.service';
@@ -52,7 +53,8 @@ export { isEmbeddedBackend } from './embedded-mode';
 function build(): EmbeddedBackend {
   const users = new UsersService();
   const jwt = new JwtService({ secret: AUTH_SECRET, signOptions: { expiresIn: TOKEN_TTL } });
-  const auth = new AuthService(users, jwt);
+  // Verrou anti brute-force partagé avec les routes de connexion Next (#63).
+  const auth = new AuthService(users, jwt, sharedLoginLockout());
   const bottles = new BottlesService();
   const products = new ProductsService();
   const market = new MarketValuationService([new LocalSnapshotSource()]);

@@ -5,6 +5,8 @@ import { setTimeout } from 'node:timers/promises';
 
 const testAuth = {
   AUTH_SECRET: randomBytes(32).toString('hex'),
+  NEXT_PUBLIC_SUPABASE_URL: '',
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: '',
   ADMIN_EMAIL: 'smoke-admin@example.test',
   ADMIN_PASSWORD: randomBytes(24).toString('hex'),
 };
@@ -147,6 +149,8 @@ async function checkAuthFlows() {
   console.log('OK isolation des caves entre utilisateurs');
 
   await checkCatalog(demoCookie, adminCookie);
+  // En dernier : épuise la limite de connexions de cette IP (#63).
+  await checkLoginLimit();
 }
 
 /** Catalogue produits (#26) : lecture publique filtrée, écriture réservée à l'admin. */
@@ -186,6 +190,20 @@ async function checkCatalog(userCookie, adminCookie) {
   const gone = await fetch(`${api}/products/${saved.slug}`, { signal: AbortSignal.timeout(6000) });
   assert.equal(gone.status, 404, 'deleted product should be 404');
   console.log('OK catalogue produits (lecture publique, écriture admin)');
+}
+
+/** #63 : la connexion est limitée par HTTP (429 + Retry-After), dans les deux modes backend. */
+async function checkLoginLimit() {
+  for (let attempt = 1; attempt <= 8; attempt++) {
+    const response = await login(`smoke-limit-${attempt}@example.test`, 'wrong-password');
+    if (response.status === 429) {
+      assert.ok(Number(response.headers.get('retry-after')) > 0, 'a rate-limited login must send Retry-After');
+      console.log(`OK connexion limitée après ${attempt - 1} essais (429 + Retry-After)`);
+      return;
+    }
+    assert.equal(response.status, 401, `unexpected status ${response.status} for a failed login`);
+  }
+  assert.fail('login was never rate limited');
 }
 
 try {
