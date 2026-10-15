@@ -5,6 +5,8 @@ import { setTimeout } from 'node:timers/promises';
 
 const testAuth = {
   AUTH_SECRET: randomBytes(32).toString('hex'),
+  NEXT_PUBLIC_SUPABASE_URL: '',
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: '',
   ADMIN_EMAIL: 'smoke-admin@example.test',
   ADMIN_PASSWORD: randomBytes(24).toString('hex'),
 };
@@ -145,6 +147,23 @@ async function checkAuthFlows() {
   });
   assert.equal(stillThere.status, 200, 'user A bottle must remain intact');
   console.log('OK isolation des caves entre utilisateurs');
+
+  // En dernier : épuise la limite de connexions de cette IP (#63).
+  await checkLoginLimit();
+}
+
+/** #63 : la connexion est limitée par HTTP (429 + Retry-After), dans les deux modes backend. */
+async function checkLoginLimit() {
+  for (let attempt = 1; attempt <= 8; attempt++) {
+    const response = await login(`smoke-limit-${attempt}@example.test`, 'wrong-password');
+    if (response.status === 429) {
+      assert.ok(Number(response.headers.get('retry-after')) > 0, 'a rate-limited login must send Retry-After');
+      console.log(`OK connexion limitée après ${attempt - 1} essais (429 + Retry-After)`);
+      return;
+    }
+    assert.equal(response.status, 401, `unexpected status ${response.status} for a failed login`);
+  }
+  assert.fail('login was never rate limited');
 }
 
 try {
