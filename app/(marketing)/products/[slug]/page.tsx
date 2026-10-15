@@ -9,6 +9,7 @@ import {
   breadcrumbJsonLd,
   productDescription,
   productJsonLd,
+  serializeJsonLd,
 } from "@/lib/catalog/structured-data";
 import { AlcoholLegalNotice } from "@/components/alcohol-legal-notice";
 import {
@@ -119,11 +120,11 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
       {/* Données structurées : consommées par les moteurs, invisibles à l'écran. */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd(product)) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(productJsonLd(product)) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd(breadcrumb)) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd(breadcrumb)) }}
       />
 
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">

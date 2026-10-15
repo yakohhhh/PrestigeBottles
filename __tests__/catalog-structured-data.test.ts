@@ -5,6 +5,7 @@ import {
   breadcrumbJsonLd,
   productDescription,
   productJsonLd,
+  serializeJsonLd,
 } from "@/lib/catalog/structured-data";
 import { absoluteUrl, getSiteUrl } from "@/lib/site-url";
 
@@ -90,5 +91,23 @@ describe("breadcrumbJsonLd", () => {
     });
     // schema.org : la page courante ne doit pas se lier elle-même.
     expect(data.itemListElement[3]).not.toHaveProperty("item");
+  });
+});
+
+describe("serializeJsonLd", () => {
+  it("empêche une valeur de fermer la balise <script>", () => {
+    const product = {
+      ...getProductBySlug("chateau-margaux-2015")!,
+      description: "</script><script>alert(1)</script>",
+    };
+    const html = serializeJsonLd(productJsonLd(product));
+
+    expect(html).not.toContain("<");
+    expect(html).toContain("\\u003c/script>");
+  });
+
+  it("reste un JSON qui se relit à l'identique", () => {
+    const data = { name: "a < b", nested: ["<!--"] };
+    expect(JSON.parse(serializeJsonLd(data))).toEqual(data);
   });
 });

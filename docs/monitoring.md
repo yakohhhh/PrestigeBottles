@@ -14,9 +14,14 @@ Backend NestJS ──/metrics──▶ Prometheus ──▶ Grafana (dashboard)
 ## Lancer la stack en local
 
 ```bash
+export METRICS_TOKEN=$(openssl rand -hex 32)  # même valeur pour le backend et la stack
 npm run dev                                   # backend sur :3001
 cd monitoring && docker compose up -d         # Prometheus, Alertmanager, Grafana
 ```
+
+La stack ne démarre pas sans `METRICS_TOKEN` : Docker Compose exige la variable
+qui alimente le secret lu par Prometheus. Les trois outils n'écoutent que sur
+`127.0.0.1` ; Prometheus et Alertmanager n'ont pas d'authentification.
 
 | Outil | URL | Usage |
 | --- | --- | --- |
@@ -33,12 +38,13 @@ ignorée sur les autres systèmes.
 
 | Variable | Où | Rôle |
 | --- | --- | --- |
-| `METRICS_TOKEN` | backend **et** `docker compose` | Bearer exigé par `GET /metrics`. Non défini : ouvert en dev, **refusé en production**. |
+| `METRICS_TOKEN` | backend **et** `docker compose` | Bearer exigé par `GET /metrics`. Non défini : ouvert en dev, **refusé en production** ; en production, 32 caractères minimum. |
 | `GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD` | `docker compose` | Compte admin Grafana (`admin` / `admin` par défaut, à changer hors local). |
 
-`/metrics` doit être protégé : la route proxy Next (`/backend-api/*`) relaie
-n'importe quel chemin vers le backend. Générer un token avec
-`openssl rand -hex 32` et passer la même valeur aux deux côtés :
+`/metrics` n'est pas joignable par le proxy Next (`/backend-api/*` ne relaie que
+les routes `/api/*` et refuse les segments `.`/`..`), mais reste protégé par
+jeton sur le backend. Générer un token avec `openssl rand -hex 32` et passer la
+même valeur aux deux côtés :
 
 ```bash
 METRICS_TOKEN=... npm run dev
@@ -58,7 +64,11 @@ suivi sans configuration.
 | `pb_http_requests_in_flight` | gauge | — | Requêtes en cours |
 | `pb_feature_events_total` | counter | `feature`, `event`, `outcome`, `error_type` | Utilisation et fiabilité des flows critiques |
 | `pb_errors_total` | counter | `feature`, `type` | Erreurs catégorisées par feature |
+| `pb_dependency_failures_total` | counter | `dependency`, `operation` | Échecs de connexion à une dépendance externe (Ollama), même rattrapés par un repli |
 | `pb_process_*`, `pb_nodejs_*` | divers | — | CPU, mémoire, event loop, GC |
+
+Une requête interrompue avant la réponse (client parti, proxy Next qui abandonne
+après 55 s) est comptée avec `status_code="499"`, jamais comme un succès.
 
 `route` est le template Nest (`/api/bottles/:id`), jamais l'URL réelle, pour
 éviter une série par identifiant. Les 404 sont regroupés sous `route="unmatched"`.
@@ -117,6 +127,7 @@ le committer).
 | --- | --- | --- |
 | Taux de réponses 5xx | > 1 % | > 5 % |
 | Latence p95 | > 1 s | > 2,5 s |
+| Latence p95 OCR, scan, IA | > 10 s | > 25 s |
 
 Les 4xx (mauvais mot de passe, validation, rate limiting) ne dégradent pas le
 statut : ce sont des comportements attendus.
@@ -132,10 +143,12 @@ Les alertes de taux et de latence exigent au moins 10 requêtes sur 5 min pour
 | `BackendDown` | critical | `/metrics` injoignable depuis 1 min |
 | `FeatureErrorRateCritical` | critical | 5xx > 5 % pendant 5 min |
 | `FeatureErrorRateHigh` | warning | 5xx > 1 % pendant 10 min |
-| `FeatureLatencyCritical` | critical | p95 > 2,5 s pendant 5 min |
-| `FeatureLatencyHigh` | warning | p95 > 1 s pendant 10 min |
+| `FeatureLatencyCritical` | critical | p95 > 2,5 s pendant 5 min (hors OCR, scan, IA) |
+| `FeatureLatencyHigh` | warning | p95 > 1 s pendant 10 min (hors OCR, scan, IA) |
+| `SlowFlowLatencyCritical` | critical | OCR, scan, IA : p95 > 25 s pendant 5 min |
+| `SlowFlowLatencyHigh` | warning | OCR, scan, IA : p95 > 10 s pendant 10 min |
 | `CriticalFlowFailing` | critical | > 20 % d'échecs `internal`/`upstream` d'un flow sur 10 min |
-| `UpstreamDependencyErrors` | warning | > 5 erreurs `upstream` en 5 min |
+| `UpstreamDependencyErrors` | warning | > 5 appels en échec vers une dépendance (Ollama) en 5 min, repli compris |
 | `EventLoopBlocked` | warning | lag p99 > 500 ms pendant 5 min |
 
 Alertmanager regroupe par alerte et feature, relance toutes les 4 h, et
@@ -171,7 +184,9 @@ faible) et vérifie quelles alertes se déclenchent et quand.
 ## Limites
 
 - Le mode embarqué (`VERCEL=1` / `EMBEDDED_BACKEND=1`, backend exécuté dans
-  Next) n'utilise pas les modules Nest : il n'est pas instrumenté.
+  Next) n'utilise pas les modules Nest : il n'est pas instrumenté. C'est le mode
+  déployé aujourd'hui sur Vercel ; le suivi en production fait l'objet d'un
+  ticket dédié (export poussé ou log drain, canal de notification).
 - Les métriques sont en mémoire et repartent de zéro à chaque redémarrage du
   backend (comportement normal de Prometheus, `rate()` le gère).
 - Une seule instance backend est scrapée ; plusieurs instances nécessiteraient

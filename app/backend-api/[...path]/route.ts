@@ -16,6 +16,10 @@ async function handle(request: NextRequest, context: Context) {
     return embedded.GET(request, context);
   }
   const { path } = await context.params;
+  // `new URL` résoudrait `api/../metrics` en `/metrics` : seules les routes /api/* sont relayées.
+  if (path.some((segment) => segment === '.' || segment === '..' || segment.includes('/') || segment.includes('\\'))) {
+    return NextResponse.json({ message: 'Not found' }, { status: 404 });
+  }
   const url = new URL(getServerApiBase() + '/' + path.map(encodeURIComponent).join('/'));
   url.search = request.nextUrl.search;
   const headers = new Headers(proxyClientHeaders(getTrustedClientIp(request), request.method, url.pathname));

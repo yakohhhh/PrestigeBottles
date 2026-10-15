@@ -25,6 +25,7 @@ import { LocalSnapshotSource } from '@/backend/src/market/sources/local-snapshot
 import { NlQueryService } from '@/backend/src/ai/nl-query.service';
 import { SuccessionNarrativeService } from '@/backend/src/ai/succession-narrative.service';
 import { OcrService } from '@/backend/src/ocr/ocr.service';
+import { ProductsService } from '@/backend/src/products/products.service';
 import { ReportsService } from '@/backend/src/reports/reports.service';
 import { ScanAndAddService } from '@/backend/src/scan-and-add/scan-and-add.service';
 import { StorageService } from '@/backend/src/storage/storage.service';
@@ -33,6 +34,7 @@ export interface EmbeddedBackend {
   users: UsersService;
   auth: AuthService;
   bottles: BottlesService;
+  products: ProductsService;
   market: MarketValuationService;
   history: ValuationHistoryService;
   insights: InsightsService;
@@ -56,6 +58,7 @@ function build(): EmbeddedBackend {
   // Verrou anti brute-force partagé avec les routes de connexion Next (#63).
   const auth = new AuthService(users, jwt, sharedLoginLockout());
   const bottles = new BottlesService();
+  const products = new ProductsService();
   const market = new MarketValuationService([new LocalSnapshotSource()]);
   const history = new ValuationHistoryService();
   const insights = new InsightsService(bottles, market, history);
@@ -71,7 +74,7 @@ function build(): EmbeddedBackend {
   const cart = new CartService();
 
   return {
-    users, auth, bottles, market, history, insights, analytics, alerts,
+    users, auth, bottles, products, market, history, insights, analytics, alerts,
     storage, reports, nlQuery, narrative, ocr, scanAndAdd, admin, cart,
   };
 }

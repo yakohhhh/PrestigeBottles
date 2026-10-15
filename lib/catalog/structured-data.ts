@@ -55,6 +55,18 @@ export function breadcrumbJsonLd(items: { label: string; href?: string }[]) {
 }
 
 /**
+ * Sérialise un graphe JSON-LD pour l'injecter dans un `<script>`.
+ *
+ * `JSON.stringify` laisse passer `<` : une valeur contenant `</script>`
+ * fermerait la balise et injecterait du HTML. Les champs produit deviendront
+ * éditables via l'API catalogue (#26) ; on remplace donc `<` par son échappement
+ * `<`, que tout parseur JSON relit à l'identique (recommandation Next.js).
+ */
+export function serializeJsonLd(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
+
+/**
  * Description réutilisée par la balise meta, Open Graph et le JSON-LD :
  * une seule formulation, pour éviter que les trois divergent.
  */
