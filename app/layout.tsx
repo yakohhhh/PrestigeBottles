@@ -4,6 +4,8 @@ import { Inter, Atkinson_Hyperlegible } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AccessibilityProvider } from "@/context/accessibility-context";
+import { CartProvider } from "@/context/cart-context";
+import { getSiteUrl } from "@/lib/site-url";
 import { AgeVerificationGate } from "@/components/age-verification-gate";
 import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 import "./globals.css";
@@ -16,7 +18,15 @@ const atkinson = Atkinson_Hyperlegible({
 });
 
 export const metadata: Metadata = {
-  title: "PrestigeBottles | Certified Wine Asset Valuation",
+  // Sans metadataBase, toute URL relative de métadonnée (canonique, Open
+  // Graph) fait échouer le build.
+  metadataBase: new URL(getSiteUrl()),
+  // `template` suffixe les titres des pages filles ; `default` sert aux
+  // pages qui n'en définissent pas.
+  title: {
+    default: "PrestigeBottles | Certified Wine Asset Valuation",
+    template: "%s | PrestigeBottles",
+  },
   description: "Turn your wine cellar into a defendable financial asset.",
 };
 
@@ -31,7 +41,9 @@ export default async function RootLayout({
     <html lang="fr">
       <body className={`${inter.variable} ${atkinson.variable} font-sans`}>
         <AccessibilityProvider>
-          <TooltipProvider>{children}</TooltipProvider>
+          <CartProvider>
+            <TooltipProvider>{children}</TooltipProvider>
+          </CartProvider>
           <AgeVerificationGate />
           <CookieConsentBanner />
           <Toaster />
