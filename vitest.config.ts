@@ -7,6 +7,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
+    // Unit tests never contact the configured cloud project.
+    env: { NEXT_PUBLIC_SUPABASE_URL: '', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: '' },
     setupFiles: "./vitest.setup.ts",
     include: [
       "__tests__/**/*.{test,spec}.{ts,tsx}",

@@ -123,9 +123,13 @@ export function ProductGallery({
       )}
 
       <Dialog open={lightboxOpen} onOpenChange={setLightboxOpen}>
+        {/* Carré borné par le plus petit côté de la fenêtre : sinon, en paysage,
+            l'image déborde et emporte hors écran le bouton de fermeture.
+            `[&>button]` restyle ce bouton (fourni par DialogContent) comme les
+            flèches, pour qu'il reste lisible sur le fond sombre. */}
         <DialogContent
           aria-describedby={undefined}
-          className="max-w-5xl border-0 bg-transparent p-0 shadow-none"
+          className="w-[min(calc(100vw-2rem),calc(100dvh-2rem),64rem)] max-w-none border-0 bg-transparent p-0 shadow-none [&>button]:right-3 [&>button]:top-3 [&>button]:rounded-full [&>button]:bg-white/90 [&>button]:p-2.5 [&>button]:text-charcoal [&>button]:opacity-100 [&>button]:shadow [&>button]:hover:bg-white"
         >
           <DialogTitle className="sr-only">
             {productName} — vue {index + 1} sur {total}

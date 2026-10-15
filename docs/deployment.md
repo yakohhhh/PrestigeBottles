@@ -11,7 +11,8 @@ Bearer JWT. Il ne recopie jamais les en-têtes IP/proxy fournis par le client.
 | Externe | `BACKEND_ORIGIN=https://backend.example` ou `BACKEND_INTERNAL_URL=https://backend.example/api` | Backend configuré |
 
 `BACKEND_INTERNAL_URL` a priorité et inclut `/api`. Avec `BACKEND_ORIGIN` seul,
-ce suffixe est ajouté. Auth et API métier utilisent toujours la même cible.
+ce suffixe est ajouté. Les API métier utilisent cette cible ; lorsque Supabase
+est configuré, l'authentification web contacte directement Supabase côté serveur.
 La configuration est lue au runtime ; redéployer après changement des variables Vercel.
 L'API `/api/embedded/*` est désactivée quand un backend externe est configuré.
 
@@ -19,15 +20,21 @@ L'API `/api/embedded/*` est désactivée quand un backend externe est configuré
 
 - `AUTH_SECRET` : secret aléatoire partagé entre Next et Nest (32 octets minimum,
   par exemple `openssl rand -hex 32`). Obligatoire en production, jamais public.
+- `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` : même projet
+  sur Next et Nest. Voir [configuration Auth](auth-configuration.md) pour les
+  emails, les adresses de retour et Google. Aucune clé d'administration requise.
 - `ADMIN_EMAIL` / `ADMIN_PASSWORD` : création facultative d'un administrateur
-  (mot de passe de 12 caractères minimum). Aucun compte connu en production.
+  dans le mode démo sans Supabase uniquement (12 caractères minimum).
 - `OLLAMA_URL` : optionnel ; sinon Tesseract sur Vercel.
 - `REPORT_EXPERT_THRESHOLD` : seuil de revue des rapports, 10 000 EUR par défaut.
+- `METRICS_TOKEN` : Bearer exigé par `GET /metrics` (Prometheus). Obligatoire en
+  production, sinon l'endpoint est refusé. Voir [le monitoring](monitoring.md).
 
 ## Erreur 503 au démarrage embarqué
 
-Si le chargement ou la construction des services échoue, l'inscription, la
-connexion et l'API embarquée répondent 503 avec un message d'indisponibilité.
+Si le chargement ou la construction des services échoue, l'API embarquée répond
+503 avec un message d'indisponibilité. Sans Supabase, l'inscription et la
+connexion utilisent aussi ces services et répondent de la même manière.
 Aucune session n'est créée. Le détail technique reste dans les logs serveur
 (`backend-bridge` ou `embedded-backend`) : le message public ne suppose pas
 que toute erreur vient du secret et n'affiche pas la configuration interne.
@@ -54,14 +61,12 @@ Les limites embarquées sont 100 requêtes/minute, 5 connexions ou changements
 
 ## Limites à connaître avant de stocker des données
 
-**Tous les stores actuels sont en mémoire**, en mode embarqué **et NestJS** :
-utilisateurs, caves, rapports et limiteurs. Déployer Nest sur une machine
-permanente ne fournit pas une base de données. Les données sont perdues au
-redémarrage ; plusieurs instances ne les partagent pas. Sur Vercel, les routes
-peuvent aussi être servies par des fonctions distinctes : l'inscription et la
-connexion ne sont pas fiables entre instances. Ce mode sert aux essais locaux
-ou previews, pas au stockage d'une cave réelle. La persistance partagée reste
-un prérequis du déploiement de production complet (#23).
+**Les comptes et sessions sont persistants lorsque Supabase est configuré.**
+Les caves, rapports et limiteurs applicatifs restent en mémoire, en mode
+embarqué et NestJS. Déployer Nest sur une machine permanente ne rend pas ces
+données durables : elles sont perdues au redémarrage et ne sont pas partagées
+entre instances. Leur migration reste nécessaire avant le stockage d'une cave
+réelle. Sans Supabase, les comptes du mode démo restent eux aussi en mémoire.
 
 L'OCR peut dépasser le budget de temps d'une fonction au démarrage à froid.
 Les données synthétiques de marché ne sont chargées que dans les tests ;
@@ -74,3 +79,6 @@ Les indicateurs de commandes restent indisponibles avant l'intégration checkout
 mode NestJS. `EMBEDDED_BACKEND=1 npm run test:smoke` vérifie les mêmes parcours
 sans lancer Nest. La CI exécute les deux. Les secrets de test sont temporaires
 et générés par le script ; aucun secret de production n'est requis au build.
+La CI vérifie aussi l'authentification persistante sur une instance Supabase
+locale avec `npm run test:supabase` dans les deux modes ; aucun accès cloud n'est
+nécessaire. Les commandes sont détaillées dans [configuration Auth](auth-configuration.md).

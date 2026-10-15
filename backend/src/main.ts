@@ -1,3 +1,5 @@
+// Doit rester le premier import : charge .env.local avant les modules qui lisent l'environnement.
+import './load-env';
 import 'reflect-metadata';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -6,6 +8,7 @@ import os from 'node:os';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/http-exception.filter';
 import { verifiedProxyClientIp } from './common/proxy-client-ip';
+import { MetricsService } from './metrics/metrics.service';
 import type { Request, Response, NextFunction } from 'express';
 
 function getAllowedOrigins(): string[] {
@@ -67,7 +70,7 @@ async function bootstrap() {
       transform: true,
     }),
   );
-  app.useGlobalFilters(new AllExceptionsFilter());
+  app.useGlobalFilters(new AllExceptionsFilter(app.get(MetricsService)));
 
   app.enableCors({
     origin: getAllowedOrigins(),
