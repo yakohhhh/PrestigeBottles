@@ -27,9 +27,10 @@ import { PasswordInput } from "@/components/auth/password-input";
 import { PasswordStrength } from "@/components/auth/password-strength";
 import { SubmitButton } from "@/components/auth/submit-button";
 
-export function RegisterForm({ callbackUrl }: { callbackUrl: string }) {
+export function RegisterForm({ callbackUrl, googleEnabled = false }: { callbackUrl: string; googleEnabled?: boolean }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
+  const [confirmationSent, setConfirmationSent] = useState(false);
 
   const form = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
@@ -56,7 +57,7 @@ export function RegisterForm({ callbackUrl }: { callbackUrl: string }) {
       const response = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: values.name, email: values.email, password: values.password }),
+        body: JSON.stringify({ name: values.name, email: values.email, password: values.password, callbackUrl }),
       });
       if (!response.ok) {
         if (response.status === 409) {
@@ -64,12 +65,20 @@ export function RegisterForm({ callbackUrl }: { callbackUrl: string }) {
           form.setFocus("email");
         } else if (response.status === 429) {
           setFormError("Trop de tentatives. Veuillez patienter avant de réessayer.");
+        } else if (response.status === 400) {
+          const payload = await response.json().catch(() => null);
+          setFormError(typeof payload?.message === "string" ? payload.message : "Vérifiez les informations saisies.");
         } else {
           setFormError("La création du compte est indisponible. Veuillez réessayer plus tard.");
         }
         return;
       }
-      // L'API existante crée déjà la session HttpOnly lors de l'inscription.
+      const result = await response.json();
+      if (result.requiresEmailConfirmation) {
+        setConfirmationSent(true);
+        form.reset();
+        return;
+      }
       router.push(safeCallbackUrl(callbackUrl));
       router.refresh();
     } catch {
@@ -95,7 +104,7 @@ export function RegisterForm({ callbackUrl }: { callbackUrl: string }) {
       }
     >
       <div className="space-y-5">
-        <GoogleButton label="S'inscrire avec Google" />
+        <GoogleButton label="S'inscrire avec Google" enabled={googleEnabled} callbackUrl={callbackUrl} />
 
         <div className="relative">
           <Separator />
@@ -105,6 +114,9 @@ export function RegisterForm({ callbackUrl }: { callbackUrl: string }) {
         </div>
 
         {formError ? <FormAlert>{formError}</FormAlert> : null}
+        {confirmationSent && <p role="status" className="rounded-md border p-4 text-sm">
+          Consultez votre boîte mail pour confirmer votre adresse. Ouvrez le lien dans ce même navigateur, puis connectez-vous. Si le compte existe déjà, utilisez la connexion.
+        </p>}
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>

@@ -3,8 +3,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getTrustedClientIp } from '@/lib/auth/client-ip';
 import { getSessionToken } from '@/lib/auth/server';
 import { bridgeChangePassword } from '@/lib/server/backend-bridge';
+import { usesSupabaseAuth } from '@/backend/src/auth/supabase-auth';
+import { supabaseAuthRoute } from '@/lib/supabase/auth-routes';
 
 export async function POST(request: NextRequest) {
+  if (usesSupabaseAuth()) return supabaseAuthRoute(request, 'password');
   const token = await getSessionToken();
   if (!token) {
     return NextResponse.json({ message: 'Non authentifié' }, { status: 401 });
@@ -26,5 +29,7 @@ export async function POST(request: NextRequest) {
     body.newPassword,
     getTrustedClientIp(request),
   );
-  return NextResponse.json(result.data, { status: result.status });
+  const response = NextResponse.json(result.data, { status: result.status });
+  if (result.retryAfter) response.headers.set('Retry-After', result.retryAfter);
+  return response;
 }

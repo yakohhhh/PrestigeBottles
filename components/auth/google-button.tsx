@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 
@@ -30,17 +30,33 @@ function GoogleLogo() {
   );
 }
 
-export function GoogleButton({ label = "Continuer avec Google" }: { label?: string }) {
+export function GoogleButton({ label = "Continuer avec Google", enabled = false, callbackUrl = '/dashboard' }: { label?: string; enabled?: boolean; callbackUrl?: string }) {
   const descriptionId = useId();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function signIn() {
+    setPending(true);
+    setError(null);
+    try {
+      const response = await fetch('/api/auth/google', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ callbackUrl }) });
+      const result = await response.json();
+      if (!response.ok || typeof result.url !== 'string') throw new Error('OAuth unavailable');
+      window.location.assign(result.url);
+    } catch {
+      setError('La connexion Google est indisponible. Veuillez réessayer plus tard.');
+      setPending(false);
+    }
+  }
   return (
     <div className="space-y-2">
-      <Button type="button" variant="outline" className="w-full gap-2" disabled aria-describedby={descriptionId}>
+      <Button type="button" variant="outline" className="w-full gap-2" disabled={!enabled || pending} onClick={signIn} aria-describedby={!enabled ? descriptionId : undefined}>
         <GoogleLogo />
-        {label}
+        {pending ? 'Redirection vers Google…' : label}
       </Button>
-      <p id={descriptionId} className="text-center text-xs text-muted-foreground">
+      {!enabled && <p id={descriptionId} className="text-center text-xs text-muted-foreground">
         La connexion avec Google n&apos;est pas encore disponible.
-      </p>
+      </p>}
+      {error && <p role="alert" className="text-center text-xs text-destructive">{error}</p>}
     </div>
   );
 }
