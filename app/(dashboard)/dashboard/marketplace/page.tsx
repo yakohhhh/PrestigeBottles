@@ -34,364 +34,30 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { fetchBottles, Bottle } from "@/lib/api";
+import {
+  getAllProducts,
+  type Product,
+  type ProductBadge,
+  type WineCouleur,
+} from "@/lib/catalog/products";
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
-type WineCouleur = "Rouge" | "Blanc" | "Rosé" | "Effervescent";
 type SortOption =
   | "recent"
   | "prix-asc"
   | "prix-desc"
   | "confiance"
   | "tendance";
-type ListingBadge = "Nouveau" | "Rare" | "Premium";
 type ListingStatus = "disponible" | "en_vente" | "vendue" | "en_attente";
 
-interface MarketListing {
-  id: string;
-  nom: string;
-  appellation: string;
-  region: string;
-  millesime: string;
-  couleur: WineCouleur;
-  prix: number;
-  quantite: number;
-  scoreConfiance: number;
-  vendeur: string;
-  vendeurVerifie: boolean;
-  description?: string;
-  tendance12m: number;
-  badge?: ListingBadge;
-  favoris: number;
-  vues: number;
-  dateAjout: string;
-}
-
 // ---------------------------------------------------------------------------
-// Mock data — 18 listings
+// Données catalogue — source partagée avec la fiche produit /products/[slug]
 // ---------------------------------------------------------------------------
 
-const mockListings: MarketListing[] = [
-  {
-    id: "ml-1",
-    nom: "Château Pétrus",
-    appellation: "Pomerol",
-    region: "Bordeaux",
-    millesime: "2018",
-    couleur: "Rouge",
-    prix: 3200,
-    quantite: 2,
-    scoreConfiance: 97,
-    vendeur: "Cabinet Moreau",
-    vendeurVerifie: true,
-    tendance12m: 12.4,
-    favoris: 24,
-    vues: 312,
-    dateAjout: "Il y a 2j",
-    badge: "Premium",
-  },
-  {
-    id: "ml-2",
-    nom: "Château Margaux",
-    appellation: "Margaux 1er GCC",
-    region: "Bordeaux",
-    millesime: "2015",
-    couleur: "Rouge",
-    prix: 890,
-    quantite: 3,
-    scoreConfiance: 96,
-    vendeur: "Succession Dupont",
-    vendeurVerifie: true,
-    tendance12m: 15.1,
-    favoris: 18,
-    vues: 187,
-    dateAjout: "Il y a 3j",
-  },
-  {
-    id: "ml-3",
-    nom: "Château Latour",
-    appellation: "Pauillac 1er GCC",
-    region: "Bordeaux",
-    millesime: "2010",
-    couleur: "Rouge",
-    prix: 1200,
-    quantite: 1,
-    scoreConfiance: 98,
-    vendeur: "Heritage Wines",
-    vendeurVerifie: true,
-    tendance12m: 18.5,
-    favoris: 31,
-    vues: 498,
-    dateAjout: "Il y a 1j",
-    badge: "Rare",
-  },
-  {
-    id: "ml-4",
-    nom: "Château Cheval Blanc",
-    appellation: "Saint-Émilion GCC",
-    region: "Bordeaux",
-    millesime: "2016",
-    couleur: "Rouge",
-    prix: 680,
-    quantite: 4,
-    scoreConfiance: 95,
-    vendeur: "Succession Renard",
-    vendeurVerifie: true,
-    tendance12m: 14.8,
-    favoris: 11,
-    vues: 142,
-    dateAjout: "Il y a 5j",
-    description: "Conservation parfaite en cave climatisée.",
-  },
-  {
-    id: "ml-5",
-    nom: "Château d'Yquem",
-    appellation: "Sauternes 1er CC Sup.",
-    region: "Bordeaux",
-    millesime: "2015",
-    couleur: "Blanc",
-    prix: 520,
-    quantite: 3,
-    scoreConfiance: 96,
-    vendeur: "Vins & Patrimoine",
-    vendeurVerifie: true,
-    tendance12m: 11.3,
-    favoris: 9,
-    vues: 95,
-    dateAjout: "Il y a 6j",
-    description: "Millésime exceptionnel, note Parker 99.",
-  },
-  {
-    id: "ml-6",
-    nom: "Romanée-Conti",
-    appellation: "Vosne-Romanée Grand Cru",
-    region: "Bourgogne",
-    millesime: "2019",
-    couleur: "Rouge",
-    prix: 14500,
-    quantite: 1,
-    scoreConfiance: 99,
-    vendeur: "Cabinet Moreau",
-    vendeurVerifie: true,
-    tendance12m: 18.2,
-    favoris: 41,
-    vues: 621,
-    dateAjout: "Il y a 1j",
-    badge: "Premium",
-    description: "Provenance vérifiée, caisse bois d'origine.",
-  },
-  {
-    id: "ml-7",
-    nom: "Chambolle-Musigny",
-    appellation: "1er Cru Les Amoureuses",
-    region: "Bourgogne",
-    millesime: "2020",
-    couleur: "Rouge",
-    prix: 340,
-    quantite: 6,
-    scoreConfiance: 88,
-    vendeur: "Thomas Bernier",
-    vendeurVerifie: false,
-    tendance12m: 6.3,
-    favoris: 4,
-    vues: 58,
-    dateAjout: "Il y a 4j",
-    badge: "Nouveau",
-  },
-  {
-    id: "ml-8",
-    nom: "Montrachet Grand Cru",
-    appellation: "Puligny-Montrachet GC",
-    region: "Bourgogne",
-    millesime: "2021",
-    couleur: "Blanc",
-    prix: 890,
-    quantite: 2,
-    scoreConfiance: 94,
-    vendeur: "Estate Cellars",
-    vendeurVerifie: true,
-    tendance12m: 9.7,
-    favoris: 15,
-    vues: 203,
-    dateAjout: "Il y a 2j",
-  },
-  {
-    id: "ml-9",
-    nom: "Gevrey-Chambertin",
-    appellation: "1er Cru Les Cazetiers",
-    region: "Bourgogne",
-    millesime: "2018",
-    couleur: "Rouge",
-    prix: 420,
-    quantite: 3,
-    scoreConfiance: 90,
-    vendeur: "Succession Martin",
-    vendeurVerifie: false,
-    tendance12m: 8.1,
-    favoris: 6,
-    vues: 74,
-    dateAjout: "Il y a 1sem",
-  },
-  {
-    id: "ml-10",
-    nom: "Dom Pérignon",
-    appellation: "Champagne",
-    region: "Champagne",
-    millesime: "2013",
-    couleur: "Effervescent",
-    prix: 185,
-    quantite: 6,
-    scoreConfiance: 92,
-    vendeur: "Vins & Patrimoine",
-    vendeurVerifie: true,
-    tendance12m: 7.1,
-    favoris: 8,
-    vues: 112,
-    dateAjout: "Il y a 3j",
-  },
-  {
-    id: "ml-11",
-    nom: "Krug Grande Cuvée",
-    appellation: "Champagne Brut",
-    region: "Champagne",
-    millesime: "NV",
-    couleur: "Effervescent",
-    prix: 220,
-    quantite: 3,
-    scoreConfiance: 91,
-    vendeur: "Jean-Pierre L.",
-    vendeurVerifie: false,
-    tendance12m: 5.8,
-    favoris: 5,
-    vues: 67,
-    dateAjout: "Il y a 5j",
-    badge: "Nouveau",
-  },
-  {
-    id: "ml-12",
-    nom: "Cristal Roederer",
-    appellation: "Champagne Brut",
-    region: "Champagne",
-    millesime: "2014",
-    couleur: "Effervescent",
-    prix: 280,
-    quantite: 4,
-    scoreConfiance: 93,
-    vendeur: "Cabinet Moreau",
-    vendeurVerifie: true,
-    tendance12m: 9.4,
-    favoris: 12,
-    vues: 156,
-    dateAjout: "Il y a 4j",
-  },
-  {
-    id: "ml-13",
-    nom: "Hermitage La Chapelle",
-    appellation: "Hermitage AC",
-    region: "Rhone",
-    millesime: "2017",
-    couleur: "Rouge",
-    prix: 450,
-    quantite: 2,
-    scoreConfiance: 89,
-    vendeur: "Heritage Wines",
-    vendeurVerifie: true,
-    tendance12m: 6.7,
-    favoris: 7,
-    vues: 89,
-    dateAjout: "Il y a 6j",
-  },
-  {
-    id: "ml-14",
-    nom: "Côte-Rôtie La Turque",
-    appellation: "Côte-Rôtie AC",
-    region: "Rhone",
-    millesime: "2019",
-    couleur: "Rouge",
-    prix: 380,
-    quantite: 3,
-    scoreConfiance: 87,
-    vendeur: "Thomas Bernier",
-    vendeurVerifie: false,
-    tendance12m: 5.2,
-    favoris: 3,
-    vues: 45,
-    dateAjout: "Il y a 1sem",
-  },
-  {
-    id: "ml-15",
-    nom: "Opus One",
-    appellation: "Napa Valley",
-    region: "Autre",
-    millesime: "2020",
-    couleur: "Rouge",
-    prix: 395,
-    quantite: 3,
-    scoreConfiance: 91,
-    vendeur: "Estate Cellars",
-    vendeurVerifie: false,
-    tendance12m: 5.3,
-    favoris: 6,
-    vues: 78,
-    dateAjout: "Il y a 3j",
-  },
-  {
-    id: "ml-16",
-    nom: "Sassicaia",
-    appellation: "Bolgheri Sassicaia DOC",
-    region: "Autre",
-    millesime: "2019",
-    couleur: "Rouge",
-    prix: 270,
-    quantite: 5,
-    scoreConfiance: 88,
-    vendeur: "Estate Cellars",
-    vendeurVerifie: false,
-    tendance12m: 4.2,
-    favoris: 2,
-    vues: 34,
-    dateAjout: "Il y a 2sem",
-    badge: "Nouveau",
-  },
-  {
-    id: "ml-17",
-    nom: "Penfolds Grange",
-    appellation: "Barossa Valley SA",
-    region: "Autre",
-    millesime: "2016",
-    couleur: "Rouge",
-    prix: 650,
-    quantite: 2,
-    scoreConfiance: 90,
-    vendeur: "Succession Dupont",
-    vendeurVerifie: true,
-    tendance12m: 10.1,
-    favoris: 14,
-    vues: 178,
-    dateAjout: "Il y a 4j",
-    badge: "Rare",
-  },
-  {
-    id: "ml-18",
-    nom: "Screaming Eagle",
-    appellation: "Napa Valley Cabernet",
-    region: "Autre",
-    millesime: "2018",
-    couleur: "Rouge",
-    prix: 2800,
-    quantite: 1,
-    scoreConfiance: 95,
-    vendeur: "Heritage Wines",
-    vendeurVerifie: true,
-    tendance12m: 16.3,
-    favoris: 33,
-    vues: 445,
-    dateAjout: "Il y a 2j",
-    badge: "Rare",
-  },
-];
+const mockListings: Product[] = getAllProducts();
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -451,7 +117,7 @@ const couleurConfig: Record<
 };
 
 const badgeConfig: Record<
-  ListingBadge,
+  ProductBadge,
   { label: string; className: string; Icon: React.ComponentType<{ className?: string }> }
 > = {
   Nouveau: {
@@ -557,7 +223,7 @@ function SellerAvatar({ name, size = "sm" }: { name: string; size?: "sm" | "md" 
 // ---------------------------------------------------------------------------
 
 interface ListingCardProps {
-  listing: MarketListing;
+  listing: Product;
   favorited: boolean;
   onToggleFavorite: (id: string) => void;
 }
