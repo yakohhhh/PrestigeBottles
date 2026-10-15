@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/landing/legal-page";
 
-export const metadata: Metadata = { title: "Mentions légales | Prestige Bottles" };
+// Le gabarit du layout racine ajoute le nom du site.
+export const metadata: Metadata = { title: "Mentions légales" };
 
 export default function MentionsLegalesPage() {
   return (
