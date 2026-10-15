@@ -1,4 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "Accès réservé aux personnes majeures",
+  robots: { index: false, follow: false },
+};
 
 export default function AgeRefusedPage() {
   return (
