@@ -20,6 +20,7 @@ import Image from "next/image";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { toast } from 'sonner';
+import { notifyAuthChange } from "@/lib/auth/auth-events";
 
 export function SidebarLayout({ children }: { children: React.ReactNode }) {
   const links = [
@@ -145,6 +146,7 @@ export const LogoutButton = () => {
     try {
       const response = await fetch("/api/auth/logout", { method: "POST" });
       if (!response.ok) throw new Error('Logout failed');
+      notifyAuthChange();
       router.push("/login");
       router.refresh();
     } catch {

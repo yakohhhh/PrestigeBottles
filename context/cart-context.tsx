@@ -1,8 +1,11 @@
 "use client";
 
 import React, { useEffect, useMemo } from "react";
+import { toast } from "sonner";
+import { AUTH_CHANGE_EVENT } from "@/lib/auth/auth-events";
 import { computeCartTotals, type CartTotals } from "@/lib/cart/pricing";
 import { CART_STORAGE_KEY, useCartStore, type CartItem } from "@/lib/cart/store";
+import { flushCart, pushCart, syncCart, type SyncOutcome } from "@/lib/cart/sync";
 import type { Product } from "@/lib/catalog/products";
 
 /**
@@ -31,18 +34,64 @@ export interface CartContextValue {
   openCart: () => void;
 }
 
+/** Délai avant d'envoyer une modification : une rafale de clics sur « + »
+ *  part en une seule requête. */
+const PUSH_DELAY_MS = 600;
+
+function announce(outcome: SyncOutcome) {
+  if (outcome === "merged") {
+    toast.success("Votre panier a été rattaché à votre compte", {
+      description: "Les bouteilles ajoutées avant la connexion y ont été conservées.",
+    });
+  }
+}
+
 export function CartProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // Lecture après le montage : le HTML serveur et le premier rendu client
     // montrent tous deux un panier vide, puis le panier enregistré apparaît.
     void useCartStore.persist.rehydrate();
+    void syncCart().then(announce);
 
     // Un autre onglet a modifié le panier : on relit pour rester cohérent.
+    // C'est cet onglet-là qui informe le serveur.
     const onStorage = (event: StorageEvent) => {
       if (event.key === CART_STORAGE_KEY) void useCartStore.persist.rehydrate();
     };
+
+    // Connexion ou déconnexion sans rechargement de page.
+    const onAuthChange = () => {
+      void syncCart().then(announce);
+    };
+
+    // Mise à jour optimiste : l'interface a déjà changé, le serveur suit.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const unsubscribe = useCartStore.subscribe((state, previous) => {
+      if (state.revision === previous.revision || !state.dirty || !state.ownerId) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = undefined;
+        void pushCart();
+      }, PUSH_DELAY_MS);
+    });
+
+    const onPageHide = () => {
+      if (timer === undefined) return;
+      clearTimeout(timer);
+      timer = undefined;
+      flushCart();
+    };
+
     window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    window.addEventListener(AUTH_CHANGE_EVENT, onAuthChange);
+    window.addEventListener("pagehide", onPageHide);
+    return () => {
+      clearTimeout(timer);
+      unsubscribe();
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener(AUTH_CHANGE_EVENT, onAuthChange);
+      window.removeEventListener("pagehide", onPageHide);
+    };
   }, []);
 
   return <>{children}</>;

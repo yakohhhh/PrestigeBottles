@@ -90,6 +90,11 @@ function clampQuantity(quantite: number, stockMax: number): number {
   return Math.max(0, Math.min(Math.floor(quantite), stockMax, MAX_LINE_QUANTITY));
 }
 
+/** Même règle que le backend : URL https ou chemin du site, rien d'autre. */
+function isSafeImage(src: unknown): src is string {
+  return typeof src === "string" && src.length <= 2048 && /^(https:\/\/\S+|\/(?!\/)\S*)$/.test(src);
+}
+
 function isCartItem(value: unknown): value is CartItem {
   if (typeof value !== "object" || value === null) return false;
   const item = value as Record<string, unknown>;
@@ -104,8 +109,7 @@ function isCartItem(value: unknown): value is CartItem {
     typeof item.quantite === "number" &&
     Number.isFinite(item.quantite) &&
     typeof item.stockMax === "number" &&
-    Number.isFinite(item.stockMax) &&
-    (item.image === undefined || typeof item.image === "string")
+    Number.isFinite(item.stockMax)
   );
 }
 
@@ -132,7 +136,8 @@ export function sanitizeItems(value: unknown): CartItem[] {
       prix: candidate.prix,
       quantite,
       stockMax,
-      ...(candidate.image ? { image: candidate.image } : {}),
+      // Un visuel douteux est écarté, pas la ligne.
+      ...(isSafeImage(candidate.image) ? { image: candidate.image } : {}),
     });
   }
   return [...bySlug.values()];

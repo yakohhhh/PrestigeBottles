@@ -13,6 +13,7 @@ import { ListBottlesQueryDto } from '@/backend/src/bottles/dto/list-bottles-quer
 import { AssignCustodyDto } from '@/backend/src/storage/dto/assign-custody.dto';
 import { ReviewReportDto } from '@/backend/src/reports/dto/review-report.dto';
 import { NlQueryDto } from '@/backend/src/ai/dto/nl-query.dto';
+import { CartItemsDto } from '@/backend/src/cart/dto/cart-items.dto';
 import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS, SessionUser, verifySessionToken } from '@/lib/auth/session';
 import { getTrustedClientIp } from '@/lib/auth/client-ip';
@@ -182,6 +183,19 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
     const sessionUser = requireUser();
     if (sessionUser instanceof NextResponse) return sessionUser;
     const ownerId = sessionUser.id;
+
+    // Panier (#29)
+    if (path === 'cart' && method === 'GET') {
+      return json(backend.cart.getCart(ownerId));
+    }
+    if (path === 'cart' && method === 'PUT') {
+      const body = await validateDto(CartItemsDto, await readJsonBody(request));
+      return json(backend.cart.replaceCart(ownerId, body.items));
+    }
+    if (path === 'cart/merge' && method === 'POST') {
+      const body = await validateDto(CartItemsDto, await readJsonBody(request));
+      return json(backend.cart.mergeCart(ownerId, body.items));
+    }
 
     // Bouteilles
     if (path === 'bottles' && method === 'GET') {

@@ -17,6 +17,7 @@ import { sharedLoginLockout } from '@/backend/src/auth/login-lockout';
 import { AUTH_SECRET, TOKEN_TTL } from '@/backend/src/auth/constants';
 import { UsersService } from '@/backend/src/auth/users.service';
 import { BottlesService } from '@/backend/src/bottles/bottles.service';
+import { CartService } from '@/backend/src/cart/cart.service';
 import { InsightsService } from '@/backend/src/insights/insights.service';
 import { MarketValuationService } from '@/backend/src/market/market-valuation.service';
 import { ValuationHistoryService } from '@/backend/src/market/valuation-history.service';
@@ -44,6 +45,7 @@ export interface EmbeddedBackend {
   ocr: OcrService;
   scanAndAdd: ScanAndAddService;
   admin: AdminService;
+  cart: CartService;
 }
 
 export { isEmbeddedBackend } from './embedded-mode';
@@ -66,10 +68,11 @@ function build(): EmbeddedBackend {
   const ocr = new OcrService(market);
   const scanAndAdd = new ScanAndAddService(ocr, bottles, market);
   const admin = new AdminService(bottles, users);
+  const cart = new CartService();
 
   return {
     users, auth, bottles, market, history, insights, analytics, alerts,
-    storage, reports, nlQuery, narrative, ocr, scanAndAdd, admin,
+    storage, reports, nlQuery, narrative, ocr, scanAndAdd, admin, cart,
   };
 }
 
