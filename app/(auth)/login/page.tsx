@@ -5,8 +5,9 @@ import { LoginForm } from "./login-form";
 import { googleAvailable } from '@/lib/supabase/server';
 
 export const metadata: Metadata = {
-  title: "Connexion | PrestigeBottles",
+  title: "Connexion",
   description: "Connectez-vous pour accéder à la valorisation de votre cave.",
+  alternates: { canonical: "/login" },
 };
 
 // Les searchParams sont lus côté serveur puis passés en props : ça évite
