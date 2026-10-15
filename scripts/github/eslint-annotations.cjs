@@ -9,6 +9,6 @@ module.exports = (results) => {
     }
   }
   const errors = lines.length;
-  lines.push(`ESLint: ${errors} error(s) in ${results.filter((r) => r.errorCount).length} file(s): ${results.filter((r) => r.errorCount).map((r) => r.filePath.replace(process.cwd() + '/', '') + '=' + r.errorCount).join(', ')}`);
+  lines.push(`::warning title=ESLint summary::${errors} error(s) in ${results.filter((r) => r.errorCount).length} file(s): ${results.filter((r) => r.errorCount).map((r) => r.filePath.replace(process.cwd() + '/', '') + '=' + r.errorCount).join(', ')}`);
   return lines.join('\n');
 };
