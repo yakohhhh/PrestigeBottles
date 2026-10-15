@@ -10,7 +10,8 @@ services:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.retention.time=15d
     ports:
-      - "9090:9090"
+      # Accessible depuis cette machine uniquement : aucune authentification devant Prometheus.
+      - "127.0.0.1:9090:9090"
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro,z
       - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro,z
@@ -30,7 +31,7 @@ services:
       - --config.file=/etc/alertmanager/alertmanager.yml
       - --storage.path=/alertmanager
     ports:
-      - "9093:9093"
+      - "127.0.0.1:9093:9093"
     volumes:
       - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro,z
       - alertmanager-data:/alertmanager
@@ -41,7 +42,7 @@ services:
     depends_on:
       - prometheus
     ports:
-      - "3002:3000"
+      - "127.0.0.1:3002:3000"
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
@@ -53,7 +54,8 @@ services:
       - grafana-data:/var/lib/grafana
 
 secrets:
-  # Même valeur que METRICS_TOKEN côté backend (vide en dev : /metrics est ouvert).
+  # Même valeur que METRICS_TOKEN côté backend. La variable doit être définie
+  # pour lancer la stack, y compris en dev (voir docs/monitoring.md).
   metrics_token:
     environment: METRICS_TOKEN
 
