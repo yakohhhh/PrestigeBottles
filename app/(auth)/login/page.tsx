@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 
 import { safeCallbackUrl } from "@/lib/safe-callback-url";
 import { LoginForm } from "./login-form";
+import { googleAvailable } from '@/lib/supabase/server';
 
 export const metadata: Metadata = {
-  title: "Connexion | PrestigeBottles",
+  title: "Connexion",
   description: "Connectez-vous pour accéder à la valorisation de votre cave.",
+  alternates: { canonical: "/login" },
 };
 
 // Les searchParams sont lus côté serveur puis passés en props : ça évite
@@ -22,6 +24,7 @@ export default async function LoginPage({
     <LoginForm
       callbackUrl={safeCallbackUrl(params.callbackUrl ?? params.redirect)}
       oauthError={error}
+      googleEnabled={await googleAvailable()}
     />
   );
 }

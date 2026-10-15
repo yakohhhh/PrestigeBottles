@@ -17,6 +17,7 @@ import { UpdateBottleDto } from './dto/update-bottle.dto';
 import { ListBottlesQueryDto } from './dto/list-bottles-query.dto';
 import { Bottle } from '../shared/types';
 import { AuthenticatedRequest, JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { TrackEvent } from '../metrics/track-event.decorator';
 
 /**
  * API cave protégée : session requise (cookie ou Bearer) et cave isolée par
@@ -29,6 +30,7 @@ export class BottlesController {
   constructor(private readonly bottlesService: BottlesService) {}
 
   @Post()
+  @TrackEvent('bottles', 'create')
   async createBottle(
     @Body() createBottleDto: CreateBottleDto,
     @Req() req: AuthenticatedRequest,
@@ -62,6 +64,7 @@ export class BottlesController {
   }
 
   @Put(':id')
+  @TrackEvent('bottles', 'update')
   async updateBottle(
     @Param('id') id: string,
     @Body() updateBottleDto: UpdateBottleDto,
@@ -75,6 +78,7 @@ export class BottlesController {
   }
 
   @Delete(':id')
+  @TrackEvent('bottles', 'delete')
   async deleteBottle(
     @Param('id') id: string,
     @Req() req: AuthenticatedRequest,

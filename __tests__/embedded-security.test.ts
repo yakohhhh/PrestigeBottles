@@ -47,6 +47,22 @@ describe('embedded API security', () => {
     const form = new FormData(); form.set('image', new Blob(['not an image'], { type: mime }), 'photo.png');
     expect((await request('ocr/scan', 'POST', form, 'scanner')).status).toBe(400);
   });
+  it('keeps the refreshed JWT in the HttpOnly cookie for browser profile updates', async () => {
+    const registered = await request('auth/register', 'POST', { email: 'profile-owner@example.test', password: 'password-123', name: 'Avant' });
+    expect(registered.status).toBe(201);
+    const { accessToken } = await registered.json();
+    const profile = (headers: Record<string, string>, name: string) => handle(new NextRequest('http://localhost/api/embedded/auth/profile', {
+      method: 'PATCH', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ name }),
+    }), { params: Promise.resolve({ path: ['auth', 'profile'] }) });
+
+    const viaCookie = await profile({ cookie: `pb_session=${accessToken}` }, 'Après');
+    expect(viaCookie.status).toBe(200);
+    expect(await viaCookie.json()).toEqual({ user: expect.objectContaining({ name: 'Après' }) });
+    expect(viaCookie.headers.get('set-cookie')).toMatch(/pb_session=.+HttpOnly/i);
+
+    // Client API explicite (Bearer) : le jeton frais lui est renvoyé, comme avant.
+    expect(await (await profile({ authorization: `Bearer ${accessToken}` }, 'API')).json()).toHaveProperty('accessToken');
+  });
   it('hides the embedded API when using an external backend', async () => {
     vi.stubEnv('BACKEND_ORIGIN', 'https://backend.example.test');
     expect(isEmbeddedBackend()).toBe(false);

@@ -12,7 +12,7 @@ export interface AdminStats {
   kpis: {
     revenue30d: number | null;
     orders30d: number | null;
-    usersCount: number;
+    usersCount: number | null;
     criticalStockCount: number;
     totalValue: number;
     totalBottles: number;

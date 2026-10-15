@@ -112,9 +112,10 @@ export async function bridgeRegister(
   }
 }
 
-export async function bridgeUpdateProfile(token: string, name: string): Promise<BridgeResult> {
+export async function bridgeUpdateProfile(token: string, name: string, clientIp: string): Promise<BridgeResult> {
   if (!isEmbeddedBackend()) {
-    return httpRequest('/auth/profile', { method: 'PATCH', body: { name }, token });
+    // IP signée : sans elle, Nest compterait tous les visiteurs comme le serveur Next.
+    return httpRequest('/auth/profile', { method: 'PATCH', body: { name }, token, clientIp });
   }
   const user = await verifySessionToken(token);
   if (!user) return { status: 401, data: { statusCode: 401, message: 'Token invalide ou expiré' } };
@@ -122,6 +123,7 @@ export async function bridgeUpdateProfile(token: string, name: string): Promise<
     return { status: 400, data: { statusCode: 400, message: 'name est requis (1-100 caractères)' } };
   }
   try {
+    limitEmbeddedRequest(clientIp, 'auth/profile');
     const backend = await embedded();
     backend.users.updateName(user.id, name);
     return { status: 200, data: backend.auth.issueForUser(user.id) as never };
@@ -160,9 +162,9 @@ export async function bridgeChangePassword(
   }
 }
 
-export async function bridgeAdminStats(token: string): Promise<BridgeResult> {
+export async function bridgeAdminStats(token: string, clientIp: string): Promise<BridgeResult> {
   if (!isEmbeddedBackend()) {
-    return httpRequest('/admin/stats', { method: 'GET', token });
+    return httpRequest('/admin/stats', { method: 'GET', token, clientIp });
   }
   const user = await verifySessionToken(token);
   if (!user) return { status: 401, data: { statusCode: 401, message: 'Token invalide ou expiré' } };
