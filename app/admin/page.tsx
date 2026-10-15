@@ -2,7 +2,9 @@ import { Euro, Package, ShoppingCart, Users } from "lucide-react";
 import { RevenueChart, type RevenuePoint } from "@/components/admin/revenue-chart";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSessionToken } from "@/lib/auth/server";
+import { headers } from "next/headers";
 import { bridgeAdminStats } from "@/lib/server/backend-bridge";
+import { getTrustedClientIp } from "@/lib/auth/client-ip";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +12,7 @@ interface AdminStats {
   kpis: {
     revenue30d: number | null;
     orders30d: number | null;
-    usersCount: number;
+    usersCount: number | null;
     criticalStockCount: number;
     totalValue: number;
     totalBottles: number;
@@ -30,7 +32,7 @@ async function fetchAdminStats(): Promise<AdminStats | null> {
   if (!token) return null;
 
   try {
-    const result = await bridgeAdminStats(token);
+    const result = await bridgeAdminStats(token, getTrustedClientIp({ headers: await headers() }));
     if (result.status >= 400) return null;
     return result.data as unknown as AdminStats;
   } catch {
@@ -100,7 +102,7 @@ export default async function AdminOverviewPage() {
           value={kpis.orders30d === null ? "Indisponible" : String(kpis.orders30d)}
           icon={ShoppingCart}
         />
-        <Kpi title="Utilisateurs" value={String(kpis.usersCount)} icon={Users} />
+        <Kpi title="Utilisateurs" value={kpis.usersCount === null ? '—' : String(kpis.usersCount)} icon={Users} />
         <Kpi
           title="Stock critique"
           value={String(kpis.criticalStockCount)}

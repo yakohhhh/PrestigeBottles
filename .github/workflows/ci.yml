@@ -74,17 +74,25 @@ jobs:
       - run: npm ci --no-audit --no-fund
         env:
           HUSKY: '0'
-      - name: Reject high and critical dependency vulnerabilities
-        run: npm audit --package-lock-only --audit-level=high
       - run: npm test
       - run: npm run test:automation
+      # Toujours bloquant ; exécuté après les tests pour que leur résultat reste
+      # visible quand un nouvel avis de sécurité apparaît. Exceptions justifiées
+      # et datées : .github/audit-allowlist.json.
+      - name: Reject high and critical dependency vulnerabilities
+        if: ${{ !cancelled() }}
+        env:
+          AUDIT_SCOPE: web-backend
+          SECURITY_AUDIT_BLOCKING: 'true'
+        run: node scripts/github/audit.mjs
 
   build:
     name: Build
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Inclut le démarrage de Supabase local, qui peut être relancé une fois.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -108,6 +116,15 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Verify CSP enforcement and browser integrations
         run: npm run test:security
+      - name: Verify persistent authentication with local Supabase
+        timeout-minutes: 15
+        run: |
+          trap 'npx --yes supabase@2.118.0 stop --no-backup >/dev/null 2>&1' EXIT
+          start_supabase() { npx --yes supabase@2.118.0 start >/tmp/supabase-start.log 2>&1; }
+          # A transient registry or image pull failure must not fail the required Build check.
+          start_supabase || { npx --yes supabase@2.118.0 stop --no-backup >/dev/null 2>&1; sleep 15; start_supabase; } \
+            || { sed -E 's/(eyJ|sb_secret_)[A-Za-z0-9_.-]+/[redacted]/g' /tmp/supabase-start.log; exit 1; }
+          npm run test:supabase
       - name: Upload browser failure traces
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -154,11 +171,15 @@ jobs:
           cache: npm
           cache-dependency-path: mobile/package-lock.json
       - run: npm ci --no-audit --no-fund
-      - name: Reject high and critical mobile vulnerabilities
-        run: npm audit --package-lock-only --audit-level=high
       - run: npm run check:dependencies
       - run: npm run typecheck
       - run: npm run build:check
+      - name: Reject high and critical mobile vulnerabilities
+        if: ${{ !cancelled() }}
+        env:
+          AUDIT_SCOPE: mobile
+          SECURITY_AUDIT_BLOCKING: 'true'
+        run: node ../scripts/github/audit.mjs
 
   workflows:
     name: Workflows

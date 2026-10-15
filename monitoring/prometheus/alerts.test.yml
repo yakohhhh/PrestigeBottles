@@ -1,0 +1,155 @@
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: backend injoignable
+    interval: 1m
+    input_series:
+      - series: 'up{job="prestige-bottles-backend"}'
+        values: "1 1 0 0 0"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: BackendDown
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: BackendDown
+        exp_alerts:
+          - exp_labels: { severity: critical, job: prestige-bottles-backend }
+            exp_annotations:
+              summary: Backend injoignable
+              description: Prometheus n'arrive plus à scraper /metrics depuis 1 minute (backend arrêté ou METRICS_TOKEN incorrect).
+
+  - name: 10 % de 5xx sur bottles, auth sain
+    interval: 1m
+    input_series:
+      - series: 'pb_http_requests_total{feature="bottles",status_code="200"}'
+        values: "0+54x20"
+      - series: 'pb_http_requests_total{feature="bottles",status_code="500"}'
+        values: "0+6x20"
+      - series: 'pb_http_requests_total{feature="auth",status_code="200"}'
+        values: "0+60x20"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: FeatureErrorRateCritical
+        exp_alerts:
+          - exp_labels: { severity: critical, feature: bottles }
+            exp_annotations:
+              summary: "Feature bottles : taux d'erreur 5xx critique"
+              description: "10% de réponses 5xx sur 5 min (seuil 5 %)."
+      - eval_time: 8m
+        alertname: FeatureErrorRateHigh
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: FeatureErrorRateHigh
+        exp_alerts:
+          - exp_labels: { severity: warning, feature: bottles }
+            exp_annotations:
+              summary: "Feature bottles : taux d'erreur 5xx élevé"
+              description: "10% de réponses 5xx sur 5 min (seuil 1 %)."
+
+  - name: trafic trop faible pour alerter
+    interval: 1m
+    input_series:
+      - series: 'pb_http_requests_total{feature="ai",status_code="500"}'
+        values: "0+1x20"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: FeatureErrorRateCritical
+        exp_alerts: []
+
+  - name: latence p95 au-dessus de 2,5 s sur une feature rapide
+    interval: 1m
+    input_series:
+      - series: 'pb_http_request_duration_seconds_bucket{feature="bottles",le="1"}'
+        values: "0x20"
+      - series: 'pb_http_request_duration_seconds_bucket{feature="bottles",le="2.5"}'
+        values: "0x20"
+      - series: 'pb_http_request_duration_seconds_bucket{feature="bottles",le="5"}'
+        values: "0+10x20"
+      - series: 'pb_http_request_duration_seconds_bucket{feature="bottles",le="+Inf"}'
+        values: "0+10x20"
+      - series: 'pb_http_requests_total{feature="bottles",status_code="200"}'
+        values: "0+10x20"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: FeatureLatencyCritical
+        exp_alerts:
+          - exp_labels: { severity: critical, feature: bottles }
+            exp_annotations:
+              summary: "Feature bottles : latence critique"
+              description: "p95 à 4.875s (seuil 2,5 s)."
+
+  - name: quelques secondes restent normales pour l'OCR
+    interval: 1m
+    input_series:
+      - series: 'pb_http_request_duration_seconds_bucket{feature="ocr",le="2.5"}'
+        values: "0x20"
+      - series: 'pb_http_request_duration_seconds_bucket{feature="ocr",le="5"}'
+        values: "0+10x20"
+      - series: 'pb_http_request_duration_seconds_bucket{feature="ocr",le="+Inf"}'
+        values: "0+10x20"
+      - series: 'pb_http_requests_total{feature="ocr",status_code="201"}'
+        values: "0+10x20"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: FeatureLatencyCritical
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: SlowFlowLatencyHigh
+        exp_alerts: []
+
+  - name: latence p95 au-dessus de 25 s sur l'OCR
+    interval: 1m
+    input_series:
+      - series: 'pb_http_request_duration_seconds_bucket{feature="ocr",le="25"}'
+        values: "0x20"
+      - series: 'pb_http_request_duration_seconds_bucket{feature="ocr",le="30"}'
+        values: "0+10x20"
+      - series: 'pb_http_request_duration_seconds_bucket{feature="ocr",le="+Inf"}'
+        values: "0+10x20"
+      - series: 'pb_http_requests_total{feature="ocr",status_code="201"}'
+        values: "0+10x20"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: SlowFlowLatencyCritical
+        exp_alerts:
+          - exp_labels: { severity: critical, feature: ocr }
+            exp_annotations:
+              summary: "Feature ocr : latence critique"
+              description: "p95 à 29.75s (seuil 25 s, proche de la coupure du proxy à 55 s)."
+
+  - name: dépendance Ollama en échec malgré le repli
+    interval: 1m
+    input_series:
+      - series: 'pb_dependency_failures_total{dependency="ollama",operation="scan"}'
+        values: "0+2x20"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: UpstreamDependencyErrors
+        exp_alerts:
+          - exp_labels: { severity: warning, dependency: ollama }
+            exp_annotations:
+              summary: "Dépendance ollama en erreur"
+              description: "10 appels en échec en 5 min ; les scans basculent sur le mode dégradé."
+
+  - name: échecs techniques d'un flow, échecs utilisateur ignorés
+    interval: 1m
+    input_series:
+      - series: 'pb_feature_events_total{feature="ocr",event="scan",outcome="success",error_type="none"}'
+        values: "0+2x20"
+      - series: 'pb_feature_events_total{feature="ocr",event="scan",outcome="failure",error_type="upstream"}'
+        values: "0+2x20"
+      - series: 'pb_feature_events_total{feature="auth",event="login",outcome="success",error_type="none"}'
+        values: "0+2x20"
+      - series: 'pb_feature_events_total{feature="auth",event="login",outcome="failure",error_type="auth"}'
+        values: "0+8x20"
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: CriticalFlowFailing
+        exp_alerts:
+          - exp_labels: { severity: critical, feature: ocr, event: scan }
+            exp_annotations:
+              summary: "Flow ocr/scan en échec"
+              description: "50% d'échecs techniques (internal/upstream) sur 10 min. Les échecs utilisateur (mauvais mot de passe, validation) sont exclus."

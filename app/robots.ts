@@ -1,6 +1,24 @@
 import type { MetadataRoute } from "next";
 
-import { getSiteUrl } from "@/lib/site-config";
+import { getSiteUrl } from "@/lib/site-url";
+
+/**
+ * Espaces privés ou sans intérêt pour un moteur (#38). Les préfixes n'ont pas
+ * de barre finale : « /login/ » ne couvrirait pas « /login ». Ces pages portent
+ * aussi `robots: noindex` dans leurs métadonnées.
+ */
+const PRIVATE_PATHS = [
+  "/admin",
+  "/api/",
+  "/backend-api/",
+  "/cart",
+  "/dashboard",
+  "/design-system",
+  "/forgot-password",
+  "/login",
+  "/register",
+  "/reset-password",
+];
 
 export default function robots(): MetadataRoute.Robots {
   const origin = getSiteUrl();
@@ -9,18 +27,9 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: [
-        "/admin/",
-        "/api/",
-        "/backend-api/",
-        "/dashboard/",
-        "/design-system/",
-        "/forgot-password/",
-        "/login/",
-        "/register/",
-      ],
+      disallow: PRIVATE_PATHS,
     },
-    sitemap: new URL("/sitemap.xml", origin).toString(),
-    host: origin.origin,
+    sitemap: `${origin}/sitemap.xml`,
+    host: origin,
   };
 }

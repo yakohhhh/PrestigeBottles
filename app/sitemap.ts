@@ -1,20 +1,15 @@
 import type { MetadataRoute } from "next";
 
-import { FEATURED_PRODUCTS } from "@/lib/product-catalog";
-import { productPath } from "@/lib/seo";
-import { getSiteUrl } from "@/lib/site-config";
+import { getAllProducts } from "@/lib/catalog/products";
+import { absoluteUrl } from "@/lib/site-url";
 
+/** Pages publiques indexables : accueil, catalogue et fiches produit (#38). */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const origin = getSiteUrl();
-
   return [
-    {
-      url: new URL("/", origin).toString(),
-      changeFrequency: "weekly",
-      priority: 1,
-    },
-    ...FEATURED_PRODUCTS.map((product) => ({
-      url: new URL(productPath(product), origin).toString(),
+    { url: absoluteUrl("/"), changeFrequency: "weekly", priority: 1 },
+    { url: absoluteUrl("/products"), changeFrequency: "daily", priority: 0.9 },
+    ...getAllProducts().map((product) => ({
+      url: absoluteUrl(`/products/${product.slug}`),
       changeFrequency: "weekly" as const,
       priority: 0.8,
     })),

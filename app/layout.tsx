@@ -4,14 +4,11 @@ import { Inter, Atkinson_Hyperlegible } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AccessibilityProvider } from "@/context/accessibility-context";
+import { CartProvider } from "@/context/cart-context";
+import { getSiteUrl } from "@/lib/site-url";
 import { AgeVerificationGate } from "@/components/age-verification-gate";
 import { CookieConsentBanner } from "@/components/cookie-consent-banner";
-import {
-  DEFAULT_OG_IMAGE,
-  getSiteUrl,
-  SITE_DESCRIPTION,
-  SITE_NAME,
-} from "@/lib/site-config";
+import { DEFAULT_OG_IMAGE, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site-config";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -22,7 +19,11 @@ const atkinson = Atkinson_Hyperlegible({
 });
 
 export const metadata: Metadata = {
-  metadataBase: getSiteUrl(),
+  // Sans metadataBase, toute URL relative de métadonnée (canonique, Open
+  // Graph) fait échouer le build.
+  metadataBase: new URL(getSiteUrl()),
+  // `template` suffixe les titres des pages filles ; `default` sert aux
+  // pages qui n'en définissent pas.
   title: {
     default: `${SITE_NAME} | Valorisation de caves à vin`,
     template: `%s | ${SITE_NAME}`,
@@ -71,7 +72,9 @@ export default async function RootLayout({
     <html lang="fr">
       <body className={`${inter.variable} ${atkinson.variable} font-sans`}>
         <AccessibilityProvider>
-          <TooltipProvider>{children}</TooltipProvider>
+          <CartProvider>
+            <TooltipProvider>{children}</TooltipProvider>
+          </CartProvider>
           <AgeVerificationGate />
           <CookieConsentBanner />
           <Toaster />

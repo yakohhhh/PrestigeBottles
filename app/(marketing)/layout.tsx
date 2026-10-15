@@ -1,10 +1,5 @@
-import type { Metadata } from "next";
 import { NavBar } from "@/components/ui/tubelight-navbar";
 import { AccessibilityPopup } from "@/components/ui/accessibility-popup";
-
-export const metadata: Metadata = {
-  alternates: { canonical: "/" },
-};
 
 const navItems = [
   { name: 'Dashboard', url: '/dashboard' },

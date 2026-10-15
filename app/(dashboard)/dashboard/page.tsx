@@ -23,7 +23,6 @@ import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
-import { FEATURED_PRODUCTS } from "@/lib/product-catalog";
 import {
   AreaChart,
   Area,
@@ -82,7 +81,53 @@ const portfolioData = [
   { name: "Autres", value: 5, color: "#9CA3AF" },
 ];
 
-const topBottles = FEATURED_PRODUCTS;
+const topBottles = [
+  {
+    id: "chateau-margaux-2015",
+    name: "Chateau Margaux",
+    appellation: "Margaux",
+    millesime: 2015,
+    valeur: 890,
+    scoreConfiance: 94,
+    scoreLiquidite: 91,
+  },
+  {
+    id: "dom-perignon-2012",
+    name: "Dom Perignon",
+    appellation: "Champagne",
+    millesime: 2012,
+    valeur: 220,
+    scoreConfiance: 91,
+    scoreLiquidite: 85,
+  },
+  {
+    id: "petrus-2010",
+    name: "Petrus",
+    appellation: "Pomerol",
+    millesime: 2010,
+    valeur: 3450,
+    scoreConfiance: 96,
+    scoreLiquidite: 93,
+  },
+  {
+    id: "romanee-conti-2016",
+    name: "Romanee-Conti",
+    appellation: "Vosne-Romanee",
+    millesime: 2016,
+    valeur: 12800,
+    scoreConfiance: 89,
+    scoreLiquidite: 72,
+  },
+  {
+    id: "opus-one-2018",
+    name: "Opus One",
+    appellation: "Napa Valley",
+    millesime: 2018,
+    valeur: 420,
+    scoreConfiance: 92,
+    scoreLiquidite: 78,
+  },
+];
 
 const activityFeed = [
   {

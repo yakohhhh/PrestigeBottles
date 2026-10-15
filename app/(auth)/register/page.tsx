@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { safeCallbackUrl } from "@/lib/safe-callback-url";
 import { RegisterForm } from "./register-form";
+import { googleAvailable } from '@/lib/supabase/server';
 
 export const metadata: Metadata = {
   title: "Créer un compte",
@@ -16,5 +17,5 @@ export default async function RegisterPage({
 }) {
   const params = await searchParams;
 
-  return <RegisterForm callbackUrl={safeCallbackUrl(params.callbackUrl ?? params.redirect)} />;
+  return <RegisterForm callbackUrl={safeCallbackUrl(params.callbackUrl ?? params.redirect)} googleEnabled={await googleAvailable()} />;
 }
