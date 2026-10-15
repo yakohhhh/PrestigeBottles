@@ -2,6 +2,7 @@ import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from
 import { JwtService } from '@nestjs/jwt';
 import { Request } from 'express';
 import { AuthenticatedUser } from './constants';
+import { usesSupabaseAuth, verifySupabaseToken } from './supabase-auth';
 
 export interface AuthenticatedRequest extends Request {
   user: AuthenticatedUser;
@@ -23,7 +24,9 @@ export function extractToken(request: Request): string | undefined {
   const cookieHeader = request.headers.cookie;
   if (cookieHeader) {
     const match = cookieHeader.match(new RegExp(`(?:^|;\\s*)${SESSION_COOKIE_NAME}=([^;]+)`));
-    if (match) return decodeURIComponent(match[1]);
+    if (match) {
+      try { return decodeURIComponent(match[1]); } catch { return undefined; }
+    }
   }
   return undefined;
 }
@@ -41,6 +44,12 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     try {
+      if (usesSupabaseAuth()) {
+        const user = await verifySupabaseToken(token);
+        if (!user) throw new Error('Invalid Supabase session');
+        request.user = user;
+        return true;
+      }
       const payload = await this.jwtService.verifyAsync(token, { algorithms: ['HS256'] });
       if (typeof payload.sub !== 'string' || typeof payload.email !== 'string' ||
           typeof payload.exp !== 'number' || typeof payload.iat !== 'number' ||

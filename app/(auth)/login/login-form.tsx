@@ -24,9 +24,10 @@ import { GoogleButton } from "@/components/auth/google-button";
 import { PasswordInput } from "@/components/auth/password-input";
 import { SubmitButton } from "@/components/auth/submit-button";
 
-// Erreurs renvoyées par NextAuth dans l'URL (échec d'un flux OAuth).
+// Codes publics contrôlés par notre callback ; aucun message brut du fournisseur.
 function oauthErrorMessage(code: string | undefined): string | null {
   if (!code) return null;
+  if (code === 'confirmation_failed') return "Le lien a expiré, a déjà été utilisé ou a été ouvert dans un autre navigateur. Réessayez depuis le navigateur utilisé pour vous inscrire.";
   if (code === "OAuthAccountNotLinked") {
     return "Un compte existe déjà avec cette adresse email. Connectez-vous avec votre mot de passe.";
   }
@@ -36,9 +37,11 @@ function oauthErrorMessage(code: string | undefined): string | null {
 export function LoginForm({
   callbackUrl,
   oauthError,
+  googleEnabled = false,
 }: {
   callbackUrl: string;
   oauthError?: string;
+  googleEnabled?: boolean;
 }) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(
@@ -69,6 +72,8 @@ export function LoginForm({
           setFormError("Email ou mot de passe incorrect.");
           form.setValue("password", "");
           form.setFocus("password");
+        } else if (response.status === 403) {
+          setFormError("Confirmez votre adresse email avec le lien reçu avant de vous connecter.");
         } else if (response.status === 429) {
           setFormError("Trop de tentatives. Veuillez patienter avant de réessayer.");
         } else {
@@ -101,7 +106,7 @@ export function LoginForm({
       }
     >
       <div className="space-y-5">
-        <GoogleButton />
+        <GoogleButton enabled={googleEnabled} callbackUrl={callbackUrl} />
 
         <div className="relative">
           <Separator />

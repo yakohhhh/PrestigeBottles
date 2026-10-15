@@ -4,6 +4,7 @@ import { getTrustedClientIp } from '@/lib/auth/client-ip';
 import { isEmbeddedBackend } from '@/lib/server/embedded-mode';
 import { proxyClientHeaders } from '@/backend/src/common/proxy-client-ip';
 import { readBoundedBody } from '@/lib/server/validation';
+import { requestAccessToken } from '@/lib/supabase/server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,6 +23,13 @@ async function handle(request: NextRequest, context: Context) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
+  const clientAuthorization = request.headers.get('authorization');
+  const token = await requestAccessToken(request);
+  if (token) headers.set('authorization', `Bearer ${token}`);
+  // Jeton tiré des cookies : le backend ne doit pas le renvoyer au navigateur.
+  if (token && !clientAuthorization) headers.set('x-pb-session-source', 'cookie');
+  // The upstream only needs the access token, never the browser's refresh token.
+  headers.delete('cookie');
   try {
     const body = ['GET', 'HEAD'].includes(request.method) ? undefined : Buffer.from(await readBoundedBody(request, 10 * 1024 * 1024 + 65536));
     const upstream = await fetch(url, { method: request.method, headers, body, cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(55000) });
