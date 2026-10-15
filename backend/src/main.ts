@@ -1,3 +1,5 @@
+// Doit rester le premier import : charge .env.local avant les modules qui lisent l'environnement.
+import './load-env';
 import 'reflect-metadata';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';

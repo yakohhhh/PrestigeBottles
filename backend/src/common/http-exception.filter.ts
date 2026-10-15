@@ -40,6 +40,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
       const retryAfter = (payload as Record<string, unknown>).retryAfter;
       if (typeof retryAfter === 'number') {
         response.setHeader('Retry-After', String(retryAfter));
+      } else if (status === HttpStatus.TOO_MANY_REQUESTS && !response.getHeader('Retry-After')) {
+        // Toute réponse 429 indique un délai (#63), même si la source ne l'a pas fourni.
+        response.setHeader('Retry-After', '60');
       }
       response.status(status).json(payload);
       return;
