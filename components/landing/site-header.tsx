@@ -56,9 +56,14 @@ export function SiteHeader() {
       setHidden(y > 160 && y > lastY);
       lastY = y;
     };
-    onScroll();
+    // Position initiale (page rechargée en cours de défilement) lue à la
+    // prochaine image : pas de mise à jour d'état pendant l'effet.
+    const frame = requestAnimationFrame(onScroll);
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   // Transparent uniquement au-dessus du hero sombre de l'accueil.
@@ -68,7 +73,8 @@ export function SiteHeader() {
     <MotionConfig reducedMotion="user">
       <header
         className={cn(
-          "fixed inset-x-0 top-0 z-50 transition-[background-color,color,border-color,translate] duration-500 ease-out-strong motion-reduce:transition-none",
+          // Retiré en descendant, il revient dès qu'il reçoit le focus clavier.
+          "fixed inset-x-0 top-0 z-50 focus-within:translate-y-0 transition-[background-color,color,border-color,translate] duration-500 ease-out-strong motion-reduce:transition-none",
           // Voile dégradé plus haut que la barre : lisible sur la vidéo, sans arête visible.
           "border-b before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:-z-10 before:h-48",
           "before:bg-linear-to-b before:from-black/65 before:via-black/30 before:to-transparent before:transition-opacity before:duration-500",

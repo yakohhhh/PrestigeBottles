@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 import { Footer } from "@/components/landing/LandingComponents";
 
-vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), info: vi.fn() } }));
 
 describe("Footer de la landing (#36)", () => {
   it("affiche la mention légale alcool et des liens légaux fonctionnels", () => {
@@ -15,7 +15,7 @@ describe("Footer de la landing (#36)", () => {
     expect(screen.getByRole("link", { name: "Instagram" })).toHaveAttribute("rel", "noopener noreferrer");
   });
 
-  it("confirme l'inscription newsletter et vide le champ", () => {
+  it("n'annonce pas d'inscription newsletter tant qu'aucune adresse n'est enregistrée", () => {
     render(<Footer />);
     const input = screen.getByRole("textbox", { name: "Adresse email" }) as HTMLInputElement;
     expect(input).toBeRequired();
@@ -24,7 +24,8 @@ describe("Footer de la landing (#36)", () => {
     fireEvent.change(input, { target: { value: "collectionneur@exemple.fr" } });
     fireEvent.click(screen.getByRole("button", { name: "S'inscrire" }));
 
-    expect(toast.success).toHaveBeenCalledOnce();
+    expect(toast.info).toHaveBeenCalledOnce();
+    expect(toast.success).not.toHaveBeenCalled();
     expect(input.value).toBe("");
   });
 });

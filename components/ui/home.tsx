@@ -55,7 +55,14 @@ const ScrollExpandMedia = ({
   }, [mediaSrc]);
 
   useEffect(() => {
+    // Les boîtes de dialogue (tiroir panier, menu, vérification d'âge) sont des
+    // portails au-dessus du hero : leurs gestes leur reviennent, sinon leur
+    // contenu ne défile plus et chaque cran de molette déplie le hero derrière.
+    const inDialog = (target: EventTarget | null) =>
+      target instanceof Element && target.closest('[role="dialog"], [role="alertdialog"]') !== null;
+
     const handleWheel = (e: WheelEvent) => {
+      if (inDialog(e.target)) return;
       if (mediaFullyExpanded && e.deltaY < 0 && window.scrollY <= 5) {
         setMediaFullyExpanded(false);
         e.preventDefault();
@@ -78,11 +85,12 @@ const ScrollExpandMedia = ({
     };
 
     const handleTouchStart = (e: TouchEvent) => {
+      if (inDialog(e.target)) return;
       setTouchStartY(e.touches[0].clientY);
     };
 
     const handleTouchMove = (e: TouchEvent) => {
-      if (!touchStartY) return;
+      if (!touchStartY || inDialog(e.target)) return;
 
       const touchY = e.touches[0].clientY;
       const deltaY = touchStartY - touchY;
@@ -159,6 +167,20 @@ const ScrollExpandMedia = ({
     };
   }, [scrollProgress, mediaFullyExpanded, touchStartY]);
 
+  // Page ouverte ou rechargée déjà défilée (lien /#tarifs, position restaurée) :
+  // le défilement a eu lieu avant l'hydratation, aucun événement scroll ne
+  // suivra. On déplie à la prochaine image, sinon le contenu reste invisible.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      if (window.scrollY > 0) {
+        setScrollProgress(1);
+        setMediaFullyExpanded(true);
+        setShowContent(true);
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
   useEffect(() => {
     const checkIfMobile = (): void => {
       setIsMobileState(window.innerWidth < 768);
@@ -174,9 +196,15 @@ const ScrollExpandMedia = ({
   const [videoSrc, setVideoSrc] = useState<string>();
   useEffect(() => {
     if (!bgVideoSrc) return;
+    // Mouvement réduit demandé : le poster suffit, la vidéo n'est pas chargée.
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const start = () => setVideoSrc(bgVideoSrc);
-    if (document.readyState === 'complete') start();
-    else window.addEventListener('load', start, { once: true });
+    if (document.readyState === 'complete') {
+      // Page déjà chargée : branchement à la prochaine image, pas pendant l'effet.
+      const frame = requestAnimationFrame(start);
+      return () => cancelAnimationFrame(frame);
+    }
+    window.addEventListener('load', start, { once: true });
     return () => window.removeEventListener('load', start);
   }, [bgVideoSrc]);
 

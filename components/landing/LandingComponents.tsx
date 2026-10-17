@@ -947,12 +947,13 @@ export function CTASection() {
    10. FOOTER
    ═══════════════════════════════════════════════════════════════ */
 
-// shortcut: pas de stockage, l'inscription est seulement confirmée à l'écran ; brancher Brevo/Mailchimp quand le fournisseur est choisi.
+// shortcut: pas encore de fournisseur (Brevo/Mailchimp) ; tant qu'aucune adresse
+// n'est enregistrée, le message ne doit pas annoncer une inscription.
 export function NewsletterForm() {
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    toast.success("Inscription confirmée", {
-      description: "Vous recevrez notre prochaine analyse du marché secondaire.",
+    toast.info("La newsletter arrive bientôt", {
+      description: "Les inscriptions ne sont pas encore ouvertes : votre adresse n'a pas été enregistrée.",
     });
     e.currentTarget.reset();
   };
