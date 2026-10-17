@@ -13,7 +13,7 @@ import type { Product } from "@/lib/catalog/products";
  * Les mutations sont locales et immédiates (mise à jour optimiste) ; l'envoi
  * au serveur suit, sans bloquer l'interface. `dirty` retient qu'une
  * modification n'a pas encore été confirmée par le serveur, y compris après
- * un rechargement.
+ * un rechargement ; `syncedAt`, la date de la dernière version confirmée.
  */
 
 export interface CartItem {
@@ -33,6 +33,9 @@ interface CartState {
   ownerId: string | null;
   /** Modifications locales pas encore enregistrées côté serveur. */
   dirty: boolean;
+  /** Date (horloge du serveur) de la dernière version du panier qu'il a
+   *  confirmée ; `null` tant qu'aucune ne l'a été. */
+  syncedAt: string | null;
   /** Vrai une fois localStorage relu : avant, le panier affiché est vide par
    *  défaut, pas parce que l'utilisateur n'a rien ajouté. */
   hydrated: boolean;
@@ -50,9 +53,9 @@ interface CartState {
   setDrawerOpen: (open: boolean) => void;
 
   /** Remplace le panier par celui d'un compte (chargé ou fusionné). */
-  adopt: (items: CartItem[], ownerId: string | null, dirty: boolean) => void;
-  /** Le serveur a confirmé l'état de la révision `revision`. */
-  markSynced: (revision: number) => void;
+  adopt: (items: CartItem[], ownerId: string | null, dirty: boolean, syncedAt?: string | null) => void;
+  /** Le serveur a enregistré, à la date `syncedAt`, l'état de la révision `revision`. */
+  markSynced: (revision: number, syncedAt: string | null) => void;
 }
 
 export const CART_STORAGE_KEY = "prestige-bottles-cart";
@@ -65,7 +68,13 @@ export const MAX_LINE_QUANTITY = 99;
 const safeLocalStorage: StateStorage = {
   getItem: (name) => {
     try {
-      return localStorage.getItem(name);
+      const raw = localStorage.getItem(name);
+      // Le panier de la fiche produit (#28) enregistrait un simple tableau de
+      // lignes sous la même clé : on le reprend au lieu de l'écraser.
+      if (raw?.trimStart().startsWith("[")) {
+        return JSON.stringify({ state: { items: JSON.parse(raw) }, version: 1 });
+      }
+      return raw;
     } catch {
       return null;
     }
@@ -144,7 +153,7 @@ export function sanitizeItems(value: unknown): CartItem[] {
   return [...bySlug.values()];
 }
 
-type PersistedCart = Pick<CartState, "items" | "ownerId" | "dirty">;
+type PersistedCart = Pick<CartState, "items" | "ownerId" | "dirty" | "syncedAt">;
 
 export const useCartStore = create<CartState>()(
   persist(
@@ -157,6 +166,7 @@ export const useCartStore = create<CartState>()(
         items: [],
         ownerId: null,
         dirty: false,
+        syncedAt: null,
         hydrated: false,
         revision: 0,
         drawerOpen: false,
@@ -224,16 +234,19 @@ export const useCartStore = create<CartState>()(
 
         setDrawerOpen: (drawerOpen) => set({ drawerOpen }),
 
-        adopt: (items, ownerId, dirty) =>
+        adopt: (items, ownerId, dirty, syncedAt = null) =>
           set((state) => ({
             items,
             ownerId,
             dirty,
+            syncedAt,
             revision: state.revision + 1,
           })),
 
-        markSynced: (revision) => {
-          if (get().revision === revision) set({ dirty: false });
+        markSynced: (revision, syncedAt) => {
+          // Modifié pendant l'envoi : la version confirmée n'est plus celle
+          // affichée, il reste quelque chose à envoyer.
+          set(get().revision === revision ? { dirty: false, syncedAt } : { syncedAt });
         },
       };
     },
@@ -252,6 +265,7 @@ export const useCartStore = create<CartState>()(
         items: state.items,
         ownerId: state.ownerId,
         dirty: state.dirty,
+        syncedAt: state.syncedAt,
       }),
       merge: (persisted, current) => {
         const stored = (persisted ?? {}) as Partial<Record<keyof PersistedCart, unknown>>;
@@ -260,6 +274,11 @@ export const useCartStore = create<CartState>()(
           items: sanitizeItems(stored.items),
           ownerId: typeof stored.ownerId === "string" ? stored.ownerId : null,
           dirty: stored.dirty === true,
+          syncedAt: typeof stored.syncedAt === "string" ? stored.syncedAt : null,
+          // Nouvelle révision : un envoi encore en vol, lancé avant que cet
+          // onglet ne relise un panier modifié dans un autre, ne doit pas le
+          // marquer comme synchronisé.
+          revision: current.revision + 1,
         };
       },
     },

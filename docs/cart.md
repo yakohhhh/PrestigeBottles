@@ -10,7 +10,9 @@
 Le contenu de `localStorage` est relu après le montage (`skipHydration`) pour que
 le HTML serveur et le premier rendu client coïncident. Il est assaini à la
 lecture : lignes mal formées écartées, quantités ramenées entre 0 et le stock de
-l'annonce, visuels limités aux URL `https://` et aux chemins du site.
+l'annonce, visuels limités aux URL `https://` et aux chemins du site. Un panier
+enregistré par la fiche produit (#28), un simple tableau de lignes sous la même
+clé, est repris tel quel.
 
 Les composants passent par `useCart()` (`context/cart-context.tsx`), le contrat
 posé par la fiche produit (#28).
@@ -30,9 +32,14 @@ chargement et à chaque connexion ou déconnexion faite sans rechargement
   autre modification. Une modification non confirmée (`dirty`, persisté) est
   renvoyée au prochain chargement ; sinon le panier du serveur, qui a pu changer
   sur un autre appareil, remplace la copie locale.
+- **Copie serveur perdue** : les paniers sont en mémoire côté serveur, et un
+  redémarrage, un redéploiement ou une autre instance (Vercel) les perd. Si le
+  serveur ne connaît pas le panier (`updatedAt` nul) ou n'en a qu'une version
+  antérieure à la dernière qu'il a confirmée à ce navigateur (`syncedAt`,
+  persisté), la copie locale lui est renvoyée au lieu d'être remplacée.
 - **Déconnexion, ou autre compte sur le même navigateur** : la copie locale est
-  abandonnée. Le panier reste enregistré sur le serveur et revient à la
-  prochaine connexion.
+  abandonnée. Le panier reste sur le serveur, tant que le processus qui le garde
+  en mémoire tourne, et revient à la prochaine connexion.
 
 Un visiteur sans session ne sollicite pas l'API panier : `/api/auth/session`
 est sondé d'abord.

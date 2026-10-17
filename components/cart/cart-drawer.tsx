@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import Link from "next/link";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { ShoppingBag, X } from "lucide-react";
@@ -19,12 +20,26 @@ export function CartDrawer() {
   const setOpen = useCartStore((state) => state.setDrawerOpen);
   const { items, totals } = useCart();
   const close = () => setOpen(false);
+  // Ouvert par le badge du header ou un toast, pas par un Dialog.Trigger :
+  // Radix ne saurait pas où rendre le focus à la fermeture.
+  const returnFocus = useRef<HTMLElement | null>(null);
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-charcoal/40 backdrop-blur-[2px] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         <DialogPrimitive.Content
+          onOpenAutoFocus={() => {
+            returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          }}
+          onCloseAutoFocus={(event) => {
+            const target = returnFocus.current;
+            returnFocus.current = null;
+            if (target?.isConnected) {
+              event.preventDefault();
+              target.focus();
+            }
+          }}
           className="fixed inset-y-0 right-0 z-[60] flex w-full max-w-md flex-col bg-surface-card shadow-2xl duration-300 ease-out data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:animate-in data-[state=open]:slide-in-from-right motion-reduce:animate-none"
         >
           <header className="flex items-center justify-between border-b border-surface-border px-6 py-5">

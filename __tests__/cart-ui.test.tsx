@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { CartButton } from "@/components/cart/cart-button";
 import { CartDrawer } from "@/components/cart/cart-drawer";
@@ -89,6 +89,24 @@ describe("CartDrawer", () => {
 
     fireEvent.click(screen.getByLabelText(`Retirer ${petrus.nom} ${petrus.millesime} du panier`));
     expect(screen.getByText("Votre panier est vide")).toBeInTheDocument();
+  });
+
+  it("rend le focus au bouton qui l'a ouvert", async () => {
+    setup(
+      <>
+        <CartButton />
+        <CartDrawer />
+      </>,
+    );
+    const button = screen.getByRole("button", { name: "Ouvrir le panier, vide" });
+    button.focus();
+    fireEvent.click(button);
+
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.keyDown(dialog, { key: "Escape" });
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(button).toHaveFocus());
   });
 
   it("offre la livraison au-delà du seuil", () => {

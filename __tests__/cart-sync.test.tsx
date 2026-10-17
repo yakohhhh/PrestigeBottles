@@ -2,7 +2,7 @@ import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CartProvider } from "@/context/cart-context";
 import { notifyAuthChange } from "@/lib/auth/auth-events";
-import { useCartStore, type CartItem } from "@/lib/cart/store";
+import { CART_STORAGE_KEY, useCartStore, type CartItem } from "@/lib/cart/store";
 import { pushCart, syncCart } from "@/lib/cart/sync";
 import { getProductBySlug } from "@/lib/catalog/products";
 import { resetCart } from "./helpers/cart";
@@ -30,14 +30,23 @@ interface Call {
   body?: { items: CartItem[] };
 }
 
-/** Faux backend : une session (ou non) et le panier enregistré du compte. */
+/** Faux backend : une session (ou non) et le panier enregistré du compte,
+ *  daté comme le vrai (`updatedAt` nul tant qu'il n'en connaît aucun). */
 function fakeBackend({
   userId = "user-1" as string | null,
   serverItems = [] as CartItem[],
+  updatedAt = (serverItems.length > 0 ? "2026-10-17T10:00:00.000Z" : null) as string | null,
   offline = false,
 } = {}) {
   const calls: Call[] = [];
-  const state = { userId, serverItems };
+  const state = { userId, serverItems, updatedAt };
+  let clock = Date.parse("2026-10-17T12:00:00.000Z");
+  const save = (items: CartItem[]) => {
+    state.serverItems = items;
+    clock += 1_000;
+    state.updatedAt = new Date(clock).toISOString();
+  };
+  const cartBody = () => ({ ownerId: state.userId, items: state.serverItems, updatedAt: state.updatedAt });
   const json = (data: unknown, status = 200) =>
     new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
 
@@ -53,11 +62,11 @@ function fakeBackend({
       if (!state.userId) return json({ message: "Token manquant" }, 401);
 
       if (url === "/backend-api/cart" && method === "GET") {
-        return json({ ownerId: state.userId, items: state.serverItems });
+        return json(cartBody());
       }
       if (url === "/backend-api/cart" && method === "PUT") {
-        state.serverItems = body.items;
-        return json({ ownerId: state.userId, items: state.serverItems });
+        save(body.items);
+        return json(cartBody());
       }
       if (url === "/backend-api/cart/merge" && method === "POST") {
         const merged = new Map(state.serverItems.map((item) => [item.slug, item]));
@@ -68,8 +77,8 @@ function fakeBackend({
             quantite: Math.min((existing?.quantite ?? 0) + item.quantite, item.stockMax),
           });
         }
-        state.serverItems = [...merged.values()];
-        return json({ ownerId: state.userId, items: state.serverItems });
+        save([...merged.values()]);
+        return json(cartBody());
       }
       return json({ message: "Not found" }, 404);
     }),
@@ -151,6 +160,35 @@ describe("syncCart", () => {
     expect(cart().items).toEqual([line(chevalBlanc, 4)]);
   });
 
+  it("renvoie la copie locale à un serveur qui ne connaît pas le panier (redémarrage, redéploiement)", async () => {
+    const backend = fakeBackend(); // rien en mémoire côté serveur : updatedAt nul
+    cart().adopt([line(petrus, 1)], "user-1", false, "2026-10-17T09:00:00.000Z");
+
+    expect(await syncCart()).toBe("pushed");
+    expect(backend.state.serverItems).toEqual([line(petrus, 1)]);
+    expect(cart().items).toEqual([line(petrus, 1)]);
+    expect(cart().dirty).toBe(false);
+    expect(cart().syncedAt).toBe(backend.state.updatedAt);
+  });
+
+  it("renvoie la copie locale quand le serveur n'en a qu'une version plus ancienne", async () => {
+    const backend = fakeBackend({ serverItems: [line(chevalBlanc, 1)], updatedAt: "2026-10-17T08:00:00.000Z" });
+    cart().adopt([line(petrus, 2)], "user-1", false, "2026-10-17T09:00:00.000Z");
+
+    expect(await syncCart()).toBe("pushed");
+    expect(backend.state.serverItems).toEqual([line(petrus, 2)]);
+    expect(cart().items).toEqual([line(petrus, 2)]);
+  });
+
+  it("reprend une version du serveur plus récente que la dernière synchronisation", async () => {
+    fakeBackend({ serverItems: [line(chevalBlanc, 4)], updatedAt: "2026-10-17T10:00:00.000Z" });
+    cart().adopt([line(petrus, 1)], "user-1", false, "2026-10-17T09:00:00.000Z");
+
+    expect(await syncCart()).toBe("loaded");
+    expect(cart().items).toEqual([line(chevalBlanc, 4)]);
+    expect(cart().syncedAt).toBe("2026-10-17T10:00:00.000Z");
+  });
+
   it("vide le panier local à la déconnexion", async () => {
     fakeBackend({ userId: null });
     cart().adopt([line(petrus, 1)], "user-1", false);
@@ -198,6 +236,34 @@ describe("syncCart", () => {
 
     expect(cart().dirty).toBe(true);
     expect(cart().items[0].quantite).toBe(3);
+  });
+});
+
+describe("stockage du panier", () => {
+  beforeEach(() => resetCart());
+
+  it("reprend un panier enregistré au format de la fiche produit (#28)", async () => {
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify([line(petrus, 1)]));
+    await useCartStore.persist.rehydrate();
+
+    expect(cart().items).toEqual([line(petrus, 1)]);
+    expect(cart().ownerId).toBeNull();
+    expect(cart().hydrated).toBe(true);
+  });
+
+  it("ne marque pas synchronisé un panier relu depuis un autre onglet pendant un envoi", async () => {
+    cart().adopt([line(petrus, 1)], "user-1", true);
+    const sentRevision = cart().revision;
+    // Un autre onglet enregistre sa propre modification, pas encore envoyée.
+    localStorage.setItem(
+      CART_STORAGE_KEY,
+      JSON.stringify({ state: { items: [line(petrus, 2)], ownerId: "user-1", dirty: true, syncedAt: null }, version: 1 }),
+    );
+    await useCartStore.persist.rehydrate();
+    cart().markSynced(sentRevision, "2026-10-17T10:00:00.000Z");
+
+    expect(cart().items).toEqual([line(petrus, 2)]);
+    expect(cart().dirty).toBe(true);
   });
 });
 

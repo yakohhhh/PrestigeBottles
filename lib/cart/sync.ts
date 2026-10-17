@@ -9,7 +9,11 @@ import { sanitizeItems, useCartStore, type CartItem } from "./store";
  *   compte (`POST /cart/merge`), puis rattaché au compte (`ownerId`).
  * - Connecté : chaque modification part au serveur (`PUT /cart`) après coup ;
  *   au chargement, une modification jamais confirmée (`dirty`) est renvoyée,
- *   sinon le panier du serveur fait foi (il a pu changer sur un autre appareil).
+ *   sinon le panier du serveur fait foi (il a pu changer sur un autre appareil),
+ *   sauf s'il ne connaît pas ce panier ou n'en a qu'une version antérieure à la
+ *   dernière que ce navigateur a fait enregistrer : les paniers sont en mémoire
+ *   côté serveur, et un redémarrage, un redéploiement ou une autre instance les
+ *   perd. La copie locale lui est alors renvoyée plutôt qu'écrasée.
  * - Déconnexion, ou changement de compte : le panier local du compte
  *   précédent est abandonné ; il reste enregistré sur le serveur.
  *
@@ -20,6 +24,8 @@ import { sanitizeItems, useCartStore, type CartItem } from "./store";
 interface ServerCart {
   ownerId: string;
   items: CartItem[];
+  /** Dernière écriture côté serveur ; `null` s'il ne connaît pas ce panier. */
+  updatedAt: string | null;
 }
 
 type CartResponse =
@@ -49,9 +55,14 @@ async function requestCart(
     const data: unknown = await response.json();
     const ownerId = (data as { ownerId?: unknown } | null)?.ownerId;
     if (typeof ownerId !== "string") return { kind: "error" };
+    const updatedAt = (data as { updatedAt?: unknown }).updatedAt;
     return {
       kind: "ok",
-      cart: { ownerId, items: sanitizeItems((data as { items?: unknown }).items) },
+      cart: {
+        ownerId,
+        items: sanitizeItems((data as { items?: unknown }).items),
+        updatedAt: typeof updatedAt === "string" ? updatedAt : null,
+      },
     };
   } catch {
     // Hors ligne ou backend indisponible : on réessaiera plus tard.
@@ -83,14 +94,21 @@ function enqueue<T>(task: () => Promise<T>): Promise<T> {
   return run;
 }
 
-async function push(keepalive = false): Promise<SyncOutcome> {
+/** `force` : envoie le panier même sans modification en attente. */
+async function push(keepalive = false, force = false): Promise<SyncOutcome> {
   const state = useCartStore.getState();
-  if (!state.ownerId || !state.dirty) return "unchanged";
+  if (!state.ownerId || (!state.dirty && !force)) return "unchanged";
   const revision = state.revision;
   const result = await requestCart("PUT", "", state.items, keepalive);
   if (result.kind !== "ok") return "unchanged";
-  useCartStore.getState().markSynced(revision);
+  useCartStore.getState().markSynced(revision, result.cart.updatedAt);
   return "pushed";
+}
+
+/** La copie du serveur est perdue (`updatedAt` nul) ou plus ancienne que la
+ *  dernière version qu'il a confirmée à ce navigateur. */
+function isStale(server: ServerCart, syncedAt: string | null): boolean {
+  return server.updatedAt === null || (syncedAt !== null && server.updatedAt < syncedAt);
 }
 
 async function reconcile(): Promise<SyncOutcome> {
@@ -112,18 +130,23 @@ async function reconcile(): Promise<SyncOutcome> {
 
   if (state.ownerId === null) {
     if (state.items.length === 0) {
-      state.adopt(cart.items, cart.ownerId, false);
+      state.adopt(cart.items, cart.ownerId, false, cart.updatedAt);
       return "loaded";
     }
     const merged = await requestCart("POST", "/merge", state.items);
     if (merged.kind !== "ok") return "unchanged";
-    useCartStore.getState().adopt(merged.cart.items, merged.cart.ownerId, false);
+    useCartStore.getState().adopt(merged.cart.items, merged.cart.ownerId, false, merged.cart.updatedAt);
     return "merged";
   }
 
-  if (state.ownerId === cart.ownerId && state.dirty) return push();
+  if (state.ownerId === cart.ownerId) {
+    if (state.dirty) return push();
+    // Serveur redémarré, redéployé ou autre instance : la copie locale, plus
+    // récente, lui est renvoyée au lieu d'être remplacée par un panier vide.
+    if (state.items.length > 0 && isStale(cart, state.syncedAt)) return push(false, true);
+  }
 
-  state.adopt(cart.items, cart.ownerId, false);
+  state.adopt(cart.items, cart.ownerId, false, cart.updatedAt);
   return "loaded";
 }
 
