@@ -8,7 +8,7 @@ import {
   TouchEvent,
   WheelEvent,
 } from 'react';
-import Image from 'next/image';
+import Image, { getImageProps } from 'next/image';
 import { motion } from 'framer-motion';
 
 interface ScrollExpandMediaProps {
@@ -38,6 +38,12 @@ const ScrollExpandMedia = ({
   const [touchStartY, setTouchStartY] = useState<number>(0);
   const [isMobileState, setIsMobileState] = useState<boolean>(false);
 
+  // Poster optimisé par next/image, sans preload : le LCP est le texte du hero, pas l'image.
+  const posterSrc =
+    bgVideoSrc && bgImageSrc
+      ? getImageProps({ src: bgImageSrc, alt: '', width: 1920, height: 1080 }).props.src
+      : undefined;
+
   const sectionRef = useRef<HTMLDivElement | null>(null);
   const bgVideoRef = useRef<HTMLVideoElement | null>(null);
 
@@ -49,7 +55,14 @@ const ScrollExpandMedia = ({
   }, [mediaSrc]);
 
   useEffect(() => {
+    // Les boîtes de dialogue (tiroir panier, menu, vérification d'âge) sont des
+    // portails au-dessus du hero : leurs gestes leur reviennent, sinon leur
+    // contenu ne défile plus et chaque cran de molette déplie le hero derrière.
+    const inDialog = (target: EventTarget | null) =>
+      target instanceof Element && target.closest('[role="dialog"], [role="alertdialog"]') !== null;
+
     const handleWheel = (e: WheelEvent) => {
+      if (inDialog(e.target)) return;
       if (mediaFullyExpanded && e.deltaY < 0 && window.scrollY <= 5) {
         setMediaFullyExpanded(false);
         e.preventDefault();
@@ -72,11 +85,12 @@ const ScrollExpandMedia = ({
     };
 
     const handleTouchStart = (e: TouchEvent) => {
+      if (inDialog(e.target)) return;
       setTouchStartY(e.touches[0].clientY);
     };
 
     const handleTouchMove = (e: TouchEvent) => {
-      if (!touchStartY) return;
+      if (!touchStartY || inDialog(e.target)) return;
 
       const touchY = e.touches[0].clientY;
       const deltaY = touchStartY - touchY;
@@ -109,9 +123,13 @@ const ScrollExpandMedia = ({
       setTouchStartY(0);
     };
 
+    // Molette et tactile sont déjà bloqués tant que le hero est replié : un scroll ici vient d'une ancre
+    // (navbar), du clavier ou d'une restauration de position. On déplie au lieu d'annuler le saut.
     const handleScroll = (): void => {
-      if (!mediaFullyExpanded) {
-        window.scrollTo(0, 0);
+      if (!mediaFullyExpanded && window.scrollY > 0) {
+        setScrollProgress(1);
+        setMediaFullyExpanded(true);
+        setShowContent(true);
       }
     };
 
@@ -149,6 +167,20 @@ const ScrollExpandMedia = ({
     };
   }, [scrollProgress, mediaFullyExpanded, touchStartY]);
 
+  // Page ouverte ou rechargée déjà défilée (lien /#tarifs, position restaurée) :
+  // le défilement a eu lieu avant l'hydratation, aucun événement scroll ne
+  // suivra. On déplie à la prochaine image, sinon le contenu reste invisible.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      if (window.scrollY > 0) {
+        setScrollProgress(1);
+        setMediaFullyExpanded(true);
+        setShowContent(true);
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
   useEffect(() => {
     const checkIfMobile = (): void => {
       setIsMobileState(window.innerWidth < 768);
@@ -160,8 +192,24 @@ const ScrollExpandMedia = ({
     return () => window.removeEventListener('resize', checkIfMobile);
   }, []);
 
+  // La vidéo (~10 Mo) n'est branchée qu'après le load : elle ne concurrence plus le poster ni le JS critique.
+  const [videoSrc, setVideoSrc] = useState<string>();
   useEffect(() => {
-    if (!bgVideoRef.current) return;
+    if (!bgVideoSrc) return;
+    // Mouvement réduit demandé : le poster suffit, la vidéo n'est pas chargée.
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const start = () => setVideoSrc(bgVideoSrc);
+    if (document.readyState === 'complete') {
+      // Page déjà chargée : branchement à la prochaine image, pas pendant l'effet.
+      const frame = requestAnimationFrame(start);
+      return () => cancelAnimationFrame(frame);
+    }
+    window.addEventListener('load', start, { once: true });
+    return () => window.removeEventListener('load', start);
+  }, [bgVideoSrc]);
+
+  useEffect(() => {
+    if (!bgVideoRef.current || !videoSrc) return;
     bgVideoRef.current.muted = true;
     bgVideoRef.current.volume = 0;
 
@@ -170,7 +218,7 @@ const ScrollExpandMedia = ({
       p.catch(() => {
       });
     }
-  }, [bgVideoSrc]);
+  }, [videoSrc]);
 
   const mediaWidth = 300 + scrollProgress * (isMobileState ? 650 : 1250);
   const mediaHeight = 400 + scrollProgress * (isMobileState ? 200 : 400);
@@ -179,9 +227,9 @@ const ScrollExpandMedia = ({
   return (
     <div
       ref={sectionRef}
-      className='transition-colors duration-700 ease-in-out overflow-x-hidden'
+      className='transition-colors duration-700 ease-in-out overflow-x-clip'
     >
-      <section className='relative flex flex-col items-center justify-start min-h-[100dvh]'>
+      <section className='relative flex flex-col items-center justify-start min-h-[100dvh] bg-ink'>
         <div className='relative w-full flex flex-col items-center min-h-[100dvh]'>
           {/* Background (video ou image) */}
           <motion.div
@@ -193,13 +241,13 @@ const ScrollExpandMedia = ({
             {bgVideoSrc ? (
               <video
                 ref={bgVideoRef}
-                src={bgVideoSrc}
+                src={videoSrc}
                 autoPlay
                 muted
                 loop
                 playsInline
-                preload="auto"
-                poster={bgImageSrc} // fallback image while loading
+                preload="metadata"
+                poster={posterSrc}
                 className="w-screen h-screen object-cover"
               />
             ) : (
@@ -211,12 +259,12 @@ const ScrollExpandMedia = ({
                   height={1080}
                   className="w-screen h-screen"
                   style={{ objectFit: 'cover', objectPosition: 'center' }}
-                  priority
+                  preload
                 />
               )
             )}
 
-            <div className='absolute inset-0 bg-black/10' />
+            <div className='absolute inset-0 bg-linear-to-b from-black/30 via-black/15 to-black/45' />
           </motion.div>
 
           <div className='w-full flex flex-col items-center justify-start relative z-10'>
@@ -239,7 +287,7 @@ const ScrollExpandMedia = ({
                       alt={title || 'Media content'}
                       fill
                       className='object-cover rounded-xl'
-                      priority
+                      preload
                     />
 
                     <motion.div
@@ -279,15 +327,8 @@ const ScrollExpandMedia = ({
                 }`}
               >
                 <motion.h2
-                  className="text-5xl md:text-6xl lg:text-7xl font-semibold tracking-tight drop-shadow-[0_10px_35px_rgba(0,0,0,0.55)]"
-                  style={{
-                    transform: `translateY(${scrollProgress * -10}px)`,
-                    backgroundImage:
-                      "linear-gradient(90deg, rgba(255,255,255,0.97) 0%, rgba(184,150,62,0.9) 50%, rgba(114,47,55,0.85) 100%)",
-                    WebkitBackgroundClip: "text",
-                    backgroundClip: "text",
-                    color: "transparent",
-                  }}
+                  className="font-display font-light uppercase text-white text-[clamp(2.4rem,8vw,7.5rem)] leading-none tracking-[0.14em] pl-[0.14em] drop-shadow-[0_10px_40px_rgba(0,0,0,0.45)]"
+                  style={{ transform: `translateY(${scrollProgress * -10}px)` }}
                 >
                   {title}
                 </motion.h2>
@@ -297,13 +338,17 @@ const ScrollExpandMedia = ({
               {bgVideoSrc && (
                 <div className='mt-6 flex flex-col items-center text-center relative z-10 transition-none'>
                   {date && (
-                    <p className='text-xl md:text-2xl text-white/80 drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]'>
+                    <p className='font-display italic font-light text-xl md:text-3xl text-white/90 drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]'>
                       {date}
                     </p>
                   )}
                   {scrollToExpand && (
-                    <p className='mt-2 text-white/70 font-medium drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]'>
+                    <p className='mt-16 flex flex-col items-center gap-4 text-[0.65rem] uppercase tracking-[0.32em] text-white/75'>
                       {scrollToExpand}
+                      {/* Filet vertical qui s'écoule : invite au défilement, coupé en reduced-motion. */}
+                      <span aria-hidden className='relative h-14 w-px overflow-hidden bg-white/20'>
+                        <span className='absolute inset-x-0 top-0 h-1/2 bg-white motion-safe:animate-[scroll-cue_2.2s_cubic-bezier(0.77,0,0.175,1)_infinite]' />
+                      </span>
                     </p>
                   )}
                 </div>

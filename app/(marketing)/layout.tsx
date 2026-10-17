@@ -1,14 +1,5 @@
-import { NavBar } from "@/components/ui/tubelight-navbar";
+import { SiteHeader } from "@/components/landing/site-header";
 import { AccessibilityPopup } from "@/components/ui/accessibility-popup";
-
-const navItems = [
-  { name: 'Dashboard', url: '/dashboard' },
-  { name: 'Portfolio', url: '#' },
-  { name: 'Catalogue', url: '/products' },
-  { name: 'Valuation', url: '#' },
-  { name: 'Reports', url: '#' },
-  { name: 'Methodology', url: '#' },
-];
 
 export default function MarketingLayout({
   children,
@@ -17,7 +8,7 @@ export default function MarketingLayout({
 }) {
   return (
     <div>
-      <NavBar items={navItems} />
+      <SiteHeader />
       <AccessibilityPopup />
       {children}
     </div>

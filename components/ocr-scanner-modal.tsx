@@ -82,18 +82,18 @@ export function OcrScannerModal({
     };
   }, []);
 
-  // Fermer la caméra quand le modal se ferme
+  // Fermer la caméra quand le modal se ferme : le nettoyage de l'ouverture
+  // précédente s'exécute au passage de isOpen à false. Le modal ne rend alors
+  // plus rien, la balise vidéo disparaît avec lui.
   useEffect(() => {
-    if (!isOpen) {
+    if (!isOpen) return;
+    return () => {
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
       }
-      if (videoRef.current) {
-        videoRef.current.srcObject = null;
-      }
       setUsingCamera(false);
-    }
+    };
   }, [isOpen]);
 
   const handleFileSelect = async (file: File) => {
