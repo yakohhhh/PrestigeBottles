@@ -1,6 +1,6 @@
 "use client";
 
-import { useOptimistic, useTransition } from "react";
+import { createContext, useContext, useOptimistic, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowUpDown, ChevronDown, SlidersHorizontal } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -12,11 +12,23 @@ import { cn } from "@/lib/utils";
  * d'état : chaque changement la réécrit, la page serveur relit la grille.
  */
 
-/** Réécrit les paramètres d'URL ; tout changement de filtre repart page 1. */
-export function useCatalogUrl() {
+interface CatalogUrl {
+  searchParams: URLSearchParams;
+  /** Réécrit les paramètres d'URL ; tout changement de filtre repart page 1. */
+  update: (mutate: (params: URLSearchParams) => void) => void;
+}
+
+const CatalogUrlContext = createContext<CatalogUrl | null>(null);
+
+/**
+ * État d'URL commun à la recherche, au tri et aux filtres. Optimiste : les
+ * contrôles reflètent le clic sans attendre la réponse serveur. Partagé : une
+ * modification encore en vol (un filtre coché) n'est pas effacée par celle qui
+ * suit dans un autre contrôle (le tri), qui part du même état.
+ */
+export function CatalogUrlProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  // Optimiste : les contrôles reflètent le clic sans attendre la réponse serveur.
   const [searchParams, setOptimisticParams] = useOptimistic<URLSearchParams>(useSearchParams());
   const [, startTransition] = useTransition();
 
@@ -31,7 +43,13 @@ export function useCatalogUrl() {
     });
   }
 
-  return { searchParams, update };
+  return <CatalogUrlContext.Provider value={{ searchParams, update }}>{children}</CatalogUrlContext.Provider>;
+}
+
+export function useCatalogUrl(): CatalogUrl {
+  const value = useContext(CatalogUrlContext);
+  if (!value) throw new Error("useCatalogUrl doit être utilisé sous CatalogUrlProvider");
+  return value;
 }
 
 const sectionTitle = "mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate";
@@ -79,10 +97,80 @@ function FacetList({
   );
 }
 
+/**
+ * Fourchette de prix. Champs contrôlés : valider « Min » en passant à « Max »
+ * met l'URL à jour sans remonter le formulaire, le focus reste où il est.
+ */
+function PriceRange() {
+  const { searchParams, update } = useCatalogUrl();
+  const urlMin = searchParams.get("prixMin") ?? "";
+  const urlMax = searchParams.get("prixMax") ?? "";
+  const [min, setMin] = useState(urlMin);
+  const [max, setMax] = useState(urlMax);
+  const [seen, setSeen] = useState(`${urlMin}|${urlMax}`);
+
+  // L'URL a changé (réinitialisation, retour arrière, valeur validée) : les
+  // champs s'alignent, sans attendre un effet.
+  if (`${urlMin}|${urlMax}` !== seen) {
+    setSeen(`${urlMin}|${urlMax}`);
+    setMin(urlMin);
+    setMax(urlMax);
+  }
+
+  function setPrice(key: "prixMin" | "prixMax", value: string) {
+    if (value === searchParams.get(key) || (!value && !searchParams.has(key))) return;
+    update((params) => (value ? params.set(key, value) : params.delete(key)));
+  }
+
+  return (
+    <fieldset>
+      <legend className={sectionTitle}>Prix (€)</legend>
+      <form
+        className="flex items-center gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          update((params) => {
+            for (const [key, value] of [["prixMin", min], ["prixMax", max]] as const) {
+              if (value) params.set(key, value);
+              else params.delete(key);
+            }
+          });
+        }}
+      >
+        <Input
+          name="prixMin"
+          type="number"
+          min={0}
+          inputMode="numeric"
+          placeholder="Min"
+          aria-label="Prix minimum"
+          value={min}
+          onChange={(event) => setMin(event.target.value)}
+          onBlur={() => setPrice("prixMin", min)}
+          className="h-8 border-surface-border bg-white text-sm"
+        />
+        <span className="text-slate">–</span>
+        <Input
+          name="prixMax"
+          type="number"
+          min={0}
+          inputMode="numeric"
+          placeholder="Max"
+          aria-label="Prix maximum"
+          value={max}
+          onChange={(event) => setMax(event.target.value)}
+          onBlur={() => setPrice("prixMax", max)}
+          className="h-8 border-surface-border bg-white text-sm"
+        />
+        {/* Entrée valide le formulaire sans bouton visible. */}
+        <button type="submit" hidden />
+      </form>
+    </fieldset>
+  );
+}
+
 function FilterPanel({ facets }: { facets: { couleurs: Facet[]; regions: Facet[] } }) {
   const { searchParams, update } = useCatalogUrl();
-  const prixMin = searchParams.get("prixMin") ?? "";
-  const prixMax = searchParams.get("prixMax") ?? "";
   const hasActiveFilters = ["couleur", "region", "prixMin", "prixMax"].some((key) =>
     searchParams.has(key),
   );
@@ -94,11 +182,6 @@ function FilterPanel({ facets }: { facets: { couleurs: Facet[]; regions: Facet[]
       for (const item of values) if (item !== value) params.append(key, item);
       if (!values.includes(value)) params.append(key, value);
     });
-  }
-
-  function setPrice(key: "prixMin" | "prixMax", value: string) {
-    if (value === searchParams.get(key) || (!value && !searchParams.has(key))) return;
-    update((params) => (value ? params.set(key, value) : params.delete(key)));
   }
 
   function reset() {
@@ -134,51 +217,7 @@ function FilterPanel({ facets }: { facets: { couleurs: Facet[]; regions: Facet[]
 
       <div className="border-t border-surface-border" />
 
-      <fieldset>
-        <legend className={sectionTitle}>Prix (€)</legend>
-        {/* `key` resynchronise les champs quand l'URL change (réinitialisation, retour arrière). */}
-        <form
-          key={`${prixMin}-${prixMax}`}
-          className="flex items-center gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const data = new FormData(event.currentTarget);
-            update((params) => {
-              for (const key of ["prixMin", "prixMax"]) {
-                const value = String(data.get(key) ?? "");
-                if (value) params.set(key, value);
-                else params.delete(key);
-              }
-            });
-          }}
-        >
-          <Input
-            name="prixMin"
-            type="number"
-            min={0}
-            inputMode="numeric"
-            placeholder="Min"
-            aria-label="Prix minimum"
-            defaultValue={prixMin}
-            onBlur={(event) => setPrice("prixMin", event.target.value)}
-            className="h-8 border-surface-border bg-white text-sm"
-          />
-          <span className="text-slate">–</span>
-          <Input
-            name="prixMax"
-            type="number"
-            min={0}
-            inputMode="numeric"
-            placeholder="Max"
-            aria-label="Prix maximum"
-            defaultValue={prixMax}
-            onBlur={(event) => setPrice("prixMax", event.target.value)}
-            className="h-8 border-surface-border bg-white text-sm"
-          />
-          {/* Entrée valide le formulaire sans bouton visible. */}
-          <button type="submit" hidden />
-        </form>
-      </fieldset>
+      <PriceRange />
 
       <div className="border-t border-surface-border" />
 

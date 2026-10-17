@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { Breadcrumb } from "@/components/catalog/breadcrumb";
 import { AlcoholLegalNotice } from "@/components/alcohol-legal-notice";
 import { ProductCard } from "@/components/catalog/product-card";
-import { CatalogFilters, CatalogSort } from "@/components/catalog/catalog-filters";
+import { CatalogFilters, CatalogSort, CatalogUrlProvider } from "@/components/catalog/catalog-filters";
 import { CatalogSearch } from "@/components/catalog/catalog-search";
 import { ProductGridSkeleton } from "@/components/catalog/product-grid-skeleton";
 import {
@@ -35,36 +35,39 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
 
   return (
     <main className="min-h-screen bg-surface-bg pb-20 pt-28">
-      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
-        <Breadcrumb items={[{ label: "Accueil", href: "/" }, { label: "Catalogue" }]} />
+      {/* Recherche, tri et filtres partagent un même état d'URL. */}
+      <CatalogUrlProvider>
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
+          <Breadcrumb items={[{ label: "Accueil", href: "/" }, { label: "Catalogue" }]} />
 
-        <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-charcoal sm:text-4xl">Catalogue</h1>
-            <p className="mt-2 text-slate">
-              Grands crus à provenance vérifiée, valorisation documentée.
-            </p>
+          <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-bold text-charcoal sm:text-4xl">Catalogue</h1>
+              <p className="mt-2 text-slate">
+                Grands crus à provenance vérifiée, valorisation documentée.
+              </p>
+            </div>
+            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
+              <CatalogSearch />
+              <CatalogSort />
+            </div>
           </div>
-          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
-            <CatalogSearch />
-            <CatalogSort />
+
+          <div className="mt-8 flex flex-col gap-8 lg:flex-row">
+            <CatalogFilters facets={getCatalogFacets()} />
+
+            <div className="min-w-0 flex-1">
+              <Suspense key={JSON.stringify(params)} fallback={<ProductGridSkeleton />}>
+                <ProductResults params={params} raw={raw} />
+              </Suspense>
+            </div>
+          </div>
+
+          <div className="mt-16">
+            <AlcoholLegalNotice />
           </div>
         </div>
-
-        <div className="mt-8 flex flex-col gap-8 lg:flex-row">
-          <CatalogFilters facets={getCatalogFacets()} />
-
-          <div className="min-w-0 flex-1">
-            <Suspense key={JSON.stringify(params)} fallback={<ProductGridSkeleton />}>
-              <ProductResults params={params} raw={raw} />
-            </Suspense>
-          </div>
-        </div>
-
-        <div className="mt-16">
-          <AlcoholLegalNotice />
-        </div>
-      </div>
+      </CatalogUrlProvider>
     </main>
   );
 }
