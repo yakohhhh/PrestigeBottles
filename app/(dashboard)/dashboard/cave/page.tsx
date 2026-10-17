@@ -129,24 +129,33 @@ export default function CavePage() {
   const [scanOpen, setScanOpen] = useState(false);
 
   // Load bottles from backend
-  const loadBottles = useCallback(async () => {
+  // L'état n'est mis à jour qu'à l'arrivée de la réponse : appelée depuis un
+  // effet, la fonction ne déclenche pas de rendu en cascade.
+  const fetchIntoState = useCallback(
+    () =>
+      fetchBottles()
+        .then(
+          (data) => setBottles(data),
+          () =>
+            setApiError(
+              "Impossible de charger les bouteilles. Reconnectez-vous, puis réessayez ; en développement local, vérifiez que le backend est démarré (npm run dev)."
+            )
+        )
+        .finally(() => setLoading(false)),
+    []
+  );
+
+  // Bouton « Réessayer » : retour à l'état de chargement avant la requête.
+  const loadBottles = useCallback(() => {
     setLoading(true);
     setApiError(null);
-    try {
-      const data = await fetchBottles();
-      setBottles(data);
-    } catch {
-      setApiError(
-        "Impossible de charger les bouteilles. Reconnectez-vous, puis réessayez ; en développement local, vérifiez que le backend est démarré (npm run dev)."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    return fetchIntoState();
+  }, [fetchIntoState]);
 
+  // Premier chargement : `loading` vaut déjà true.
   useEffect(() => {
-    loadBottles();
-  }, [loadBottles]);
+    void fetchIntoState();
+  }, [fetchIntoState]);
 
   const handleBottleAdded = useCallback((bottle: Bottle) => {
     setBottles((prev) => [bottle, ...prev]);
