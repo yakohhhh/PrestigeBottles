@@ -66,7 +66,7 @@ Les limites embarquées sont 100 requêtes/minute, 5 connexions ou changements
 ## Limites à connaître avant de stocker des données
 
 **Les comptes et sessions sont persistants lorsque Supabase est configuré.**
-Les caves, rapports et limiteurs applicatifs restent en mémoire, en mode
+Les caves, paniers, rapports et limiteurs applicatifs restent en mémoire, en mode
 embarqué et NestJS. Déployer Nest sur une machine permanente ne rend pas ces
 données durables : elles sont perdues au redémarrage et ne sont pas partagées
 entre instances. Leur migration reste nécessaire avant le stockage d'une cave
