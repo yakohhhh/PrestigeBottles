@@ -1,0 +1,23 @@
+import type { Metadata } from "next";
+import { LegalPage } from "@/components/landing/legal-page";
+
+// Le gabarit du layout racine ajoute le nom du site.
+export const metadata: Metadata = { title: "Politique de confidentialité" };
+
+export default function ConfidentialitePage() {
+  return (
+    <LegalPage title="Politique de confidentialité">
+      <h2>Données collectées</h2>
+      <p>Données de compte (email, nom), inventaire de cave et données de navigation nécessaires au service.</p>
+      <h2>Finalités</h2>
+      <p>Fourniture du service de valorisation, génération des rapports et, avec votre accord, envoi de la newsletter.</p>
+      <h2>Vos droits (RGPD)</h2>
+      <p>
+        Vous disposez d&apos;un droit d&apos;accès, de rectification, d&apos;effacement et de portabilité de vos données.
+        Contact du délégué à la protection des données à compléter.
+      </p>
+      <h2>Cookies</h2>
+      <p>Les cookies non essentiels ne sont déposés qu&apos;après votre consentement via le bandeau dédié.</p>
+    </LegalPage>
+  );
+}

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { RegisterForm } from "@/app/(auth)/register/register-form";
+import { AUTH_CHANGE_EVENT } from "@/lib/auth/auth-events";
 import { ForgotPasswordForm } from "@/app/(auth)/forgot-password/forgot-password-form";
 import { ResetPasswordForm } from "@/app/reset-password/reset-password-form";
 const fetchMock = vi.fn();
@@ -19,8 +20,13 @@ function submit() {
 describe("registration API integration", () => {
   it("creates the account once and uses the session returned by the API", async () => {
     fetchMock.mockResolvedValue(Response.json({ user: { name: 'Gabin' } }, { status: 201 }));
+    // La session ouverte doit être signalée, pour rattacher le panier visiteur (#29).
+    const authChanged = vi.fn();
+    window.addEventListener(AUTH_CHANGE_EVENT, authChanged);
     render(<RegisterForm callbackUrl="/dashboard/cave" />); submit();
     await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard/cave"));
+    window.removeEventListener(AUTH_CHANGE_EVENT, authChanged);
+    expect(authChanged).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith("/api/auth/register", {
       method: "POST", headers: { "Content-Type": "application/json" },
