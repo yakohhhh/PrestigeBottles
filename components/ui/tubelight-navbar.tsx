@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
+import { CartButton } from "@/components/cart/cart-button";
 
 interface NavItem {
   name: string;
@@ -84,6 +85,8 @@ export function NavBar({ items, className }: NavBarProps) {
             </Link>
           );
         })}
+        <div className="w-px h-5 bg-surface-border shrink-0" />
+        <CartButton className="mr-1" />
       </div>
     </div>
   );

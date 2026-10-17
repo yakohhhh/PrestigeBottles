@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AddToCart } from "@/components/catalog/add-to-cart";
 import { CartProvider } from "@/context/cart-context";
 import { getProductBySlug } from "@/lib/catalog/products";
+import { resetCart } from "./helpers/cart";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
 
@@ -25,7 +26,7 @@ const ajouter = () => screen.getByRole("button", { name: /Ajouter au panier|Stoc
 
 describe("AddToCart", () => {
   beforeEach(() => {
-    localStorage.clear();
+    resetCart();
   });
 
   it("démarre à 1, avec le bouton « − » désactivé", () => {
