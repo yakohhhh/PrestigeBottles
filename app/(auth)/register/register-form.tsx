@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { notifyAuthChange } from "@/lib/auth/auth-events";
 import { safeCallbackUrl } from "@/lib/safe-callback-url";
 
 import { registerSchema, type RegisterValues } from "@/lib/validations/auth";
@@ -79,6 +80,9 @@ export function RegisterForm({ callbackUrl, googleEnabled = false }: { callbackU
         form.reset();
         return;
       }
+      // Compte ouvert et connecté : le panier constitué avant l'inscription lui
+      // est rattaché (#29), comme à la connexion.
+      notifyAuthChange();
       router.push(safeCallbackUrl(callbackUrl));
       router.refresh();
     } catch {

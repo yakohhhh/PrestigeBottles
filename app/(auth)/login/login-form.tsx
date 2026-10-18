@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { notifyAuthChange } from "@/lib/auth/auth-events";
 import { safeCallbackUrl } from "@/lib/safe-callback-url";
 
 import { loginSchema, type LoginValues } from "@/lib/validations/auth";
@@ -81,6 +82,8 @@ export function LoginForm({
         }
         return;
       }
+      // Rattache au compte le panier constitué avant la connexion (#29).
+      notifyAuthChange();
       router.push(safeCallbackUrl(callbackUrl));
       router.refresh();
     } catch {

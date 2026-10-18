@@ -48,13 +48,13 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
   const streamRef = useRef<MediaStream | null>(null);
   const [videoReady, setVideoReady] = useState(false);
 
-  // Stop camera stream when dialog closes or step changes away from camera
+  // Stop camera stream when dialog closes or step changes away from camera.
+  // `videoReady` n'est lu qu'à l'étape caméra et startCamera le remet à false.
   useEffect(() => {
     if (step !== "camera") {
       streamRef.current?.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
       if (videoRef.current) videoRef.current.srcObject = null;
-      setVideoReady(false);
     }
   }, [step]);
 
