@@ -16,13 +16,13 @@ export class ReportsController {
   }
 
   @Get()
-  listReports(@Req() req: AuthenticatedRequest) {
+  async listReports(@Req() req: AuthenticatedRequest) {
     return this.reportsService.listReports(req.user);
   }
 
   @Get(':id')
-  getReport(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
-    const report = this.reportsService.getReport(id, req.user);
+  async getReport(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    const report = await this.reportsService.getReport(id, req.user);
     return {
       ...report,
       signatureValid: report.review ? this.reportsService.verifySignature(report) : null,
@@ -32,7 +32,7 @@ export class ReportsController {
   /** Contre-signature : réservée aux experts accrédités (rôle admin). */
   @Post(':id/certify')
   @Roles('admin')
-  certify(
+  async certify(
     @Param('id') id: string,
     @Body() dto: ReviewReportDto,
     @Req() req: AuthenticatedRequest,
@@ -42,7 +42,7 @@ export class ReportsController {
 
   @Post(':id/reject')
   @Roles('admin')
-  reject(
+  async reject(
     @Param('id') id: string,
     @Body() dto: ReviewReportDto,
     @Req() req: AuthenticatedRequest,

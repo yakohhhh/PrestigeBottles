@@ -12,6 +12,7 @@
  * | GET     | /market/wines/:wineVintageId       | public | MarketWineDetail            |
  * | GET     | /market/auctions                   | public | Paginated<AuctionResult>    |
  * | GET     | /market/sources                    | public | MarketSourceStatus[]        |
+ * | GET     | /market/barcode/:code              | public | BarcodeLookupResult         |
  * | GET     | /market/sync-runs                  | admin  | SyncRunSummary[]            |
  * | POST    | /market/sync                       | admin  | SyncRunSummary[]            |
  * | POST    | /market/import                     | admin  | ImportResult                |
@@ -258,6 +259,8 @@ export interface ImportRow {
   price: number;
   currency?: string;
   format?: string;
+  /** Contenance en ml si le format n'est pas standard (sinon déduite du format). */
+  volume_ml?: number;
   lot_quantity?: number;
   includes_buyer_premium?: boolean;
   buyer_premium_pct?: number;
@@ -269,6 +272,8 @@ export interface ImportRow {
   url?: string;
   provenance?: string;
   external_ref?: string;
+  /** LWIN-7 ou LWIN-11 : appariement prioritaire au référentiel. */
+  lwin?: string;
   license: string;
 }
 
@@ -282,4 +287,21 @@ export interface ImportRequest {
 export interface ImportResult extends SyncRunSummary {
   /** Lignes refusées : numéro de ligne (1 = première ligne de données) et motif. */
   errors: { line: number; reason: string }[];
+}
+
+/** Identification par code-barres (Open Food Facts, ODbL) : jamais de prix. */
+export interface BarcodeLookupResult {
+  code: string;
+  found: boolean;
+  name: string | null;
+  brand: string | null;
+  volumeMl: number | null;
+  categories: string[];
+  /** Catégorie vin / champagne reconnue. */
+  isWine: boolean;
+  /** Spiritueux : hors périmètre du site. */
+  isSpirit: boolean;
+  imageUrl: string | null;
+  source: 'open-food-facts';
+  license: 'ODbL';
 }

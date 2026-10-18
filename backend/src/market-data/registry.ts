@@ -1,0 +1,234 @@
+import type { MarketSourceStatus, ObservationKind } from './contract';
+import { envPresent } from './env';
+
+export type SourceKind =
+  | 'maison_encheres'
+  | 'bourse'
+  | 'agregateur_prix'
+  | 'marketplace'
+  | 'referentiel'
+  | 'notes_critiques'
+  | 'change'
+  | 'interne';
+
+export type SourceAccess = 'cle_api' | 'oauth' | 'licence' | 'public' | 'import';
+
+export interface SourceDefinition {
+  id: string;
+  name: string;
+  kind: SourceKind;
+  access: SourceAccess;
+  homepage: string | null;
+  requiredEnv: string[];
+  produces: ObservationKind[];
+  licenseNote: string;
+  syncIntervalMinutes: number;
+}
+
+const AUCTION: ObservationKind[] = ['enchere_frais_inclus', 'enchere_marteau'];
+
+function auctionHouse(id: string, name: string, homepage: string, prefix: string, licenseNote?: string): SourceDefinition {
+  return {
+    id,
+    name,
+    kind: 'maison_encheres',
+    access: 'licence',
+    homepage,
+    requiredEnv: [`${prefix}_FEED_URL`, `${prefix}_FEED_TOKEN`],
+    produces: AUCTION,
+    licenseNote: licenseNote ?? "Résultats d'enchères sur flux licencié ou import au format modèle.",
+    syncIntervalMinutes: 1440,
+  };
+}
+
+/**
+ * Miroir TypeScript des lignes `market_sources` posées par la migration
+ * `20261018000200_donnees_marche.sql`. Sert quand la base n'est pas
+ * configurée (statuts affichés quand même) et pour calculer `configured`
+ * depuis l'environnement. Toute nouvelle source s'ajoute aux deux endroits.
+ */
+export const SOURCE_REGISTRY: readonly SourceDefinition[] = [
+  {
+    id: 'frankfurter-bce',
+    name: 'Taux de change BCE (Frankfurter)',
+    kind: 'change',
+    access: 'public',
+    homepage: 'https://frankfurter.dev',
+    requiredEnv: [],
+    produces: [],
+    licenseNote: 'Taux de référence de la Banque centrale européenne, API publique sans clé.',
+    syncIntervalMinutes: 720,
+  },
+  {
+    id: 'wikidata',
+    name: 'Wikidata (producteurs & maisons)',
+    kind: 'referentiel',
+    access: 'public',
+    homepage: 'https://www.wikidata.org',
+    requiredEnv: [],
+    produces: [],
+    licenseNote: 'Données CC0. Sert uniquement au référentiel producteurs, jamais aux prix.',
+    syncIntervalMinutes: 10080,
+  },
+  {
+    id: 'lwin',
+    name: 'LWIN — Liv-ex Wine Identification Number',
+    kind: 'referentiel',
+    access: 'import',
+    homepage: 'https://www.liv-ex.com/lwin/',
+    requiredEnv: ['LWIN_CSV_URL'],
+    produces: [],
+    licenseNote: 'Base LWIN sous licence Creative Commons ; import du fichier CSV officiel.',
+    syncIntervalMinutes: 10080,
+  },
+  {
+    id: 'open-food-facts',
+    name: 'Open Food Facts (codes-barres)',
+    kind: 'referentiel',
+    access: 'public',
+    homepage: 'https://world.openfoodfacts.org',
+    requiredEnv: [],
+    produces: [],
+    licenseNote: 'Base ODbL ; identification par code-barres lors du scan, pas de prix.',
+    syncIntervalMinutes: 10080,
+  },
+  {
+    id: 'global-wine-score',
+    name: 'GlobalWineScore',
+    kind: 'notes_critiques',
+    access: 'cle_api',
+    homepage: 'https://www.globalwinescore.com',
+    requiredEnv: ['GLOBAL_WINE_SCORE_TOKEN'],
+    produces: [],
+    licenseNote: "Agrégat de notes critiques ; jeton API et plan d'usage requis.",
+    syncIntervalMinutes: 10080,
+  },
+  {
+    id: 'wine-searcher',
+    name: 'Wine-Searcher',
+    kind: 'agregateur_prix',
+    access: 'cle_api',
+    homepage: 'https://www.wine-searcher.com/trade/ws-api',
+    requiredEnv: ['WINE_SEARCHER_API_KEY'],
+    produces: ['prix_marchand'],
+    licenseNote: 'Prix marchands (moyenne/min/max) : contexte de marché, pas des ventes conclues. Clé API commerciale.',
+    syncIntervalMinutes: 1440,
+  },
+  {
+    id: 'liv-ex',
+    name: 'Liv-ex',
+    kind: 'bourse',
+    access: 'cle_api',
+    homepage: 'https://www.liv-ex.com',
+    requiredEnv: ['LIVEX_CLIENT_KEY', 'LIVEX_CLIENT_SECRET'],
+    produces: ['transaction_bourse', 'offre_bourse', 'demande_bourse'],
+    licenseNote: 'Données professionnelles sous licence (Price Data API). Adhésion et contrat requis.',
+    syncIntervalMinutes: 1440,
+  },
+  {
+    id: 'ebay',
+    name: 'eBay (annonces & ventes)',
+    kind: 'marketplace',
+    access: 'oauth',
+    homepage: 'https://developer.ebay.com',
+    requiredEnv: ['EBAY_CLIENT_ID', 'EBAY_CLIENT_SECRET'],
+    produces: ['annonce_marketplace', 'vente_marketplace'],
+    licenseNote: 'Browse API (annonces actives) ; Marketplace Insights (ventes conclues) sur accès accordé par eBay.',
+    syncIntervalMinutes: 360,
+  },
+  auctionHouse(
+    'idealwine',
+    'iDealwine',
+    'https://www.idealwine.com',
+    'IDEALWINE',
+    'Aucune API publique ; flux uniquement sur accord écrit (CGU : réutilisation interdite sans autorisation).',
+  ),
+  auctionHouse('sothebys', "Sotheby's Wine", 'https://www.sothebys.com/en/departments/wine', 'SOTHEBYS'),
+  auctionHouse('christies', "Christie's Wine & Spirits", 'https://www.christies.com/en/departments/wine-and-spirits', 'CHRISTIES'),
+  auctionHouse('acker', 'Acker Wines', 'https://www.ackerwines.com', 'ACKER'),
+  auctionHouse('zachys', 'Zachys', 'https://www.zachys.com', 'ZACHYS'),
+  auctionHouse('hart-davis-hart', 'Hart Davis Hart', 'https://www.hdhwine.com', 'HDH'),
+  auctionHouse('bonhams', 'Bonhams', 'https://www.bonhams.com', 'BONHAMS'),
+  auctionHouse('baghera', 'Baghera/wines', 'https://www.bagherawines.com', 'BAGHERA'),
+  auctionHouse(
+    'drouot',
+    'Drouot / Interenchères (ventes de vins)',
+    'https://www.drouot.com',
+    'DROUOT',
+    'Résultats des études de commissaires-priseurs sur flux licencié ou import au format modèle.',
+  ),
+  auctionHouse(
+    'winebid',
+    'WineBid',
+    'https://www.winebid.com',
+    'WINEBID',
+    "Résultats d'enchères en ligne sur flux licencié ou import au format modèle.",
+  ),
+  {
+    id: 'import-manuel',
+    name: 'Import CSV / JSON (format modèle)',
+    kind: 'interne',
+    access: 'import',
+    homepage: null,
+    requiredEnv: [],
+    produces: ['enchere_marteau', 'enchere_frais_inclus', 'transaction_bourse', 'prix_marchand', 'annonce_marketplace', 'vente_marketplace'],
+    licenseNote: "Import administrateur de données dont les droits d'usage sont établis (gabarit docs/templates).",
+    syncIntervalMinutes: 43200,
+  },
+  {
+    id: 'prestige-bottles',
+    name: 'Ventes Prestige Bottles',
+    kind: 'interne',
+    access: 'public',
+    homepage: null,
+    requiredEnv: [],
+    produces: ['vente_plateforme'],
+    licenseNote: 'Ventes conclues sur la plateforme ; droits définis par les CGV.',
+    syncIntervalMinutes: 60,
+  },
+];
+
+const BY_ID = new Map(SOURCE_REGISTRY.map((source) => [source.id, source]));
+
+export function sourceDefinition(id: string): SourceDefinition | undefined {
+  return BY_ID.get(id);
+}
+
+export function sourceName(id: string): string {
+  return BY_ID.get(id)?.name ?? id;
+}
+
+/** Variables attendues absentes de l'environnement (noms seulement). */
+export function missingEnv(requiredEnv: readonly string[]): string[] {
+  return requiredEnv.filter((name) => !envPresent(name));
+}
+
+export function isEnvConfigured(requiredEnv: readonly string[]): boolean {
+  return missingEnv(requiredEnv).length === 0;
+}
+
+/** Sources dans lesquelles un administrateur peut importer un fichier au format modèle. */
+export function importableSourceIds(): string[] {
+  return SOURCE_REGISTRY.filter((source) => source.access === 'import' && source.id !== 'lwin')
+    .concat(SOURCE_REGISTRY.filter((source) => source.access === 'licence'))
+    .map((source) => source.id);
+}
+
+/** Statut affichable d'une source sans base de données (jamais synchronisée). */
+export function staticSourceStatus(source: SourceDefinition): MarketSourceStatus {
+  return {
+    id: source.id,
+    name: source.name,
+    kind: source.kind,
+    access: source.access,
+    homepage: source.homepage,
+    licenseNote: source.licenseNote,
+    requiredEnv: [...source.requiredEnv],
+    configured: isEnvConfigured(source.requiredEnv),
+    enabled: true,
+    lastSyncAt: null,
+    lastStatus: null,
+    lastError: null,
+    observationsCount: 0,
+  };
+}

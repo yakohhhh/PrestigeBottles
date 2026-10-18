@@ -1,0 +1,172 @@
+import type { BottleFormatName } from '../shared/eligibility';
+import type { ObservationKind, WineTypeCode } from './contract';
+
+export type WineRegionCode =
+  | 'Bordeaux'
+  | 'Bourgogne'
+  | 'Champagne'
+  | 'Rhone'
+  | 'Loire'
+  | 'Alsace'
+  | 'Languedoc'
+  | 'Provence'
+  | 'Autre';
+
+export const WINE_REGIONS: readonly WineRegionCode[] = [
+  'Bordeaux',
+  'Bourgogne',
+  'Champagne',
+  'Rhone',
+  'Loire',
+  'Alsace',
+  'Languedoc',
+  'Provence',
+  'Autre',
+];
+
+export type ProducerKind = 'chateau' | 'domaine' | 'maison_champagne' | 'negociant' | 'cooperative' | 'autre';
+
+/**
+ * Observation brute telle que publiée par une source, avant appariement,
+ * conversion de devise et contrôle d'éligibilité.
+ */
+export interface RawObservation {
+  /** Libellé publié (conservé dans `raw_name` pour l'audit de l'appariement). */
+  wineName: string;
+  producer?: string | null;
+  /** « 2015 » ou « NV » ; null si la source ne le précise pas (observation refusée). */
+  vintage: string | null;
+  region?: string | null;
+  wineType?: WineTypeCode | null;
+  kind: ObservationKind;
+  /** Prix d'UNE bouteille du format indiqué, dans la devise de la source. */
+  price: number;
+  currency: string;
+  format?: BottleFormatName | null;
+  volumeMl?: number | null;
+  lotQuantity?: number | null;
+  includesBuyerPremium?: boolean | null;
+  buyerPremiumPct?: number | null;
+  includesVat?: boolean | null;
+  /** Date de la vente / de l'observation (ISO 8601). */
+  observedAt: string;
+  country?: string | null;
+  venue?: string | null;
+  saleName?: string | null;
+  lotNumber?: string | null;
+  url?: string | null;
+  provenance?: string | null;
+  /** Référence stable chez la source : base de la clé de déduplication. */
+  externalRef?: string | null;
+  /** Droit d'usage (contrat, licence, CGU de l'API). */
+  license: string;
+  /** LWIN-7 ou LWIN-11 fourni par la source, prioritaire pour l'appariement. */
+  lwin?: string | null;
+  /** Millésime déjà résolu (requête par vin suivi). */
+  wineVintageId?: string | null;
+  matchConfidence?: number | null;
+  /** Ligne du fichier importé (1 = première ligne de données). */
+  line?: number;
+  raw?: Record<string, unknown>;
+}
+
+export interface ProducerRecord {
+  name: string;
+  kind?: ProducerKind;
+  region?: WineRegionCode;
+  country?: string;
+  wikidataId?: string | null;
+  website?: string | null;
+}
+
+export interface AppellationRecord {
+  name: string;
+  region: WineRegionCode;
+  country: string;
+  designation?: string | null;
+}
+
+export interface WineRecord {
+  name: string;
+  producer: ProducerRecord;
+  appellation?: AppellationRecord | null;
+  lwin7?: string | null;
+  wineType: WineTypeCode;
+  region: WineRegionCode;
+  country: string;
+  classification?: string | null;
+  metadata?: Record<string, unknown>;
+}
+
+export interface FxRateRecord {
+  currency: string;
+  /** YYYY-MM-DD (date effective publiée par la BCE). */
+  date: string;
+  /** 1 EUR = ratePerEur unités de la devise. */
+  ratePerEur: number;
+  source: string;
+}
+
+export interface CriticScoreRecord {
+  wineName: string;
+  producer?: string | null;
+  vintage: string;
+  lwin7?: string | null;
+  lwin11?: string | null;
+  score: number;
+  source: string;
+}
+
+/** Résultat d'un connecteur : observations et/ou référentiel, taux, notes. */
+export interface ConnectorOutput {
+  itemsFetched: number;
+  observations?: RawObservation[];
+  producers?: ProducerRecord[];
+  wines?: WineRecord[];
+  /** Créer les producteurs inconnus (sinon seuls les vins de producteurs connus sont importés). */
+  createProducers?: boolean;
+  fxRates?: FxRateRecord[];
+  criticScores?: CriticScoreRecord[];
+  /** Lignes refusées par le connecteur lui-même (format, type exclu…). */
+  rejected?: { reason: string; detail?: string; line?: number }[];
+  /** Vrai si la collecte a été interrompue (budget, erreurs partielles). */
+  partial?: boolean;
+  warnings?: string[];
+}
+
+/** Bouteille suivie : base des requêtes par vin (Wine-Searcher, Liv-ex, eBay). */
+export interface TrackedWine {
+  wineVintageId: string;
+  wineId: string;
+  wineName: string;
+  producerName: string;
+  vintage: string;
+  lwin7: string | null;
+  lwin11: string | null;
+}
+
+export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
+
+export interface SyncContext {
+  /** Échéance absolue (epoch ms) : au-delà, le connecteur s'arrête et renvoie `partial`. */
+  deadline: number;
+  fetch: FetchLike;
+  sleep: (ms: number) => Promise<void>;
+  now: () => Date;
+  /** Vins × millésimes suivis (paginés côté base). */
+  trackedWines: () => Promise<TrackedWine[]>;
+  /** Derniers taux connus (1 EUR = x devise), pour les filtres de prix côté API. */
+  latestFxRates: () => Promise<Record<string, number>>;
+  lastSyncAt: string | null;
+}
+
+export type ConnectorPhase = 'change' | 'referentiel' | 'notes' | 'prix' | 'interne';
+
+export interface MarketConnector {
+  readonly id: string;
+  readonly phase: ConnectorPhase;
+  isConfigured(): boolean;
+  /** Variables manquantes (noms seulement) pour un message d'état explicite. */
+  missingConfiguration(): string[];
+  fetch(ctx: SyncContext): Promise<ConnectorOutput>;
+}

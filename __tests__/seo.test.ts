@@ -2,26 +2,43 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import robots from "@/app/robots";
-import sitemap from "@/app/sitemap";
-import { getAllProducts } from "@/lib/catalog/products";
 import { getSiteUrl } from "@/lib/site-url";
+import { apiProduct } from "./helpers/catalog";
+
+const products = [
+  apiProduct(),
+  apiProduct({ id: "id-2", slug: "krug-grande-cuvee-nv", category: "champagnes", vintage: "NV" }),
+  apiProduct({ id: "id-3", slug: "hennessy-paradis", category: "spiritueux" }),
+];
+const fetchAll = vi.fn(async () => products);
+vi.mock("@/lib/catalog/server", () => ({ fetchAllCatalogProducts: () => fetchAll() }));
+
+const { default: sitemap } = await import("@/app/sitemap");
 
 describe("SEO (#38)", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
 
-  it("génère le sitemap avec l'accueil, le catalogue et toutes les fiches produit", () => {
+  it("génère le sitemap avec l'accueil, le catalogue et toutes les fiches produit", async () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://prestige.example");
 
-    const urls = sitemap().map(({ url }) => url);
+    const urls = (await sitemap()).map(({ url }) => url);
 
     expect(urls).toContain("https://prestige.example/");
     expect(urls).toContain("https://prestige.example/products");
-    for (const product of getAllProducts()) {
-      expect(urls).toContain(`https://prestige.example/products/${product.slug}`);
-    }
+    expect(urls).toContain("https://prestige.example/products/chateau-petrus-2018");
+    expect(urls).toContain("https://prestige.example/products/krug-grande-cuvee-nv");
+    // Hors périmètre (spiritueux) : jamais indexé.
+    expect(urls).not.toContain("https://prestige.example/products/hennessy-paradis");
     expect(urls.some((url) => /\/(dashboard|admin|login|cart)/.test(url))).toBe(false);
+  });
+
+  it("publie les pages fixes même si le catalogue est injoignable", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://prestige.example");
+    fetchAll.mockRejectedValueOnce(new Error("backend arrêté"));
+    const urls = (await sitemap()).map(({ url }) => url);
+    expect(urls).toEqual(["https://prestige.example/", "https://prestige.example/products"]);
   });
 
   it("configure robots.txt sans exposer les espaces privés", () => {

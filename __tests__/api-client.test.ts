@@ -1,0 +1,140 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  ApiError,
+  createBottle,
+  createListing,
+  deleteBottle,
+  fetchAuctions,
+  fetchMarketOverview,
+  fetchMarketWine,
+  fetchMarketWines,
+  fetchMyListings,
+  importMarketData,
+  triggerMarketSync,
+  updateListing,
+  type CreateListingInput,
+} from "@/lib/api";
+import { resetInvalidationBus, subscribeDataChanges } from "@/lib/realtime/invalidation";
+
+const fetchMock = vi.fn();
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+}
+
+beforeEach(() => {
+  fetchMock.mockReset();
+  vi.stubGlobal("fetch", fetchMock);
+  resetInvalidationBus();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  resetInvalidationBus();
+});
+
+const listing: CreateListingInput = {
+  cellarBottleId: "b1",
+  title: "Château Margaux",
+  vintage: "2015",
+  region: "Bordeaux",
+  wineType: "vin_rouge",
+  priceEur: 890,
+  quantity: 1,
+  status: "active",
+};
+
+describe("API marché (contrat market-data)", () => {
+  it("appelle les routes publiques via le proxy same-origin", async () => {
+    fetchMock.mockImplementation(async () => json({ items: [], total: 0, page: 1, pageSize: 20, totalPages: 0 }));
+    await fetchMarketWines({ search: "margaux", eligibleOnly: true, pageSize: 10 });
+    await fetchAuctions({ region: "Bordeaux", pageSize: 20 });
+    await fetchMarketWine("wv 1");
+
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "/backend-api/market/wines?search=margaux&eligibleOnly=true&pageSize=10",
+      "/backend-api/market/auctions?region=Bordeaux&pageSize=20",
+      "/backend-api/market/wines/wv%201",
+    ]);
+  });
+
+  it("transmet le message d'erreur du backend", async () => {
+    fetchMock.mockResolvedValue(json({ statusCode: 503, message: "Base de données non configurée" }, 503));
+    const error = await fetchMarketOverview().catch((cause) => cause);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 503, message: "Base de données non configurée" });
+  });
+
+  it("synchronisation et import (admin) préviennent les vues du marché", async () => {
+    const listener = vi.fn();
+    subscribeDataChanges("market-sync", listener);
+    fetchMock.mockResolvedValueOnce(json([]));
+    await triggerMarketSync("idealwine");
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "/backend-api/market/sync",
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ sourceId: "idealwine" }) }),
+    );
+
+    fetchMock.mockResolvedValueOnce(json({ errors: [{ line: 2, reason: "prix < 50 €" }] }));
+    const result = await importMarketData({ sourceId: "import-manuel", format: "csv", content: "wine_name\n" });
+    expect(result.errors).toEqual([{ line: 2, reason: "prix < 50 €" }]);
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("annonces des membres", () => {
+  it("refuse un prix inférieur à 50 € sans appeler le backend", async () => {
+    await expect(createListing({ ...listing, priceEur: 49 })).rejects.toThrow("au moins 50 €");
+    await expect(updateListing("l1", { priceEur: 10 })).rejects.toBeInstanceOf(ApiError);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("publie une annonce et prévient les autres vues", async () => {
+    const listener = vi.fn();
+    subscribeDataChanges("listings", listener);
+    fetchMock.mockResolvedValue(json({ id: "l1", ...listing }));
+    await createListing(listing);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/backend-api/listings",
+      expect.objectContaining({ method: "POST", body: JSON.stringify(listing) }),
+    );
+    expect(listener).toHaveBeenCalledOnce();
+  });
+
+  it("accepte « mes annonces » en tableau ou paginées", async () => {
+    fetchMock.mockResolvedValueOnce(json([{ id: "a" }]));
+    expect(await fetchMyListings()).toEqual([{ id: "a" }]);
+    fetchMock.mockResolvedValueOnce(json({ items: [{ id: "b" }], total: 1, page: 1, pageSize: 20, totalPages: 1 }));
+    expect(await fetchMyListings()).toEqual([{ id: "b" }]);
+  });
+});
+
+describe("cave : synchronisation après mutation", () => {
+  it("prévient les vues de la cave après ajout et suppression", async () => {
+    const listener = vi.fn();
+    subscribeDataChanges("cellar", listener);
+    fetchMock.mockResolvedValueOnce(json({ id: "b1" }));
+    await createBottle({
+      nom: "Château Margaux",
+      appellation: "Margaux",
+      region: "Bordeaux",
+      millesime: "2015",
+      quantite: 1,
+      valeurUnitaire: 890,
+      confiance: 0,
+      liquidite: 0,
+      tendance12m: 0,
+    });
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    await deleteBottle("b1");
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it("ne prévient pas si la mutation échoue", async () => {
+    const listener = vi.fn();
+    subscribeDataChanges("cellar", listener);
+    fetchMock.mockResolvedValueOnce(json({}, 500));
+    await expect(deleteBottle("b1")).rejects.toThrow();
+    expect(listener).not.toHaveBeenCalled();
+  });
+});

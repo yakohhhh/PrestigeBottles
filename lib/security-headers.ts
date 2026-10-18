@@ -2,6 +2,11 @@ type SecurityOptions = {
   development: boolean;
   apiBaseUrl?: string;
   devOrigins?: string[];
+  /**
+   * URL du projet Supabase (NEXT_PUBLIC_SUPABASE_URL). Par défaut lue dans
+   * l'environnement ; `null` la désactive explicitement (tests).
+   */
+  supabaseUrl?: string | null;
 };
 
 function apiOrigin(value: string | undefined, development: boolean): string[] {
@@ -15,10 +20,36 @@ function apiOrigin(value: string | undefined, development: boolean): string[] {
   return [url.origin];
 }
 
+/**
+ * Origines du projet Supabase pour le temps réel du navigateur (tables
+ * publiques, clé publishable) : HTTPS pour l'API et WSS pour Realtime, sur
+ * l'hôte exact du projet — jamais un joker `*.supabase.co`.
+ * Une URL invalide n'ouvre rien (le client se rabat sur l'actualisation).
+ */
+function supabaseOrigins(value: string | null | undefined, development: boolean): { https: string[]; wss: string[] } {
+  const none = { https: [], wss: [] };
+  if (!value?.trim()) return none;
+  let url: URL;
+  try {
+    url = new URL(value.trim());
+  } catch {
+    return none;
+  }
+  if (url.username || url.password) return none;
+  if (url.protocol === "https:") return { https: [url.origin], wss: [`wss://${url.host}`] };
+  // Supabase local (`supabase start`) : HTTP/WS en développement uniquement.
+  if (development && url.protocol === "http:") return { https: [url.origin], wss: [`ws://${url.host}`] };
+  return none;
+}
+
 export function contentSecurityPolicy(
-  { development, apiBaseUrl, devOrigins = [] }: SecurityOptions,
+  { development, apiBaseUrl, devOrigins = [], supabaseUrl }: SecurityOptions,
   nonce?: string,
 ): string {
+  const supabase = supabaseOrigins(
+    supabaseUrl === undefined ? process.env.NEXT_PUBLIC_SUPABASE_URL : supabaseUrl,
+    development,
+  );
   const devConnections = development
     ? devOrigins.flatMap((host) => [`http://${host}:3001`, `ws://${host}:*`, `wss://${host}:*`])
     : [];
@@ -33,11 +64,17 @@ export function contentSecurityPolicy(
     "script-src-attr 'none'",
     // Radix, Framer Motion and Recharts use inline styles.
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://images.unsplash.com https://assets.aceternity.com https://github.com https://avatars.githubusercontent.com https://*.stripe.com",
+    [
+      "img-src 'self' data: blob: https://images.unsplash.com https://assets.aceternity.com https://github.com https://avatars.githubusercontent.com https://*.stripe.com",
+      // Visuels du catalogue et des annonces servis par Supabase Storage.
+      ...supabase.https,
+    ].join(" "),
     "font-src 'self'",
     [
       "connect-src 'self' https://api.stripe.com https://checkout.stripe.com",
       ...apiOrigin(apiBaseUrl, development),
+      ...supabase.https,
+      ...supabase.wss,
       ...devConnections,
     ].join(" "),
     "frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://checkout.stripe.com",

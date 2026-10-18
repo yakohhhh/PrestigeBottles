@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { contentSecurityPolicy, securityHeaders } from "../lib/security-headers";
 
 const production = { development: false };
@@ -58,5 +58,43 @@ describe("production security policy", () => {
     const prod = contentSecurityPolicy({ ...development, development: false });
     expect(prod).not.toContain("192.168");
     expect(prod).not.toContain("'unsafe-eval'");
+  });
+});
+
+describe("Supabase Realtime (connect-src)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("autorise l'origine HTTPS et WSS exacte du projet Supabase", () => {
+    const policy = contentSecurityPolicy({ ...production, supabaseUrl: "https://abcd.supabase.co/" });
+    const connect = directive(policy, "connect-src");
+    expect(connect).toContain("https://abcd.supabase.co");
+    expect(connect).toContain("wss://abcd.supabase.co");
+    expect(connect).not.toMatch(/\*\.supabase\.co/);
+    // Visuels du stockage Supabase.
+    expect(directive(policy, "img-src")).toContain("https://abcd.supabase.co");
+  });
+
+  it("lit NEXT_PUBLIC_SUPABASE_URL par défaut", () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://projet.supabase.co");
+    const connect = directive(contentSecurityPolicy(production), "connect-src");
+    expect(connect).toContain("https://projet.supabase.co");
+    expect(connect).toContain("wss://projet.supabase.co");
+  });
+
+  it("n'ouvre rien sans URL, avec une URL invalide, des identifiants ou du HTTP en production", () => {
+    const base = directive(contentSecurityPolicy({ ...production, supabaseUrl: null }), "connect-src");
+    for (const supabaseUrl of ["", "pas une url", "https://user:pass@abcd.supabase.co", "http://abcd.supabase.co"]) {
+      expect(directive(contentSecurityPolicy({ ...production, supabaseUrl }), "connect-src")).toBe(base);
+    }
+    expect(base).not.toContain("supabase");
+  });
+
+  it("accepte Supabase local (HTTP/WS) en développement uniquement", () => {
+    const policy = contentSecurityPolicy({ development: true, supabaseUrl: "http://127.0.0.1:54321" });
+    const connect = directive(policy, "connect-src");
+    expect(connect).toContain("http://127.0.0.1:54321");
+    expect(connect).toContain("ws://127.0.0.1:54321");
   });
 });

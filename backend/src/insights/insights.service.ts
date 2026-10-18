@@ -67,7 +67,7 @@ export class InsightsService {
     }
     // Garantit au moins une version : la valorisation courante est archivée.
     await this.buildInsight(bottle);
-    return this.valuationHistory.getHistory(id);
+    return this.valuationHistory.getHistory(bottle.id, ownerId);
   }
 
   /** Vue complète par bouteille : #69 + #70 + #71 + #73 + #81. */
@@ -135,7 +135,7 @@ export class InsightsService {
     };
     const marketValuation = await this.marketValuation.estimate(query);
     // Auditabilité (#72) : chaque valorisation émise est versionnée.
-    this.valuationHistory.record(bottle.id, query, marketValuation);
+    await this.valuationHistory.record(bottle.id, bottle.ownerId, query, marketValuation);
 
     const authenticity = checkAuthenticity(bottle, marketValuation.estimatedMid);
     const suspect = authenticity.verdict === 'suspect';

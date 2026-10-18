@@ -9,6 +9,7 @@ import { HealthModule } from './health/health.module';
 import { AuthModule } from './auth/auth.module';
 import { AdminModule } from './admin/admin.module';
 import { MarketModule } from './market/market.module';
+import { MarketDataModule } from './market-data/market-data.module';
 import { InsightsModule } from './insights/insights.module';
 import { ReportsModule } from './reports/reports.module';
 import { AnalyticsModule } from './analytics/analytics.module';
@@ -18,6 +19,7 @@ import { AiModule } from './ai/ai.module';
 import { MetricsModule } from './metrics/metrics.module';
 import { ProductsModule } from './products/products.module';
 import { CartModule } from './cart/cart.module';
+import { ListingsModule } from './listings/listings.module';
 
 @Module({
   imports: [
@@ -32,6 +34,7 @@ import { CartModule } from './cart/cart.module';
     AuthModule,
     AdminModule,
     MarketModule,
+    MarketDataModule,
     InsightsModule,
     ReportsModule,
     AnalyticsModule,
@@ -40,6 +43,7 @@ import { CartModule } from './cart/cart.module';
     AiModule,
     MetricsModule,
     CartModule,
+    ListingsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ClientThrottlerGuard }],
 })

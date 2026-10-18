@@ -5,15 +5,16 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useCatalogUrl } from "@/components/catalog/catalog-filters";
-import { getAllProducts } from "@/lib/catalog/products";
-import { matchesSearch } from "@/lib/catalog/query";
+import { fetchProducts } from "@/lib/api";
+import { isEligibleProduct, toCatalogProduct, type Product } from "@/lib/catalog/products";
 
 const DEBOUNCE_MS = 300;
 const MAX_SUGGESTIONS = 5;
 
 /**
  * Recherche temps réel du catalogue (#27) : la grille suit la saisie via
- * `?q=` (debounce), et les suggestions mènent directement à la fiche.
+ * `?q=` (debounce), et les suggestions (API produits) mènent directement à
+ * la fiche.
  */
 export function CatalogSearch() {
   const { searchParams, update } = useCatalogUrl();
@@ -23,6 +24,7 @@ export function CatalogSearch() {
   const [pushed, setPushed] = useState(urlQuery);
   const [seenUrlQuery, setSeenUrlQuery] = useState(urlQuery);
   const [open, setOpen] = useState(false);
+  const [found, setFound] = useState<{ query: string; items: Product[] }>({ query: "", items: [] });
 
   // L'URL a changé sans nous (réinitialisation, retour arrière) : on s'aligne.
   if (urlQuery !== seenUrlQuery) {
@@ -43,11 +45,29 @@ export function CatalogSearch() {
     return () => clearTimeout(timer);
   }, [value, pushed, update]);
 
-  const suggestions = value.trim()
-    ? getAllProducts()
-        .filter((product) => matchesSearch(product, value))
-        .slice(0, MAX_SUGGESTIONS)
-    : [];
+  // Suggestions : même requête que la grille, limitée à quelques fiches.
+  useEffect(() => {
+    const query = value.trim();
+    if (!query) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      fetchProducts({ search: query, pageSize: MAX_SUGGESTIONS })
+        .then((page) => {
+          if (!cancelled) {
+            setFound({ query, items: page.items.filter(isEligibleProduct).map(toCatalogProduct) });
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setFound({ query, items: [] });
+        });
+    }, DEBOUNCE_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [value]);
+
+  const suggestions = value.trim() && found.query === value.trim() ? found.items : [];
   const showSuggestions = open && suggestions.length > 0;
 
   return (
@@ -69,7 +89,7 @@ export function CatalogSearch() {
         aria-expanded={showSuggestions}
         aria-controls="catalog-suggestions"
         aria-autocomplete="list"
-        placeholder="Rechercher un vin, une appellation…"
+        placeholder="Rechercher un vin, un producteur…"
         value={value}
         onChange={(event) => {
           setValue(event.target.value);
@@ -95,7 +115,7 @@ export function CatalogSearch() {
                 <span className="text-sm font-medium text-charcoal">
                   {product.nom} <span className="text-slate">{product.millesime}</span>
                 </span>
-                <span className="text-xs text-slate">{product.appellation}</span>
+                <span className="text-xs text-slate">{product.producteur}</span>
               </Link>
             </li>
           ))}

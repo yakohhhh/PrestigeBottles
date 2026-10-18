@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type BrowserContext, type Locator, type Page } from "@playwright/test";
+import { seedCatalog } from "./fixtures";
 
 // Parcours boutique dans un vrai navigateur, sous la CSP appliquée : landing
 // (#36), catalogue (#27), fiche produit (#28) et panier (#29), y compris son
@@ -32,6 +33,11 @@ async function prepare(context: BrowserContext) {
     localStorage.setItem("prestige-bottles-accessibility-mode", "normal");
   });
 }
+
+test.beforeAll(async ({ browser }) => {
+  const context = await browser.newContext({ baseURL: BASE_URL });
+  try { await seedCatalog(context.request); } finally { await context.close(); }
+});
 
 test.beforeEach(async ({ context }) => {
   await prepare(context);
@@ -150,13 +156,14 @@ test("catalogue filters, sort, search and pagination drive the URL", async ({ pa
 
   await page.goto("/products");
   const filters = page.getByRole("complementary", { name: "Filtres" });
-  const firstFacet = filters.getByRole("checkbox").first();
+  // Filtres à valeur unique : la première option est « Tous ».
+  const firstFacet = filters.getByRole("radio").nth(1);
   await firstFacet.click();
   await expect(firstFacet).toBeChecked();
-  await expect(page).toHaveURL(/[?&]couleur=/);
+  await expect(page).toHaveURL(/[?&]type=/);
   await expect.poll(() => displayedCount(page)).toBeLessThan(total);
   await filters.getByRole("button", { name: "Réinitialiser" }).click();
-  await expect(page).not.toHaveURL(/couleur=/);
+  await expect(page).not.toHaveURL(/[?&]type=/);
   await expect.poll(() => displayedCount(page)).toBe(total);
 
   await page.getByRole("combobox", { name: "Trier par" }).selectOption("prix-asc");
@@ -261,8 +268,8 @@ test("on a phone, the menu and the collapsible filters work", async ({ page }) =
   await expect(page.getByRole("heading", { level: 1, name: "Catalogue" })).toBeVisible();
 
   await page.locator("details > summary").filter({ hasText: "Filtres" }).click();
-  await page.locator("details").getByRole("checkbox").first().click();
-  await expect(page).toHaveURL(/[?&]couleur=/);
+  await page.locator("details").getByRole("radio").nth(1).click();
+  await expect(page).toHaveURL(/[?&]type=/);
   await expect(page.getByRole("button", { name: "Ouvrir le panier, vide" })).toBeVisible();
 
   expect(errors).toEqual([]);

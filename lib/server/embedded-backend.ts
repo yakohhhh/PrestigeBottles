@@ -4,9 +4,10 @@
  * services métier sont instanciés dans le runtime Node de Next et servis par
  * `app/api/embedded/[...path]/route.ts` via le rewrite `/backend-api/*`.
  *
- * Limites (documentées dans docs/deployment.md) : état en mémoire par
- * instance de fonction — adapté à la démo ; pour un état durable, déployer le
- * backend NestJS (BACKEND_ORIGIN/BACKEND_INTERNAL_URL) ou brancher une base.
+ * Persistance (docs/database.md) : chaque service choisit son dépôt à la
+ * construction — Supabase quand `SUPABASE_SECRET_KEY` est fournie (et, pour
+ * les données personnelles, l'authentification Supabase active), sinon la
+ * mémoire de l'instance, perdue au redémarrage et non partagée.
  */
 import { JwtService } from '@nestjs/jwt';
 import { AdminService } from '@/backend/src/admin/admin.service';
@@ -19,9 +20,10 @@ import { UsersService } from '@/backend/src/auth/users.service';
 import { BottlesService } from '@/backend/src/bottles/bottles.service';
 import { CartService } from '@/backend/src/cart/cart.service';
 import { InsightsService } from '@/backend/src/insights/insights.service';
+import { ListingsService } from '@/backend/src/listings/listings.service';
 import { MarketValuationService } from '@/backend/src/market/market-valuation.service';
 import { ValuationHistoryService } from '@/backend/src/market/valuation-history.service';
-import { LocalSnapshotSource } from '@/backend/src/market/sources/local-snapshot.source';
+import { createMarketSources } from '@/backend/src/market/sources';
 import { NlQueryService } from '@/backend/src/ai/nl-query.service';
 import { SuccessionNarrativeService } from '@/backend/src/ai/succession-narrative.service';
 import { OcrService } from '@/backend/src/ocr/ocr.service';
@@ -48,6 +50,7 @@ export interface EmbeddedBackend {
   scanAndAdd: ScanAndAddService;
   admin: AdminService;
   cart: CartService;
+  listings: ListingsService;
 }
 
 export { isEmbeddedBackend } from './embedded-mode';
@@ -59,7 +62,8 @@ function build(): EmbeddedBackend {
   const auth = new AuthService(users, jwt, sharedLoginLockout());
   const bottles = new BottlesService();
   const products = new ProductsService();
-  const market = new MarketValuationService([new LocalSnapshotSource()]);
+  // Mêmes sources que MarketModule : jeu local + ventes ingérées quand la base est configurée.
+  const market = new MarketValuationService(createMarketSources());
   const history = new ValuationHistoryService();
   const insights = new InsightsService(bottles, market, history);
   const analytics = new AnalyticsService(bottles, market);
@@ -72,10 +76,11 @@ function build(): EmbeddedBackend {
   const scanAndAdd = new ScanAndAddService(ocr, bottles, market);
   const admin = new AdminService(bottles, users);
   const cart = new CartService();
+  const listings = new ListingsService(bottles);
 
   return {
     users, auth, bottles, products, market, history, insights, analytics, alerts,
-    storage, reports, nlQuery, narrative, ocr, scanAndAdd, admin, cart,
+    storage, reports, nlQuery, narrative, ocr, scanAndAdd, admin, cart, listings,
   };
 }
 

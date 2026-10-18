@@ -33,10 +33,11 @@ const cormorant = Cormorant_Garamond({
 });
 const jost = Jost({ subsets: ["latin"], weight: ["300", "400", "500"], variable: "--font-jost" });
 
+// Pas de chiffres inventés : on décrit ce que la valorisation fournit, pas un exemple de résultat.
 const heroStats = [
-  { label: "Valeur Estimee", value: "48 750 EUR", hint: "326 bouteilles - 87 references" },
-  { label: "Score de Confiance", value: "87/100", hint: "Donnees marche secondaire verifiees" },
-  { label: "Score de Liquidite", value: "78/100", hint: "Vendabilite mesuree sur le marche" },
+  { label: "Valeur estimée", value: "Basse – haute", hint: "Fourchette en euros, issue des ventes conclues comparables" },
+  { label: "Score de confiance", value: "Sur 100", hint: "Selon le nombre et la fraîcheur des ventes comparables" },
+  { label: "Score de liquidité", value: "Sur 100", hint: "Facilité de revente mesurée sur le marché" },
 ];
 
 export function LandingPage() {

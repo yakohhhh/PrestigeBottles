@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { SignJWT } from 'jose';
 import { GET as handle } from '@/app/api/embedded/[...path]/route';
@@ -29,6 +29,24 @@ const product = {
   brand: 'Domaine API', volume: 750, alcoholPercentage: 12.5, vintage: '2022', region: 'Alsace', stock: 5,
 };
 
+/** Références créées par le test : le catalogue démarre vide (aucune donnée de démonstration). */
+const fixtures = [
+  { ...product, name: 'Château Margaux', brand: 'Château Margaux', category: 'vins', subcategory: 'vins-rouges', price: 890, vintage: '2015', region: 'Bordeaux' },
+  { ...product, name: 'Krug Grande Cuvée', brand: 'Krug', category: 'champagnes', subcategory: 'champagnes-non-millesimes', price: 220, vintage: 'NV', region: 'Champagne' },
+  { ...product, name: 'Cristal', brand: 'Louis Roederer', category: 'champagnes', subcategory: 'champagnes-millesimes', price: 280, vintage: '2014', region: 'Champagne' },
+  { ...product, name: 'Dom Pérignon', brand: 'Dom Pérignon', category: 'champagnes', subcategory: 'champagnes-millesimes', price: 185, vintage: '2013', region: 'Champagne' },
+];
+
+beforeAll(async () => {
+  vi.stubEnv('EMBEDDED_BACKEND', '1');
+  for (const fixture of fixtures) {
+    const response = await request('products', { method: 'POST', body: fixture, role: 'admin' });
+    // Le singleton embarqué peut déjà les contenir (autre fichier du même processus).
+    expect([201, 409]).toContain(response.status);
+  }
+  vi.unstubAllEnvs();
+});
+
 describe('catalogue produits — mode embarqué', () => {
   it('liste le catalogue sans session, filtré et paginé', async () => {
     const response = await request('products?category=champagnes&priceMax=250&sortBy=price&sortOrder=asc&pageSize=2');
@@ -40,7 +58,10 @@ describe('catalogue produits — mode embarqué', () => {
       expect(item.category).toBe('champagnes');
       expect(item.price).toBeLessThanOrEqual(250);
     }
-    expect((await request('categories')).status).toBe(200);
+    expect(page.items.map((item: { name: string }) => item.name)).toEqual(['Dom Pérignon', 'Krug Grande Cuvée']);
+    const categories = await (await request('categories')).json();
+    expect(categories.filter((category: { parentId: string | null }) => category.parentId === null).map((category: { slug: string }) => category.slug))
+      .toEqual(['vins', 'champagnes']);
   });
 
   it('valide les paramètres de requête', async () => {
@@ -71,6 +92,10 @@ describe('catalogue produits — mode embarqué', () => {
     expect((await request('products', { method: 'POST', body: { ...product, slug: saved.slug }, role: 'admin' })).status).toBe(409);
     expect((await request('products', { method: 'POST', body: { ...product, stock: -1 }, role: 'admin' })).status).toBe(400);
     expect((await request('products', { method: 'POST', body: { ...product, id: 'force' }, role: 'admin' })).status).toBe(400);
+    // Périmètre du site : 50 € minimum, vins et champagnes, 22 % vol. maximum.
+    expect((await request('products', { method: 'POST', body: { ...product, price: 42 }, role: 'admin' })).status).toBe(400);
+    expect((await request('products', { method: 'POST', body: { ...product, category: 'spiritueux', subcategory: undefined }, role: 'admin' })).status).toBe(400);
+    expect((await request('products', { method: 'POST', body: { ...product, alcoholPercentage: 40 }, role: 'admin' })).status).toBe(400);
 
     const updated = await request(`products/${saved.id}`, { method: 'PUT', body: { price: 75, isActive: false }, role: 'admin' });
     expect(updated.status).toBe(200);

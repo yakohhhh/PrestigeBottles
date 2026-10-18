@@ -1,9 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ProductGallery } from "@/components/catalog/product-gallery";
-import { getProductBySlug } from "@/lib/catalog/products";
+import { testProduct } from "./helpers/catalog";
 
-const petrus = getProductBySlug("chateau-petrus-2018")!;
+const petrus = testProduct("chateau-petrus-2018");
 
 function setup(images = petrus.images) {
   return render(<ProductGallery images={images} productName={petrus.nom} />);

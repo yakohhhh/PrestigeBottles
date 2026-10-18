@@ -56,6 +56,12 @@ describe('CreateProductDto', () => {
     ['stock', true],
     ['images', Array.from({ length: 11 }, (_, i) => `/assets/${i}.jpg`)],
     ['isActive', 'oui'],
+    // Périmètre du site : vins et champagnes, 50 € minimum, 22 % vol. maximum.
+    ['price', 49.99],
+    ['compareAtPrice', 20],
+    ['category', 'spiritueux'],
+    ['alcoholPercentage', 40],
+    ['volume', 100],
   ])('rejette %s = %j', async (field, value) => {
     expect(await invalidProperties(CreateProductDto, { ...VALID_PAYLOAD, [field]: value })).toEqual([field]);
   });
@@ -70,10 +76,23 @@ describe('CreateProductDto', () => {
   });
 });
 
+describe('messages d’éligibilité', () => {
+  it('explique en français le seuil de prix et le périmètre vins & champagnes', async () => {
+    const errors = await validate(plainToInstance(CreateProductDto, { ...VALID_PAYLOAD, price: 12, category: 'spiritueux', alcoholPercentage: 40 }));
+    const messages = errors.flatMap((error) => Object.values(error.constraints ?? {}));
+    expect(messages).toEqual(expect.arrayContaining([
+      expect.stringContaining('au moins 50 €'),
+      expect.stringContaining('vins, champagnes'),
+      expect.stringContaining('22 % vol.'),
+    ]));
+  });
+});
+
 describe('UpdateProductDto', () => {
   it('accepte une mise à jour partielle et la valide', async () => {
     expect(await invalidProperties(UpdateProductDto, { price: 99 })).toEqual([]);
     expect(await invalidProperties(UpdateProductDto, { price: -1 })).toEqual(['price']);
+    expect(await invalidProperties(UpdateProductDto, { price: 49 })).toEqual(['price']);
   });
 });
 

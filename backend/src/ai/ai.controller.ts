@@ -28,8 +28,8 @@ export class AiController {
   /** Récit de succession généré depuis un rapport de valorisation (#88/#78). */
   @Get('reports/:id/succession-narrative')
   @TrackEvent('ai', 'succession_narrative')
-  getSuccessionNarrative(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
-    const report = this.reportsService.getReport(id, req.user);
+  async getSuccessionNarrative(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    const report = await this.reportsService.getReport(id, req.user);
     return this.narrativeService.generate(report);
   }
 }

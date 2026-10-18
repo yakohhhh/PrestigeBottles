@@ -23,7 +23,7 @@ export class AdminController {
 
   /** Catalogue complet, références inactives comprises (#26). */
   @Get('products')
-  listProducts(@Query() query: ListProductsQueryDto): PaginatedProducts {
+  listProducts(@Query() query: ListProductsQueryDto): Promise<PaginatedProducts> {
     return this.productsService.listProducts(query, { includeInactive: true });
   }
 }

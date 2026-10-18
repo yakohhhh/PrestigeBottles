@@ -1,10 +1,9 @@
 "use client";
 import React, { useId, useState } from "react";
-import { TrendingUp, Star, Mail } from "lucide-react";
+import { Star, Mail } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
-import { motion, AnimatePresence, useInView } from "framer-motion";
-import NumberFlow from "@number-flow/react";
+import { motion, AnimatePresence } from "framer-motion";
 import { Pricing } from "@/components/blocks/pricing";
 import { AlcoholLegalNotice } from "@/components/alcohol-legal-notice";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -96,13 +95,14 @@ const Diamond = () => <span aria-hidden className="size-1.5 shrink-0 rotate-45 b
    ═══════════════════════════════════════════════════════════════ */
 
 // shortcut: sélection statique (l'API bottles exige une session), brancher un endpoint public si le catalogue doit vivre ici.
+// Vitrine du type de vins couverts : aucune cote affichée ici, les valeurs se consultent dans l'espace client.
 const featuredBottles = [
-  { name: "Château Margaux", vintage: 2000, appellation: "Margaux", value: "1 450 €", trend: "+5,1 %", confidence: 93 },
-  { name: "Château Lafite Rothschild", vintage: 2009, appellation: "Pauillac", value: "1 150 €", trend: "+3,4 %", confidence: 89 },
-  { name: "Chambertin, Armand Rousseau", vintage: 2015, appellation: "Bourgogne Grand Cru", value: "2 400 €", trend: "+8,9 %", confidence: 84 },
-  { name: "Dom Pérignon", vintage: 2008, appellation: "Champagne", value: "320 €", trend: "+4,8 %", confidence: 92 },
-  { name: "Château d'Yquem", vintage: 2001, appellation: "Sauternes", value: "690 €", trend: "+2,1 %", confidence: 90 },
-  { name: "Hermitage La Chapelle", vintage: 1990, appellation: "Vallée du Rhône", value: "780 €", trend: "+1,6 %", confidence: 81 },
+  { name: "Château Margaux", vintage: 2000, appellation: "Margaux" },
+  { name: "Château Lafite Rothschild", vintage: 2009, appellation: "Pauillac" },
+  { name: "Chambertin, Armand Rousseau", vintage: 2015, appellation: "Bourgogne Grand Cru" },
+  { name: "Dom Pérignon", vintage: 2008, appellation: "Champagne" },
+  { name: "Château d'Yquem", vintage: 2001, appellation: "Sauternes" },
+  { name: "Hermitage La Chapelle", vintage: 1990, appellation: "Vallée du Rhône" },
 ];
 
 export function FeaturedBottlesSection() {
@@ -133,41 +133,15 @@ export function FeaturedBottlesSection() {
                   <span className="font-display italic font-light text-4xl text-wine leading-none tabular-nums">{bottle.vintage}</span>
                 </div>
                 <h3 className="font-display text-2xl leading-tight text-ink mb-8">{bottle.name}</h3>
-                <div className="flex items-end justify-between border-t border-ink/12 pt-5">
-                  <div>
-                    <div className="text-[0.6rem] uppercase tracking-[0.22em] text-ink/50 mb-1">Valeur estimée</div>
-                    <div className="font-display text-2xl tabular-nums text-ink">{bottle.value}</div>
-                  </div>
-                  <div className="flex items-center gap-1.5 whitespace-nowrap text-sm text-wine">
-                    <TrendingUp className="size-4" strokeWidth={1.25} aria-hidden />
-                    {bottle.trend}
-                    <span className="sr-only">sur 12 mois</span>
-                  </div>
-                </div>
-                <div className="mt-5">
-                  <div className="flex justify-between text-[0.6rem] uppercase tracking-[0.22em] text-ink/50 mb-2">
-                    <span>Score de confiance</span>
-                    <span className="text-ink tabular-nums">{bottle.confidence}/100</span>
-                  </div>
-                  <div className="h-px bg-ink/15">
-                    {/* La largeur porte la valeur ; scaleX ne fait que la remplir (coupé en reduced-motion via data-reveal). */}
-                    <motion.div
-                      data-reveal=""
-                      className="h-px bg-gold origin-left"
-                      style={{ width: `${bottle.confidence}%` }}
-                      initial={{ transform: "scaleX(0)" }}
-                      whileInView={{ transform: "scaleX(1)" }}
-                      viewport={IN_VIEW}
-                      transition={{ duration: 1.4, ease: EASE_OUT, delay: 0.3 + (i % 3) * 0.08 }}
-                    />
-                  </div>
+                <div className="border-t border-ink/12 pt-5 text-[0.6rem] uppercase tracking-[0.22em] text-ink/50">
+                  Cote, tendance et score de confiance dans votre espace
                 </div>
               </div>
             </motion.li>
           ))}
         </ul>
         <p className="text-xs font-light text-ink/55 mt-6">
-          Valeurs indicatives par bouteille (75 cl), issues du marché secondaire. Évolution sur 12 mois.
+          Cotes consultables dans votre espace, calculées à partir des ventes conclues du marché secondaire.
         </p>
       </div>
     </section>
@@ -385,8 +359,16 @@ export function ReportExampleSection() {
         </div>
 
         <motion.div {...reveal(0.1, 32)} className="lg:col-span-8 relative">
+          {/* Les chiffres de la maquette sont illustratifs : la légende le dit explicitement. */}
+          <p id="report-example-caption" className="mb-4 inline-flex items-center gap-2.5 text-[0.62rem] uppercase tracking-[0.24em] text-wine">
+            <Diamond />
+            Exemple fictif — données illustratives
+          </p>
           {/* Mock PDF report : papier ivoire, double filet or */}
-          <article className="relative bg-[#fbf8f2] p-2 sm:p-3 shadow-[0_50px_90px_-40px_rgb(58_20_24/0.45)]">
+          <article
+            aria-describedby="report-example-caption"
+            className="relative bg-[#fbf8f2] p-2 sm:p-3 shadow-[0_50px_90px_-40px_rgb(58_20_24/0.45)]"
+          >
             <div className="border border-gold/50 outline outline-1 -outline-offset-[7px] outline-gold/25 px-6 py-8 sm:px-12 sm:py-12">
               <header className="flex items-start justify-between gap-6 pb-7 border-b border-ink/12">
                 <div className="flex items-center gap-4">
@@ -536,44 +518,8 @@ export function HowItWorks() {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   6. TÉMOIGNAGES + CHIFFRES CLÉS : registre chiffré sur velours bordeaux
+   6. TÉMOIGNAGES sur velours bordeaux
    ═══════════════════════════════════════════════════════════════ */
-
-const stats = [
-  { value: 12400, suffix: "+", label: "Bouteilles valorisees" },
-  { value: 340, suffix: "+", label: "Caves analysees" },
-  { value: 94, suffix: " %", label: "Taux de precision" },
-  { value: 87, suffix: "/100", label: "Score de confiance moyen" },
-];
-
-// Les chiffres défilent depuis 0 à l'entrée dans l'écran ; NumberFlow respecte prefers-reduced-motion.
-function StatsCounter() {
-  const ref = React.useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, IN_VIEW);
-  return (
-    <div ref={ref} className="grid grid-cols-2 md:grid-cols-4 border-y border-paper/15">
-      {stats.map((stat, i) => (
-        <div
-          key={stat.label}
-          className={cn(
-            "py-10 md:py-12 px-4 md:px-8",
-            i % 2 === 1 && "border-l border-paper/15",
-            i === 2 && "md:border-l",
-            i >= 2 && "border-t md:border-t-0 border-paper/15"
-          )}
-        >
-          <NumberFlow
-            value={inView ? stat.value : 0}
-            suffix={stat.suffix}
-            locales="fr-FR"
-            className="block font-display font-light text-4xl sm:text-5xl md:text-6xl text-paper tabular-nums"
-          />
-          <div className="mt-3 text-[0.62rem] uppercase tracking-[0.24em] text-gold">{stat.label}</div>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 const testimonials = [
   {
@@ -597,9 +543,7 @@ export function TestimonialsSection() {
   return (
     <section id="temoignages" className="bg-oxblood text-paper py-28 md:py-40">
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
-        <StatsCounter />
-
-        <div className="mt-28 md:mt-36 mb-16 md:mb-20 max-w-3xl">
+        <div className="mb-16 md:mb-20 max-w-3xl">
           <Eyebrow dark>Ils nous font confiance</Eyebrow>
           <motion.h2 {...headingReveal} className={cn(h2, "mt-8 text-paper")}>
             Notaires, conseillers et collectionneurs
@@ -825,7 +769,7 @@ export function FAQSection() {
     {
       question: "Sur quelles donnees reposent vos estimations ?",
       answer:
-        "Nos estimations sont basees exclusivement sur les transactions reelles du marche secondaire : resultats d'encheres publiques (Christie's, Sotheby's, iDealwine, etc.), ventes de negociants specialises et transactions sur plateformes referencees. Nous n'utilisons pas de prix catalogue ni d'estimations subjectives.",
+        "Une estimation n'est publiee que si au moins trois ventes conclues comparables sont disponibles : resultats d'encheres, transactions de bourse et ventes sur plateformes, issus de sources sous licence ou d'API officielles. Les prix affiches par les marchands sont montres a part, comme contexte, et ne comptent jamais comme des ventes. Sans preuve suffisante, la fiche indique \"donnees insuffisantes\".",
     },
     {
       question: "Qu'est-ce que le Score de Confiance ?",

@@ -26,7 +26,12 @@ L'API `/api/embedded/*` est désactivée quand un backend externe est configuré
   par exemple `openssl rand -hex 32`). Obligatoire en production, jamais public.
 - `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` : même projet
   sur Next et Nest. Voir [configuration Auth](auth-configuration.md) pour les
-  emails, les adresses de retour et Google. Aucune clé d'administration requise.
+  emails, les adresses de retour et Google.
+- `SUPABASE_SECRET_KEY` : clé secrète (`sb_secret_…`) du même projet, côté
+  serveur uniquement (jamais `NEXT_PUBLIC_`). Elle active la persistance du
+  catalogue, des caves, rapports, paniers et annonces ; sans elle, ces données
+  restent en mémoire. L'ancienne `SUPABASE_SERVICE_ROLE_KEY` est acceptée.
+  Voir [la base de données](database.md) (migrations, RLS, administrateurs).
 - `ADMIN_EMAIL` / `ADMIN_PASSWORD` : création facultative d'un administrateur
   dans le mode démo sans Supabase uniquement (12 caractères minimum).
 - `OLLAMA_URL` : optionnel ; sinon Tesseract sur Vercel.
@@ -65,16 +70,32 @@ Les limites embarquées sont 100 requêtes/minute, 5 connexions ou changements
 
 ## Limites à connaître avant de stocker des données
 
-**Les comptes et sessions sont persistants lorsque Supabase est configuré.**
-Les caves, paniers, rapports et limiteurs applicatifs restent en mémoire, en mode
-embarqué et NestJS. Déployer Nest sur une machine permanente ne rend pas ces
-données durables : elles sont perdues au redémarrage et ne sont pas partagées
-entre instances. Leur migration reste nécessaire avant le stockage d'une cave
-réelle. Sans Supabase, les comptes du mode démo restent eux aussi en mémoire.
+Avec Supabase complet (URL, clé publique **et** `SUPABASE_SECRET_KEY`, migrations
+appliquées), sont persistants et partagés entre instances, en mode embarqué
+comme NestJS :
+
+- les comptes et sessions (Supabase Auth) ;
+- le catalogue (`products`, `categories`) ;
+- les caves (`cellar_bottles`), y compris état et garde ;
+- l'historique des valorisations (`bottle_valuation_versions`) ;
+- les rapports et leurs contre-signatures (`valuation_reports`) ;
+- les paniers (`carts`) et les annonces entre membres (`marketplace_listings`).
+
+Restent en mémoire, par instance : les limiteurs de débit et le verrouillage
+des connexions. Le catalogue est en base dès que la clé secrète est fournie ;
+les données personnelles exigent en plus l'authentification Supabase, leurs
+lignes étant rattachées à `auth.users`.
+
+Sans clé secrète (ou avec `PB_DISABLE_DATABASE=1`), tout reste en mémoire :
+perdu au redémarrage, propre à chaque instance, et **vide au démarrage** —
+aucun catalogue ni cave de démonstration n'est chargé. Sans Supabase, les
+comptes du mode démo restent eux aussi en mémoire.
 
 L'OCR peut dépasser le budget de temps d'une fonction au démarrage à froid.
-Les données synthétiques de marché ne sont chargées que dans les tests ;
-aucune vente réelle n'est simulée en production (connecteurs suivis dans #69).
+Les données de marché proviennent uniquement des connecteurs configurés
+(API officielles, flux sous licence, imports) et sont synchronisées par
+`GET /api/cron/market-sync` (`CRON_SECRET`, `vercel.json`) : voir
+[données de marché](market-data.md). Aucune vente n'est simulée.
 Les indicateurs de commandes restent indisponibles avant l'intégration checkout.
 
 ## Vérification

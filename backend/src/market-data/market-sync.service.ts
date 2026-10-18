@@ -1,0 +1,283 @@
+import { BadRequestException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { databaseConfigured } from '../database/supabase-admin';
+import type { ImportRequest, ImportResult, SyncRunSummary, SyncStatus } from './contract';
+import { envInt } from './env';
+import { BudgetExceededError, defaultSleep, safeErrorMessage } from './http';
+import { parseTemplate } from './import-template';
+import type { IngestReport, MarketIngestionService } from './ingestion.service';
+import type { MarketSummaryService } from './market-summary.service';
+import { importableSourceIds, sourceDefinition } from './registry';
+import type { MarketStore, SourceRow } from './store';
+import type { ConnectorPhase, FetchLike, MarketConnector, SyncContext, TrackedWine } from './types';
+
+/** Budget par défaut d'une passe : tient dans une fonction serverless de 60 s. */
+export const DEFAULT_SYNC_BUDGET_MS = 50_000;
+/** Une synchronisation `en_cours` plus jeune que ce délai bloque la source. */
+export const RUNNING_GUARD_MS = 15 * 60_000;
+/** Budget minimal pour démarrer une source (sinon elle attend la passe suivante). */
+const MIN_SOURCE_BUDGET_MS = 5_000;
+
+const PHASE_ORDER: Record<ConnectorPhase, number> = { change: 0, referentiel: 1, notes: 2, prix: 3, interne: 4 };
+
+export interface SyncServiceOptions {
+  fetch?: FetchLike;
+  sleep?: (ms: number) => Promise<void>;
+  now?: () => Date;
+  databaseConfigured?: () => boolean;
+}
+
+type Trigger = 'cron' | 'admin' | 'import' | 'webhook';
+
+function summary(
+  sourceId: string,
+  status: SyncStatus,
+  startedAt: string,
+  options: Partial<Omit<SyncRunSummary, 'sourceId' | 'status' | 'startedAt'>> = {},
+): SyncRunSummary {
+  return {
+    id: options.id ?? null,
+    sourceId,
+    status,
+    startedAt,
+    finishedAt: options.finishedAt ?? startedAt,
+    itemsFetched: options.itemsFetched ?? 0,
+    itemsInserted: options.itemsInserted ?? 0,
+    itemsUpdated: options.itemsUpdated ?? 0,
+    itemsRejected: options.itemsRejected ?? 0,
+    rejectionReasons: options.rejectionReasons ?? {},
+    error: options.error ?? null,
+  };
+}
+
+/**
+ * Orchestration des synchronisations : sources dues (activées, configurées,
+ * intervalle écoulé) dans l'ordre change → référentiel → notes → prix →
+ * interne, sous un budget de temps global, puis recalcul des synthèses des
+ * millésimes touchés (et des plus anciennes) et des indices.
+ */
+export class MarketSyncService {
+  private readonly fetchImpl: FetchLike;
+  private readonly sleep: (ms: number) => Promise<void>;
+  private readonly now: () => Date;
+  private readonly dbConfigured: () => boolean;
+
+  constructor(
+    private readonly store: MarketStore,
+    private readonly connectors: MarketConnector[],
+    private readonly ingestion: MarketIngestionService,
+    private readonly summaries: MarketSummaryService,
+    options: SyncServiceOptions = {},
+  ) {
+    this.fetchImpl = options.fetch ?? ((input, init) => fetch(input, init));
+    this.sleep = options.sleep ?? defaultSleep;
+    this.now = options.now ?? (() => new Date());
+    this.dbConfigured = options.databaseConfigured ?? databaseConfigured;
+  }
+
+  connector(id: string): MarketConnector | undefined {
+    return this.connectors.find((c) => c.id === id);
+  }
+
+  private notConfiguredSummaries(): SyncRunSummary[] {
+    const at = this.now().toISOString();
+    return this.connectors.map((c) => summary(c.id, 'ignore', at, { error: 'Base de données non configurée' }));
+  }
+
+  /** Passe planifiée (cron) : toutes les sources dues, dans le budget. */
+  async runDue(options: { triggeredBy?: Trigger; budgetMs?: number } = {}): Promise<SyncRunSummary[]> {
+    if (!this.dbConfigured()) return this.notConfiguredSummaries();
+    const startedAt = Date.now();
+    const deadline = startedAt + (options.budgetMs ?? envInt('MARKET_SYNC_BUDGET_MS', DEFAULT_SYNC_BUDGET_MS, 5_000, 800_000));
+    const now = this.now();
+    await this.store.failStaleRuns(new Date(now.getTime() - RUNNING_GUARD_MS).toISOString());
+
+    const rows = new Map((await this.store.listSources()).map((row) => [row.id, row]));
+    const due = this.connectors
+      .filter((connector) => {
+        const row = rows.get(connector.id);
+        if (!row?.enabled) return false;
+        if (!row.lastSyncAt) return true;
+        return now.getTime() - Date.parse(row.lastSyncAt) >= row.syncIntervalMinutes * 60_000;
+      })
+      .sort((a, b) => PHASE_ORDER[a.phase] - PHASE_ORDER[b.phase]);
+
+    const results: SyncRunSummary[] = [];
+    const affected = new Set<string>();
+    const shared = this.sharedContext();
+    for (const connector of due) {
+      const row = rows.get(connector.id)!;
+      if (!connector.isConfigured()) {
+        results.push(await this.markIgnored(row, connector));
+        continue;
+      }
+      if (deadline - Date.now() < MIN_SOURCE_BUDGET_MS) break; // reprise à la passe suivante
+      const result = await this.runSource(connector, row, options.triggeredBy ?? 'cron', deadline, shared);
+      results.push(result.summary);
+      result.affected.forEach((id) => affected.add(id));
+    }
+
+    await this.recompute(affected, deadline, true);
+    return results;
+  }
+
+  /** Synchronisation forcée d'une source (administrateur), hors intervalle. */
+  async run(sourceId: string, triggeredBy: Trigger = 'admin'): Promise<SyncRunSummary[]> {
+    const connector = this.connector(sourceId);
+    if (!connector) {
+      if (sourceDefinition(sourceId)) throw new BadRequestException(`La source ${sourceId} ne se synchronise pas (import ou recherche à la demande)`);
+      throw new NotFoundException(`Source inconnue : ${sourceId}`);
+    }
+    if (!this.dbConfigured()) return [summary(sourceId, 'ignore', this.now().toISOString(), { error: 'Base de données non configurée' })];
+    const deadline = Date.now() + envInt('MARKET_SYNC_BUDGET_MS', DEFAULT_SYNC_BUDGET_MS, 5_000, 800_000);
+    const row = (await this.store.listSources()).find((r) => r.id === sourceId);
+    if (!row) throw new NotFoundException(`Source absente de market_sources : ${sourceId}`);
+    if (!connector.isConfigured()) return [await this.markIgnored(row, connector)];
+    const result = await this.runSource(connector, row, triggeredBy, deadline, this.sharedContext());
+    await this.recompute(result.affected, deadline, false);
+    return [result.summary];
+  }
+
+  /** Import administrateur d'un fichier au format modèle (CSV ou JSON). */
+  async importFile(request: ImportRequest): Promise<ImportResult> {
+    const source = sourceDefinition(request.sourceId);
+    if (!source || !importableSourceIds().includes(source.id)) {
+      throw new BadRequestException(`Import impossible dans la source ${request.sourceId}`);
+    }
+    if (!this.dbConfigured()) throw new ServiceUnavailableException('Base de données non configurée : import indisponible');
+
+    const now = this.now();
+    const parsed = parseTemplate(request.format, request.content, { allowedKinds: source.produces, now, defaultVenue: source.access === 'licence' ? source.name : undefined });
+    const run = await this.store.startRun(source.id, 'import');
+    let report: IngestReport | null = null;
+    let error: string | null = null;
+    try {
+      report = await this.ingestion.ingest(
+        {
+          itemsFetched: parsed.total,
+          observations: parsed.observations,
+          rejected: parsed.errors.map((e) => ({ reason: 'ligne_invalide', detail: e.reason, line: e.line })),
+        },
+        { sourceId: source.id, runId: run.id, now, allowCreateWines: true },
+      );
+    } catch (caught) {
+      error = safeErrorMessage(caught);
+    }
+    const written = (report?.inserted ?? 0) + (report?.updated ?? 0);
+    const status: SyncStatus = error || (written === 0 && parsed.total > 0) ? 'echec' : report && report.rejected > 0 ? 'partiel' : 'succes';
+    const finish = {
+      status,
+      itemsFetched: parsed.total,
+      itemsInserted: report?.inserted ?? 0,
+      itemsUpdated: report?.updated ?? 0,
+      itemsRejected: report?.rejected ?? parsed.errors.length,
+      rejectionReasons: report?.reasons ?? { ligne_invalide: parsed.errors.length },
+      error: error ?? (parsed.total === 0 && parsed.errors.length ? parsed.errors[0].reason : null),
+    };
+    const { finishedAt } = await this.store.finishRun(run.id, finish);
+    if (source.id === 'import-manuel') {
+      await this.store.updateSource(source.id, { lastSyncAt: now.toISOString(), lastStatus: status, lastError: finish.error });
+    }
+    if (written > 0) await this.store.refreshObservationCount(source.id);
+    if (report?.affectedVintageIds.length) await this.summaries.recompute(report.affectedVintageIds);
+
+    const errors = report?.lineErrors ?? parsed.errors.map((e) => ({ line: e.line, reason: e.reason }));
+    return {
+      ...summary(source.id, status, run.startedAt, { id: run.id, finishedAt, ...finish }),
+      errors: [...errors].sort((a, b) => a.line - b.line).slice(0, 1000),
+    };
+  }
+
+  private sharedContext(): Pick<SyncContext, 'trackedWines' | 'latestFxRates'> {
+    let tracked: Promise<TrackedWine[]> | null = null;
+    let rates: Promise<Record<string, number>> | null = null;
+    const limit = envInt('MARKET_TRACKED_LIMIT', 2000, 1, 100_000);
+    return {
+      trackedWines: () => (tracked ??= this.store.listTrackedWines(limit)),
+      latestFxRates: () => (rates ??= this.store.latestFxRates()),
+    };
+  }
+
+  /** Source non configurée : statut `ignore`, aucun appel réseau, aucune ligne de journal. */
+  private async markIgnored(row: SourceRow, connector: MarketConnector): Promise<SyncRunSummary> {
+    const error = `Non configurée : ${connector.missingConfiguration().join(', ') || 'identifiants absents'}`;
+    if (row.lastStatus !== 'ignore' || row.lastError !== error) {
+      await this.store.updateSource(row.id, { lastStatus: 'ignore', lastError: error });
+    }
+    return summary(row.id, 'ignore', this.now().toISOString(), { error });
+  }
+
+  private async runSource(
+    connector: MarketConnector,
+    row: SourceRow,
+    triggeredBy: Trigger,
+    deadline: number,
+    shared: Pick<SyncContext, 'trackedWines' | 'latestFxRates'>,
+  ): Promise<{ summary: SyncRunSummary; affected: string[] }> {
+    const now = this.now();
+    if (await this.store.hasRunningRun(row.id, new Date(now.getTime() - RUNNING_GUARD_MS).toISOString())) {
+      return { summary: summary(row.id, 'ignore', now.toISOString(), { error: 'Synchronisation déjà en cours' }), affected: [] };
+    }
+
+    const run = await this.store.startRun(row.id, triggeredBy);
+    let status: SyncStatus = 'succes';
+    let error: string | null = null;
+    let report: IngestReport | null = null;
+    let affected: string[] = [];
+    try {
+      if (connector.id === 'prestige-bottles') {
+        // Ventes écrites par le déclencheur SQL : seules les synthèses sont à recalculer.
+        affected = await this.store.vintagesWithObservationsSince(row.id, row.lastSyncAt);
+      } else {
+        const output = await connector.fetch({
+          deadline,
+          fetch: this.fetchImpl,
+          sleep: this.sleep,
+          now: this.now,
+          lastSyncAt: row.lastSyncAt,
+          ...shared,
+        });
+        report = await this.ingestion.ingest(output, {
+          sourceId: row.id,
+          runId: run.id,
+          now,
+          // Flux licenciés au format modèle : création producteur + vin autorisée.
+          allowCreateWines: sourceDefinition(row.id)?.access === 'licence',
+        });
+        affected = report.affectedVintageIds;
+        if (output.partial) status = 'partiel';
+        if (output.warnings?.length) error = output.warnings.join(' ; ').slice(0, 500);
+      }
+    } catch (caught) {
+      status = caught instanceof BudgetExceededError ? 'partiel' : 'echec';
+      error = safeErrorMessage(caught);
+    }
+
+    const finish = {
+      status,
+      itemsFetched: report?.fetched ?? affected.length,
+      itemsInserted: report?.inserted ?? 0,
+      itemsUpdated: report?.updated ?? 0,
+      itemsRejected: report?.rejected ?? 0,
+      rejectionReasons: report?.reasons ?? {},
+      error,
+    };
+    const { finishedAt } = await this.store.finishRun(run.id, finish);
+    await this.store.updateSource(row.id, { lastSyncAt: now.toISOString(), lastStatus: status, lastError: error });
+    if ((report?.inserted ?? 0) + (report?.updated ?? 0) > 0) await this.store.refreshObservationCount(row.id);
+    return { summary: summary(row.id, status, run.startedAt, { id: run.id, finishedAt, ...finish }), affected };
+  }
+
+  /**
+   * Synthèses des millésimes touchés, puis (passe planifiée) des synthèses les
+   * plus anciennes : les fenêtres de récence et de tendance avancent avec le
+   * temps même sans nouvelle observation.
+   */
+  private async recompute(affected: Iterable<string>, deadline: number, includeStale: boolean): Promise<void> {
+    const ids = new Set(affected);
+    if (includeStale && deadline - Date.now() > MIN_SOURCE_BUDGET_MS) {
+      const staleBefore = new Date(this.now().getTime() - 20 * 3_600_000).toISOString();
+      for (const id of await this.store.staleSummaryVintages(staleBefore, envInt('MARKET_RECOMPUTE_STALE_LIMIT', 300, 0, 10_000))) ids.add(id);
+    }
+    if (ids.size) await this.summaries.recompute(ids, { deadline, now: this.now });
+  }
+}

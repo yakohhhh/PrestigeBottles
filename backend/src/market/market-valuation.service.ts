@@ -9,13 +9,13 @@ import {
   MARKET_SOURCES,
   MarketSource,
 } from './market-source.interface';
-import { normalizeWineName } from './sources/local-snapshot.source';
+import { normalizeWineName } from './wine-name';
 
 /** Nombre minimal de comparables pour une estimation adossée au marché. */
 export const MIN_COMPARABLES = 3;
 
 /** Demi-vie de la pondération par récence (une vente d'il y a un an pèse moitié moins). */
-const RECENCY_HALF_LIFE_DAYS = 365;
+export const RECENCY_HALF_LIFE_DAYS = 365;
 
 export interface UsedComparable {
   source: string;
@@ -64,7 +64,7 @@ export interface ValuationQuery {
   condition?: BottleCondition;
 }
 
-function weightedQuantile(
+export function weightedQuantile(
   entries: { value: number; weight: number }[],
   quantile: number,
 ): number {
@@ -80,6 +80,57 @@ function weightedQuantile(
     }
   }
   return sorted[sorted.length - 1].value;
+}
+
+/** Statistiques pondérées d'un ensemble de ventes comparables (sans état de la bouteille). */
+export interface ComparableStats {
+  used: UsedComparable[];
+  median: number;
+  p25: number;
+  p75: number;
+  medianAgeDays: number;
+  dispersionRatio: number | null;
+}
+
+/**
+ * Cœur du moteur (#69), partagé avec la synthèse de marché par millésime
+ * (`market-data/summary.ts`) : prix ramenés à l'équivalent 75 cl, pondérés
+ * par récence (demi-vie 12 mois) et format, médiane et P25/P75 pondérés.
+ * Fonction pure : `now` est fourni par l'appelant.
+ */
+export function computeComparableStats(sales: ComparableSale[], now: number): ComparableStats {
+  const used: UsedComparable[] = sales.map((sale) => {
+    const volumeFactor = BOTTLE_FORMATS[sale.format] ?? 1;
+    const normalizedPriceEur = sale.priceEur / volumeFactor;
+    const ageDays = Math.max(0, (now - new Date(sale.saleDate).getTime()) / 86_400_000);
+    const recencyWeight = Math.pow(0.5, ageDays / RECENCY_HALF_LIFE_DAYS);
+    // Les formats non standard sont conservés mais pèsent moins (marché du
+    // format ≠ marché de la bouteille).
+    const formatWeight = sale.format === 'bouteille' ? 1 : 0.7;
+    return {
+      source: sale.source,
+      priceEur: sale.priceEur,
+      normalizedPriceEur: Math.round(normalizedPriceEur),
+      saleDate: sale.saleDate,
+      format: sale.format,
+      weight: Number((recencyWeight * formatWeight).toFixed(4)),
+      provenance: sale.provenance,
+      reference: sale.reference,
+    };
+  });
+
+  const entries = used.map((u) => ({ value: u.normalizedPriceEur, weight: u.weight }));
+  const median = weightedQuantile(entries, 0.5);
+  const p25 = weightedQuantile(entries, 0.25);
+  const p75 = weightedQuantile(entries, 0.75);
+
+  const ages = sales
+    .map((sale) => Math.max(0, (now - new Date(sale.saleDate).getTime()) / 86_400_000))
+    .sort((a, b) => a - b);
+  const medianAgeDays = ages.length ? Math.round(ages[Math.floor(ages.length / 2)]) : 0;
+
+  const dispersionRatio = median > 0 ? Number(((p75 - p25) / median).toFixed(4)) : null;
+  return { used, median, p25, p75, medianAgeDays, dispersionRatio };
 }
 
 @Injectable()
@@ -109,38 +160,7 @@ export class MarketValuationService {
       return this.fallbackEstimate(query, condition, collected.length);
     }
 
-    const used: UsedComparable[] = collected.map((sale) => {
-      const volumeFactor = BOTTLE_FORMATS[sale.format] ?? 1;
-      const normalizedPriceEur = sale.priceEur / volumeFactor;
-      const ageDays = Math.max(0, (now - new Date(sale.saleDate).getTime()) / 86_400_000);
-      const recencyWeight = Math.pow(0.5, ageDays / RECENCY_HALF_LIFE_DAYS);
-      // Les formats non standard sont conservés mais pèsent moins (marché du
-      // format ≠ marché de la bouteille).
-      const formatWeight = sale.format === 'bouteille' ? 1 : 0.7;
-      return {
-        source: sale.source,
-        priceEur: sale.priceEur,
-        normalizedPriceEur: Math.round(normalizedPriceEur),
-        saleDate: sale.saleDate,
-        format: sale.format,
-        weight: Number((recencyWeight * formatWeight).toFixed(4)),
-        provenance: sale.provenance,
-        reference: sale.reference,
-      };
-    });
-
-    const entries = used.map((u) => ({ value: u.normalizedPriceEur, weight: u.weight }));
-    const median = weightedQuantile(entries, 0.5);
-    const p25 = weightedQuantile(entries, 0.25);
-    const p75 = weightedQuantile(entries, 0.75);
-
-    const ages = collected
-      .map((sale) => Math.max(0, (now - new Date(sale.saleDate).getTime()) / 86_400_000))
-      .sort((a, b) => a - b);
-    const medianAgeDays = Math.round(ages[Math.floor(ages.length / 2)]);
-
-    const dispersionRatio = median > 0 ? Number(((p75 - p25) / median).toFixed(4)) : null;
-
+    const { used, median, p25, p75, medianAgeDays, dispersionRatio } = computeComparableStats(collected, now);
     return {
       basis: 'ventes-comparables',
       currency: 'EUR',

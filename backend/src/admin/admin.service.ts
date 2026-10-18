@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { BottlesService } from '../bottles/bottles.service';
 import { UsersService } from '../auth/users.service';
+import { countProfiles } from '../database/profiles';
+import { userDataPersisted } from '../database/supabase-admin';
 
 export interface RevenuePoint {
   date: string; // ISO (jour)
@@ -23,6 +25,8 @@ export interface AdminStats {
 
 /** Seuil en dessous duquel une référence est considérée en stock critique. */
 export const CRITICAL_STOCK_THRESHOLD = 2;
+/** Lignes de stock critique renvoyées au tableau de bord. */
+export const CRITICAL_STOCK_LIMIT = 100;
 
 @Injectable()
 export class AdminService {
@@ -32,32 +36,31 @@ export class AdminService {
   ) {}
 
   async getStats(): Promise<AdminStats> {
-    const bottles = await this.bottlesService.getAllBottlesUnscoped();
     // Vue plateforme : agrégats sur l'ensemble des caves.
-    const stats = {
-      totalValue: bottles.reduce((sum, b) => sum + b.valeurUnitaire * b.quantite, 0),
-      totalBottles: bottles.reduce((sum, b) => sum + b.quantite, 0),
-    };
+    const summary = await this.bottlesService.getPlatformSummary(CRITICAL_STOCK_THRESHOLD, CRITICAL_STOCK_LIMIT);
 
     // Le checkout n'est pas intégré : ne pas inventer de ventes.
     const revenueSeries: RevenuePoint[] = [];
 
-    const criticalStock = bottles
-      .filter((b) => b.quantite <= CRITICAL_STOCK_THRESHOLD)
-      .sort((a, b) => a.quantite - b.quantite)
+    const criticalStock = summary.lowQuantity
       .map((b) => ({ id: b.id, nom: b.nom, millesime: b.millesime, quantite: b.quantite }));
 
     return {
       kpis: {
         revenue30d: null,
         orders30d: null,
-        usersCount: this.usersService.count(),
+        usersCount: await this.usersCount(),
         criticalStockCount: criticalStock.length,
-        totalValue: stats.totalValue,
-        totalBottles: stats.totalBottles,
+        totalValue: summary.totalValue,
+        totalBottles: summary.totalBottles,
       },
       revenueSeries,
       criticalStock,
     };
+  }
+
+  /** Comptes Supabase comptés via `profiles` ; comptes de démo en mémoire sinon. */
+  private async usersCount(): Promise<number | null> {
+    return userDataPersisted() ? countProfiles() : this.usersService.count();
   }
 }

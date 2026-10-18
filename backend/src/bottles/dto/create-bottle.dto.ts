@@ -20,7 +20,7 @@ export class CreateBottleDto implements CreateBottleInput {
   nom!: string;
 
   @IsString()
-  @Length(1, 300)
+  @Length(1, 200)
   appellation!: string;
 
   @IsIn(REGIONS)
@@ -32,10 +32,11 @@ export class CreateBottleDto implements CreateBottleInput {
   })
   millesime!: string;
 
+  /** Même borne que la table `cellar_bottles` (1 à 10 000). */
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(100000)
+  @Max(10000)
   quantite!: number;
 
   @Type(() => Number)

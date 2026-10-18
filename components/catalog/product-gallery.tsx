@@ -5,7 +5,8 @@ import Image from "next/image";
 import { ChevronLeft, ChevronRight, ZoomIn } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import type { ProductImage } from "@/lib/catalog/products";
+import { canOptimizeImage, type ProductImage } from "@/lib/catalog/products";
+import { BottlePlaceholder } from "@/components/catalog/product-card";
 
 /**
  * Galerie de la fiche produit (#28).
@@ -35,7 +36,13 @@ export function ProductGallery({
 
   if (images.length === 0) {
     return (
-      <div className="aspect-square w-full rounded-2xl border border-surface-border bg-surface-card" />
+      <div
+        role="img"
+        aria-label={`${productName} — photo non disponible`}
+        className="aspect-square w-full overflow-hidden rounded-2xl border border-surface-border bg-surface-card"
+      >
+        <BottlePlaceholder label="Photo à venir" />
+      </div>
     );
   }
 
@@ -80,6 +87,7 @@ export function ProductGallery({
           alt={active.alt}
           fill
           sizes={MAIN_SIZES}
+          unoptimized={!canOptimizeImage(active.src)}
           loading={index === 0 ? "eager" : "lazy"}
           fetchPriority={index === 0 ? "high" : "auto"}
           className="object-cover transition-transform duration-200 ease-out"
@@ -115,7 +123,14 @@ export function ProductGallery({
                 )}
               >
                 {/* alt vide : le bouton porte déjà le libellé, éviter la double annonce. */}
-                <Image src={image.src} alt="" fill sizes="140px" className="object-cover" />
+                <Image
+                  src={image.src}
+                  alt=""
+                  fill
+                  sizes="140px"
+                  unoptimized={!canOptimizeImage(image.src)}
+                  className="object-cover"
+                />
               </button>
             </li>
           ))}
@@ -141,6 +156,7 @@ export function ProductGallery({
               alt={active.alt}
               fill
               sizes="100vw"
+              unoptimized={!canOptimizeImage(active.src)}
               className="object-contain"
             />
 

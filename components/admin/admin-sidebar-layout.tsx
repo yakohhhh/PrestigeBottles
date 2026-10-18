@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import {
   IconArrowBackUp,
+  IconDatabase,
   IconLayoutDashboard,
 } from "@tabler/icons-react";
 import { Sidebar, SidebarBody, SidebarLink } from "@/components/ui/sidebar";
@@ -14,6 +15,11 @@ export function AdminSidebarLayout({ children }: { children: React.ReactNode }) 
       label: "Vue d'ensemble",
       href: "/admin",
       icon: <IconLayoutDashboard className="text-charcoal h-5 w-5 shrink-0" />,
+    },
+    {
+      label: "Sources de données",
+      href: "/admin/sources",
+      icon: <IconDatabase className="text-charcoal h-5 w-5 shrink-0" />,
     },
     {
       label: "Retour au site",

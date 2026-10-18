@@ -1,0 +1,193 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FrankfurterClient } from './connectors/frankfurter.connector';
+import { createConnectors } from './connectors';
+import { authorizeCron } from './cron-auth';
+import { MarketIngestionService } from './ingestion.service';
+import { MarketSummaryService } from './market-summary.service';
+import { MarketSyncService } from './market-sync.service';
+import { MemoryMarketStore } from './testing/memory-store';
+import type { ConnectorOutput, MarketConnector, SyncContext } from './types';
+
+const NOW = new Date('2026-10-18T05:00:00Z');
+
+class FakeConnector implements MarketConnector {
+  calls = 0;
+  constructor(
+    readonly id: string,
+    readonly phase: MarketConnector['phase'],
+    private readonly output: (ctx: SyncContext) => Promise<ConnectorOutput>,
+    private readonly configured = true,
+  ) {}
+  isConfigured() {
+    return this.configured;
+  }
+  missingConfiguration() {
+    return this.configured ? [] : ['FAKE_KEY'];
+  }
+  async fetch(ctx: SyncContext) {
+    this.calls += 1;
+    return this.output(ctx);
+  }
+}
+
+function setup(connectors: MarketConnector[]) {
+  const store = new MemoryMarketStore();
+  const wine = store.addWine({ name: 'Château Margaux', producer: 'Château Margaux', vintages: ['2015'] });
+  const fetchMock = vi.fn(async () => new Response('{}', { status: 500 }));
+  const ingestion = new MarketIngestionService(store, new FrankfurterClient({ fetch: fetchMock, sleep: async () => {} }));
+  const sync = new MarketSyncService(store, connectors, ingestion, new MarketSummaryService(store), {
+    fetch: fetchMock,
+    sleep: async () => {},
+    now: () => NOW,
+    databaseConfigured: () => true,
+  });
+  return { store, wine, sync, fetchMock };
+}
+
+const sale = (price: number, ref: string) => ({
+  wineName: 'Château Margaux',
+  vintage: '2015',
+  kind: 'enchere_frais_inclus' as const,
+  price,
+  currency: 'EUR',
+  observedAt: '2026-09-01T00:00:00Z',
+  externalRef: ref,
+  license: 'test',
+});
+
+afterEach(() => vi.unstubAllEnvs());
+
+describe('MarketSyncService', () => {
+  it('sans base : statuts « ignore » sans aucun appel réseau', async () => {
+    const fetchMock = vi.fn();
+    const store = new MemoryMarketStore();
+    const sync = new MarketSyncService(store, createConnectors(), new MarketIngestionService(store), new MarketSummaryService(store), {
+      fetch: fetchMock,
+      databaseConfigured: () => false,
+    });
+    const results = await sync.runDue();
+    expect(results.every((r) => r.status === 'ignore')).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('sources non configurées → « ignore » sans réseau ni ligne de journal', async () => {
+    for (const name of ['LWIN_CSV_URL', 'GLOBAL_WINE_SCORE_TOKEN', 'WINE_SEARCHER_API_KEY', 'LIVEX_CLIENT_KEY', 'EBAY_CLIENT_ID', 'SOTHEBYS_FEED_URL']) vi.stubEnv(name, '');
+    const { store, sync, fetchMock } = setup(createConnectors().filter((c) => !['frankfurter-bce', 'wikidata', 'prestige-bottles'].includes(c.id)));
+    const results = await sync.runDue();
+    expect(results.length).toBeGreaterThan(5);
+    expect(results.every((r) => r.status === 'ignore' && r.error?.startsWith('Non configurée'))).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(store.runs).toHaveLength(0);
+    expect(store.sources.find((s) => s.id === 'liv-ex')).toMatchObject({ lastStatus: 'ignore', lastError: 'Non configurée : LIVEX_CLIENT_KEY, LIVEX_CLIENT_SECRET', lastSyncAt: null });
+  });
+
+  it('exécute les sources dues dans l\'ordre des phases, journalise et recalcule les synthèses', async () => {
+    const order: string[] = [];
+    const prices = new FakeConnector('christies', 'prix', async () => {
+      order.push('christies');
+      return { itemsFetched: 4, observations: [sale(900, 'a'), sale(920, 'b'), sale(940, 'c'), sale(20, 'd')] };
+    });
+    const fx = new FakeConnector('frankfurter-bce', 'change', async () => {
+      order.push('fx');
+      return { itemsFetched: 1, fxRates: [{ currency: 'USD', date: '2026-10-16', ratePerEur: 1.1, source: 'test' }] };
+    });
+    const { store, wine, sync } = setup([prices, fx]);
+    const results = await sync.runDue();
+    expect(order).toEqual(['fx', 'christies']);
+    expect(results.map((r) => [r.sourceId, r.status, r.itemsInserted, r.itemsRejected])).toEqual([
+      ['frankfurter-bce', 'succes', 0, 0],
+      ['christies', 'succes', 3, 1],
+    ]);
+    expect(results[1].rejectionReasons).toEqual({ prix_inferieur_seuil: 1 });
+    expect(store.runs.map((r) => r.status)).toEqual(['succes', 'succes']);
+    expect(store.sources.find((s) => s.id === 'christies')).toMatchObject({ lastStatus: 'succes', lastSyncAt: NOW.toISOString(), observationsCount: 3 });
+    expect(store.summaries.get(wine.vintages[0].id)).toMatchObject({ basis: 'ventes-comparables', estimate_mid: 920 });
+    expect(store.indexRefreshes).toBe(1);
+
+    // Passe suivante : intervalle non écoulé → rien à faire.
+    expect(await sync.runDue()).toEqual([]);
+    expect(prices.calls).toBe(1);
+  });
+
+  it('ignore une source déjà en cours et marque « echec » une exécution interrompue', async () => {
+    const connector = new FakeConnector('acker', 'prix', async () => ({ itemsFetched: 0 }));
+    const { store, sync } = setup([connector]);
+    store.runs.push({ id: 'old', sourceId: 'acker', triggeredBy: 'cron', startedAt: new Date(NOW.getTime() - 60 * 60_000).toISOString(), status: 'en_cours' });
+    store.runs.push({ id: 'recent', sourceId: 'acker', triggeredBy: 'cron', startedAt: new Date(NOW.getTime() - 5 * 60_000).toISOString(), status: 'en_cours' });
+    const [result] = await sync.runDue();
+    expect(result).toMatchObject({ status: 'ignore', error: 'Synchronisation déjà en cours' });
+    expect(connector.calls).toBe(0);
+    expect(store.runs.find((r) => r.id === 'old')!.status).toBe('echec');
+  });
+
+  it('erreur de connecteur → « echec » journalisé sans secret', async () => {
+    const connector = new FakeConnector('zachys', 'prix', async () => {
+      throw new Error('HTTP 401 avec Bearer abc.def');
+    });
+    const { store, sync } = setup([connector]);
+    const [result] = await sync.runDue();
+    expect(result).toMatchObject({ status: 'echec', error: 'HTTP 401 avec Bearer ***' });
+    expect(store.sources.find((s) => s.id === 'zachys')!.lastError).toBe('HTTP 401 avec Bearer ***');
+  });
+
+  it('respecte le budget de temps (aucune source démarrée sans marge)', async () => {
+    const connector = new FakeConnector('bonhams', 'prix', async () => ({ itemsFetched: 0 }));
+    const { sync } = setup([connector]);
+    expect(await sync.runDue({ budgetMs: 1_000 })).toEqual([]);
+    expect(connector.calls).toBe(0);
+  });
+
+  it('run(sourceId) force une source ; une source sans synchronisation est refusée', async () => {
+    const connector = new FakeConnector('winebid', 'prix', async () => ({ itemsFetched: 1, observations: [sale(900, 'x')] }));
+    const { sync } = setup([connector]);
+    expect((await sync.run('winebid'))[0]).toMatchObject({ sourceId: 'winebid', status: 'succes', itemsInserted: 1 });
+    await expect(sync.run('open-food-facts')).rejects.toThrow(/ne se synchronise pas/);
+    await expect(sync.run('inconnue')).rejects.toThrow(/Source inconnue/);
+  });
+
+  it('import administrateur : erreurs par ligne et statut partiel', async () => {
+    const { store, sync } = setup([]);
+    const content = [
+      'wine_name,vintage,kind,price,currency,observed_at,license,lot_number',
+      'Château Margaux,2015,enchere_marteau,800,EUR,2026-06-01,Catalogue public 2026,1',
+      'Château Margaux,2015,enchere_marteau,30,EUR,2026-06-01,Catalogue public 2026,2',
+      'Château Margaux,15,enchere_marteau,800,EUR,2026-06-01,Catalogue public 2026,3',
+    ].join('\n');
+    const result = await sync.importFile({ sourceId: 'import-manuel', format: 'csv', content });
+    expect(result).toMatchObject({ status: 'partiel', itemsFetched: 3, itemsInserted: 1, itemsRejected: 2 });
+    expect(result.errors).toEqual([
+      { line: 2, reason: 'prix_inferieur_seuil' },
+      { line: 3, reason: 'vintage doit être une année plausible sur 4 chiffres ou « NV »' },
+    ]);
+    expect(store.sources.find((s) => s.id === 'import-manuel')!.lastStatus).toBe('partiel');
+    await expect(sync.importFile({ sourceId: 'ebay', format: 'csv', content })).rejects.toThrow(/Import impossible/);
+  });
+
+  it('recalcule les millésimes vendus sur la plateforme depuis le dernier passage', async () => {
+    const platform = new FakeConnector('prestige-bottles', 'interne', async () => ({ itemsFetched: 0 }));
+    const { store, wine, sync } = setup([platform]);
+    // Vente écrite par le déclencheur SQL `record_platform_sale` (simulée ici par l'ingestion).
+    await new MarketIngestionService(store).ingest(
+      { itemsFetched: 1, observations: [{ ...sale(950, 'p1'), kind: 'vente_plateforme' }] },
+      { sourceId: 'prestige-bottles', runId: null, now: NOW },
+    );
+    const [result] = await sync.runDue();
+    expect(result).toMatchObject({ sourceId: 'prestige-bottles', status: 'succes', itemsFetched: 1 });
+    expect(platform.calls).toBe(0);
+    expect(store.summaries.has(wine.vintages[0].id)).toBe(true);
+  });
+});
+
+describe('autorisation du cron', () => {
+  it('exige le Bearer CRON_SECRET (comparaison à temps constant)', () => {
+    expect(authorizeCron('Bearer s3cret', 's3cret', true)).toEqual({ ok: true });
+    expect(authorizeCron('Bearer wrong', 's3cret', true)).toMatchObject({ ok: false, status: 401 });
+    expect(authorizeCron(null, 's3cret', false)).toMatchObject({ ok: false, status: 401 });
+    expect(authorizeCron('s3cret', 's3cret', true)).toMatchObject({ ok: false, status: 401 });
+  });
+
+  it('503 en production sans secret, ouvert en développement', () => {
+    expect(authorizeCron('Bearer x', undefined, true)).toEqual({ ok: false, status: 503, message: 'CRON_SECRET non configuré' });
+    expect(authorizeCron(null, '', false)).toEqual({ ok: true });
+  });
+});

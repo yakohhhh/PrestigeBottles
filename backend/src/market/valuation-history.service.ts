@@ -1,5 +1,15 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { createHash } from 'node:crypto';
+import {
+  DbProvider,
+  defaultDb,
+  fetchAll,
+  isUuid,
+  toIso,
+  toNumber,
+  unwrap,
+} from '../database/postgrest';
+import { userDataPersisted } from '../database/supabase-admin';
 import { MarketValuation, ValuationQuery } from './market-valuation.service';
 
 /** Version archivée d'une valorisation (#72) : auditable et rejouable. */
@@ -35,66 +45,221 @@ function hashInputs(query: ValuationQuery): string {
   return createHash('sha256').update(payload).digest('hex');
 }
 
+/** Montants archivés au centime (colonnes `numeric(12,2)`). */
+function cents(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+export const VALUATION_HISTORY_REPOSITORY = Symbol('VALUATION_HISTORY_REPOSITORY');
+
+/** Historique par bouteille ; le propriétaire est toujours fourni et filtré. */
+export interface ValuationHistoryRepository {
+  latest(bottleId: string, ownerId: string): Promise<ValuationVersion | null>;
+  list(bottleId: string, ownerId: string): Promise<ValuationVersion[]>;
+  /** `null` si cette version existe déjà (enregistrement concurrent). */
+  insert(version: ValuationVersion, ownerId: string): Promise<ValuationVersion | null>;
+  confirm(bottleId: string, ownerId: string, version: number, at: string): Promise<void>;
+}
+
+export function createValuationHistoryRepository(): ValuationHistoryRepository {
+  return userDataPersisted() ? new SupabaseValuationHistoryRepository() : new InMemoryValuationHistoryRepository();
+}
+
+export class InMemoryValuationHistoryRepository implements ValuationHistoryRepository {
+  private readonly history = new Map<string, { ownerId: string; versions: ValuationVersion[] }>();
+
+  async latest(bottleId: string, ownerId: string): Promise<ValuationVersion | null> {
+    const versions = await this.list(bottleId, ownerId);
+    return versions[versions.length - 1] ?? null;
+  }
+
+  async list(bottleId: string, ownerId: string): Promise<ValuationVersion[]> {
+    const entry = this.history.get(bottleId);
+    return entry && entry.ownerId === ownerId ? entry.versions.map((version) => ({ ...version })) : [];
+  }
+
+  async insert(version: ValuationVersion, ownerId: string): Promise<ValuationVersion | null> {
+    const entry = this.history.get(version.bottleId) ?? { ownerId, versions: [] };
+    if (entry.ownerId !== ownerId || entry.versions.some((existing) => existing.version === version.version)) return null;
+    entry.versions.push({ ...version });
+    this.history.set(version.bottleId, entry);
+    return { ...version };
+  }
+
+  async confirm(bottleId: string, ownerId: string, version: number, at: string): Promise<void> {
+    const entry = this.history.get(bottleId);
+    const target = entry?.ownerId === ownerId ? entry.versions.find((candidate) => candidate.version === version) : undefined;
+    if (target) target.lastConfirmedAt = at;
+  }
+}
+
+/** Ligne de `public.bottle_valuation_versions`. */
+export interface ValuationVersionRow {
+  id?: string;
+  bottle_id: string;
+  owner_id: string;
+  version: number;
+  recorded_at: string;
+  last_confirmed_at: string;
+  inputs_hash: string;
+  evidence_hash: string;
+  basis: string;
+  estimated_low: number | string;
+  estimated_mid: number | string;
+  estimated_high: number | string;
+  condition_multiplier: number | string;
+  sources: string[] | null;
+  comparable_refs: string[] | null;
+  fallback_reason: string | null;
+}
+
+export function valuationVersionFromRow(row: ValuationVersionRow): ValuationVersion {
+  return {
+    version: row.version,
+    bottleId: row.bottle_id,
+    recordedAt: toIso(row.recorded_at),
+    lastConfirmedAt: toIso(row.last_confirmed_at),
+    inputsHash: row.inputs_hash,
+    evidenceHash: row.evidence_hash,
+    basis: row.basis as ValuationVersion['basis'],
+    estimatedLow: toNumber(row.estimated_low),
+    estimatedMid: toNumber(row.estimated_mid),
+    estimatedHigh: toNumber(row.estimated_high),
+    conditionMultiplier: toNumber(row.condition_multiplier),
+    sources: [...(row.sources ?? [])],
+    comparableRefs: [...(row.comparable_refs ?? [])],
+    ...(row.fallback_reason ? { fallbackReason: row.fallback_reason } : {}),
+  };
+}
+
+export function valuationVersionToRow(version: ValuationVersion, ownerId: string): ValuationVersionRow {
+  return {
+    bottle_id: version.bottleId,
+    owner_id: ownerId,
+    version: version.version,
+    recorded_at: version.recordedAt,
+    last_confirmed_at: version.lastConfirmedAt,
+    inputs_hash: version.inputsHash,
+    evidence_hash: version.evidenceHash,
+    basis: version.basis,
+    estimated_low: version.estimatedLow,
+    estimated_mid: version.estimatedMid,
+    estimated_high: version.estimatedHigh,
+    condition_multiplier: version.conditionMultiplier,
+    sources: version.sources,
+    comparable_refs: version.comparableRefs,
+    fallback_reason: version.fallbackReason ?? null,
+  };
+}
+
+const TABLE = 'bottle_valuation_versions';
+
+/** Historique dans `public.bottle_valuation_versions` (unicité bouteille + version). */
+export class SupabaseValuationHistoryRepository implements ValuationHistoryRepository {
+  constructor(private readonly db: DbProvider = defaultDb) {}
+
+  async latest(bottleId: string, ownerId: string): Promise<ValuationVersion | null> {
+    if (!isUuid(bottleId)) return null;
+    const result = await this.db().from(TABLE).select('*').eq('bottle_id', bottleId).eq('owner_id', ownerId)
+      .order('version', { ascending: false }).limit(1).maybeSingle();
+    const row = unwrap(result, 'dernière valorisation') as ValuationVersionRow | null;
+    return row ? valuationVersionFromRow(row) : null;
+  }
+
+  async list(bottleId: string, ownerId: string): Promise<ValuationVersion[]> {
+    if (!isUuid(bottleId)) return [];
+    const rows = await fetchAll<ValuationVersionRow>(
+      (from, to) => this.db().from(TABLE).select('*').eq('bottle_id', bottleId).eq('owner_id', ownerId)
+        .order('version', { ascending: true }).range(from, to),
+      'historique valorisations',
+    );
+    return rows.map(valuationVersionFromRow);
+  }
+
+  async insert(version: ValuationVersion, ownerId: string): Promise<ValuationVersion | null> {
+    const result = await this.db().from(TABLE).insert(valuationVersionToRow(version, ownerId)).select('*').single();
+    if (result.error?.code === '23505') return null;
+    return valuationVersionFromRow(unwrap(result, 'archivage valorisation') as ValuationVersionRow);
+  }
+
+  async confirm(bottleId: string, ownerId: string, version: number, at: string): Promise<void> {
+    const result = await this.db().from(TABLE).update({ last_confirmed_at: at })
+      .eq('bottle_id', bottleId).eq('owner_id', ownerId).eq('version', version);
+    unwrap(result, 'confirmation valorisation');
+  }
+}
+
 /**
  * Historique versionné des valorisations (#72). Une nouvelle version n'est
  * créée que si les entrées OU le résultat changent (nouvelles ingestions de
  * comparables, état modifié...) ; un recalcul identique confirme la version
- * courante au lieu de dupliquer.
+ * courante au lieu de dupliquer. Persisté dans Supabase quand les comptes et la
+ * base sont configurés, sinon en mémoire.
  */
 @Injectable()
 export class ValuationHistoryService {
-  private readonly history = new Map<string, ValuationVersion[]>();
+  private readonly repository: ValuationHistoryRepository;
 
-  record(bottleId: string, query: ValuationQuery, valuation: MarketValuation): ValuationVersion {
+  constructor(@Optional() @Inject(VALUATION_HISTORY_REPOSITORY) repository?: ValuationHistoryRepository) {
+    this.repository = repository ?? createValuationHistoryRepository();
+  }
+
+  async record(bottleId: string, ownerId: string, query: ValuationQuery, valuation: MarketValuation): Promise<ValuationVersion> {
     const inputsHash = hashInputs(query);
     const evidenceHash = createHash('sha256').update(JSON.stringify({
       comparables: [...valuation.comparablesUsed].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
       sources: [...valuation.sources].sort(), condition: valuation.conditionImpact,
       stats: valuation.stats, fallbackReason: valuation.fallbackReason ?? null,
     })).digest('hex');
-    const versions = this.history.get(bottleId) ?? [];
-    const latest = versions[versions.length - 1];
-    const now = new Date().toISOString();
+    const estimatedLow = cents(valuation.estimatedLow);
+    const estimatedMid = cents(valuation.estimatedMid);
+    const estimatedHigh = cents(valuation.estimatedHigh);
 
-    const sameAsLatest =
-      latest &&
-      latest.inputsHash === inputsHash &&
-      latest.evidenceHash === evidenceHash &&
-      latest.estimatedMid === valuation.estimatedMid &&
-      latest.estimatedLow === valuation.estimatedLow &&
-      latest.estimatedHigh === valuation.estimatedHigh &&
-      latest.basis === valuation.basis;
+    // Deux tentatives : une écriture concurrente de la même version est relue puis comparée.
+    for (let attempt = 0; ; attempt++) {
+      const latest = await this.repository.latest(bottleId, ownerId);
+      const now = new Date().toISOString();
 
-    if (sameAsLatest) {
-      latest.lastConfirmedAt = now;
-      return latest;
+      const sameAsLatest =
+        latest &&
+        latest.inputsHash === inputsHash &&
+        latest.evidenceHash === evidenceHash &&
+        cents(latest.estimatedMid) === estimatedMid &&
+        cents(latest.estimatedLow) === estimatedLow &&
+        cents(latest.estimatedHigh) === estimatedHigh &&
+        latest.basis === valuation.basis;
+
+      if (latest && sameAsLatest) {
+        await this.repository.confirm(bottleId, ownerId, latest.version, now);
+        return { ...latest, lastConfirmedAt: now };
+      }
+
+      const version: ValuationVersion = {
+        version: (latest?.version ?? 0) + 1,
+        bottleId,
+        recordedAt: now,
+        lastConfirmedAt: now,
+        inputsHash,
+        evidenceHash,
+        basis: valuation.basis,
+        estimatedLow,
+        estimatedMid,
+        estimatedHigh,
+        conditionMultiplier: valuation.conditionImpact.multiplier,
+        sources: [...valuation.sources],
+        comparableRefs: valuation.comparablesUsed
+          .map((c) => c.reference ?? `${c.source}@${c.saleDate}`)
+          .sort(),
+        ...(valuation.fallbackReason !== undefined ? { fallbackReason: valuation.fallbackReason } : {}),
+      };
+
+      const saved = await this.repository.insert(version, ownerId);
+      if (saved) return saved;
+      if (attempt >= 1) throw new Error('Archivage de la valorisation impossible : versions concurrentes');
     }
-
-    const version: ValuationVersion = {
-      version: (latest?.version ?? 0) + 1,
-      bottleId,
-      recordedAt: now,
-      lastConfirmedAt: now,
-      inputsHash,
-      evidenceHash,
-      basis: valuation.basis,
-      estimatedLow: valuation.estimatedLow,
-      estimatedMid: valuation.estimatedMid,
-      estimatedHigh: valuation.estimatedHigh,
-      conditionMultiplier: valuation.conditionImpact.multiplier,
-      sources: [...valuation.sources],
-      comparableRefs: valuation.comparablesUsed
-        .map((c) => c.reference ?? `${c.source}@${c.saleDate}`)
-        .sort(),
-      fallbackReason: valuation.fallbackReason,
-    };
-
-    versions.push(version);
-    this.history.set(bottleId, versions);
-    return version;
   }
 
-  getHistory(bottleId: string): ValuationVersion[] {
-    return [...(this.history.get(bottleId) ?? [])];
+  async getHistory(bottleId: string, ownerId: string): Promise<ValuationVersion[]> {
+    return this.repository.list(bottleId, ownerId);
   }
 }
