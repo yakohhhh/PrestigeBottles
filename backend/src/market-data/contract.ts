@@ -1,0 +1,285 @@
+/**
+ * Contrat de l'API « données de marché » partagé par le backend (NestJS et
+ * embarqué) et le frontend (`lib/api.ts`). Types purs, sans dépendance :
+ * importable des deux côtés.
+ *
+ * Routes (préfixe `/api`, côté navigateur `/backend-api`) :
+ *
+ * | Méthode | Route                              | Accès  | Réponse                     |
+ * | ------- | ---------------------------------- | ------ | --------------------------- |
+ * | GET     | /market/overview                   | public | MarketOverview              |
+ * | GET     | /market/wines                      | public | Paginated<MarketWine>       |
+ * | GET     | /market/wines/:wineVintageId       | public | MarketWineDetail            |
+ * | GET     | /market/auctions                   | public | Paginated<AuctionResult>    |
+ * | GET     | /market/sources                    | public | MarketSourceStatus[]        |
+ * | GET     | /market/sync-runs                  | admin  | SyncRunSummary[]            |
+ * | POST    | /market/sync                       | admin  | SyncRunSummary[]            |
+ * | POST    | /market/import                     | admin  | ImportResult                |
+ * | GET     | /api/cron/market-sync (Next only)  | cron   | SyncRunSummary[]            |
+ */
+
+export type WineTypeCode =
+  | 'vin_rouge'
+  | 'vin_blanc'
+  | 'vin_rose'
+  | 'vin_liquoreux'
+  | 'vin_effervescent'
+  | 'champagne';
+
+export type ObservationKind =
+  | 'enchere_marteau'
+  | 'enchere_frais_inclus'
+  | 'transaction_bourse'
+  | 'offre_bourse'
+  | 'demande_bourse'
+  | 'prix_marchand'
+  | 'annonce_marketplace'
+  | 'vente_marketplace'
+  | 'vente_plateforme';
+
+/** Natures qui correspondent à un prix réellement payé (base de la cote). */
+export const REALIZED_KINDS: readonly ObservationKind[] = [
+  'enchere_marteau',
+  'enchere_frais_inclus',
+  'transaction_bourse',
+  'vente_marketplace',
+  'vente_plateforme',
+];
+
+export type SyncStatus = 'en_cours' | 'succes' | 'partiel' | 'echec' | 'ignore';
+export type ValuationBasis = 'ventes-comparables' | 'donnees-insuffisantes';
+
+export interface Paginated<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+/** Une bouteille (vin × millésime) du référentiel, avec sa synthèse de marché. */
+export interface MarketWine {
+  wineVintageId: string;
+  wineId: string;
+  wineSlug: string;
+  wineName: string;
+  vintage: string;
+  wineType: WineTypeCode;
+  region: string;
+  country: string;
+  classification: string | null;
+  producerName: string;
+  appellationName: string | null;
+  lwin7: string | null;
+  lwin11: string | null;
+  drinkFrom: number | null;
+  drinkTo: number | null;
+  criticScore: number | null;
+  basis: ValuationBasis;
+  /** Fourchette issue des ventes conclues (€ pour 75 cl), null si données insuffisantes. */
+  estimateLow: number | null;
+  estimateMid: number | null;
+  estimateHigh: number | null;
+  comparablesCount: number;
+  sourcesCount: number;
+  lastSaleEur: number | null;
+  lastSaleAt: string | null;
+  lastSaleVenue: string | null;
+  auctionResults12m: number;
+  retailMinEur: number | null;
+  retailAvgEur: number | null;
+  retailMaxEur: number | null;
+  listingsCount: number;
+  listingsMinEur: number | null;
+  trend12mPct: number | null;
+  liquidityScore: number | null;
+  /** Valeur de référence ≥ 50 € : visible sur le site. */
+  isEligible: boolean;
+  computedAt: string | null;
+}
+
+export interface MarketObservation {
+  id: string;
+  sourceId: string;
+  sourceName: string;
+  kind: ObservationKind;
+  rawName: string;
+  price: number;
+  currency: string;
+  priceEur: number;
+  priceEur75cl: number;
+  includesBuyerPremium: boolean | null;
+  buyerPremiumPct: number | null;
+  format: string;
+  lotQuantity: number;
+  observedAt: string;
+  country: string | null;
+  venue: string | null;
+  saleName: string | null;
+  lotNumber: string | null;
+  url: string | null;
+  provenance: string | null;
+}
+
+export interface ValuationPoint {
+  asOf: string;
+  basis: ValuationBasis;
+  low: number | null;
+  mid: number | null;
+  high: number | null;
+  comparablesCount: number;
+}
+
+export interface MarketWineDetail {
+  wine: MarketWine;
+  valuationHistory: ValuationPoint[];
+  /** Ventes conclues (enchères, bourses, plateformes), plus récentes d'abord. */
+  sales: MarketObservation[];
+  /** Prix marchands et offres de bourse : contexte, pas des ventes. */
+  offers: MarketObservation[];
+  /** Annonces actives sur d'autres plateformes. */
+  listings: MarketObservation[];
+}
+
+export interface AuctionResult {
+  id: string;
+  observedAt: string;
+  sourceId: string;
+  venue: string | null;
+  saleName: string | null;
+  lotNumber: string | null;
+  kind: ObservationKind;
+  price: number;
+  currency: string;
+  priceEur: number;
+  priceEur75cl: number;
+  includesBuyerPremium: boolean | null;
+  format: string;
+  lotQuantity: number;
+  url: string | null;
+  wineVintageId: string;
+  wineName: string;
+  vintage: string;
+  region: string;
+  wineType: WineTypeCode;
+}
+
+export interface MarketIndexSeries {
+  code: string;
+  label: string;
+  points: { date: string; value: number; constituents: number }[];
+  latest: number | null;
+  change30dPct: number | null;
+  change12mPct: number | null;
+}
+
+export interface MarketSourceStatus {
+  id: string;
+  name: string;
+  kind: string;
+  access: string;
+  homepage: string | null;
+  licenseNote: string;
+  /** Noms des variables d'environnement attendues (jamais leurs valeurs). */
+  requiredEnv: string[];
+  /** Identifiants présents côté serveur. */
+  configured: boolean;
+  enabled: boolean;
+  lastSyncAt: string | null;
+  lastStatus: SyncStatus | null;
+  lastError: string | null;
+  observationsCount: number;
+}
+
+export interface MarketOverview {
+  /** Faux tant que Supabase n'est pas configuré : l'interface affiche ses gabarits vides. */
+  databaseConfigured: boolean;
+  asOf: string;
+  totals: {
+    wines: number;
+    vintages: number;
+    eligibleVintages: number;
+    observations: number;
+    auctionResults12m: number;
+    sourcesConfigured: number;
+    sourcesTotal: number;
+  };
+  indices: MarketIndexSeries[];
+  topMovers: { up: MarketWine[]; down: MarketWine[] };
+  latestAuctions: AuctionResult[];
+  sources: MarketSourceStatus[];
+}
+
+export interface ListMarketWinesParams {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  region?: string;
+  wineType?: WineTypeCode;
+  vintage?: string;
+  /** Défaut `true` : seules les bouteilles ≥ 50 € sont listées. */
+  eligibleOnly?: boolean;
+  sortBy?: 'estimateMid' | 'trend12mPct' | 'lastSaleAt' | 'wineName' | 'vintage' | 'liquidityScore';
+  sortOrder?: 'asc' | 'desc';
+}
+
+export interface ListAuctionsParams {
+  page?: number;
+  pageSize?: number;
+  region?: string;
+  wineType?: WineTypeCode;
+  sourceId?: string;
+  /** ISO date (inclus). */
+  from?: string;
+}
+
+export interface SyncRunSummary {
+  id: string | null;
+  sourceId: string;
+  status: SyncStatus;
+  startedAt: string;
+  finishedAt: string | null;
+  itemsFetched: number;
+  itemsInserted: number;
+  itemsUpdated: number;
+  itemsRejected: number;
+  rejectionReasons: Record<string, number>;
+  error: string | null;
+}
+
+/** Ligne du gabarit d'import (docs/templates/market-observations.csv). */
+export interface ImportRow {
+  wine_name: string;
+  producer?: string;
+  vintage: string;
+  region?: string;
+  wine_type?: WineTypeCode;
+  kind: ObservationKind;
+  price: number;
+  currency?: string;
+  format?: string;
+  lot_quantity?: number;
+  includes_buyer_premium?: boolean;
+  buyer_premium_pct?: number;
+  observed_at: string;
+  country?: string;
+  venue?: string;
+  sale_name?: string;
+  lot_number?: string;
+  url?: string;
+  provenance?: string;
+  external_ref?: string;
+  license: string;
+}
+
+export interface ImportRequest {
+  sourceId: string;
+  format: 'csv' | 'json';
+  /** Contenu du fichier (CSV avec en-têtes du gabarit, ou tableau JSON d'ImportRow). */
+  content: string;
+}
+
+export interface ImportResult extends SyncRunSummary {
+  /** Lignes refusées : numéro de ligne (1 = première ligne de données) et motif. */
+  errors: { line: number; reason: string }[];
+}
