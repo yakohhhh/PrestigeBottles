@@ -72,7 +72,9 @@ describe('MarketSyncService', () => {
 
   it('sources non configurées → « ignore » sans réseau ni ligne de journal', async () => {
     for (const name of ['LWIN_CSV_URL', 'GLOBAL_WINE_SCORE_TOKEN', 'WINE_SEARCHER_API_KEY', 'LIVEX_CLIENT_KEY', 'EBAY_CLIENT_ID', 'SOTHEBYS_FEED_URL']) vi.stubEnv(name, '');
-    const { store, sync, fetchMock } = setup(createConnectors().filter((c) => !['frankfurter-bce', 'wikidata', 'open-prices', 'prestige-bottles'].includes(c.id)));
+    const { store, sync, fetchMock } = setup(
+      createConnectors().filter((c) => !['frankfurter-bce', 'wikidata', 'open-prices', 'faits-publics', 'prestige-bottles'].includes(c.id)),
+    );
     const results = await sync.runDue();
     expect(results.length).toBeGreaterThan(5);
     expect(results.every((r) => r.status === 'ignore' && r.error?.startsWith('Non configurée'))).toBe(true);

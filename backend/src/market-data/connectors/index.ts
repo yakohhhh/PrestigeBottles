@@ -1,5 +1,6 @@
 import type { MarketConnector } from '../types';
 import { EbayConnector } from './ebay.connector';
+import { FaitsPublicsConnector } from './faits-publics.connector';
 import { FrankfurterConnector } from './frankfurter.connector';
 import { GlobalWineScoreConnector } from './global-wine-score.connector';
 import { LicensedFeedConnector, LICENSED_FEED_SOURCES } from './licensed-feed.connector';
@@ -13,6 +14,8 @@ import { WineSearcherConnector } from './wine-searcher.connector';
 /**
  * Connecteurs synchronisables. `open-food-facts` (recherche à la demande) et
  * `import-manuel` (envoi administrateur) n'ont pas de synchronisation.
+ * Dans une même phase, l'ordre de cette liste est l'ordre d'exécution :
+ * `faits-publics` (sans réseau hors taux BCE) passe en tête des prix.
  */
 export function createConnectors(): MarketConnector[] {
   return [
@@ -20,6 +23,7 @@ export function createConnectors(): MarketConnector[] {
     new WikidataConnector(),
     new LwinConnector(),
     new GlobalWineScoreConnector(),
+    new FaitsPublicsConnector(),
     new WineSearcherConnector(),
     new OpenPricesConnector(),
     new LivexConnector(),
@@ -30,6 +34,7 @@ export function createConnectors(): MarketConnector[] {
 }
 
 export { EbayConnector } from './ebay.connector';
+export { FAITS_PUBLICS_SOURCE_ID, FaitsPublicsConnector, fxSeriesWindows } from './faits-publics.connector';
 export { FrankfurterClient, FrankfurterConnector } from './frankfurter.connector';
 export { GlobalWineScoreConnector } from './global-wine-score.connector';
 export { LicensedFeedConnector, LICENSED_FEED_SOURCES } from './licensed-feed.connector';
