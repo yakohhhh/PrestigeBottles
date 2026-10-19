@@ -10,6 +10,7 @@ import {
   fetchMarketWines,
   fetchMyListings,
   importMarketData,
+  scanLabel,
   triggerMarketSync,
   updateListing,
   type CreateListingInput,
@@ -136,5 +137,26 @@ describe("cave : synchronisation après mutation", () => {
     fetchMock.mockResolvedValueOnce(json({}, 500));
     await expect(deleteBottle("b1")).rejects.toThrow();
     expect(listener).not.toHaveBeenCalled();
+  });
+});
+
+describe("scanLabel", () => {
+  const scanResult = {
+    scanData: {
+      rawText: "SAINT-JOSEPH", confidence: 62, detectedDomain: "Saint-Joseph", detectedVintage: 2019,
+      detectedAppellation: "Saint-Joseph", detectedRegion: "Rhone", detectedQuality: "Inconnu", scannedAt: "2026-10-19T09:15:50.000Z",
+    },
+    valuation: { estimatedLow: 24, estimatedMid: 30, estimatedHigh: 36, liquidityScore: 40, marketTrend: "stable", confidence: 35 },
+  };
+  const image = new File([new Uint8Array([0xff, 0xd8, 0xff])], "etiquette.jpg", { type: "image/jpeg" });
+
+  it("extrait le résultat de l'enveloppe renvoyée par le backend", async () => {
+    fetchMock.mockResolvedValueOnce(json({ success: true, message: "Wine bottle scanned successfully", scanResult, timestamp: "2026-10-19T09:15:50.000Z" }, 201));
+    await expect(scanLabel(image)).resolves.toEqual(scanResult);
+  });
+
+  it("refuse une réponse sans étiquette exploitable au lieu de faire planter l'interface", async () => {
+    fetchMock.mockResolvedValueOnce(json({ success: true }, 201));
+    await expect(scanLabel(image)).rejects.toThrow(/Réponse du scan invalide/);
   });
 });

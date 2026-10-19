@@ -186,12 +186,9 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
         valeurUnitaire: valuation.estimatedMid,
         confiance: valuation.confidence,
         liquidite: valuation.liquidityScore,
-        tendance12m:
-          valuation.marketTrend === "up"
-            ? 8
-            : valuation.marketTrend === "down"
-            ? -3
-            : 2,
+        // Aucune évolution chiffrée n'est connue au scan : la tendance vient
+        // ensuite des ventes comparables, jamais d'une valeur inventée.
+        tendance12m: 0,
       });
       onBottleAdded(bottle);
       onClose();

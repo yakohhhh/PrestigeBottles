@@ -479,7 +479,11 @@ export async function scanLabel(imageFile: File): Promise<ScanResult> {
     const text = await res.text().catch(() => '');
     throw new Error(`OCR failed (${res.status}): ${text}`);
   }
-  return res.json();
+  // Le backend (Nest et embarqué) enveloppe le résultat : { success, message, scanResult, timestamp }.
+  const body = (await res.json()) as { scanResult?: ScanResult } & Partial<ScanResult>;
+  const result = body.scanResult ?? (body.scanData && body.valuation ? (body as ScanResult) : undefined);
+  if (!result?.scanData || !result.valuation) throw new Error('Réponse du scan invalide : aucune étiquette exploitable');
+  return result;
 }
 
 /**
