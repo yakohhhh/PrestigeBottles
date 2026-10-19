@@ -6,10 +6,11 @@ ouverte ne publie de **vente conclue** de grand vin (voir
 acteurs établis ont bâti leurs bases sur des ventes réelles, qu'ils opèrent
 (Liv-ex est une bourse, iDealwine et Acker vendent aux enchères), qu'ils
 agrègent (Wine-Searcher indexe les tarifs de dizaines de milliers de
-marchands, qui ont intérêt à y figurer) ou qu'ils compilent sous licence. Une partie de ces ventes est **publiée** par
-ceux qui les réalisent : communiqués de résultats des maisons de ventes,
-articles de presse spécialisée, transactions commentées par Liv-ex sur son
-blog. Ce jeu de données reprend ces faits publiés, un par un, avec leur source.
+marchands, qui ont intérêt à y figurer) ou qu'ils compilent sous licence.
+Une partie de ces ventes est **publiée** par ceux qui les réalisent :
+communiqués et pages de résultats des maisons de ventes, articles de presse
+spécialisée, transactions commentées par Liv-ex sur son blog. Ce jeu de
+données reprend ces faits publiés, un par un, avec leur source.
 
 Code : `backend/src/market-data/faits-publics.data.ts` (le jeu),
 `backend/src/market-data/connectors/faits-publics.connector.ts` (la source),
@@ -30,7 +31,7 @@ migration `supabase/migrations/20261019000500_source_faits_publics.sql`.
 
 Répartition par année : 2010 (1), 2020 (14), 2021 (36), 2022 (9), 2023 (40), 2024 (90), 2025 (117), 2026 (180).
 
-Maisons de ventes, bourse et monopoles (22) : Waddington's (85), Acker (73), Sotheby's (48), Systembolaget (46), Vinmonopolet (30), Baghera/wines (26), Millon – Les Salons du Trocadéro (24), Christie's (22), Zachys (17), Hôtel des Ventes de Lyon – Bérard-Jeanroy-Rousselot (16), Liv-ex (16), Bonhams (13), Hôtel des Ventes Bordeaux Quinconces (12), Millon – Salle VV (12), Strauss & Co (12), Hôtel des ventes d'Avignon (10), Millon – Au Corner (9), SAQ (7), LCBO (5), Hart Davis Hart (2), Finarte (1), Langton's (1).
+Maisons de ventes, bourse et monopoles (20) : Waddington's (85), Acker (73), Sotheby's (48), Systembolaget (46), Millon (45), Vinmonopolet (30), Baghera/wines (26), Christie's (22), Zachys (17), Hôtel des Ventes de Lyon – Bérard-Jeanroy-Rousselot (16), Liv-ex (16), Bonhams (13), Hôtel des Ventes Bordeaux Quinconces (12), Strauss & Co (12), Hôtel des ventes d'Avignon (10), SAQ (7), LCBO (5), Hart Davis Hart (2), Finarte (1), Langton's (1).
 
 Pages sources par site (24 sites, 278 pages) : wineindustryadvisor.com (81), waddingtons.ca (73), systembolaget.se (46), millon.com (45), decanter.com (42), vinmonopolet.no (30), auction.zachys.com (17), wineinvestment.com (17), liv-ex.com (16), lyon-encheres.fr (16), thedrinksbusiness.com (16), hdv-quinconces.com (12), macaubusiness.com (12), straussart.co.za (12), wine.waddingtons.ca (12), bonhams.com (11), avignon-encheres.com (10), saq.com (7), lcbo.com (5), sothebys.com (2), winespectator.com (2), businesswire.com (1), endeavourgroup.com.au (1), winenews.it (1).
 
