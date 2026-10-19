@@ -50,12 +50,17 @@ export interface FaitPublic {
   /** Enchères : le prix publié inclut-il la commission acheteur ? */
   includes_buyer_premium?: boolean;
   buyer_premium_pct?: number;
+  /**
+   * Enchères : frais acheteur lus sur la page (`publie`) ou déduits (`deduit` : montant égal à un
+   * prix marteau rond majoré du taux de la maison, raisonnement dans `notes`).
+   */
+  buyer_premium_basis?: 'publie' | 'deduit';
   /** Bourse : `false` (in bond) ; prix public : `true` (TTC). */
   includes_vat?: boolean;
   /** Date de la vente, de la transaction ou du relevé (AAAA-MM-JJ). */
   observed_at: string;
-  /** Pays du lieu de vente (ISO 3166-1 alpha-2). */
-  country: string;
+  /** Pays du lieu de vente (ISO 3166-1 alpha-2), absent si la page ne le dit pas. */
+  country?: string;
   venue: string;
   sale_name?: string;
   lot_number?: string;
@@ -76,7 +81,7 @@ export const FAITS_PUBLICS_VERSION = '2026-10-19';
 export const FAITS_PUBLICS: readonly FaitPublic[] = [
   {
     wine_name: 'Château d\'Yquem', producer: 'Château d\'Yquem', vintage: '1857', wine_type: 'vin_liquoreux',
-    kind: 'enchere_frais_inclus', price: 14640, currency: 'CHF', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 14640, currency: 'CHF', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2026-05-10', country: 'CH', venue: 'Baghera/wines (Lion d\'Or, Cologny, Genève)', sale_name: 'KIPLING #15 Prelude',
     url: 'https://wineindustryadvisor.com/2026/05/12/baghera-wines-totals-nearly-chf-2-million-in-its-anniversary-sales/',
     external_ref: 'baghera-wines-lion-d-or-cologny-geneve:2026-05-10:kipling-15-prelude:chateau-d-yquem:1857:bouteille',
@@ -86,7 +91,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château d\'Yquem', producer: 'Château d\'Yquem', vintage: '1861', wine_type: 'vin_liquoreux',
-    kind: 'enchere_frais_inclus', price: 13420, currency: 'CHF', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 13420, currency: 'CHF', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2026-05-10', country: 'CH', venue: 'Baghera/wines (Lion d\'Or, Cologny, Genève)', sale_name: 'KIPLING #15 Prelude',
     url: 'https://wineindustryadvisor.com/2026/05/12/baghera-wines-totals-nearly-chf-2-million-in-its-anniversary-sales/',
     external_ref: 'baghera-wines-lion-d-or-cologny-geneve:2026-05-10:kipling-15-prelude:chateau-d-yquem:1861:bouteille',
@@ -96,7 +101,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Ducru-Beaucaillou', producer: 'Château Ducru-Beaucaillou', vintage: '1945', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 21960, currency: 'EUR', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 21960, currency: 'EUR', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-06-23', country: 'FR', venue: 'Baghera/wines (chais du Château Ducru-Beaucaillou, Saint-Julien)', sale_name: 'The Unprecedented Collection from the Cellars of Château Ducru-Beaucaillou',
     url: 'https://wineindustryadvisor.com/?p=79946',
     external_ref: 'baghera-wines-chais-du-chateau-ducru-beaucaillou-saint-julien:2024-06-23:the-unprecedented-collection-from-the-ce:chateau-ducru-beaucaillou:1945:magnum',
@@ -106,7 +111,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Ducru-Beaucaillou', producer: 'Château Ducru-Beaucaillou', vintage: '1953', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 6100, currency: 'EUR', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 6100, currency: 'EUR', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-06-23', country: 'FR', venue: 'Baghera/wines (chais du Château Ducru-Beaucaillou, Saint-Julien)', sale_name: 'The Unprecedented Collection from the Cellars of Château Ducru-Beaucaillou', lot_number: '321',
     url: 'https://wineindustryadvisor.com/?p=79946',
     external_ref: 'baghera-wines-chais-du-chateau-ducru-beaucaillou-saint-julien:2024-06-23:lot-321:chateau-ducru-beaucaillou:1953:bouteille',
@@ -116,7 +121,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Ducru-Beaucaillou', producer: 'Château Ducru-Beaucaillou', vintage: '1961', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 2291.67, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 2291.67, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2022-11-11', country: 'US', venue: 'Zachys (restaurant Manhatta, New York)', sale_name: 'A Winemaker\'s Cellar',
     url: 'https://auction.zachys.com/awinemakerscellar',
     external_ref: 'zachys-restaurant-manhatta-new-york:2022-11-11:a-winemaker-s-cellar:chateau-ducru-beaucaillou:1961:bouteille',
@@ -126,7 +131,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Figeac', producer: 'Château Figeac', vintage: '1982', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 9375, currency: 'USD', format: 'imperiale', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 9375, currency: 'USD', format: 'imperiale', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2023-09-07', country: 'US', venue: 'Sotheby\'s (États-Unis, ville non précisée)', sale_name: 'Monumental Cellar (vente d\'un collectionneur unique)',
     url: 'https://www.decanter.com/wine-news/petrus-collection-helps-sothebys-auction-hit-9-3m-sales-in-us-511173',
     external_ref: 'sotheby-s-etats-unis-ville-non-precisee:2023-09-07:monumental-cellar-vente-d-un-collectionn:chateau-figeac:1982:imperiale',
@@ -136,7 +141,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Haut-Brion', producer: 'Château Haut-Brion', vintage: '1899', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 33333.33, currency: 'USD', format: 'bouteille', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 33333.33, currency: 'USD', format: 'bouteille', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-09-19', country: 'US', venue: 'Zachys, The Pool (New York)', sale_name: 'The Jacqueline (de Rothschild) Piatigorsky Collection',
     url: 'https://auction.zachys.com/Zachysshattersrecords',
     external_ref: 'zachys-the-pool-new-york:2025-09-19:the-jacqueline-de-rothschild-piatigorsky:chateau-haut-brion:1899:bouteille',
@@ -146,7 +151,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Haut-Brion', producer: 'Château Haut-Brion', vintage: '1899', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 35416.67, currency: 'USD', format: 'bouteille', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 35416.67, currency: 'USD', format: 'bouteille', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-09-19', country: 'US', venue: 'Zachys, The Pool (New York)', sale_name: 'The Jacqueline (de Rothschild) Piatigorsky Collection',
     url: 'https://auction.zachys.com/Zachysshattersrecords',
     external_ref: 'zachys-the-pool-new-york:2025-09-19:the-jacqueline-de-rothschild-piatigorsky:chateau-haut-brion:1899:bouteille:2',
@@ -156,7 +161,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Haut-Brion', producer: 'Château Haut-Brion', vintage: '1935', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 8750, currency: 'EUR', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 8750, currency: 'EUR', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-10-01', country: 'FR', venue: 'Sotheby\'s Paris', sale_name: 'Vente Château Haut-Brion (vins des chais du château)',
     url: 'https://www.decanter.com/wine/bordeaux/historic-chateau-haut-brion-auction-back-to-1935-hits-eur3-4m/',
     external_ref: 'sotheby-s-paris:2026-10-01:vente-chateau-haut-brion-vins-des-chais-:chateau-haut-brion:1935:magnum',
@@ -166,7 +171,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Haut-Brion', producer: 'Château Haut-Brion', vintage: '1959', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 60000, currency: 'USD', format: 'jeroboam', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 60000, currency: 'USD', format: 'jeroboam', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-04-17', country: 'US', venue: 'Sotheby\'s New York', sale_name: 'Immortal Vintages | 200 Years of Bordeaux',
     url: 'https://www.decanter.com/wine-news/lafite-1870-magnums-smash-estimates-in-immortal-bordeaux-auction/',
     external_ref: 'sotheby-s-new-york:2026-04-17:immortal-vintages-200-years-of-bordeaux:chateau-haut-brion:1959:jeroboam',
@@ -176,7 +181,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Haut-Brion', producer: 'Château Haut-Brion', vintage: '1961', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 20833.33, currency: 'EUR', format: 'bouteille', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 20833.33, currency: 'EUR', format: 'bouteille', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-10-01', country: 'FR', venue: 'Sotheby\'s Paris', sale_name: 'Vente Château Haut-Brion (vins des chais du château)',
     url: 'https://www.decanter.com/wine/bordeaux/historic-chateau-haut-brion-auction-back-to-1935-hits-eur3-4m/',
     external_ref: 'sotheby-s-paris:2026-10-01:vente-chateau-haut-brion-vins-des-chais-:chateau-haut-brion:1961:bouteille',
@@ -186,7 +191,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Haut-Brion', producer: 'Château Haut-Brion', vintage: '1982', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 16250, currency: 'EUR', format: 'double-magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 16250, currency: 'EUR', format: 'double-magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-10-01', country: 'FR', venue: 'Sotheby\'s Paris', sale_name: 'Vente Château Haut-Brion (vins des chais du château)',
     url: 'https://www.decanter.com/wine/bordeaux/historic-chateau-haut-brion-auction-back-to-1935-hits-eur3-4m/',
     external_ref: 'sotheby-s-paris:2026-10-01:vente-chateau-haut-brion-vins-des-chais-:chateau-haut-brion:1982:double-magnum',
@@ -195,18 +200,8 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
     notes: 'Vins des chais du château (provenance exceptionnelle, prime probable). Decanter précise « including the buyer’s premium » pour le magnum de 1935 ; les autres montants (× 1,25 d\'une adjudication ronde) sont sur la même base.',
   },
   {
-    wine_name: 'Château Haut-Brion', producer: 'Château Haut-Brion', vintage: '1989', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 62500, currency: 'EUR', format: 'jeroboam', lot_quantity: 1, includes_buyer_premium: true,
-    observed_at: '2026-10-01', country: 'FR', venue: 'Sotheby\'s Paris', sale_name: 'Vente Château Haut-Brion (vins des chais du château)',
-    url: 'https://www.decanter.com/wine/bordeaux/historic-chateau-haut-brion-auction-back-to-1935-hits-eur3-4m/',
-    external_ref: 'sotheby-s-paris:2026-10-01:vente-chateau-haut-brion-vins-des-chais-:chateau-haut-brion:1989:jeroboam',
-    license: 'Fait public publié par Decanter, cité avec sa source',
-    source_title: '‘Historic’ Château Haut-Brion auction back to 1935 hits €3.4m', source_published_at: '2026-10-05',
-    notes: 'Jéroboam de 5 litres. Vins des chais du château (provenance exceptionnelle, prime probable). Decanter précise « including the buyer’s premium » pour le magnum de 1935 ; les autres montants (× 1,25 d\'une adjudication ronde) sont sur la même base.',
-  },
-  {
     wine_name: 'Château La Mission Haut-Brion', producer: 'Château La Mission Haut-Brion', vintage: '1955', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 2033.33, currency: 'CHF', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 2033.33, currency: 'CHF', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-04-11', country: 'CH', venue: 'Baghera/wines (Club 1865, Genève)', sale_name: 'Kipling #10 – Legends, The 20th Century in Bottles', lot_number: '207',
     url: 'https://wineindustryadvisor.com/2025/04/14/top-lot-six-bottles-mouton-rothschild-1961-soar-to-chf-21960/',
     external_ref: 'baghera-wines-club-1865-geneve:2025-04-11:lot-207:chateau-la-mission-haut-brion:1955:bouteille',
@@ -215,68 +210,48 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
     notes: 'Prix du lot 12 200 CHF pour 6 bouteilles ; prix unitaire = lot / 6. Communiqué : « prices achieved include the hammer price plus buyer’s costs ».',
   },
   {
-    wine_name: 'Château La Mission Haut-Brion', producer: 'Château La Mission Haut-Brion', vintage: '1982', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 12500, currency: 'GBP', format: 'jeroboam', lot_quantity: 1, includes_buyer_premium: true,
-    observed_at: '2024-11-07', country: 'GB', venue: 'Sotheby\'s Londres', sale_name: 'Château La Mission Haut-Brion – vins des chais du château (Domaine Clarence Dillon)',
-    url: 'https://www.thedrinksbusiness.com/2024/11/chateau-la-mission-haut-brion-auction-tops-estimate-to-achieve-1-5-million/',
-    external_ref: 'sotheby-s-londres:2024-11-07:chateau-la-mission-haut-brion-vins-des-c:chateau-la-mission-haut-brion:1982:jeroboam',
-    license: 'Fait public publié par The Drinks Business, cité avec sa source',
-    source_title: 'Château La Mission Haut Brion auction tops estimate to achieve £1.5 million', source_published_at: '2024-11-11',
-    notes: 'Vins des chais du château (provenance exceptionnelle, prime probable). Lieu (Sotheby\'s Londres) confirmé par Harpers. Frais non précisés ; montants non compatibles avec des paliers d\'adjudication (ex. 13 750 £, 4 750 £ = × 1,25) : frais inclus.',
-  },
-  {
     wine_name: 'Château La Mission Haut-Brion', producer: 'Château La Mission Haut-Brion', vintage: '1983', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 5000, currency: 'GBP', format: 'double-magnum', lot_quantity: 1, includes_buyer_premium: true,
-    observed_at: '2024-11-07', country: 'GB', venue: 'Sotheby\'s Londres', sale_name: 'Château La Mission Haut-Brion – vins des chais du château (Domaine Clarence Dillon)',
+    kind: 'enchere_frais_inclus', price: 5000, currency: 'GBP', format: 'double-magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
+    observed_at: '2024-11-07', venue: 'Sotheby\'s', sale_name: 'Château La Mission Haut-Brion – vins des chais du château (Domaine Clarence Dillon)',
     url: 'https://www.thedrinksbusiness.com/2024/11/chateau-la-mission-haut-brion-auction-tops-estimate-to-achieve-1-5-million/',
-    external_ref: 'sotheby-s-londres:2024-11-07:chateau-la-mission-haut-brion-vins-des-c:chateau-la-mission-haut-brion:1983:double-magnum',
+    external_ref: 'sotheby-s:2024-11-07:chateau-la-mission-haut-brion-vins-des-c:chateau-la-mission-haut-brion:1983:double-magnum',
     license: 'Fait public publié par The Drinks Business, cité avec sa source',
     source_title: 'Château La Mission Haut Brion auction tops estimate to achieve £1.5 million', source_published_at: '2024-11-11',
-    notes: 'Lot : double magnum de La Mission Haut-Brion 1983 (sujet de la phrase). Vins des chais du château (provenance exceptionnelle, prime probable). Lieu (Sotheby\'s Londres) confirmé par Harpers. Frais non précisés ; montants non compatibles avec des paliers d\'adjudication (ex. 13 750 £, 4 750 £ = × 1,25) : frais inclus.',
+    notes: 'Ville de la vente non publiée. Lot : double magnum de La Mission Haut-Brion 1983 (sujet de la phrase). Vins des chais du château (provenance exceptionnelle, prime probable). Lieu (Sotheby\'s Londres) confirmé par Harpers. Frais non précisés ; montants non compatibles avec des paliers d\'adjudication (ex. 13 750 £, 4 750 £ = × 1,25) : frais inclus.',
   },
   {
     wine_name: 'Château La Mission Haut-Brion', producer: 'Château La Mission Haut-Brion', vintage: '1986', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 4750, currency: 'GBP', format: 'imperiale', lot_quantity: 1, includes_buyer_premium: true,
-    observed_at: '2024-11-07', country: 'GB', venue: 'Sotheby\'s Londres', sale_name: 'Château La Mission Haut-Brion – vins des chais du château (Domaine Clarence Dillon)',
+    kind: 'enchere_frais_inclus', price: 4750, currency: 'GBP', format: 'imperiale', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
+    observed_at: '2024-11-07', venue: 'Sotheby\'s', sale_name: 'Château La Mission Haut-Brion – vins des chais du château (Domaine Clarence Dillon)',
     url: 'https://www.thedrinksbusiness.com/2024/11/chateau-la-mission-haut-brion-auction-tops-estimate-to-achieve-1-5-million/',
-    external_ref: 'sotheby-s-londres:2024-11-07:chateau-la-mission-haut-brion-vins-des-c:chateau-la-mission-haut-brion:1986:imperiale',
+    external_ref: 'sotheby-s:2024-11-07:chateau-la-mission-haut-brion-vins-des-c:chateau-la-mission-haut-brion:1986:imperiale',
     license: 'Fait public publié par The Drinks Business, cité avec sa source',
     source_title: 'Château La Mission Haut Brion auction tops estimate to achieve £1.5 million', source_published_at: '2024-11-11',
-    notes: 'Vins des chais du château (provenance exceptionnelle, prime probable). Lieu (Sotheby\'s Londres) confirmé par Harpers. Frais non précisés ; montants non compatibles avec des paliers d\'adjudication (ex. 13 750 £, 4 750 £ = × 1,25) : frais inclus.',
-  },
-  {
-    wine_name: 'Château La Mission Haut-Brion', producer: 'Château La Mission Haut-Brion', vintage: '1989', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 13750, currency: 'GBP', format: 'jeroboam', lot_quantity: 1, includes_buyer_premium: true,
-    observed_at: '2024-11-07', country: 'GB', venue: 'Sotheby\'s Londres', sale_name: 'Château La Mission Haut-Brion – vins des chais du château (Domaine Clarence Dillon)',
-    url: 'https://www.thedrinksbusiness.com/2024/11/chateau-la-mission-haut-brion-auction-tops-estimate-to-achieve-1-5-million/',
-    external_ref: 'sotheby-s-londres:2024-11-07:chateau-la-mission-haut-brion-vins-des-c:chateau-la-mission-haut-brion:1989:jeroboam',
-    license: 'Fait public publié par The Drinks Business, cité avec sa source',
-    source_title: 'Château La Mission Haut Brion auction tops estimate to achieve £1.5 million', source_published_at: '2024-11-11',
-    notes: 'Vins des chais du château (provenance exceptionnelle, prime probable). Lieu (Sotheby\'s Londres) confirmé par Harpers. Frais non précisés ; montants non compatibles avec des paliers d\'adjudication (ex. 13 750 £, 4 750 £ = × 1,25) : frais inclus.',
+    notes: 'Ville de la vente non publiée. Vins des chais du château (provenance exceptionnelle, prime probable). Lieu (Sotheby\'s Londres) confirmé par Harpers. Frais non précisés ; montants non compatibles avec des paliers d\'adjudication (ex. 13 750 £, 4 750 £ = × 1,25) : frais inclus.',
   },
   {
     wine_name: 'Château La Mission Haut-Brion', producer: 'Château La Mission Haut-Brion', vintage: '1990', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 1041.67, currency: 'GBP', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true,
-    observed_at: '2024-11-07', country: 'GB', venue: 'Sotheby\'s Londres', sale_name: 'Château La Mission Haut-Brion – vins des chais du château (Domaine Clarence Dillon)',
+    kind: 'enchere_frais_inclus', price: 1041.67, currency: 'GBP', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
+    observed_at: '2024-11-07', venue: 'Sotheby\'s', sale_name: 'Château La Mission Haut-Brion – vins des chais du château (Domaine Clarence Dillon)',
     url: 'https://www.thedrinksbusiness.com/2024/11/chateau-la-mission-haut-brion-auction-tops-estimate-to-achieve-1-5-million/',
-    external_ref: 'sotheby-s-londres:2024-11-07:chateau-la-mission-haut-brion-vins-des-c:chateau-la-mission-haut-brion:1990:bouteille',
+    external_ref: 'sotheby-s:2024-11-07:chateau-la-mission-haut-brion-vins-des-c:chateau-la-mission-haut-brion:1990:bouteille',
     license: 'Fait public publié par The Drinks Business, cité avec sa source',
     source_title: 'Château La Mission Haut Brion auction tops estimate to achieve £1.5 million', source_published_at: '2024-11-11',
-    notes: 'Prix du lot 12 500 GBP pour 12 bouteilles ; prix unitaire = lot / 12. Vins des chais du château (provenance exceptionnelle, prime probable). Lieu (Sotheby\'s Londres) confirmé par Harpers. Frais non précisés ; montants non compatibles avec des paliers d\'adjudication (ex. 13 750 £, 4 750 £ = × 1,25) : frais inclus.',
+    notes: 'Ville de la vente non publiée. Prix du lot 12 500 GBP pour 12 bouteilles ; prix unitaire = lot / 12. Vins des chais du château (provenance exceptionnelle, prime probable). Lieu (Sotheby\'s Londres) confirmé par Harpers. Frais non précisés ; montants non compatibles avec des paliers d\'adjudication (ex. 13 750 £, 4 750 £ = × 1,25) : frais inclus.',
   },
   {
     wine_name: 'Château La Mission Haut-Brion', producer: 'Château La Mission Haut-Brion', vintage: '1990', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 2500, currency: 'GBP', format: 'magnum', lot_quantity: 6, includes_buyer_premium: true,
-    observed_at: '2024-11-07', country: 'GB', venue: 'Sotheby\'s Londres', sale_name: 'Château La Mission Haut-Brion – vins des chais du château (Domaine Clarence Dillon)',
+    kind: 'enchere_frais_inclus', price: 2500, currency: 'GBP', format: 'magnum', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
+    observed_at: '2024-11-07', venue: 'Sotheby\'s', sale_name: 'Château La Mission Haut-Brion – vins des chais du château (Domaine Clarence Dillon)',
     url: 'https://www.thedrinksbusiness.com/2024/11/chateau-la-mission-haut-brion-auction-tops-estimate-to-achieve-1-5-million/',
-    external_ref: 'sotheby-s-londres:2024-11-07:chateau-la-mission-haut-brion-vins-des-c:chateau-la-mission-haut-brion:1990:magnum',
+    external_ref: 'sotheby-s:2024-11-07:chateau-la-mission-haut-brion-vins-des-c:chateau-la-mission-haut-brion:1990:magnum',
     license: 'Fait public publié par The Drinks Business, cité avec sa source',
     source_title: 'Château La Mission Haut Brion auction tops estimate to achieve £1.5 million', source_published_at: '2024-11-11',
-    notes: 'Prix du lot 15 000 GBP pour 6 magnums ; prix unitaire = lot / 6. Vins des chais du château (provenance exceptionnelle, prime probable). Lieu (Sotheby\'s Londres) confirmé par Harpers. Frais non précisés ; montants non compatibles avec des paliers d\'adjudication (ex. 13 750 £, 4 750 £ = × 1,25) : frais inclus.',
+    notes: 'Ville de la vente non publiée. Prix du lot 15 000 GBP pour 6 magnums ; prix unitaire = lot / 6. Vins des chais du château (provenance exceptionnelle, prime probable). Lieu (Sotheby\'s Londres) confirmé par Harpers. Frais non précisés ; montants non compatibles avec des paliers d\'adjudication (ex. 13 750 £, 4 750 £ = × 1,25) : frais inclus.',
   },
   {
     wine_name: 'Château Lafite Rothschild', producer: 'Château Lafite Rothschild', vintage: '1865', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 40000, currency: 'USD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 40000, currency: 'USD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-04-17', country: 'US', venue: 'Sotheby\'s New York', sale_name: 'Immortal Vintages | 200 Years of Bordeaux',
     url: 'https://www.decanter.com/wine-news/lafite-1870-magnums-smash-estimates-in-immortal-bordeaux-auction/',
     external_ref: 'sotheby-s-new-york:2026-04-17:immortal-vintages-200-years-of-bordeaux:chateau-lafite-rothschild:1865:bouteille',
@@ -286,7 +261,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Lafite Rothschild', producer: 'Château Lafite Rothschild', vintage: '1869', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 233972, currency: 'USD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 233972, currency: 'USD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2010-10-29', country: 'HK', venue: 'Sotheby\'s Hong Kong (Mandarin Oriental)', sale_name: 'Vente Château Lafite Rothschild ex-château',
     url: 'https://www.winespectator.com/webfeature/show/id/44102',
     external_ref: 'sotheby-s-hong-kong-mandarin-oriental:2010-10-29:vente-chateau-lafite-rothschild-ex-chate:chateau-lafite-rothschild:1869:bouteille',
@@ -296,7 +271,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Lafite Rothschild', producer: 'Château Lafite Rothschild', vintage: '1869', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 212500, currency: 'USD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 212500, currency: 'USD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-09-19', country: 'US', venue: 'Zachys, The Pool (New York)', sale_name: 'The Jacqueline (de Rothschild) Piatigorsky Collection', lot_number: '2092',
     url: 'https://auction.zachys.com/Zachysshattersrecords',
     external_ref: 'zachys-the-pool-new-york:2025-09-19:lot-2092:chateau-lafite-rothschild:1869:magnum',
@@ -306,7 +281,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Lafite Rothschild', producer: 'Château Lafite Rothschild', vintage: '1869', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 231250, currency: 'USD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 231250, currency: 'USD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-09-19', country: 'US', venue: 'Zachys, The Pool (New York)', sale_name: 'The Jacqueline (de Rothschild) Piatigorsky Collection', lot_number: '2093',
     url: 'https://auction.zachys.com/Zachysshattersrecords',
     external_ref: 'zachys-the-pool-new-york:2025-09-19:lot-2093:chateau-lafite-rothschild:1869:magnum',
@@ -316,7 +291,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Lafite Rothschild', producer: 'Château Lafite Rothschild', vintage: '1869', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 225000, currency: 'USD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 225000, currency: 'USD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-09-19', country: 'US', venue: 'Zachys, The Pool (New York)', sale_name: 'The Jacqueline (de Rothschild) Piatigorsky Collection', lot_number: '2094',
     url: 'https://auction.zachys.com/Zachysshattersrecords',
     external_ref: 'zachys-the-pool-new-york:2025-09-19:lot-2094:chateau-lafite-rothschild:1869:magnum',
@@ -326,7 +301,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Lafite Rothschild', producer: 'Château Lafite Rothschild', vintage: '1870', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 175000, currency: 'USD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 175000, currency: 'USD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-09-19', country: 'US', venue: 'Zachys, The Pool (New York)', sale_name: 'The Jacqueline (de Rothschild) Piatigorsky Collection', lot_number: '2096',
     url: 'https://auction.zachys.com/Zachysshattersrecords',
     external_ref: 'zachys-the-pool-new-york:2025-09-19:lot-2096:chateau-lafite-rothschild:1870:bouteille',
@@ -336,7 +311,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Lafite Rothschild', producer: 'Château Lafite Rothschild', vintage: '1870', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 187500, currency: 'USD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 187500, currency: 'USD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-09-19', country: 'US', venue: 'Zachys, The Pool (New York)', sale_name: 'The Jacqueline (de Rothschild) Piatigorsky Collection', lot_number: '2097',
     url: 'https://auction.zachys.com/Zachysshattersrecords',
     external_ref: 'zachys-the-pool-new-york:2025-09-19:lot-2097:chateau-lafite-rothschild:1870:bouteille',
@@ -346,7 +321,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Lafite Rothschild', producer: 'Château Lafite Rothschild', vintage: '1870', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 387500, currency: 'USD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 387500, currency: 'USD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-09-19', country: 'US', venue: 'Zachys, The Pool (New York)', sale_name: 'The Jacqueline (de Rothschild) Piatigorsky Collection', lot_number: '2098',
     url: 'https://auction.zachys.com/Zachysshattersrecords',
     external_ref: 'zachys-the-pool-new-york:2025-09-19:lot-2098:chateau-lafite-rothschild:1870:magnum',
@@ -356,7 +331,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Lafite Rothschild', producer: 'Château Lafite Rothschild', vintage: '1870', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 106250, currency: 'USD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 106250, currency: 'USD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-04-17', country: 'US', venue: 'Sotheby\'s New York', sale_name: 'Immortal Vintages | 200 Years of Bordeaux',
     url: 'https://www.decanter.com/wine-news/lafite-1870-magnums-smash-estimates-in-immortal-bordeaux-auction/',
     external_ref: 'sotheby-s-new-york:2026-04-17:immortal-vintages-200-years-of-bordeaux:chateau-lafite-rothschild:1870:magnum',
@@ -366,7 +341,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Lafite Rothschild', producer: 'Château Lafite Rothschild', vintage: '1870', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 200000, currency: 'USD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 200000, currency: 'USD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2026-04-17', country: 'US', venue: 'Sotheby\'s New York', sale_name: 'Immortal Vintages | 200 Years of Bordeaux',
     url: 'https://www.decanter.com/wine-news/lafite-1870-magnums-smash-estimates-in-immortal-bordeaux-auction/',
     external_ref: 'sotheby-s-new-york:2026-04-17:immortal-vintages-200-years-of-bordeaux:chateau-lafite-rothschild:1870:magnum:2',
@@ -376,7 +351,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Lafite Rothschild', producer: 'Château Lafite Rothschild', vintage: '1878', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 312500, currency: 'USD', format: 'double-magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 312500, currency: 'USD', format: 'double-magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-09-19', country: 'US', venue: 'Zachys, The Pool (New York)', sale_name: 'The Jacqueline (de Rothschild) Piatigorsky Collection', lot_number: '2112',
     url: 'https://auction.zachys.com/Zachysshattersrecords',
     external_ref: 'zachys-the-pool-new-york:2025-09-19:lot-2112:chateau-lafite-rothschild:1878:double-magnum',
@@ -386,7 +361,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Lafite Rothschild', producer: 'Château Lafite Rothschild', vintage: '1959', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 7291.67, currency: 'USD', format: 'bouteille', lot_quantity: 48, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 7291.67, currency: 'USD', format: 'bouteille', lot_quantity: 48, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2022-11-11', country: 'US', venue: 'Zachys (restaurant Manhatta, New York)', sale_name: 'A Winemaker\'s Cellar',
     url: 'https://auction.zachys.com/awinemakerscellar',
     external_ref: 'zachys-restaurant-manhatta-new-york:2022-11-11:a-winemaker-s-cellar:chateau-lafite-rothschild:1959:bouteille',
@@ -396,7 +371,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Lafite Rothschild', producer: 'Château Lafite Rothschild', vintage: '1959', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 3333.33, currency: 'GBP', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 3333.33, currency: 'GBP', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2022-12-01', country: 'GB', venue: 'Christie\'s Londres', sale_name: 'Finest and Rarest Wines & Spirits',
     url: 'https://thedrinksbusiness.com/?p=555169',
     external_ref: 'christie-s-londres:2022-12-01:finest-and-rarest-wines-spirits:chateau-lafite-rothschild:1959:bouteille',
@@ -406,7 +381,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Lafite Rothschild', producer: 'Château Lafite Rothschild', vintage: '1959', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 81250, currency: 'USD', format: 'imperiale', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 81250, currency: 'USD', format: 'imperiale', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-04-17', country: 'US', venue: 'Sotheby\'s New York', sale_name: 'Immortal Vintages | 200 Years of Bordeaux',
     url: 'https://www.decanter.com/wine-news/lafite-1870-magnums-smash-estimates-in-immortal-bordeaux-auction/',
     external_ref: 'sotheby-s-new-york:2026-04-17:immortal-vintages-200-years-of-bordeaux:chateau-lafite-rothschild:1959:imperiale',
@@ -416,7 +391,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Lafite Rothschild', producer: 'Château Lafite Rothschild', vintage: '1982', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 22500, currency: 'USD', format: 'imperiale', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 22500, currency: 'USD', format: 'imperiale', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2023-09-07', country: 'US', venue: 'Sotheby\'s (États-Unis, ville non précisée)', sale_name: 'Monumental Cellar (vente d\'un collectionneur unique)',
     url: 'https://www.decanter.com/wine-news/petrus-collection-helps-sothebys-auction-hit-9-3m-sales-in-us-511173',
     external_ref: 'sotheby-s-etats-unis-ville-non-precisee:2023-09-07:monumental-cellar-vente-d-un-collectionn:chateau-lafite-rothschild:1982:imperiale',
@@ -426,7 +401,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Lafite Rothschild', producer: 'Château Lafite Rothschild', vintage: '1982', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 2083.33, currency: 'USD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 2083.33, currency: 'USD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2024-12-19', country: 'US', venue: 'Christie\'s Los Angeles (vente en ligne n° 23100)', sale_name: 'Fine and Rare Wines including Vintage Icons from a West Coast Cellar and Historic Port from the Cellars of Raby Castle',
     url: 'https://wineindustryadvisor.com/2024/12/20/christies-wine-final-auctions-of-season-achieved-2-6-million/',
     external_ref: 'christie-s-los-angeles-vente-en-ligne-n-23100:2024-12-19:fine-and-rare-wines-including-vintage-ic:chateau-lafite-rothschild:1982:bouteille',
@@ -436,7 +411,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Latour', producer: 'Château Latour', vintage: '1900', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 29166.67, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 29166.67, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-09-19', country: 'US', venue: 'Zachys, The Pool (New York)', sale_name: 'The Jacqueline (de Rothschild) Piatigorsky Collection', lot_number: '2030',
     url: 'https://auction.zachys.com/Zachysshattersrecords',
     external_ref: 'zachys-the-pool-new-york:2025-09-19:lot-2030:chateau-latour:1900:bouteille',
@@ -446,7 +421,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Latour', producer: 'Château Latour', vintage: '1900', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 56250, currency: 'USD', format: 'magnum', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 56250, currency: 'USD', format: 'magnum', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-09-19', country: 'US', venue: 'Zachys, The Pool (New York)', sale_name: 'The Jacqueline (de Rothschild) Piatigorsky Collection', lot_number: '2037',
     url: 'https://auction.zachys.com/Zachysshattersrecords',
     external_ref: 'zachys-the-pool-new-york:2025-09-19:lot-2037:chateau-latour:1900:magnum',
@@ -456,7 +431,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Latour', producer: 'Château Latour', vintage: '1900', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 58333.33, currency: 'USD', format: 'magnum', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 58333.33, currency: 'USD', format: 'magnum', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-09-19', country: 'US', venue: 'Zachys, The Pool (New York)', sale_name: 'The Jacqueline (de Rothschild) Piatigorsky Collection', lot_number: '2039',
     url: 'https://auction.zachys.com/Zachysshattersrecords',
     external_ref: 'zachys-the-pool-new-york:2025-09-19:lot-2039:chateau-latour:1900:magnum',
@@ -466,7 +441,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Latour', producer: 'Château Latour', vintage: '1937', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 1321.67, currency: 'CHF', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 1321.67, currency: 'CHF', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-04-11', country: 'CH', venue: 'Baghera/wines (Club 1865, Genève)', sale_name: 'Kipling #10 – Legends, The 20th Century in Bottles', lot_number: '140',
     url: 'https://wineindustryadvisor.com/2025/04/14/top-lot-six-bottles-mouton-rothschild-1961-soar-to-chf-21960/',
     external_ref: 'baghera-wines-club-1865-geneve:2025-04-11:lot-140:chateau-latour:1937:bouteille',
@@ -476,17 +451,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Latour', producer: 'Château Latour', vintage: '1961', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 50000, currency: 'USD', format: 'jeroboam', lot_quantity: 1, includes_buyer_premium: true,
-    observed_at: '2023-09-07', country: 'US', venue: 'Sotheby\'s (États-Unis, ville non précisée)', sale_name: 'Monumental Cellar (vente d\'un collectionneur unique)',
-    url: 'https://www.decanter.com/wine-news/petrus-collection-helps-sothebys-auction-hit-9-3m-sales-in-us-511173',
-    external_ref: 'sotheby-s-etats-unis-ville-non-precisee:2023-09-07:monumental-cellar-vente-d-un-collectionn:chateau-latour:1961:jeroboam',
-    license: 'Fait public publié par Decanter, cité avec sa source',
-    source_title: 'Petrus collection helps Sotheby\'s auction hit $9.3m sales in US', source_published_at: '2023-09-14',
-    notes: 'Jéroboam de 5 litres de Château Latour 1961.',
-  },
-  {
-    wine_name: 'Château Latour', producer: 'Château Latour', vintage: '1961', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 25000, currency: 'GBP', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 25000, currency: 'GBP', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2024-06-07', country: 'GB', venue: 'Christie\'s Londres (King Street)', sale_name: 'A Legacy Preserved: The Last Treasures of The Avery Collection',
     url: 'https://www.thedrinksbusiness.com/2024/06/christies-sells-1945-clos-de-tart-grand-cru-bottles-for-14x-estimate/',
     external_ref: 'christie-s-londres-king-street:2024-06-07:a-legacy-preserved-the-last-treasures-of:chateau-latour:1961:magnum',
@@ -496,7 +461,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Latour', producer: 'Château Latour', vintage: '1961', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 31250, currency: 'USD', format: 'magnum', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 31250, currency: 'USD', format: 'magnum', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-06-12', country: 'US', venue: 'Christie\'s New York (Rockefeller Center)', sale_name: 'The Cellar of William I. Koch: The Great American Collector',
     url: 'https://wineindustryadvisor.com/2025/06/16/the-cellar-of-william-i-koch-the-great-american-collector-auction-achieves-28-8-million/',
     external_ref: 'christie-s-new-york-rockefeller-center:2025-06-12:the-cellar-of-william-i-koch-the-great-a:chateau-latour:1961:magnum',
@@ -506,7 +471,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Latour', producer: 'Château Latour', vintage: '1961', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 21875, currency: 'USD', format: 'magnum', lot_quantity: 2, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 21875, currency: 'USD', format: 'magnum', lot_quantity: 2, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-04-17', country: 'US', venue: 'Sotheby\'s New York', sale_name: 'Immortal Vintages | 200 Years of Bordeaux',
     url: 'https://www.decanter.com/wine-news/lafite-1870-magnums-smash-estimates-in-immortal-bordeaux-auction/',
     external_ref: 'sotheby-s-new-york:2026-04-17:immortal-vintages-200-years-of-bordeaux:chateau-latour:1961:magnum',
@@ -516,7 +481,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Latour', producer: 'Château Latour', vintage: '1982', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 20000, currency: 'USD', format: 'imperiale', lot_quantity: 2, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 20000, currency: 'USD', format: 'imperiale', lot_quantity: 2, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2023-09-07', country: 'US', venue: 'Sotheby\'s (États-Unis, ville non précisée)', sale_name: 'Monumental Cellar (vente d\'un collectionneur unique)',
     url: 'https://www.decanter.com/wine-news/petrus-collection-helps-sothebys-auction-hit-9-3m-sales-in-us-511173',
     external_ref: 'sotheby-s-etats-unis-ville-non-precisee:2023-09-07:monumental-cellar-vente-d-un-collectionn:chateau-latour:1982:imperiale',
@@ -526,7 +491,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Margaux', producer: 'Château Margaux', vintage: '1929', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 9375, currency: 'GBP', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 9375, currency: 'GBP', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2024-06-07', country: 'GB', venue: 'Christie\'s Londres (King Street)', sale_name: 'A Legacy Preserved: The Last Treasures of The Avery Collection',
     url: 'https://www.decanter.com/wine-news/rare-bordeaux-wines-christies-avery-cellar-auction-532262',
     external_ref: 'christie-s-londres-king-street:2024-06-07:a-legacy-preserved-the-last-treasures-of:chateau-margaux:1929:magnum',
@@ -536,7 +501,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Mouton Rothschild', producer: 'Château Mouton Rothschild', vintage: '1945', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 16666.67, currency: 'USD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 16666.67, currency: 'USD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2022-11-11', country: 'US', venue: 'Zachys (restaurant Manhatta, New York)', sale_name: 'A Winemaker\'s Cellar',
     url: 'https://auction.zachys.com/awinemakerscellar',
     external_ref: 'zachys-restaurant-manhatta-new-york:2022-11-11:a-winemaker-s-cellar:chateau-mouton-rothschild:1945:bouteille',
@@ -546,7 +511,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Mouton Rothschild', producer: 'Château Mouton Rothschild', vintage: '1961', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 3660, currency: 'CHF', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 3660, currency: 'CHF', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-04-11', country: 'CH', venue: 'Baghera/wines (Club 1865, Genève)', sale_name: 'Kipling #10 – Legends, The 20th Century in Bottles', lot_number: '240',
     url: 'https://wineindustryadvisor.com/2025/04/14/top-lot-six-bottles-mouton-rothschild-1961-soar-to-chf-21960/',
     external_ref: 'baghera-wines-club-1865-geneve:2025-04-11:lot-240:chateau-mouton-rothschild:1961:bouteille',
@@ -556,7 +521,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Palmer', producer: 'Château Palmer', vintage: '1961', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 62500, currency: 'USD', format: 'double-magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 62500, currency: 'USD', format: 'double-magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-04-17', country: 'US', venue: 'Sotheby\'s New York', sale_name: 'Immortal Vintages | 200 Years of Bordeaux',
     url: 'https://www.decanter.com/wine-news/lafite-1870-magnums-smash-estimates-in-immortal-bordeaux-auction/',
     external_ref: 'sotheby-s-new-york:2026-04-17:immortal-vintages-200-years-of-bordeaux:chateau-palmer:1961:double-magnum',
@@ -566,7 +531,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Pichon Longueville Comtesse de Lalande', producer: 'Château Pichon Longueville Comtesse de Lalande', vintage: '1982', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 9375, currency: 'USD', format: 'double-magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 9375, currency: 'USD', format: 'double-magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-04-17', country: 'US', venue: 'Sotheby\'s New York', sale_name: 'Immortal Vintages | 200 Years of Bordeaux',
     url: 'https://www.winespectator.com/articles/sotheby-s-auction-lafite-rothschild-glamis-castle',
     external_ref: 'sotheby-s-new-york:2026-04-17:immortal-vintages-200-years-of-bordeaux:chateau-pichon-longueville-comtesse-de-lalande:1982:double-magnum',
@@ -576,7 +541,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Rayas Châteauneuf-du-Pape', producer: 'Château Rayas', vintage: '2000', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 11666.67, currency: 'HKD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 11666.67, currency: 'HKD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-06-06', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker June Hong Kong Auction (6 juin 2026)', lot_number: '530',
     url: 'https://macaubusiness.com/packed-room-welcomes-comte-louis-michel-liger-belair-for-historic-bicentennial-offering/',
     external_ref: 'acker-hong-kong:2026-06-06:lot-530:chateau-rayas-chateauneuf-du-pape:2000:bouteille',
@@ -586,7 +551,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Château Trotanoy', producer: 'Château Trotanoy', vintage: '1921', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 34375, currency: 'USD', format: 'magnum', lot_quantity: 2, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 34375, currency: 'USD', format: 'magnum', lot_quantity: 2, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-04-17', country: 'US', venue: 'Sotheby\'s New York', sale_name: 'Immortal Vintages | 200 Years of Bordeaux',
     url: 'https://www.decanter.com/wine-news/lafite-1870-magnums-smash-estimates-in-immortal-bordeaux-auction/',
     external_ref: 'sotheby-s-new-york:2026-04-17:immortal-vintages-200-years-of-bordeaux:chateau-trotanoy:1921:magnum',
@@ -596,7 +561,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Armand Rousseau Chambertin', producer: 'Domaine Armand Rousseau', vintage: '1999', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 17637.5, currency: 'USD', format: 'magnum', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 17637.5, currency: 'USD', format: 'magnum', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-06-15', country: 'US', venue: 'Acker, Delaware (live online)', sale_name: 'The Trinity Collection',
     url: 'https://wineindustryadvisor.com/2021/06/16/trinity-collection-triumphs-with-9-9-million-in-sales-and-99-sold/',
     external_ref: 'acker-delaware-live-online:2021-06-15:the-trinity-collection:domaine-armand-rousseau-chambertin:1999:magnum',
@@ -606,7 +571,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Armand Rousseau Chambertin', producer: 'Domaine Armand Rousseau', vintage: '2003', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 2708.33, currency: 'USD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 2708.33, currency: 'USD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-09-26', country: 'US', venue: 'Christie\'s New York (Rockefeller Center)', sale_name: 'The Glorious Cellar of a European Connoisseur',
     url: 'https://wineindustryadvisor.com/2025/09/29/two-day-live-sale-of-the-glorious-cellar-of-a-european-connoisseur/',
     external_ref: 'christie-s-new-york-rockefeller-center:2025-09-26:the-glorious-cellar-of-a-european-connoi:domaine-armand-rousseau-chambertin:2003:bouteille',
@@ -616,7 +581,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Armand Rousseau Chambertin', producer: 'Domaine Armand Rousseau', vintage: '2009', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 2916.67, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 2916.67, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-09-26', country: 'US', venue: 'Christie\'s New York (Rockefeller Center)', sale_name: 'The Glorious Cellar of a European Connoisseur', lot_number: '553',
     url: 'https://wineindustryadvisor.com/2025/09/29/two-day-live-sale-of-the-glorious-cellar-of-a-european-connoisseur/',
     external_ref: 'christie-s-new-york-rockefeller-center:2025-09-26:lot-553:domaine-armand-rousseau-chambertin:2009:bouteille',
@@ -626,7 +591,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Armand Rousseau Chambertin-Clos de Bèze', producer: 'Domaine Armand Rousseau', vintage: '1990', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 8333.33, currency: 'EUR', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 8333.33, currency: 'EUR', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2024-07-02', country: 'FR', venue: 'Sotheby\'s, Beaune (Couvent des Cordeliers)', sale_name: 'Live in the Vines (The Epicurean\'s Atlas – collection Pierre Chen)',
     url: 'https://www.decanter.com/wine-news/burgundy-wine-auction-breaks-eight-world-records-533837/',
     external_ref: 'sotheby-s-beaune-couvent-des-cordeliers:2024-07-02:live-in-the-vines-the-epicurean-s-atlas-:domaine-armand-rousseau-chambertin-clos-de-beze:1990:bouteille',
@@ -636,7 +601,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Armand Rousseau Chambertin-Clos de Bèze', producer: 'Domaine Armand Rousseau', vintage: '1991', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 10333.33, currency: 'USD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 10333.33, currency: 'USD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2020-11-20', country: 'US', venue: 'Acker, New York', sale_name: 'The Holy Grail (single-cellar auction)',
     url: 'https://wineindustryadvisor.com/2020/12/01/holy-grail-feeds-market-thirst-for-burgundy/',
     external_ref: 'acker-new-york:2020-11-20:the-holy-grail-single-cellar-auction:domaine-armand-rousseau-chambertin-clos-de-beze:1991:bouteille',
@@ -646,7 +611,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Armand Rousseau Chambertin-Clos de Bèze', producer: 'Domaine Armand Rousseau', vintage: '1993', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 7750, currency: 'USD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 7750, currency: 'USD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2020-11-20', country: 'US', venue: 'Acker, New York', sale_name: 'The Holy Grail (single-cellar auction)',
     url: 'https://wineindustryadvisor.com/2020/12/01/holy-grail-feeds-market-thirst-for-burgundy/',
     external_ref: 'acker-new-york:2020-11-20:the-holy-grail-single-cellar-auction:domaine-armand-rousseau-chambertin-clos-de-beze:1993:bouteille',
@@ -656,7 +621,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Armand Rousseau Gevrey-Chambertin Premier Cru Clos Saint-Jacques', producer: 'Domaine Armand Rousseau', vintage: '2010', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 3900, currency: 'EUR', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 3900, currency: 'EUR', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2024-07-02', country: 'FR', venue: 'Sotheby\'s, Beaune (Couvent des Cordeliers)', sale_name: 'Live in the Vines (The Epicurean\'s Atlas – collection Pierre Chen)',
     url: 'https://www.decanter.com/wine-news/burgundy-wine-auction-breaks-eight-world-records-533837/',
     external_ref: 'sotheby-s-beaune-couvent-des-cordeliers:2024-07-02:live-in-the-vines-the-epicurean-s-atlas-:domaine-armand-rousseau-gevrey-chambertin-premier-cru-clos-saint-jacques:2010:bouteille',
@@ -666,7 +631,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Coche-Dury Corton-Charlemagne', producer: 'Domaine Coche-Dury', vintage: '2009', wine_type: 'vin_blanc',
-    kind: 'enchere_frais_inclus', price: 3968, currency: 'GBP', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 3968, currency: 'GBP', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-04-30', country: 'GB', venue: 'Bonhams (vente en ligne, Londres)', sale_name: 'The Legendary Cellar of Hostellerie Jérôme (vente en ligne 9-30 avril 2026)',
     url: 'https://www.thedrinksbusiness.com/2026/05/remarkable-wine-collection-from-hostellerie-jerome-raises-us6-37-million-at-auction/',
     external_ref: 'bonhams-vente-en-ligne-londres:2026-04-30:the-legendary-cellar-of-hostellerie-jero:domaine-coche-dury-corton-charlemagne:2009:bouteille',
@@ -676,7 +641,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Échezeaux', producer: 'Domaine de la Romanée-Conti', vintage: '2005', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 10000, currency: 'EUR', format: 'bouteille', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 10000, currency: 'EUR', format: 'bouteille', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2024-07-02', country: 'FR', venue: 'Sotheby\'s, Beaune (Couvent des Cordeliers)', sale_name: 'Live in the Vines (The Epicurean\'s Atlas – collection Pierre Chen)',
     url: 'https://www.decanter.com/wine-news/burgundy-wine-auction-breaks-eight-world-records-533837/',
     external_ref: 'sotheby-s-beaune-couvent-des-cordeliers:2024-07-02:live-in-the-vines-the-epicurean-s-atlas-:domaine-de-la-romanee-conti-echezeaux:2005:bouteille',
@@ -686,7 +651,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Échezeaux', producer: 'Domaine de la Romanée-Conti', vintage: '2006', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 27083.33, currency: 'HKD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 27083.33, currency: 'HKD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-09-10', country: 'HK', venue: 'Sotheby\'s Hong Kong', sale_name: 'The Majestic Cellar of Dr. Albert Yeung',
     url: 'https://www.thedrinksbusiness.com/2025/09/albert-yeung-wine-sale-smashes-high-estimate-at-sothebys/',
     external_ref: 'sotheby-s-hong-kong:2025-09-10:the-majestic-cellar-of-dr-albert-yeung:domaine-de-la-romanee-conti-echezeaux:2006:bouteille',
@@ -696,7 +661,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Grands-Échezeaux', producer: 'Domaine de la Romanée-Conti', vintage: '1988', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 22916.67, currency: 'HKD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 22916.67, currency: 'HKD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-06-06', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker June Hong Kong Auction (6 juin 2026)', lot_number: '652',
     url: 'https://macaubusiness.com/packed-room-welcomes-comte-louis-michel-liger-belair-for-historic-bicentennial-offering/',
     external_ref: 'acker-hong-kong:2026-06-06:lot-652:domaine-de-la-romanee-conti-grands-echezeaux:1988:bouteille',
@@ -706,17 +671,17 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti La Tâche', producer: 'Domaine de la Romanée-Conti', vintage: '1971', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 93375, currency: 'USD', format: 'jeroboam', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 93375, currency: 'USD', format: 'double-magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-06-15', country: 'US', venue: 'Acker, Delaware (live online)', sale_name: 'The Trinity Collection',
     url: 'https://wineindustryadvisor.com/2021/06/16/trinity-collection-triumphs-with-9-9-million-in-sales-and-99-sold/',
-    external_ref: 'acker-delaware-live-online:2021-06-15:the-trinity-collection:domaine-de-la-romanee-conti-la-tache:1971:jeroboam',
+    external_ref: 'acker-delaware-live-online:2021-06-15:the-trinity-collection:domaine-de-la-romanee-conti-la-tache:1971:double-magnum',
     license: 'Fait public publié par Acker (communiqué de presse relayé par Wine Industry Advisor), cité avec sa source',
     source_title: 'Trinity Collection Triumphs with $9.9 Million in Sales and 99% Sold', source_published_at: '2021-06-16',
-    notes: 'Jéroboam (3 L). Vente de deux jours, communiqué daté \'DELAWARE – June 15, 2021\' (date fixée au 15/06/2021). Le communiqué ne mentionne pas les frais ; montants = marteau rond x 1,245 (prime acheteur Acker de 24,5 % en 2021), donc prix frais inclus.',
+    notes: 'Jéroboam de 3 L, classé double-magnum (même contenance). Jéroboam (3 L). Vente de deux jours, communiqué daté \'DELAWARE – June 15, 2021\' (date fixée au 15/06/2021). Le communiqué ne mentionne pas les frais ; montants = marteau rond x 1,245 (prime acheteur Acker de 24,5 % en 2021), donc prix frais inclus.',
   },
   {
     wine_name: 'Domaine de la Romanée-Conti La Tâche', producer: 'Domaine de la Romanée-Conti', vintage: '1971', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 416666.67, currency: 'HKD', format: 'magnum', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 416666.67, currency: 'HKD', format: 'magnum', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2023-11-25', country: 'HK', venue: 'Sotheby\'s Hong Kong', sale_name: 'The Epicurean\'s Atlas: The Encyclopaedic Cellar',
     url: 'https://www.thedrinksbusiness.com/2023/11/first-tranche-of-pierre-chens-ultimate-wine-collection-achieves-us16-8-million-at-auction/',
     external_ref: 'sotheby-s-hong-kong:2023-11-25:the-epicurean-s-atlas-the-encyclopaedic-:domaine-de-la-romanee-conti-la-tache:1971:magnum',
@@ -726,7 +691,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti La Tâche', producer: 'Domaine de la Romanée-Conti', vintage: '1971', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 325000, currency: 'USD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 325000, currency: 'USD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2026-03-28', country: 'US', venue: 'Acker, New York', sale_name: 'Acker La Paulée Auction 2026',
     url: 'https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/',
     external_ref: 'acker-new-york:2026-03-28:acker-la-paulee-auction-2026:domaine-de-la-romanee-conti-la-tache:1971:mathusalem',
@@ -736,7 +701,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti La Tâche', producer: 'Domaine de la Romanée-Conti', vintage: '1971', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 24400, currency: 'CHF', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 24400, currency: 'CHF', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2026-05-10', country: 'CH', venue: 'Baghera/wines, Genève (Lion d\'Or de Cologny)', sale_name: 'Kipling #16 – Heartbeat (vente caritative)', lot_number: '62',
     url: 'https://wineindustryadvisor.com/2026/05/12/baghera-wines-totals-nearly-chf-2-million-in-its-anniversary-sales/',
     external_ref: 'baghera-wines-geneve-lion-d-or-de-cologny:2026-05-10:lot-62:domaine-de-la-romanee-conti-la-tache:1971:bouteille',
@@ -746,17 +711,17 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti La Tâche', producer: 'Domaine de la Romanée-Conti', vintage: '1979', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 406250, currency: 'HKD', format: 'jeroboam', lot_quantity: 2, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 406250, currency: 'HKD', format: 'double-magnum', lot_quantity: 2, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2024-08-06', country: 'HK', venue: 'Sotheby\'s Hong Kong', sale_name: 'The Masterpiece Collection: A Grand European Cellar',
     url: 'https://www.decanter.com/wine-news/high-profile-burgundy-auction-generates-more-than-5m-535912/',
-    external_ref: 'sotheby-s-hong-kong:2024-08-06:the-masterpiece-collection-a-grand-europ:domaine-de-la-romanee-conti-la-tache:1979:jeroboam',
+    external_ref: 'sotheby-s-hong-kong:2024-08-06:the-masterpiece-collection-a-grand-europ:domaine-de-la-romanee-conti-la-tache:1979:double-magnum',
     license: 'Fait public publié par Decanter (d\'après Sotheby\'s), cité avec sa source',
     source_title: 'High-profile Burgundy auction generates more than £5m', source_published_at: '2024-08-06',
-    notes: 'Lot de 2 jéroboams (3 L) au même prix que le lot précédent (812,500 HKD) ; prix unitaire = lot / 2. Date de vente non précisée par l\'article (observed_at = date de publication, 06/08/2024 ; vente antérieure de quelques jours). Frais non mentionnés ; montants = marteau rond x 1,25 (prix Sotheby\'s frais inclus).',
+    notes: 'Jéroboam de 3 L, classé double-magnum (même contenance). Lot de 2 jéroboams (3 L) au même prix que le lot précédent (812,500 HKD) ; prix unitaire = lot / 2. Date de vente non précisée par l\'article (observed_at = date de publication, 06/08/2024 ; vente antérieure de quelques jours). Frais non mentionnés ; montants = marteau rond x 1,25 (prix Sotheby\'s frais inclus).',
   },
   {
     wine_name: 'Domaine de la Romanée-Conti La Tâche', producer: 'Domaine de la Romanée-Conti', vintage: '1990', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 7233.33, currency: 'USD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 7233.33, currency: 'USD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2020-11-20', country: 'US', venue: 'Acker, New York', sale_name: 'The Holy Grail (single-cellar auction)',
     url: 'https://wineindustryadvisor.com/2020/12/01/holy-grail-feeds-market-thirst-for-burgundy/',
     external_ref: 'acker-new-york:2020-11-20:the-holy-grail-single-cellar-auction:domaine-de-la-romanee-conti-la-tache:1990:bouteille',
@@ -766,17 +731,17 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti La Tâche', producer: 'Domaine de la Romanée-Conti', vintage: '1990', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 66400, currency: 'USD', format: 'jeroboam', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 66400, currency: 'USD', format: 'double-magnum', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-06-15', country: 'US', venue: 'Acker, Delaware (live online)', sale_name: 'The Trinity Collection', lot_number: '669',
     url: 'https://wineindustryadvisor.com/2021/06/16/trinity-collection-triumphs-with-9-9-million-in-sales-and-99-sold/',
-    external_ref: 'acker-delaware-live-online:2021-06-15:lot-669:domaine-de-la-romanee-conti-la-tache:1990:jeroboam',
+    external_ref: 'acker-delaware-live-online:2021-06-15:lot-669:domaine-de-la-romanee-conti-la-tache:1990:double-magnum',
     license: 'Fait public publié par Acker (communiqué de presse relayé par Wine Industry Advisor), cité avec sa source',
     source_title: 'Trinity Collection Triumphs with $9.9 Million in Sales and 99% Sold', source_published_at: '2021-06-16',
-    notes: 'Lot de 3 jéroboams (3 L) ; prix unitaire = lot / 3. Vente de deux jours, communiqué daté \'DELAWARE – June 15, 2021\' (date fixée au 15/06/2021). Le communiqué ne mentionne pas les frais ; montants = marteau rond x 1,245 (prime acheteur Acker de 24,5 % en 2021), donc prix frais inclus.',
+    notes: 'Jéroboam de 3 L, classé double-magnum (même contenance). Lot de 3 jéroboams (3 L) ; prix unitaire = lot / 3. Vente de deux jours, communiqué daté \'DELAWARE – June 15, 2021\' (date fixée au 15/06/2021). Le communiqué ne mentionne pas les frais ; montants = marteau rond x 1,245 (prime acheteur Acker de 24,5 % en 2021), donc prix frais inclus.',
   },
   {
     wine_name: 'Domaine de la Romanée-Conti La Tâche', producer: 'Domaine de la Romanée-Conti', vintage: '1990', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 6770.83, currency: 'EUR', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 6770.83, currency: 'EUR', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2024-07-02', country: 'FR', venue: 'Sotheby\'s, Beaune (Couvent des Cordeliers)', sale_name: 'Live in the Vines (The Epicurean\'s Atlas – collection Pierre Chen)',
     url: 'https://www.decanter.com/wine-news/burgundy-wine-auction-breaks-eight-world-records-533837/',
     external_ref: 'sotheby-s-beaune-couvent-des-cordeliers:2024-07-02:live-in-the-vines-the-epicurean-s-atlas-:domaine-de-la-romanee-conti-la-tache:1990:bouteille',
@@ -786,7 +751,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti La Tâche', producer: 'Domaine de la Romanée-Conti', vintage: '1990', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 100000, currency: 'USD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 100000, currency: 'USD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2026-04-17', country: 'US', venue: 'Acker, Delaware', sale_name: 'The Devine Collection',
     url: 'https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/',
     external_ref: 'acker-delaware:2026-04-17:the-devine-collection:domaine-de-la-romanee-conti-la-tache:1990:mathusalem',
@@ -796,7 +761,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti La Tâche', producer: 'Domaine de la Romanée-Conti', vintage: '1990', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 137500, currency: 'USD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 137500, currency: 'USD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2026-09-16', country: 'US', venue: 'Sotheby\'s New York', sale_name: 'Finest & Rarest Wines',
     url: 'https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/',
     external_ref: 'sotheby-s-new-york:2026-09-16:finest-rarest-wines:domaine-de-la-romanee-conti-la-tache:1990:mathusalem',
@@ -806,7 +771,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti La Tâche', producer: 'Domaine de la Romanée-Conti', vintage: '1991', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 9300, currency: 'USD', format: 'bouteille', lot_quantity: 10, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 9300, currency: 'USD', format: 'bouteille', lot_quantity: 10, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2020-11-20', country: 'US', venue: 'Acker, New York', sale_name: 'The Holy Grail (single-cellar auction)',
     url: 'https://wineindustryadvisor.com/2020/12/01/holy-grail-feeds-market-thirst-for-burgundy/',
     external_ref: 'acker-new-york:2020-11-20:the-holy-grail-single-cellar-auction:domaine-de-la-romanee-conti-la-tache:1991:bouteille',
@@ -816,17 +781,17 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti La Tâche', producer: 'Domaine de la Romanée-Conti', vintage: '1996', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 39840, currency: 'USD', format: 'jeroboam', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 39840, currency: 'USD', format: 'double-magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-02-05', country: 'US', venue: 'Acker, Delaware', sale_name: 'Grande Fête de Bourgogne',
     url: 'https://wineindustryadvisor.com/2021/02/09/ackers-delaware-auction-blows-past-estimates/',
-    external_ref: 'acker-delaware:2021-02-05:grande-fete-de-bourgogne:domaine-de-la-romanee-conti-la-tache:1996:jeroboam',
+    external_ref: 'acker-delaware:2021-02-05:grande-fete-de-bourgogne:domaine-de-la-romanee-conti-la-tache:1996:double-magnum',
     license: 'Fait public publié par Acker (communiqué de presse relayé par Wine Industry Advisor), cité avec sa source',
     source_title: 'Acker\'s Second Delaware Auction Blows Past Estimates as Collectors Fête Burgundy and Beyond', source_published_at: '2021-02-09',
-    notes: 'Jéroboam (3 L) de La Tâche 1996 en caisse bois (ex aequo). Vente des \'Thursday and Friday night\' précédant le communiqué du 08/02/2021 (date fixée au vendredi 05/02/2021). Frais non mentionnés ; montants = marteau rond x 1,245, donc frais inclus.',
+    notes: 'Jéroboam de 3 L, classé double-magnum (même contenance). Jéroboam (3 L) de La Tâche 1996 en caisse bois (ex aequo). Vente des \'Thursday and Friday night\' précédant le communiqué du 08/02/2021 (date fixée au vendredi 05/02/2021). Frais non mentionnés ; montants = marteau rond x 1,245, donc frais inclus.',
   },
   {
     wine_name: 'Domaine de la Romanée-Conti La Tâche', producer: 'Domaine de la Romanée-Conti', vintage: '1997', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 3735, currency: 'USD', format: 'bouteille', lot_quantity: 10, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 3735, currency: 'USD', format: 'bouteille', lot_quantity: 10, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-02-05', country: 'US', venue: 'Acker, Delaware', sale_name: 'Grande Fête de Bourgogne',
     url: 'https://wineindustryadvisor.com/2021/02/09/ackers-delaware-auction-blows-past-estimates/',
     external_ref: 'acker-delaware:2021-02-05:grande-fete-de-bourgogne:domaine-de-la-romanee-conti-la-tache:1997:bouteille',
@@ -836,17 +801,17 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti La Tâche', producer: 'Domaine de la Romanée-Conti', vintage: '1999', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 205626, currency: 'USD', format: 'jeroboam', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 205626, currency: 'USD', format: 'double-magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-07-10', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker Hong Kong (10 juillet 2021)',
     url: 'https://wineindustryadvisor.com/2021/07/12/la-tache-jero-sells/',
-    external_ref: 'acker-hong-kong:2021-07-10:acker-hong-kong-10-juillet-2021:domaine-de-la-romanee-conti-la-tache:1999:jeroboam',
+    external_ref: 'acker-hong-kong:2021-07-10:acker-hong-kong-10-juillet-2021:domaine-de-la-romanee-conti-la-tache:1999:double-magnum',
     license: 'Fait public publié par Acker (communiqué de presse relayé par Wine Industry Advisor), cité avec sa source',
     source_title: 'La Tache Jero Sells for $205,626 as Acker Kicks Off Second Half of 2021 Season', source_published_at: '2021-07-12',
-    notes: 'Jéroboam (3 L) ; record mondial annoncé. Vente à Hong Kong ; le communiqué publie les prix en US$ (contre-valeur). Le communiqué ne mentionne pas les frais ; montants = marteau rond x 1,245 (prime acheteur Acker de 24,5 % en 2021), donc prix frais inclus.',
+    notes: 'Jéroboam de 3 L, classé double-magnum (même contenance). Jéroboam (3 L) ; record mondial annoncé. Vente à Hong Kong ; le communiqué publie les prix en US$ (contre-valeur). Le communiqué ne mentionne pas les frais ; montants = marteau rond x 1,245 (prime acheteur Acker de 24,5 % en 2021), donc prix frais inclus.',
   },
   {
     wine_name: 'Domaine de la Romanée-Conti La Tâche', producer: 'Domaine de la Romanée-Conti', vintage: '1999', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 187500, currency: 'USD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 187500, currency: 'USD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2026-03-28', country: 'US', venue: 'Acker, New York', sale_name: 'Acker La Paulée Auction 2026',
     url: 'https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/',
     external_ref: 'acker-new-york:2026-03-28:acker-la-paulee-auction-2026:domaine-de-la-romanee-conti-la-tache:1999:mathusalem',
@@ -856,27 +821,27 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti La Tâche', producer: 'Domaine de la Romanée-Conti', vintage: '1999', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 112500, currency: 'USD', format: 'jeroboam', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 112500, currency: 'USD', format: 'double-magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2026-03-28', country: 'US', venue: 'Acker, New York', sale_name: 'Acker La Paulée Auction 2026', lot_number: '3139',
     url: 'https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/',
-    external_ref: 'acker-new-york:2026-03-28:lot-3139:domaine-de-la-romanee-conti-la-tache:1999:jeroboam',
+    external_ref: 'acker-new-york:2026-03-28:lot-3139:domaine-de-la-romanee-conti-la-tache:1999:double-magnum',
     license: 'Fait public publié par Cult Wines (wineinvestment.com) d\'après les résultats des maisons de ventes, cité avec sa source',
     source_title: 'The 20 Most Expensive Wines Sold at Auction in 2026 So Far', source_published_at: '2026-09-22',
-    notes: 'Jéroboam bourguignon (300 cl). Vente des 26-28 mars 2026 (date fixée au 28/03). Page : \'The realised price includes the buyer\'s premium\' (page \'updated to 22 September 2026\').',
+    notes: 'Jéroboam de 3 L, classé double-magnum (même contenance). Jéroboam bourguignon (300 cl). Vente des 26-28 mars 2026 (date fixée au 28/03). Page : \'The realised price includes the buyer\'s premium\' (page \'updated to 22 September 2026\').',
   },
   {
     wine_name: 'Domaine de la Romanée-Conti La Tâche', producer: 'Domaine de la Romanée-Conti', vintage: '1999', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 106250, currency: 'USD', format: 'jeroboam', lot_quantity: 2, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 106250, currency: 'USD', format: 'double-magnum', lot_quantity: 2, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2026-03-28', country: 'US', venue: 'Acker, New York', sale_name: 'Acker La Paulée Auction 2026', lot_number: '3140, 3141',
     url: 'https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/',
-    external_ref: 'acker-new-york:2026-03-28:lot-3140-3141:domaine-de-la-romanee-conti-la-tache:1999:jeroboam',
+    external_ref: 'acker-new-york:2026-03-28:lot-3140-3141:domaine-de-la-romanee-conti-la-tache:1999:double-magnum',
     license: 'Fait public publié par Cult Wines (wineinvestment.com) d\'après les résultats des maisons de ventes, cité avec sa source',
     source_title: 'The 20 Most Expensive Wines Sold at Auction in 2026 So Far', source_published_at: '2026-09-22',
-    notes: '2 lots identiques publiés au même prix, regroupés en une observation (2 × jeroboam au total). Jéroboam bourguignon (300 cl). Vente des 26-28 mars 2026 (date fixée au 28/03). Page : \'The realised price includes the buyer\'s premium\' (page \'updated to 22 September 2026\').',
+    notes: '2 lots identiques publiés au même prix, regroupés en une observation (2 × double-magnum au total). Jéroboam de 3 L, classé double-magnum (même contenance). Jéroboam bourguignon (300 cl). Vente des 26-28 mars 2026 (date fixée au 28/03). Page : \'The realised price includes the buyer\'s premium\' (page \'updated to 22 September 2026\').',
   },
   {
     wine_name: 'Domaine de la Romanée-Conti La Tâche', producer: 'Domaine de la Romanée-Conti', vintage: '1999', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 116666.67, currency: 'HKD', format: 'bouteille', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 116666.67, currency: 'HKD', format: 'bouteille', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-06-06', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker June Hong Kong Auction (6 juin 2026)', lot_number: '614',
     url: 'https://macaubusiness.com/packed-room-welcomes-comte-louis-michel-liger-belair-for-historic-bicentennial-offering/',
     external_ref: 'acker-hong-kong:2026-06-06:lot-614:domaine-de-la-romanee-conti-la-tache:1999:bouteille',
@@ -886,7 +851,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti La Tâche', producer: 'Domaine de la Romanée-Conti', vintage: '2002', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 700000, currency: 'HKD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 700000, currency: 'HKD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2026-01-24', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker CXIV',
     url: 'https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/',
     external_ref: 'acker-hong-kong:2026-01-24:acker-cxiv:domaine-de-la-romanee-conti-la-tache:2002:mathusalem',
@@ -896,7 +861,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti La Tâche', producer: 'Domaine de la Romanée-Conti', vintage: '2005', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 49800, currency: 'HKD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 49800, currency: 'HKD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-03-27', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'The Brilliant Collection of the Golden Bull',
     url: 'https://wineindustryadvisor.com/2021/03/31/golden-bull-rides-the-market-to-new-highs/',
     external_ref: 'acker-hong-kong:2021-03-27:the-brilliant-collection-of-the-golden-b:domaine-de-la-romanee-conti-la-tache:2005:bouteille',
@@ -906,7 +871,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti La Tâche', producer: 'Domaine de la Romanée-Conti', vintage: '2005', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 35000, currency: 'EUR', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 35000, currency: 'EUR', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2024-07-02', country: 'FR', venue: 'Sotheby\'s, Beaune (Couvent des Cordeliers)', sale_name: 'Live in the Vines (The Epicurean\'s Atlas – collection Pierre Chen)',
     url: 'https://www.decanter.com/wine-news/burgundy-wine-auction-breaks-eight-world-records-533837/',
     external_ref: 'sotheby-s-beaune-couvent-des-cordeliers:2024-07-02:live-in-the-vines-the-epicurean-s-atlas-:domaine-de-la-romanee-conti-la-tache:2005:magnum',
@@ -916,7 +881,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti La Tâche', producer: 'Domaine de la Romanée-Conti', vintage: '2013', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 3660, currency: 'CHF', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 3660, currency: 'CHF', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-02-21', country: 'CH', venue: 'Baghera/wines, Genève (vente en ligne retransmise)', sale_name: 'Kipling IX – At Home: A Journey Through the World of French Grands Crus', lot_number: '160',
     url: 'https://wineindustryadvisor.com/2025/02/24/baghera-wines-totals-over-one-million-swiss-francs-in-its-online-auction',
     external_ref: 'baghera-wines-geneve-vente-en-ligne-retransmise:2025-02-21:lot-160:domaine-de-la-romanee-conti-la-tache:2013:bouteille',
@@ -926,7 +891,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Montrachet', producer: 'Domaine de la Romanée-Conti', vintage: '1991', wine_type: 'vin_blanc',
-    kind: 'enchere_frais_inclus', price: 697200, currency: 'HKD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 697200, currency: 'HKD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-09-25', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker – première vente de l\'automne 2021 à Hong Kong',
     url: 'https://wineindustryadvisor.com/2021/09/27/drc-romanee-conti-sells-nearly-400000/',
     external_ref: 'acker-hong-kong:2021-09-25:acker-premiere-vente-de-l-automne-2021-a:domaine-de-la-romanee-conti-montrachet:1991:mathusalem',
@@ -936,7 +901,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Montrachet', producer: 'Domaine de la Romanée-Conti', vintage: '2000', wine_type: 'vin_blanc',
-    kind: 'enchere_frais_inclus', price: 700000, currency: 'HKD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 700000, currency: 'HKD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2026-01-24', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker CXIV',
     url: 'https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/',
     external_ref: 'acker-hong-kong:2026-01-24:acker-cxiv:domaine-de-la-romanee-conti-montrachet:2000:mathusalem',
@@ -946,7 +911,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Montrachet', producer: 'Domaine de la Romanée-Conti', vintage: '2001', wine_type: 'vin_blanc',
-    kind: 'enchere_frais_inclus', price: 700000, currency: 'HKD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 700000, currency: 'HKD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-06-06', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker June Hong Kong Auction (6 juin 2026)', lot_number: '664',
     url: 'https://macaubusiness.com/packed-room-welcomes-comte-louis-michel-liger-belair-for-historic-bicentennial-offering/',
     external_ref: 'acker-hong-kong:2026-06-06:lot-664:domaine-de-la-romanee-conti-montrachet:2001:mathusalem',
@@ -956,7 +921,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Montrachet', producer: 'Domaine de la Romanée-Conti', vintage: '2004', wine_type: 'vin_blanc',
-    kind: 'enchere_frais_inclus', price: 750000, currency: 'HKD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 750000, currency: 'HKD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2026-01-24', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker CXIV',
     url: 'https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/',
     external_ref: 'acker-hong-kong:2026-01-24:acker-cxiv:domaine-de-la-romanee-conti-montrachet:2004:mathusalem',
@@ -966,7 +931,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Montrachet', producer: 'Domaine de la Romanée-Conti', vintage: '2006', wine_type: 'vin_blanc',
-    kind: 'enchere_frais_inclus', price: 58100, currency: 'HKD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 58100, currency: 'HKD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-03-27', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'The Brilliant Collection of the Golden Bull',
     url: 'https://wineindustryadvisor.com/2021/03/31/golden-bull-rides-the-market-to-new-highs/',
     external_ref: 'acker-hong-kong:2021-03-27:the-brilliant-collection-of-the-golden-b:domaine-de-la-romanee-conti-montrachet:2006:bouteille',
@@ -976,7 +941,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Montrachet', producer: 'Domaine de la Romanée-Conti', vintage: '2008', wine_type: 'vin_blanc',
-    kind: 'enchere_frais_inclus', price: 70550, currency: 'HKD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 70550, currency: 'HKD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-03-27', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'The Brilliant Collection of the Golden Bull',
     url: 'https://wineindustryadvisor.com/2021/03/31/golden-bull-rides-the-market-to-new-highs/',
     external_ref: 'acker-hong-kong:2021-03-27:the-brilliant-collection-of-the-golden-b:domaine-de-la-romanee-conti-montrachet:2008:bouteille',
@@ -986,17 +951,17 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Richebourg', producer: 'Domaine de la Romanée-Conti', vintage: '1985', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 531200, currency: 'HKD', format: 'jeroboam', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 531200, currency: 'HKD', format: 'double-magnum', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-09-25', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker – première vente de l\'automne 2021 à Hong Kong',
     url: 'https://wineindustryadvisor.com/2021/09/27/drc-romanee-conti-sells-nearly-400000/',
-    external_ref: 'acker-hong-kong:2021-09-25:acker-premiere-vente-de-l-automne-2021-a:domaine-de-la-romanee-conti-richebourg:1985:jeroboam',
+    external_ref: 'acker-hong-kong:2021-09-25:acker-premiere-vente-de-l-automne-2021-a:domaine-de-la-romanee-conti-richebourg:1985:double-magnum',
     license: 'Fait public publié par Acker (communiqué de presse relayé par Wine Industry Advisor), cité avec sa source',
     source_title: 'Six-Liter of 2002 DRC Romanee Conti Sells for Nearly US $400,000 in HK, Headlining a Record $25 Million September at Acker', source_published_at: '2021-09-27',
-    notes: 'Lot de 3 jéroboams (3 L) en caisse bois ; prix unitaire = lot / 3. Vente tenue \'this past weekend\' avant le 27/09/2021 (date fixée au samedi 25/09/2021). Le communiqué ne mentionne pas les frais ; montants = marteau rond x 1,245 (prime acheteur Acker de 24,5 % en 2021), donc prix frais inclus.',
+    notes: 'Jéroboam de 3 L, classé double-magnum (même contenance). Lot de 3 jéroboams (3 L) en caisse bois ; prix unitaire = lot / 3. Vente tenue \'this past weekend\' avant le 27/09/2021 (date fixée au samedi 25/09/2021). Le communiqué ne mentionne pas les frais ; montants = marteau rond x 1,245 (prime acheteur Acker de 24,5 % en 2021), donc prix frais inclus.',
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Richebourg', producer: 'Domaine de la Romanée-Conti', vintage: '1985', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 996000, currency: 'HKD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 996000, currency: 'HKD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-09-25', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker – première vente de l\'automne 2021 à Hong Kong',
     url: 'https://wineindustryadvisor.com/2021/09/27/drc-romanee-conti-sells-nearly-400000/',
     external_ref: 'acker-hong-kong:2021-09-25:acker-premiere-vente-de-l-automne-2021-a:domaine-de-la-romanee-conti-richebourg:1985:mathusalem',
@@ -1006,7 +971,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Richebourg', producer: 'Domaine de la Romanée-Conti', vintage: '1990', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 110000, currency: 'HKD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 110000, currency: 'HKD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-06-06', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker June Hong Kong Auction (6 juin 2026)', lot_number: '493A',
     url: 'https://macaubusiness.com/packed-room-welcomes-comte-louis-michel-liger-belair-for-historic-bicentennial-offering/',
     external_ref: 'acker-hong-kong:2026-06-06:lot-493a:domaine-de-la-romanee-conti-richebourg:1990:magnum',
@@ -1016,17 +981,17 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Richebourg', producer: 'Domaine de la Romanée-Conti', vintage: '1990', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 275000, currency: 'HKD', format: 'jeroboam', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 275000, currency: 'HKD', format: 'double-magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-06-06', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker June Hong Kong Auction (6 juin 2026)', lot_number: '494',
     url: 'https://macaubusiness.com/packed-room-welcomes-comte-louis-michel-liger-belair-for-historic-bicentennial-offering/',
-    external_ref: 'acker-hong-kong:2026-06-06:lot-494:domaine-de-la-romanee-conti-richebourg:1990:jeroboam',
+    external_ref: 'acker-hong-kong:2026-06-06:lot-494:domaine-de-la-romanee-conti-richebourg:1990:double-magnum',
     license: 'Fait public publié par Acker (communiqué PR Newswire relayé par Macau Business), cité avec sa source',
     source_title: 'Packed Room Welcomes Comte Louis-Michel Liger-Belair for Historic Bicentennial Offering', source_published_at: '2026-06-17',
-    notes: 'Jéroboam (3 L) en caisse bois d\'origine. Tableau \'Highlights from the June Hong Kong Auction\' (LOT | QTY | WINE | PRICE (HKD) | PRICE (USD)) sans mention explicite des frais. Classé frais inclus : Cult Wines donne le lot phare de cette vente (HK$1,900,000) \'Realised including premium\', et les communiqués Acker Hong Kong de 2021 publient des prix frais inclus (ex. HK$3,087,600 = marteau 2,480,000 x 1,245). Les montants ronds de 2026 correspondent à des paliers d\'enchères de HK$8,000/80,000 (≈ US$1,000/10,000) majorés de 25 %.',
+    notes: 'Jéroboam de 3 L, classé double-magnum (même contenance). Jéroboam (3 L) en caisse bois d\'origine. Tableau \'Highlights from the June Hong Kong Auction\' (LOT | QTY | WINE | PRICE (HKD) | PRICE (USD)) sans mention explicite des frais. Classé frais inclus : Cult Wines donne le lot phare de cette vente (HK$1,900,000) \'Realised including premium\', et les communiqués Acker Hong Kong de 2021 publient des prix frais inclus (ex. HK$3,087,600 = marteau 2,480,000 x 1,245). Les montants ronds de 2026 correspondent à des paliers d\'enchères de HK$8,000/80,000 (≈ US$1,000/10,000) majorés de 25 %.',
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Richebourg', producer: 'Domaine de la Romanée-Conti', vintage: '1991', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 41666.67, currency: 'HKD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 41666.67, currency: 'HKD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-06-06', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker June Hong Kong Auction (6 juin 2026)', lot_number: '615',
     url: 'https://macaubusiness.com/packed-room-welcomes-comte-louis-michel-liger-belair-for-historic-bicentennial-offering/',
     external_ref: 'acker-hong-kong:2026-06-06:lot-615:domaine-de-la-romanee-conti-richebourg:1991:bouteille',
@@ -1036,7 +1001,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Richebourg', producer: 'Domaine de la Romanée-Conti', vintage: '1997', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 28333.33, currency: 'HKD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 28333.33, currency: 'HKD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-06-06', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker June Hong Kong Auction (6 juin 2026)', lot_number: '495',
     url: 'https://macaubusiness.com/packed-room-welcomes-comte-louis-michel-liger-belair-for-historic-bicentennial-offering/',
     external_ref: 'acker-hong-kong:2026-06-06:lot-495:domaine-de-la-romanee-conti-richebourg:1997:bouteille',
@@ -1046,7 +1011,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Richebourg', producer: 'Domaine de la Romanée-Conti', vintage: '2002', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 4166.67, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 4166.67, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-09-26', country: 'US', venue: 'Christie\'s New York (Rockefeller Center)', sale_name: 'The Glorious Cellar of a European Connoisseur', lot_number: '543',
     url: 'https://wineindustryadvisor.com/2025/09/29/two-day-live-sale-of-the-glorious-cellar-of-a-european-connoisseur/',
     external_ref: 'christie-s-new-york-rockefeller-center:2025-09-26:lot-543:domaine-de-la-romanee-conti-richebourg:2002:bouteille',
@@ -1056,7 +1021,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Richebourg', producer: 'Domaine de la Romanée-Conti', vintage: '2004', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 30000, currency: 'HKD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 30000, currency: 'HKD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-06-06', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker June Hong Kong Auction (6 juin 2026)', lot_number: '496',
     url: 'https://macaubusiness.com/packed-room-welcomes-comte-louis-michel-liger-belair-for-historic-bicentennial-offering/',
     external_ref: 'acker-hong-kong:2026-06-06:lot-496:domaine-de-la-romanee-conti-richebourg:2004:bouteille',
@@ -1066,7 +1031,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Richebourg', producer: 'Domaine de la Romanée-Conti', vintage: '2005', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 4016.17, currency: 'USD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 4016.17, currency: 'USD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-07-10', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker Hong Kong (10 juillet 2021)',
     url: 'https://wineindustryadvisor.com/2021/07/12/la-tache-jero-sells/',
     external_ref: 'acker-hong-kong:2021-07-10:acker-hong-kong-10-juillet-2021:domaine-de-la-romanee-conti-richebourg:2005:bouteille',
@@ -1076,17 +1041,17 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Richebourg', producer: 'Domaine de la Romanée-Conti', vintage: '2005', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 35342, currency: 'USD', format: 'jeroboam', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 35342, currency: 'USD', format: 'double-magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-07-10', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker Hong Kong (10 juillet 2021)',
     url: 'https://wineindustryadvisor.com/2021/07/12/la-tache-jero-sells/',
-    external_ref: 'acker-hong-kong:2021-07-10:acker-hong-kong-10-juillet-2021:domaine-de-la-romanee-conti-richebourg:2005:jeroboam',
+    external_ref: 'acker-hong-kong:2021-07-10:acker-hong-kong-10-juillet-2021:domaine-de-la-romanee-conti-richebourg:2005:double-magnum',
     license: 'Fait public publié par Acker (communiqué de presse relayé par Wine Industry Advisor), cité avec sa source',
     source_title: 'La Tache Jero Sells for $205,626 as Acker Kicks Off Second Half of 2021 Season', source_published_at: '2021-07-12',
-    notes: 'Jéroboam (3 L) ; record mondial annoncé. Vente à Hong Kong ; le communiqué publie les prix en US$ (contre-valeur). Le communiqué ne mentionne pas les frais ; montants = marteau rond x 1,245 (prime acheteur Acker de 24,5 % en 2021), donc prix frais inclus.',
+    notes: 'Jéroboam de 3 L, classé double-magnum (même contenance). Jéroboam (3 L) ; record mondial annoncé. Vente à Hong Kong ; le communiqué publie les prix en US$ (contre-valeur). Le communiqué ne mentionne pas les frais ; montants = marteau rond x 1,245 (prime acheteur Acker de 24,5 % en 2021), donc prix frais inclus.',
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '1942', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 112500, currency: 'USD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 112500, currency: 'USD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2026-09-09', country: 'US', venue: 'Acker (vente américaine de septembre)', sale_name: 'Acker September U.S. auction',
     url: 'https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/',
     external_ref: 'acker-vente-americaine-de-septembre:2026-09-09:acker-september-u-s-auction:domaine-de-la-romanee-conti-romanee-conti:1942:bouteille',
@@ -1096,7 +1061,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '1943', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 137500, currency: 'USD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 137500, currency: 'USD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2026-03-28', country: 'US', venue: 'Acker, New York', sale_name: 'Acker La Paulée Auction 2026',
     url: 'https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/',
     external_ref: 'acker-new-york:2026-03-28:acker-la-paulee-auction-2026:domaine-de-la-romanee-conti-romanee-conti:1943:bouteille',
@@ -1106,7 +1071,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '1945', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 812500, currency: 'USD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 812500, currency: 'USD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-03-28', country: 'US', venue: 'Acker, New York (Marea, retransmis)', sale_name: 'Acker La Paulée Auction 2026',
     url: 'https://www.businesswire.com/news/home/20260330007067/en/Acker-Makes-History-with-Sale-of-Worlds-Most-Expensive-Bottle-of-Wine-Ever-Sold-at-Auction',
     external_ref: 'acker-new-york-marea-retransmis:2026-03-28:acker-la-paulee-auction-2026:domaine-de-la-romanee-conti-romanee-conti:1945:bouteille',
@@ -1116,7 +1081,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '1971', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 137500, currency: 'USD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 137500, currency: 'USD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2026-03-28', country: 'US', venue: 'Acker, New York', sale_name: 'Acker La Paulée Auction 2026',
     url: 'https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/',
     external_ref: 'acker-new-york:2026-03-28:acker-la-paulee-auction-2026:domaine-de-la-romanee-conti-romanee-conti:1971:magnum',
@@ -1126,7 +1091,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '1971', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 875000, currency: 'HKD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 875000, currency: 'HKD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-10-10', country: 'HK', venue: 'Christie\'s Hong Kong', sale_name: 'The Cellar of the Hon. Henry Tang',
     url: 'https://www.thedrinksbusiness.com/2026/10/henry-tangs-wine-collection-raises-5m-at-christies-hong-kong-auction/',
     external_ref: 'christie-s-hong-kong:2026-10-10:the-cellar-of-the-hon-henry-tang:domaine-de-la-romanee-conti-romanee-conti:1971:magnum',
@@ -1136,7 +1101,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '1980', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 19920, currency: 'USD', format: 'bouteille', lot_quantity: 2, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 19920, currency: 'USD', format: 'bouteille', lot_quantity: 2, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-02-05', country: 'US', venue: 'Acker, Delaware', sale_name: 'Grande Fête de Bourgogne',
     url: 'https://wineindustryadvisor.com/2021/02/09/ackers-delaware-auction-blows-past-estimates/',
     external_ref: 'acker-delaware:2021-02-05:grande-fete-de-bourgogne:domaine-de-la-romanee-conti-romanee-conti:1980:bouteille',
@@ -1146,7 +1111,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '1982', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 187500, currency: 'HKD', format: 'bouteille', lot_quantity: 5, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 187500, currency: 'HKD', format: 'bouteille', lot_quantity: 5, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2020-10-04', country: 'HK', venue: 'Sotheby\'s Hong Kong', sale_name: 'Finest & Rarest Wines and Spirits',
     url: 'https://www.sothebys.com/en/press/sothebys-wines-two-day-sales-series-in-hong-kong?locale=de',
     external_ref: 'sotheby-s-hong-kong:2020-10-04:finest-rarest-wines-and-spirits:domaine-de-la-romanee-conti-romanee-conti:1982:bouteille',
@@ -1156,7 +1121,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '1983', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 1062500, currency: 'HKD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 1062500, currency: 'HKD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2024-08-06', country: 'HK', venue: 'Sotheby\'s Hong Kong', sale_name: 'The Masterpiece Collection: A Grand European Cellar',
     url: 'https://www.decanter.com/wine-news/high-profile-burgundy-auction-generates-more-than-5m-535912/',
     external_ref: 'sotheby-s-hong-kong:2024-08-06:the-masterpiece-collection-a-grand-europ:domaine-de-la-romanee-conti-romanee-conti:1983:mathusalem',
@@ -1166,7 +1131,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '1989', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 114583.33, currency: 'HKD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 114583.33, currency: 'HKD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2024-08-06', country: 'HK', venue: 'Sotheby\'s Hong Kong', sale_name: 'The Masterpiece Collection: A Grand European Cellar',
     url: 'https://www.decanter.com/wine-news/high-profile-burgundy-auction-generates-more-than-5m-535912/',
     external_ref: 'sotheby-s-hong-kong:2024-08-06:the-masterpiece-collection-a-grand-europ:domaine-de-la-romanee-conti-romanee-conti:1989:bouteille',
@@ -1176,7 +1141,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '1990', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 312500, currency: 'HKD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 312500, currency: 'HKD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2020-10-03', country: 'HK', venue: 'Sotheby\'s Hong Kong', sale_name: 'Wines from the Cellar of Joseph Lau',
     url: 'https://www.sothebys.com/en/press/sothebys-wines-two-day-sales-series-in-hong-kong?locale=de',
     external_ref: 'sotheby-s-hong-kong:2020-10-03:wines-from-the-cellar-of-joseph-lau:domaine-de-la-romanee-conti-romanee-conti:1990:bouteille',
@@ -1186,7 +1151,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '1991', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 135416.67, currency: 'HKD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 135416.67, currency: 'HKD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2024-08-06', country: 'HK', venue: 'Sotheby\'s Hong Kong', sale_name: 'The Masterpiece Collection: A Grand European Cellar',
     url: 'https://www.decanter.com/wine-news/high-profile-burgundy-auction-generates-more-than-5m-535912/',
     external_ref: 'sotheby-s-hong-kong:2024-08-06:the-masterpiece-collection-a-grand-europ:domaine-de-la-romanee-conti-romanee-conti:1991:bouteille',
@@ -1196,7 +1161,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '1996', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 137500, currency: 'USD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 137500, currency: 'USD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2026-03-28', country: 'US', venue: 'Acker, New York', sale_name: 'Acker La Paulée Auction 2026',
     url: 'https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/',
     external_ref: 'acker-new-york:2026-03-28:acker-la-paulee-auction-2026:domaine-de-la-romanee-conti-romanee-conti:1996:mathusalem',
@@ -1206,17 +1171,17 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '1997', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 99600, currency: 'USD', format: 'jeroboam', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 99600, currency: 'USD', format: 'double-magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-02-05', country: 'US', venue: 'Acker, Delaware', sale_name: 'Grande Fête de Bourgogne',
     url: 'https://wineindustryadvisor.com/2021/02/09/ackers-delaware-auction-blows-past-estimates/',
-    external_ref: 'acker-delaware:2021-02-05:grande-fete-de-bourgogne:domaine-de-la-romanee-conti-romanee-conti:1997:jeroboam',
+    external_ref: 'acker-delaware:2021-02-05:grande-fete-de-bourgogne:domaine-de-la-romanee-conti-romanee-conti:1997:double-magnum',
     license: 'Fait public publié par Acker (communiqué de presse relayé par Wine Industry Advisor), cité avec sa source',
     source_title: 'Acker\'s Second Delaware Auction Blows Past Estimates as Collectors Fête Burgundy and Beyond', source_published_at: '2021-02-09',
-    notes: 'Jéroboam (3 L) ; record mondial annoncé. Vente des \'Thursday and Friday night\' précédant le communiqué du 08/02/2021 (date fixée au vendredi 05/02/2021). Frais non mentionnés ; montants = marteau rond x 1,245, donc frais inclus.',
+    notes: 'Jéroboam de 3 L, classé double-magnum (même contenance). Jéroboam (3 L) ; record mondial annoncé. Vente des \'Thursday and Friday night\' précédant le communiqué du 08/02/2021 (date fixée au vendredi 05/02/2021). Frais non mentionnés ; montants = marteau rond x 1,245, donc frais inclus.',
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '1997', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 208333.33, currency: 'HKD', format: 'magnum', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 208333.33, currency: 'HKD', format: 'magnum', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-09-10', country: 'HK', venue: 'Sotheby\'s Hong Kong', sale_name: 'The Majestic Cellar of Dr. Albert Yeung',
     url: 'https://www.thedrinksbusiness.com/2025/09/albert-yeung-wine-sale-smashes-high-estimate-at-sothebys/',
     external_ref: 'sotheby-s-hong-kong:2025-09-10:the-majestic-cellar-of-dr-albert-yeung:domaine-de-la-romanee-conti-romanee-conti:1997:magnum',
@@ -1226,7 +1191,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '1998', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 26840, currency: 'CHF', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 26840, currency: 'CHF', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-02-21', country: 'CH', venue: 'Baghera/wines, Genève (vente en ligne retransmise)', sale_name: 'Kipling IX – At Home: A Journey Through the World of French Grands Crus', lot_number: '159',
     url: 'https://wineindustryadvisor.com/2025/02/24/baghera-wines-totals-over-one-million-swiss-francs-in-its-online-auction',
     external_ref: 'baghera-wines-geneve-vente-en-ligne-retransmise:2025-02-21:lot-159:domaine-de-la-romanee-conti-romanee-conti:1998:magnum',
@@ -1236,7 +1201,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '1999', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 224100, currency: 'HKD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 224100, currency: 'HKD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-03-27', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'The Brilliant Collection of the Golden Bull', lot_number: '202',
     url: 'https://wineindustryadvisor.com/2021/03/31/golden-bull-rides-the-market-to-new-highs/',
     external_ref: 'acker-hong-kong:2021-03-27:lot-202:domaine-de-la-romanee-conti-romanee-conti:1999:bouteille',
@@ -1246,7 +1211,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '1999', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 79166.67, currency: 'USD', format: 'magnum', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 79166.67, currency: 'USD', format: 'magnum', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-06-13', country: 'US', venue: 'Christie\'s New York (Rockefeller Center)', sale_name: 'The Cellar of William I. Koch: The Great American Collector',
     url: 'https://www.decanter.com/wine-news/billionaire-bill-kochs-wine-cellar-fetches-record-28-8m-at-auction-559466/',
     external_ref: 'christie-s-new-york-rockefeller-center:2025-06-13:the-cellar-of-william-i-koch-the-great-a:domaine-de-la-romanee-conti-romanee-conti:1999:magnum',
@@ -1256,7 +1221,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '1999', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 275000, currency: 'USD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 275000, currency: 'USD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-06-13', country: 'US', venue: 'Christie\'s New York (Rockefeller Center)', sale_name: 'The Cellar of William I. Koch: The Great American Collector',
     url: 'https://www.decanter.com/wine-news/billionaire-bill-kochs-wine-cellar-fetches-record-28-8m-at-auction-559466/',
     external_ref: 'christie-s-new-york-rockefeller-center:2025-06-13:the-cellar-of-william-i-koch-the-great-a:domaine-de-la-romanee-conti-romanee-conti:1999:mathusalem',
@@ -1266,17 +1231,17 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '1999', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 155350, currency: 'USD', format: 'jeroboam', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 155350, currency: 'USD', format: 'double-magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2026-03-13', country: 'US', venue: 'Hart Davis Hart, Chicago (live-stream)', sale_name: 'Finest & Rarest Wines',
     url: 'https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/',
-    external_ref: 'hart-davis-hart-chicago-live-stream:2026-03-13:finest-rarest-wines:domaine-de-la-romanee-conti-romanee-conti:1999:jeroboam',
+    external_ref: 'hart-davis-hart-chicago-live-stream:2026-03-13:finest-rarest-wines:domaine-de-la-romanee-conti-romanee-conti:1999:double-magnum',
     license: 'Fait public publié par Cult Wines (wineinvestment.com) d\'après les résultats des maisons de ventes, cité avec sa source',
     source_title: 'The 20 Most Expensive Wines Sold at Auction in 2026 So Far', source_published_at: '2026-09-22',
-    notes: 'Jéroboam bourguignon (300 cl). Vente des 12-13 mars 2026 (date fixée au 13/03). Page : \'The realised price includes the buyer\'s premium\' (page \'updated to 22 September 2026\').',
+    notes: 'Jéroboam de 3 L, classé double-magnum (même contenance). Jéroboam bourguignon (300 cl). Vente des 12-13 mars 2026 (date fixée au 13/03). Page : \'The realised price includes the buyer\'s premium\' (page \'updated to 22 September 2026\').',
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '1999', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 27083.33, currency: 'USD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 27083.33, currency: 'USD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-03-28', country: 'US', venue: 'Acker, New York', sale_name: 'Acker La Paulée Auction 2026',
     url: 'https://www.thedrinksbusiness.com/2026/04/bottle-of-1945-drc-sells-for-us812500-setting-new-world-record/',
     external_ref: 'acker-new-york:2026-03-28:acker-la-paulee-auction-2026:domaine-de-la-romanee-conti-romanee-conti:1999:bouteille',
@@ -1286,27 +1251,27 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '2000', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 750000, currency: 'HKD', format: 'jeroboam', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 750000, currency: 'HKD', format: 'double-magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2024-08-06', country: 'HK', venue: 'Sotheby\'s Hong Kong', sale_name: 'The Masterpiece Collection: A Grand European Cellar',
     url: 'https://www.decanter.com/wine-news/high-profile-burgundy-auction-generates-more-than-5m-535912/',
-    external_ref: 'sotheby-s-hong-kong:2024-08-06:the-masterpiece-collection-a-grand-europ:domaine-de-la-romanee-conti-romanee-conti:2000:jeroboam',
+    external_ref: 'sotheby-s-hong-kong:2024-08-06:the-masterpiece-collection-a-grand-europ:domaine-de-la-romanee-conti-romanee-conti:2000:double-magnum',
     license: 'Fait public publié par Decanter (d\'après Sotheby\'s), cité avec sa source',
     source_title: 'High-profile Burgundy auction generates more than £5m', source_published_at: '2024-08-06',
-    notes: 'Jéroboam (3 L). Date de vente non précisée par l\'article (observed_at = date de publication, 06/08/2024 ; vente antérieure de quelques jours). Frais non mentionnés ; montants = marteau rond x 1,25 (prix Sotheby\'s frais inclus).',
+    notes: 'Jéroboam de 3 L, classé double-magnum (même contenance). Jéroboam (3 L). Date de vente non précisée par l\'article (observed_at = date de publication, 06/08/2024 ; vente antérieure de quelques jours). Frais non mentionnés ; montants = marteau rond x 1,25 (prix Sotheby\'s frais inclus).',
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '2000', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 700000, currency: 'HKD', format: 'jeroboam', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 700000, currency: 'HKD', format: 'double-magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2026-01-24', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker CXIV',
     url: 'https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/',
-    external_ref: 'acker-hong-kong:2026-01-24:acker-cxiv:domaine-de-la-romanee-conti-romanee-conti:2000:jeroboam',
+    external_ref: 'acker-hong-kong:2026-01-24:acker-cxiv:domaine-de-la-romanee-conti-romanee-conti:2000:double-magnum',
     license: 'Fait public publié par Cult Wines (wineinvestment.com) d\'après les résultats des maisons de ventes, cité avec sa source',
     source_title: 'The 20 Most Expensive Wines Sold at Auction in 2026 So Far', source_published_at: '2026-09-22',
-    notes: 'Jéroboam bourguignon (300 cl). Vente des 21, 22 et 24 janvier 2026 (jour du lot non précisé, date fixée au 24/01). Page : \'The realised price includes the buyer\'s premium\' (page \'updated to 22 September 2026\').',
+    notes: 'Jéroboam de 3 L, classé double-magnum (même contenance). Jéroboam bourguignon (300 cl). Vente des 21, 22 et 24 janvier 2026 (jour du lot non précisé, date fixée au 24/01). Page : \'The realised price includes the buyer\'s premium\' (page \'updated to 22 September 2026\').',
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '2002', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 3087600, currency: 'HKD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 3087600, currency: 'HKD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-09-25', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker – première vente de l\'automne 2021 à Hong Kong',
     url: 'https://wineindustryadvisor.com/2021/09/27/drc-romanee-conti-sells-nearly-400000/',
     external_ref: 'acker-hong-kong:2021-09-25:acker-premiere-vente-de-l-automne-2021-a:domaine-de-la-romanee-conti-romanee-conti:2002:mathusalem',
@@ -1316,7 +1281,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '2002', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 17080, currency: 'CHF', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 17080, currency: 'CHF', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-05-22', country: 'CH', venue: 'Baghera/wines, Genève (Club 1865)', sale_name: 'Kipling #11 – Yours Truly (100 % Domaine de la Romanée-Conti)', lot_number: '135',
     url: 'https://wineindustryadvisor.com/2025/05/22/a-bottle-of-domaine-de-la-romanee-conti-2015-soars-to-chf-18300/',
     external_ref: 'baghera-wines-geneve-club-1865:2025-05-22:lot-135:domaine-de-la-romanee-conti-romanee-conti:2002:bouteille',
@@ -1326,7 +1291,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '2005', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 199200, currency: 'HKD', format: 'bouteille', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 199200, currency: 'HKD', format: 'bouteille', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-03-27', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'The Brilliant Collection of the Golden Bull',
     url: 'https://wineindustryadvisor.com/2021/03/31/golden-bull-rides-the-market-to-new-highs/',
     external_ref: 'acker-hong-kong:2021-03-27:the-brilliant-collection-of-the-golden-b:domaine-de-la-romanee-conti-romanee-conti:2005:bouteille',
@@ -1336,7 +1301,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '2005', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 15860, currency: 'CHF', format: 'bouteille', lot_quantity: 2, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 15860, currency: 'CHF', format: 'bouteille', lot_quantity: 2, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-05-22', country: 'CH', venue: 'Baghera/wines, Genève (Club 1865)', sale_name: 'Kipling #11 – Yours Truly (100 % Domaine de la Romanée-Conti)', lot_number: '112, 113',
     url: 'https://wineindustryadvisor.com/2025/05/22/a-bottle-of-domaine-de-la-romanee-conti-2015-soars-to-chf-18300/',
     external_ref: 'baghera-wines-geneve-club-1865:2025-05-22:lot-112-113:domaine-de-la-romanee-conti-romanee-conti:2005:bouteille',
@@ -1346,7 +1311,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '2005', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 68750, currency: 'USD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 68750, currency: 'USD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-09-26', country: 'US', venue: 'Christie\'s New York (Rockefeller Center)', sale_name: 'The Glorious Cellar of a European Connoisseur',
     url: 'https://wineindustryadvisor.com/2025/09/29/two-day-live-sale-of-the-glorious-cellar-of-a-european-connoisseur/',
     external_ref: 'christie-s-new-york-rockefeller-center:2025-09-26:the-glorious-cellar-of-a-european-connoi:domaine-de-la-romanee-conti-romanee-conti:2005:magnum',
@@ -1356,7 +1321,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '2006', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 18675, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 18675, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-06-15', country: 'US', venue: 'Acker, Delaware (live online)', sale_name: 'The Trinity Collection',
     url: 'https://wineindustryadvisor.com/2021/06/16/trinity-collection-triumphs-with-9-9-million-in-sales-and-99-sold/',
     external_ref: 'acker-delaware-live-online:2021-06-15:the-trinity-collection:domaine-de-la-romanee-conti-romanee-conti:2006:bouteille',
@@ -1366,7 +1331,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '2006', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 1500000, currency: 'HKD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 1500000, currency: 'HKD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2026-01-24', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker CXIV',
     url: 'https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/',
     external_ref: 'acker-hong-kong:2026-01-24:acker-cxiv:domaine-de-la-romanee-conti-romanee-conti:2006:mathusalem',
@@ -1376,7 +1341,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '2008', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 14640, currency: 'CHF', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 14640, currency: 'CHF', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-05-22', country: 'CH', venue: 'Baghera/wines, Genève (Club 1865)', sale_name: 'Kipling #11 – Yours Truly (100 % Domaine de la Romanée-Conti)', lot_number: '97',
     url: 'https://wineindustryadvisor.com/2025/05/22/a-bottle-of-domaine-de-la-romanee-conti-2015-soars-to-chf-18300/',
     external_ref: 'baghera-wines-geneve-club-1865:2025-05-22:lot-97:domaine-de-la-romanee-conti-romanee-conti:2008:bouteille',
@@ -1386,7 +1351,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '2009', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 20750, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 20750, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-06-15', country: 'US', venue: 'Acker, Delaware (live online)', sale_name: 'The Trinity Collection',
     url: 'https://wineindustryadvisor.com/2021/06/16/trinity-collection-triumphs-with-9-9-million-in-sales-and-99-sold/',
     external_ref: 'acker-delaware-live-online:2021-06-15:the-trinity-collection:domaine-de-la-romanee-conti-romanee-conti:2009:bouteille',
@@ -1396,7 +1361,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '2009', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 58100, currency: 'USD', format: 'magnum', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 58100, currency: 'USD', format: 'magnum', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-06-15', country: 'US', venue: 'Acker, Delaware (live online)', sale_name: 'The Trinity Collection',
     url: 'https://wineindustryadvisor.com/2021/06/16/trinity-collection-triumphs-with-9-9-million-in-sales-and-99-sold/',
     external_ref: 'acker-delaware-live-online:2021-06-15:the-trinity-collection:domaine-de-la-romanee-conti-romanee-conti:2009:magnum',
@@ -1406,7 +1371,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '2009', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 20348.33, currency: 'USD', format: 'bouteille', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 20348.33, currency: 'USD', format: 'bouteille', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-07-10', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker Hong Kong (10 juillet 2021)',
     url: 'https://wineindustryadvisor.com/2021/07/12/la-tache-jero-sells/',
     external_ref: 'acker-hong-kong:2021-07-10:acker-hong-kong-10-juillet-2021:domaine-de-la-romanee-conti-romanee-conti:2009:bouteille',
@@ -1416,7 +1381,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '2010', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 20750, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 20750, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-06-15', country: 'US', venue: 'Acker, Delaware (live online)', sale_name: 'The Trinity Collection',
     url: 'https://wineindustryadvisor.com/2021/06/16/trinity-collection-triumphs-with-9-9-million-in-sales-and-99-sold/',
     external_ref: 'acker-delaware-live-online:2021-06-15:the-trinity-collection:domaine-de-la-romanee-conti-romanee-conti:2010:bouteille',
@@ -1426,7 +1391,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '2011', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 14640, currency: 'CHF', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 14640, currency: 'CHF', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-05-22', country: 'CH', venue: 'Baghera/wines, Genève (Club 1865)', sale_name: 'Kipling #11 – Yours Truly (100 % Domaine de la Romanée-Conti)', lot_number: '83',
     url: 'https://wineindustryadvisor.com/2025/05/22/a-bottle-of-domaine-de-la-romanee-conti-2015-soars-to-chf-18300/',
     external_ref: 'baghera-wines-geneve-club-1865:2025-05-22:lot-83:domaine-de-la-romanee-conti-romanee-conti:2011:bouteille',
@@ -1436,7 +1401,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '2012', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 14640, currency: 'CHF', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 14640, currency: 'CHF', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-05-22', country: 'CH', venue: 'Baghera/wines, Genève (Club 1865)', sale_name: 'Kipling #11 – Yours Truly (100 % Domaine de la Romanée-Conti)', lot_number: '71',
     url: 'https://wineindustryadvisor.com/2025/05/22/a-bottle-of-domaine-de-la-romanee-conti-2015-soars-to-chf-18300/',
     external_ref: 'baghera-wines-geneve-club-1865:2025-05-22:lot-71:domaine-de-la-romanee-conti-romanee-conti:2012:bouteille',
@@ -1446,7 +1411,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '2014', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 18675, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 18675, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-06-15', country: 'US', venue: 'Acker, Delaware (live online)', sale_name: 'The Trinity Collection',
     url: 'https://wineindustryadvisor.com/2021/06/16/trinity-collection-triumphs-with-9-9-million-in-sales-and-99-sold/',
     external_ref: 'acker-delaware-live-online:2021-06-15:the-trinity-collection:domaine-de-la-romanee-conti-romanee-conti:2014:bouteille',
@@ -1456,7 +1421,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '2014', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 249000, currency: 'HKD', format: 'bouteille', lot_quantity: 4, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 249000, currency: 'HKD', format: 'bouteille', lot_quantity: 4, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-09-25', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker – première vente de l\'automne 2021 à Hong Kong',
     url: 'https://wineindustryadvisor.com/2021/09/27/drc-romanee-conti-sells-nearly-400000/',
     external_ref: 'acker-hong-kong:2021-09-25:acker-premiere-vente-de-l-automne-2021-a:domaine-de-la-romanee-conti-romanee-conti:2014:bouteille',
@@ -1466,7 +1431,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '2015', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 18300, currency: 'CHF', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 18300, currency: 'CHF', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-05-22', country: 'CH', venue: 'Baghera/wines, Genève (Club 1865)', sale_name: 'Kipling #11 – Yours Truly (100 % Domaine de la Romanée-Conti)', lot_number: '38',
     url: 'https://wineindustryadvisor.com/2025/05/22/a-bottle-of-domaine-de-la-romanee-conti-2015-soars-to-chf-18300/',
     external_ref: 'baghera-wines-geneve-club-1865:2025-05-22:lot-38:domaine-de-la-romanee-conti-romanee-conti:2015:bouteille',
@@ -1476,7 +1441,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '2016', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 14640, currency: 'CHF', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 14640, currency: 'CHF', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-05-22', country: 'CH', venue: 'Baghera/wines, Genève (Club 1865)', sale_name: 'Kipling #11 – Yours Truly (100 % Domaine de la Romanée-Conti)', lot_number: '30',
     url: 'https://wineindustryadvisor.com/2025/05/22/a-bottle-of-domaine-de-la-romanee-conti-2015-soars-to-chf-18300/',
     external_ref: 'baghera-wines-geneve-club-1865:2025-05-22:lot-30:domaine-de-la-romanee-conti-romanee-conti:2016:bouteille',
@@ -1486,7 +1451,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '2017', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 19277.33, currency: 'USD', format: 'bouteille', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 19277.33, currency: 'USD', format: 'bouteille', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-07-10', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker Hong Kong (10 juillet 2021)',
     url: 'https://wineindustryadvisor.com/2021/07/12/la-tache-jero-sells/',
     external_ref: 'acker-hong-kong:2021-07-10:acker-hong-kong-10-juillet-2021:domaine-de-la-romanee-conti-romanee-conti:2017:bouteille',
@@ -1496,7 +1461,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '2018', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 14640, currency: 'CHF', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 14640, currency: 'CHF', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-05-22', country: 'CH', venue: 'Baghera/wines, Genève (Club 1865)', sale_name: 'Kipling #11 – Yours Truly (100 % Domaine de la Romanée-Conti)', lot_number: '9',
     url: 'https://wineindustryadvisor.com/2025/05/22/a-bottle-of-domaine-de-la-romanee-conti-2015-soars-to-chf-18300/',
     external_ref: 'baghera-wines-geneve-club-1865:2025-05-22:lot-9:domaine-de-la-romanee-conti-romanee-conti:2018:bouteille',
@@ -1506,7 +1471,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Conti', producer: 'Domaine de la Romanée-Conti', vintage: '2019', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 15860, currency: 'CHF', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 15860, currency: 'CHF', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-05-22', country: 'CH', venue: 'Baghera/wines, Genève (Club 1865)', sale_name: 'Kipling #11 – Yours Truly (100 % Domaine de la Romanée-Conti)', lot_number: '1',
     url: 'https://wineindustryadvisor.com/2025/05/22/a-bottle-of-domaine-de-la-romanee-conti-2015-soars-to-chf-18300/',
     external_ref: 'baghera-wines-geneve-club-1865:2025-05-22:lot-1:domaine-de-la-romanee-conti-romanee-conti:2019:bouteille',
@@ -1516,7 +1481,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Saint-Vivant', producer: 'Domaine de la Romanée-Conti', vintage: '1990', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 48194, currency: 'USD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 48194, currency: 'USD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-07-10', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker Hong Kong (10 juillet 2021)',
     url: 'https://wineindustryadvisor.com/2021/07/12/la-tache-jero-sells/',
     external_ref: 'acker-hong-kong:2021-07-10:acker-hong-kong-10-juillet-2021:domaine-de-la-romanee-conti-romanee-saint-vivant:1990:mathusalem',
@@ -1526,7 +1491,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Saint-Vivant', producer: 'Domaine de la Romanée-Conti', vintage: '1995', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 47310, currency: 'USD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 47310, currency: 'USD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-02-05', country: 'US', venue: 'Acker, Delaware', sale_name: 'Grande Fête de Bourgogne',
     url: 'https://wineindustryadvisor.com/2021/02/09/ackers-delaware-auction-blows-past-estimates/',
     external_ref: 'acker-delaware:2021-02-05:grande-fete-de-bourgogne:domaine-de-la-romanee-conti-romanee-saint-vivant:1995:mathusalem',
@@ -1536,7 +1501,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine de la Romanée-Conti Romanée-Saint-Vivant', producer: 'Domaine de la Romanée-Conti', vintage: '2002', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 33333.33, currency: 'HKD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 33333.33, currency: 'HKD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-06-06', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker June Hong Kong Auction (6 juin 2026)', lot_number: '498',
     url: 'https://macaubusiness.com/packed-room-welcomes-comte-louis-michel-liger-belair-for-historic-bicentennial-offering/',
     external_ref: 'acker-hong-kong:2026-06-06:lot-498:domaine-de-la-romanee-conti-romanee-saint-vivant:2002:bouteille',
@@ -1546,7 +1511,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Georges Roumier Bonnes-Mares', producer: 'Domaine Georges Roumier', vintage: '1985', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 33333.33, currency: 'USD', format: 'magnum', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 33333.33, currency: 'USD', format: 'magnum', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-06-13', country: 'US', venue: 'Christie\'s New York (Rockefeller Center)', sale_name: 'The Cellar of William I. Koch: The Great American Collector',
     url: 'https://www.decanter.com/wine-news/billionaire-bill-kochs-wine-cellar-fetches-record-28-8m-at-auction-559466/',
     external_ref: 'christie-s-new-york-rockefeller-center:2025-06-13:the-cellar-of-william-i-koch-the-great-a:domaine-georges-roumier-bonnes-mares:1985:magnum',
@@ -1556,7 +1521,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Georges Roumier Bonnes-Mares', producer: 'Domaine Georges Roumier', vintage: '2005', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 2500, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 2500, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-09-26', country: 'US', venue: 'Christie\'s New York (Rockefeller Center)', sale_name: 'The Glorious Cellar of a European Connoisseur', lot_number: '601',
     url: 'https://wineindustryadvisor.com/2025/09/29/two-day-live-sale-of-the-glorious-cellar-of-a-european-connoisseur/',
     external_ref: 'christie-s-new-york-rockefeller-center:2025-09-26:lot-601:domaine-georges-roumier-bonnes-mares:2005:bouteille',
@@ -1566,7 +1531,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Georges Roumier Bonnes-Mares', producer: 'Domaine Georges Roumier', vintage: '2021', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 25000, currency: 'HKD', format: 'magnum', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 25000, currency: 'HKD', format: 'magnum', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-06-06', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker June Hong Kong Auction (6 juin 2026)', lot_number: '575',
     url: 'https://macaubusiness.com/packed-room-welcomes-comte-louis-michel-liger-belair-for-historic-bicentennial-offering/',
     external_ref: 'acker-hong-kong:2026-06-06:lot-575:domaine-georges-roumier-bonnes-mares:2021:magnum',
@@ -1576,7 +1541,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Georges Roumier Chambolle-Musigny Premier Cru Les Amoureuses', producer: 'Domaine Georges Roumier', vintage: '1985', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 54166.67, currency: 'USD', format: 'magnum', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 54166.67, currency: 'USD', format: 'magnum', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-06-13', country: 'US', venue: 'Christie\'s New York (Rockefeller Center)', sale_name: 'The Cellar of William I. Koch: The Great American Collector',
     url: 'https://www.decanter.com/wine-news/billionaire-bill-kochs-wine-cellar-fetches-record-28-8m-at-auction-559466/',
     external_ref: 'christie-s-new-york-rockefeller-center:2025-06-13:the-cellar-of-william-i-koch-the-great-a:domaine-georges-roumier-chambolle-musigny-premier-cru-les-amoureuses:1985:magnum',
@@ -1586,7 +1551,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Leroy Chambertin', producer: 'Domaine Leroy', vintage: '1999', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 9300, currency: 'USD', format: 'bouteille', lot_quantity: 4, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 9300, currency: 'USD', format: 'bouteille', lot_quantity: 4, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2020-11-20', country: 'US', venue: 'Acker, New York', sale_name: 'The Holy Grail (single-cellar auction)',
     url: 'https://wineindustryadvisor.com/2020/12/01/holy-grail-feeds-market-thirst-for-burgundy/',
     external_ref: 'acker-new-york:2020-11-20:the-holy-grail-single-cellar-auction:domaine-leroy-chambertin:1999:bouteille',
@@ -1596,7 +1561,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Leroy Musigny', producer: 'Domaine Leroy', vintage: '1993', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 18600, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 18600, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2020-11-20', country: 'US', venue: 'Acker, New York', sale_name: 'The Holy Grail (single-cellar auction)',
     url: 'https://wineindustryadvisor.com/2020/12/01/holy-grail-feeds-market-thirst-for-burgundy/',
     external_ref: 'acker-new-york:2020-11-20:the-holy-grail-single-cellar-auction:domaine-leroy-musigny:1993:bouteille',
@@ -1606,7 +1571,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Leroy Musigny', producer: 'Domaine Leroy', vintage: '1993', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 315400, currency: 'HKD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 315400, currency: 'HKD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-09-25', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker – première vente de l\'automne 2021 à Hong Kong',
     url: 'https://wineindustryadvisor.com/2021/09/27/drc-romanee-conti-sells-nearly-400000/',
     external_ref: 'acker-hong-kong:2021-09-25:acker-premiere-vente-de-l-automne-2021-a:domaine-leroy-musigny:1993:bouteille',
@@ -1616,7 +1581,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Leroy Musigny', producer: 'Domaine Leroy', vintage: '1996', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 14725, currency: 'USD', format: 'bouteille', lot_quantity: 8, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 14725, currency: 'USD', format: 'bouteille', lot_quantity: 8, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2020-11-20', country: 'US', venue: 'Acker, New York', sale_name: 'The Holy Grail (single-cellar auction)',
     url: 'https://wineindustryadvisor.com/2020/12/01/holy-grail-feeds-market-thirst-for-burgundy/',
     external_ref: 'acker-new-york:2020-11-20:the-holy-grail-single-cellar-auction:domaine-leroy-musigny:1996:bouteille',
@@ -1626,7 +1591,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Leroy Musigny', producer: 'Domaine Leroy', vintage: '1999', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 18600, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 18600, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2020-11-20', country: 'US', venue: 'Acker, New York', sale_name: 'The Holy Grail (single-cellar auction)',
     url: 'https://wineindustryadvisor.com/2020/12/01/holy-grail-feeds-market-thirst-for-burgundy/',
     external_ref: 'acker-new-york:2020-11-20:the-holy-grail-single-cellar-auction:domaine-leroy-musigny:1999:bouteille',
@@ -1636,17 +1601,17 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Leroy Musigny', producer: 'Domaine Leroy', vintage: '1999', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 23437.5, currency: 'USD', format: 'bouteille', lot_quantity: 8, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 23437.5, currency: 'USD', format: 'bouteille', lot_quantity: 8, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-06-13', country: 'US', venue: 'Christie\'s New York (Rockefeller Center)', sale_name: 'The Cellar of William I. Koch: The Great American Collector',
     url: 'https://www.decanter.com/wine-news/billionaire-bill-kochs-wine-cellar-fetches-record-28-8m-at-auction-559466/',
     external_ref: 'christie-s-new-york-rockefeller-center:2025-06-13:the-cellar-of-william-i-koch-the-great-a:domaine-leroy-musigny:1999:bouteille',
     license: 'Fait public publié par Decanter (d\'après Christie\'s), cité avec sa source',
     source_title: 'Billionaire Bill Koch\'s wine cellar fetches record $28.8m at auction', source_published_at: '2025-06-16',
-    notes: 'Lot de 8 bouteilles vendu le 2e jour ; prix unitaire = lot / 8. Vente de 3 jours conclue mi-juin 2025 (communiqué Christie\'s publié le 16/06/2025) ; jour exact du lot non précisé. Decanter précise \'including buyer\'s premium\' pour le lot phare ; montants = marteau rond x 1,25.',
+    notes: 'Lot de 8 bouteilles vendu le 2e jour ; prix unitaire = lot / 8. Vente de 3 jours conclue mi-juin 2025 (communiqué Christie\'s publié le 16/06/2025) (vente des 12-14 juin 2025 : 2e jour = 13/06). Decanter précise \'including buyer\'s premium\' pour le lot phare ; montants = marteau rond x 1,25.',
   },
   {
     wine_name: 'Domaine Leroy Musigny', producer: 'Domaine Leroy', vintage: '2000', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 14725, currency: 'USD', format: 'bouteille', lot_quantity: 8, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 14725, currency: 'USD', format: 'bouteille', lot_quantity: 8, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2020-11-20', country: 'US', venue: 'Acker, New York', sale_name: 'The Holy Grail (single-cellar auction)',
     url: 'https://wineindustryadvisor.com/2020/12/01/holy-grail-feeds-market-thirst-for-burgundy/',
     external_ref: 'acker-new-york:2020-11-20:the-holy-grail-single-cellar-auction:domaine-leroy-musigny:2000:bouteille',
@@ -1656,7 +1621,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Leroy Musigny', producer: 'Domaine Leroy', vintage: '2001', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 16533.33, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 16533.33, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2020-11-20', country: 'US', venue: 'Acker, New York', sale_name: 'The Holy Grail (single-cellar auction)',
     url: 'https://wineindustryadvisor.com/2020/12/01/holy-grail-feeds-market-thirst-for-burgundy/',
     external_ref: 'acker-new-york:2020-11-20:the-holy-grail-single-cellar-auction:domaine-leroy-musigny:2001:bouteille',
@@ -1666,7 +1631,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Leroy Musigny', producer: 'Domaine Leroy', vintage: '2002', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 22733.33, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 22733.33, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2020-11-20', country: 'US', venue: 'Acker, New York', sale_name: 'The Holy Grail (single-cellar auction)',
     url: 'https://wineindustryadvisor.com/2020/12/01/holy-grail-feeds-market-thirst-for-burgundy/',
     external_ref: 'acker-new-york:2020-11-20:the-holy-grail-single-cellar-auction:domaine-leroy-musigny:2002:bouteille',
@@ -1676,7 +1641,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Leroy Musigny', producer: 'Domaine Leroy', vintage: '2002', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 300000, currency: 'HKD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 300000, currency: 'HKD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2026-06-06', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker June Hong Kong Auction (6 juin 2026)', lot_number: '583',
     url: 'https://macaubusiness.com/packed-room-welcomes-comte-louis-michel-liger-belair-for-historic-bicentennial-offering/',
     external_ref: 'acker-hong-kong:2026-06-06:lot-583:domaine-leroy-musigny:2002:bouteille',
@@ -1686,7 +1651,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Leroy Musigny', producer: 'Domaine Leroy', vintage: '2006', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 17360, currency: 'USD', format: 'bouteille', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 17360, currency: 'USD', format: 'bouteille', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2020-11-20', country: 'US', venue: 'Acker, New York', sale_name: 'The Holy Grail (single-cellar auction)',
     url: 'https://wineindustryadvisor.com/2020/12/01/holy-grail-feeds-market-thirst-for-burgundy/',
     external_ref: 'acker-new-york:2020-11-20:the-holy-grail-single-cellar-auction:domaine-leroy-musigny:2006:bouteille',
@@ -1696,7 +1661,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Leroy Musigny', producer: 'Domaine Leroy', vintage: '2009', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 265600, currency: 'HKD', format: 'bouteille', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 265600, currency: 'HKD', format: 'bouteille', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-03-27', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'The Brilliant Collection of the Golden Bull',
     url: 'https://wineindustryadvisor.com/2021/03/31/golden-bull-rides-the-market-to-new-highs/',
     external_ref: 'acker-hong-kong:2021-03-27:the-brilliant-collection-of-the-golden-b:domaine-leroy-musigny:2009:bouteille',
@@ -1706,7 +1671,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Leroy Musigny', producer: 'Domaine Leroy', vintage: '2009', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 291666.67, currency: 'HKD', format: 'bouteille', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 291666.67, currency: 'HKD', format: 'bouteille', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2025-11-22', country: 'HK', venue: 'Bonhams Hong Kong', sale_name: 'The Legendary Cellar of Hostellerie Jérôme, Part I',
     url: 'https://www.thedrinksbusiness.com/2025/11/bonhams-hostellerie-jerome-wine-sale-achieves-hk25-9m/',
     external_ref: 'bonhams-hong-kong:2025-11-22:the-legendary-cellar-of-hostellerie-jero:domaine-leroy-musigny:2009:bouteille',
@@ -1716,7 +1681,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Leroy Musigny', producer: 'Domaine Leroy', vintage: '2015', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 95600, currency: 'USD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 95600, currency: 'USD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2026-05-15', country: 'US', venue: 'Hart Davis Hart, Chicago (live-stream)', sale_name: 'A Celebration of Burgundy',
     url: 'https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/',
     external_ref: 'hart-davis-hart-chicago-live-stream:2026-05-15:a-celebration-of-burgundy:domaine-leroy-musigny:2015:bouteille',
@@ -1726,7 +1691,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Méo-Camuzet Richebourg', producer: 'Domaine Méo-Camuzet', vintage: '1970', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 13420, currency: 'CHF', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 13420, currency: 'CHF', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2026-05-10', country: 'CH', venue: 'Baghera/wines, Genève (Lion d\'Or de Cologny)', sale_name: 'Kipling #16 – Heartbeat (vente caritative)', lot_number: '60',
     url: 'https://wineindustryadvisor.com/2026/05/12/baghera-wines-totals-nearly-chf-2-million-in-its-anniversary-sales/',
     external_ref: 'baghera-wines-geneve-lion-d-or-de-cologny:2026-05-10:lot-60:domaine-meo-camuzet-richebourg:1970:bouteille',
@@ -1736,7 +1701,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Méo-Camuzet Richebourg', producer: 'Domaine Méo-Camuzet', vintage: '1976', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 13420, currency: 'CHF', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 13420, currency: 'CHF', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2026-05-10', country: 'CH', venue: 'Baghera/wines, Genève (Lion d\'Or de Cologny)', sale_name: 'Kipling #16 – Heartbeat (vente caritative)', lot_number: '58',
     url: 'https://wineindustryadvisor.com/2026/05/12/baghera-wines-totals-nearly-chf-2-million-in-its-anniversary-sales/',
     external_ref: 'baghera-wines-geneve-lion-d-or-de-cologny:2026-05-10:lot-58:domaine-meo-camuzet-richebourg:1976:bouteille',
@@ -1746,7 +1711,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Domaine Ramonet Montrachet', producer: 'Domaine Ramonet', vintage: '1990', wine_type: 'vin_blanc',
-    kind: 'enchere_frais_inclus', price: 41768, currency: 'USD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 41768, currency: 'USD', format: 'mathusalem', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-07-10', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'Acker Hong Kong (10 juillet 2021)',
     url: 'https://wineindustryadvisor.com/2021/07/12/la-tache-jero-sells/',
     external_ref: 'acker-hong-kong:2021-07-10:acker-hong-kong-10-juillet-2021:domaine-ramonet-montrachet:1990:mathusalem',
@@ -1756,7 +1721,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Dominus', producer: 'Dominus Estate', vintage: '2013', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 1596, currency: 'CAD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 1596, currency: 'CAD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-12-03', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, November 25 – December 03, 2024)', lot_number: '45',
     url: 'https://www.waddingtons.ca/auction/fine-wine-dec-03-2024/gallery/lot/45/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2024-12-03:lot-45:dominus:2013:magnum',
@@ -1766,7 +1731,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Dominus', producer: 'Dominus Estate', vintage: '2013', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 732, currency: 'CAD', format: 'bouteille', lot_quantity: 2, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 732, currency: 'CAD', format: 'bouteille', lot_quantity: 2, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-12-03', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, November 25 – December 03, 2024)', lot_number: '46',
     url: 'https://www.waddingtons.ca/auction/fine-wine-dec-03-2024/gallery/lot/46/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2024-12-03:lot-46:dominus:2013:bouteille',
@@ -1775,18 +1740,8 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
     notes: 'Lot de 2 bouteilles (1 étiquette tachée) ; prix unitaire calculé. Vente en ligne Waddington\'s ; devise CAD (enchères et factures en dollars canadiens) ; date = clôture de la vente.',
   },
   {
-    wine_name: 'Egon Müller Scharzhofberger Riesling Spätlese', producer: 'Egon Müller', vintage: '1971', wine_type: 'vin_blanc',
-    kind: 'enchere_marteau', price: 610, currency: 'USD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: false, buyer_premium_pct: 10,
-    observed_at: '2026-09-29', country: 'US', venue: 'K&L Wine Merchants Auctions (en ligne, Californie)', sale_name: 'K&L online auction', lot_number: '2065813',
-    url: 'https://shop.klwines.com/auctions/bidding/2065813',
-    external_ref: 'k-l-wine-merchants-auctions-en-ligne-californie:2026-09-29:lot-2065813:egon-muller-scharzhofberger-riesling-spatlese:1971:bouteille',
-    license: 'Fait public publié par K&L Wine Merchants (page d\'enchère publique), cité avec sa source',
-    source_title: '1971 Egon Müller Scharzhofberger Riesling Spätlese - K&L Wine Merchants',
-    notes: 'Enchère gagnante (9 enchères) hors prime acheteur de 10 %. L\'année n\'est pas affichée (« Ended: Tuesday, Sep 29 ») : 2026 déduite (29/09 tombe un mardi en 2026 ; un lot voisin n° 2074980 est encore ouvert avec fin « Tuesday, Oct 20 », footer © 2026). Statut de réserve non affiché.',
-  },
-  {
     wine_name: 'Egon Müller Scharzhofberger Riesling Spätlese', producer: 'Egon Müller', vintage: '2011', wine_type: 'vin_blanc',
-    kind: 'enchere_frais_inclus', price: 2345, currency: 'ZAR', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 2345, currency: 'ZAR', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2021-09-27', country: 'ZA', venue: 'Strauss & Co (Afrique du Sud)', sale_name: 'Modern, Post-War, Contemporary Art, Jewellery, Oriental Works of Art and Wine Auction', lot_number: '634',
     url: 'https://straussart.co.za/auctions/lot/27-sep-2021/634',
     external_ref: 'strauss-co-afrique-du-sud:2021-09-27:lot-634:egon-muller-scharzhofberger-riesling-spatlese:2011:bouteille',
@@ -1796,7 +1751,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Harlan Estate', producer: 'Harlan Estate', vintage: '2007', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 4320, currency: 'CAD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 4320, currency: 'CAD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-12-03', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, November 25 – December 03, 2024)', lot_number: '42',
     url: 'https://www.waddingtons.ca/auction/fine-wine-dec-03-2024/gallery/lot/42/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2024-12-03:lot-42:harlan-estate:2007:magnum',
@@ -1806,7 +1761,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Krug Grande Cuvée', producer: 'Krug', vintage: 'NV', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 480, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 480, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-06-04', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, May 27 – June 04, 2024)', lot_number: '237',
     url: 'https://wine.waddingtons.ca/auction/fine-wine-jun-04-2024/gallery/lot/237/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2024-06-04:lot-237:krug-grande-cuvee:nv:bouteille',
@@ -1816,7 +1771,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Krug Grande Cuvée', producer: 'Krug', vintage: 'NV', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 420, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 420, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-06-04', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, May 27 – June 04, 2024)', lot_number: '238',
     url: 'https://wine.waddingtons.ca/auction/fine-wine-jun-04-2024/gallery/lot/238/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2024-06-04:lot-238:krug-grande-cuvee:nv:bouteille',
@@ -1826,7 +1781,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Krug Vintage', producer: 'Krug', vintage: '1988', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 702.67, currency: 'GBP', format: 'bouteille', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 702.67, currency: 'GBP', format: 'bouteille', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-09-30', country: 'GB', venue: 'Bonhams London (online, New Bond Street)', sale_name: 'Vente en ligne Bonhams n° 30983 (16–30 septembre 2025)', lot_number: '124',
     url: 'https://www.bonhams.com/auction/30983/lot/124/krug-1988-3-x-750ml',
     external_ref: 'bonhams-london-online-new-bond-street:2025-09-30:lot-124:krug-vintage:1988:bouteille',
@@ -1836,7 +1791,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Krug Vintage', producer: 'Krug', vintage: '1996', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 806, currency: 'GBP', format: 'magnum', lot_quantity: 2, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 806, currency: 'GBP', format: 'magnum', lot_quantity: 2, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-09-30', country: 'GB', venue: 'Bonhams London (online, New Bond Street)', sale_name: 'Vente en ligne Bonhams n° 30983 (16–30 septembre 2025)', lot_number: '126',
     url: 'https://www.bonhams.com/auction/30983/lot/126/krug-1996-2-x-magnums',
     external_ref: 'bonhams-london-online-new-bond-street:2025-09-30:lot-126:krug-vintage:1996:magnum',
@@ -1846,7 +1801,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Le Pin', producer: 'Le Pin', vintage: '2009', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 3333.33, currency: 'USD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 3333.33, currency: 'USD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2024-12-18', country: 'US', venue: 'Christie\'s Los Angeles (vente en ligne n° 24053)', sale_name: 'Pristine Bordeaux Classics: The Directors Collection',
     url: 'https://wineindustryadvisor.com/2024/12/20/christies-wine-final-auctions-of-season-achieved-2-6-million/',
     external_ref: 'christie-s-los-angeles-vente-en-ligne-n-24053:2024-12-18:pristine-bordeaux-classics-the-directors:le-pin:2009:bouteille',
@@ -1856,7 +1811,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Le Pin', producer: 'Le Pin', vintage: '2015', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 2440, currency: 'CHF', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 2440, currency: 'CHF', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2026-05-10', country: 'CH', venue: 'Baghera/wines (Lion d\'Or, Cologny, Genève)', sale_name: 'KIPLING #15 Prelude',
     url: 'https://wineindustryadvisor.com/2026/05/12/baghera-wines-totals-nearly-chf-2-million-in-its-anniversary-sales/',
     external_ref: 'baghera-wines-lion-d-or-cologny-geneve:2026-05-10:kipling-15-prelude:le-pin:2015:bouteille',
@@ -1866,7 +1821,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Le Pin', producer: 'Le Pin', vintage: '2018', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 2500, currency: 'GBP', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 2500, currency: 'GBP', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2022-12-01', country: 'GB', venue: 'Christie\'s Londres', sale_name: 'Finest and Rarest Wines & Spirits',
     url: 'https://thedrinksbusiness.com/?p=555169',
     external_ref: 'christie-s-londres:2022-12-01:finest-and-rarest-wines-spirits:le-pin:2018:bouteille',
@@ -1876,7 +1831,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Louis Roederer Cristal', producer: 'Louis Roederer', vintage: '1961', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 2250, currency: 'EUR', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 2250, currency: 'EUR', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-06-20', country: 'FR', venue: 'Sotheby\'s Paris', sale_name: 'The Ultimate Champagnes',
     url: 'https://www.decanter.com/wine-news/sothebys-ultimate-champagne-auction-sales-533248/',
     external_ref: 'sotheby-s-paris:2024-06-20:the-ultimate-champagnes:louis-roederer-cristal:1961:magnum',
@@ -1886,7 +1841,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Louis Roederer Cristal', producer: 'Louis Roederer', vintage: '1996', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 322.4, currency: 'EUR', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 322.4, currency: 'EUR', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-10-02', country: 'FR', venue: 'Bonhams Paris (online, avenue Hoche)', sale_name: 'Perfect Provenance: An Abundant Harvest of the Finest Wines (vente n° 30783)', lot_number: '132',
     url: 'https://www.bonhams.com/auction/30783/lot/132/champagne-louis-roederer-cristal-1996-1-x-750ml',
     external_ref: 'bonhams-paris-online-avenue-hoche:2025-10-02:lot-132:louis-roederer-cristal:1996:bouteille',
@@ -1896,7 +1851,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Louis Roederer Cristal', producer: 'Louis Roederer', vintage: '2005', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 7035, currency: 'ZAR', format: 'bouteille', lot_quantity: 2, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 7035, currency: 'ZAR', format: 'bouteille', lot_quantity: 2, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-09-09', country: 'ZA', venue: 'Strauss & Co (vente en ligne, Afrique du Sud)', sale_name: 'Burgundy and Champagne', lot_number: '28',
     url: 'https://www.straussart.co.za/auctions/lot/327-9-sep-2024/28',
     external_ref: 'strauss-co-vente-en-ligne-afrique-du-sud:2024-09-09:lot-28:louis-roederer-cristal:2005:bouteille',
@@ -1906,7 +1861,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Louis Roederer Cristal', producer: 'Louis Roederer', vintage: '2008', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 570, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 570, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-06-04', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, May 27 – June 04, 2024)', lot_number: '239',
     url: 'https://wine.waddingtons.ca/auction/fine-wine-jun-04-2024/gallery/lot/239/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2024-06-04:lot-239:louis-roederer-cristal:2008:bouteille',
@@ -1916,7 +1871,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Louis Roederer Cristal', producer: 'Louis Roederer', vintage: '2008', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 570, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 570, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-06-04', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, May 27 – June 04, 2024)', lot_number: '240',
     url: 'https://wine.waddingtons.ca/auction/fine-wine-jun-04-2024/gallery/lot/240',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2024-06-04:lot-240:louis-roederer-cristal:2008:bouteille',
@@ -1926,7 +1881,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Louis Roederer Cristal', producer: 'Louis Roederer', vintage: '2009', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 396.8, currency: 'EUR', format: 'magnum', lot_quantity: 5, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 396.8, currency: 'EUR', format: 'magnum', lot_quantity: 5, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-10-02', country: 'FR', venue: 'Bonhams Paris (online, avenue Hoche)', sale_name: 'Perfect Provenance: An Abundant Harvest of the Finest Wines (vente n° 30783)', lot_number: '141',
     url: 'https://www.bonhams.com/auction/30783/lot/141/champagne-louis-roederer-cristal-2009-5-x-magnum',
     external_ref: 'bonhams-paris-online-avenue-hoche:2025-10-02:lot-141:louis-roederer-cristal:2009:magnum',
@@ -1936,7 +1891,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Louis Roederer Cristal', producer: 'Louis Roederer', vintage: '2012', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 390, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 390, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-06-04', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, May 27 – June 04, 2024)', lot_number: '241',
     url: 'https://wine.waddingtons.ca/auction/fine-wine-jun-04-2024/gallery/lot/241/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2024-06-04:lot-241:louis-roederer-cristal:2012:bouteille',
@@ -1946,7 +1901,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Louis Roederer Cristal', producer: 'Louis Roederer', vintage: '2012', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 450, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 450, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-06-04', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, May 27 – June 04, 2024)', lot_number: '242',
     url: 'https://wine.waddingtons.ca/auction/fine-wine-jun-04-2024/gallery/lot/242/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2024-06-04:lot-242:louis-roederer-cristal:2012:bouteille',
@@ -1956,7 +1911,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Louis Roederer Cristal', producer: 'Louis Roederer', vintage: '2012', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 420, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 420, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-06-04', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, May 27 – June 04, 2024)', lot_number: '243',
     url: 'https://wine.waddingtons.ca/auction/fine-wine-jun-04-2024/gallery/lot/243',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2024-06-04:lot-243:louis-roederer-cristal:2012:bouteille',
@@ -1966,7 +1921,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Louis Roederer Cristal', producer: 'Louis Roederer', vintage: '2012', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 480, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 480, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-06-04', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, May 27 – June 04, 2024)', lot_number: '244',
     url: 'https://wine.waddingtons.ca/auction/fine-wine-jun-04-2024/gallery/lot/244',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2024-06-04:lot-244:louis-roederer-cristal:2012:bouteille',
@@ -1976,7 +1931,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Louis Roederer Cristal', producer: 'Louis Roederer', vintage: '2012', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 390, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 390, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-06-04', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, May 27 – June 04, 2024)', lot_number: '245',
     url: 'https://wine.waddingtons.ca/auction/fine-wine-jun-04-2024/gallery/lot/245/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2024-06-04:lot-245:louis-roederer-cristal:2012:bouteille',
@@ -1986,7 +1941,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Louis Roederer Cristal', producer: 'Louis Roederer', vintage: '2015', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 196.33, currency: 'GBP', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 196.33, currency: 'GBP', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-07-15', country: 'GB', venue: 'Bonhams London (online, New Bond Street)', sale_name: 'An Exceptional & Eclectic Private collection of Wines from Across Europe Removed from Professional Storage', lot_number: '73',
     url: 'https://www.bonhams.com/auction/30981/lot/73/louis-roederer-cristal-2015-6-x-750ml',
     external_ref: 'bonhams-london-online-new-bond-street:2025-07-15:lot-73:louis-roederer-cristal:2015:bouteille',
@@ -1996,7 +1951,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Louis Roederer Cristal Rosé', producer: 'Louis Roederer', vintage: '2012', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 960, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 960, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-12-02', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, November 24 – December 02, 2025)', lot_number: '28',
     url: 'https://www.waddingtons.ca/auction/fine-wine-dec-02-2025/gallery/lot/28/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2025-12-02:lot-28:louis-roederer-cristal-rose:2012:bouteille',
@@ -2006,7 +1961,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Louis Roederer Cristal Rosé', producer: 'Louis Roederer', vintage: '2012', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 600, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 600, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-12-02', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, November 24 – December 02, 2025)', lot_number: '49',
     url: 'https://www.waddingtons.ca/auction/fine-wine-dec-02-2025/gallery/lot/49/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2025-12-02:lot-49:louis-roederer-cristal-rose:2012:bouteille',
@@ -2016,7 +1971,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Dom Pérignon', producer: 'Moët & Chandon', vintage: '1996', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 268.67, currency: 'GBP', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 268.67, currency: 'GBP', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-09-30', country: 'GB', venue: 'Bonhams London (online, New Bond Street)', sale_name: 'Vente en ligne Bonhams n° 30983 (16–30 septembre 2025)', lot_number: '131',
     url: 'https://www.bonhams.com/auction/30983/lot/131/dom-perignon-1996-6-x-750ml',
     external_ref: 'bonhams-london-online-new-bond-street:2025-09-30:lot-131:dom-perignon:1996:bouteille',
@@ -2026,7 +1981,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Dom Pérignon', producer: 'Moët & Chandon', vintage: '2000', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 165.33, currency: 'GBP', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 165.33, currency: 'GBP', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-07-15', country: 'GB', venue: 'Bonhams London (online, New Bond Street)', sale_name: 'An Exceptional & Eclectic Private collection of Wines from Across Europe Removed from Professional Storage', lot_number: '75',
     url: 'https://www.bonhams.com/auction/30981/lot/75/dom-perignon-2000-6-x-750ml',
     external_ref: 'bonhams-london-online-new-bond-street:2025-07-15:lot-75:dom-perignon:2000:bouteille',
@@ -2036,7 +1991,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Dom Pérignon P2', producer: 'Moët & Chandon', vintage: '2002', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 780, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 780, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-06-04', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, May 27 – June 04, 2024)', lot_number: '234',
     url: 'https://wine.waddingtons.ca/auction/fine-wine-jun-04-2024/gallery/lot/234/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2024-06-04:lot-234:dom-perignon-p2:2002:bouteille',
@@ -2046,7 +2001,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Dom Pérignon P2', producer: 'Moët & Chandon', vintage: '2002', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 660, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 660, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-06-04', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, May 27 – June 04, 2024)', lot_number: '235',
     url: 'https://wine.waddingtons.ca/auction/fine-wine-jun-04-2024/gallery/lot/235/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2024-06-04:lot-235:dom-perignon-p2:2002:bouteille',
@@ -2056,7 +2011,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Paul Jaboulet Aîné Hermitage La Chapelle', producer: 'Paul Jaboulet Aîné', vintage: '1961', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 107900, currency: 'HKD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 107900, currency: 'HKD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2021-03-27', country: 'HK', venue: 'Acker Hong Kong', sale_name: 'The Brilliant Collection of the Golden Bull',
     url: 'https://wineindustryadvisor.com/2021/03/31/golden-bull-rides-the-market-to-new-highs/',
     external_ref: 'acker-hong-kong:2021-03-27:the-brilliant-collection-of-the-golden-b:paul-jaboulet-aine-hermitage-la-chapelle:1961:bouteille',
@@ -2066,7 +2021,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Penfolds Grange', producer: 'Penfolds', vintage: '1951', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 157624, currency: 'AUD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_pct: 16.5,
+    kind: 'enchere_frais_inclus', price: 157624, currency: 'AUD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_pct: 16.5, buyer_premium_basis: 'publie',
     observed_at: '2021-12-01', country: 'AU', venue: 'Langton\'s (vente en ligne)', sale_name: 'Langton\'s online auction (décembre 2021)',
     url: 'https://www.endeavourgroup.com.au/news-and-media/a-bottle-of-penfolds-sold-for-150k-at-a-langtons-fine-wine-auction-in-sydney',
     external_ref: 'langton-s-vente-en-ligne:2021-12-01:langton-s-online-auction-decembre-2021:penfolds-grange:1951:bouteille',
@@ -2076,7 +2031,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Penfolds Grange', producer: 'Penfolds', vintage: '1982', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 496, currency: 'GBP', format: 'bouteille', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 496, currency: 'GBP', format: 'bouteille', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-09-30', country: 'GB', venue: 'Bonhams London (online, New Bond Street)', sale_name: 'Vente en ligne Bonhams n° 30983 (16–30 septembre 2025)', lot_number: '256',
     url: 'https://www.bonhams.com/auction/30983/lot/256/penfold-grange-1982-3-x-750ml',
     external_ref: 'bonhams-london-online-new-bond-street:2025-09-30:lot-256:penfolds-grange:1982:bouteille',
@@ -2086,7 +2041,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Penfolds Grange', producer: 'Penfolds', vintage: '1986', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 11139, currency: 'ZAR', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 11139, currency: 'ZAR', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2023-08-28', country: 'ZA', venue: 'Strauss & Co (vente en ligne, Afrique du Sud)', sale_name: 'Rare collections of the World\'s leading wines to be sold as single bottles', lot_number: '227',
     url: 'https://straussart.co.za/auctions/lot/28-aug-2023-wine/227',
     external_ref: 'strauss-co-vente-en-ligne-afrique-du-sud:2023-08-28:lot-227:penfolds-grange:1986:bouteille',
@@ -2096,7 +2051,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Penfolds Grange', producer: 'Penfolds', vintage: '1990', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 8794, currency: 'ZAR', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 8794, currency: 'ZAR', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2023-08-28', country: 'ZA', venue: 'Strauss & Co (vente en ligne, Afrique du Sud)', sale_name: 'Rare collections of the World\'s leading wines to be sold as single bottles', lot_number: '245',
     url: 'https://straussart.co.za/auctions/lot/28-aug-2023-wine/245',
     external_ref: 'strauss-co-vente-en-ligne-afrique-du-sud:2023-08-28:lot-245:penfolds-grange:1990:bouteille',
@@ -2106,7 +2061,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Penfolds Grange', producer: 'Penfolds', vintage: '1990', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 44555, currency: 'ZAR', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 44555, currency: 'ZAR', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2023-08-28', country: 'ZA', venue: 'Strauss & Co (vente en ligne, Afrique du Sud)', sale_name: 'Rare collections of the World\'s leading wines to be sold as single bottles', lot_number: '247',
     url: 'https://straussart.co.za/auctions/lot/28-aug-2023-wine/247',
     external_ref: 'strauss-co-vente-en-ligne-afrique-du-sud:2023-08-28:lot-247:penfolds-grange:1990:magnum',
@@ -2116,7 +2071,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Penfolds Grange', producer: 'Penfolds', vintage: '1992', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 272.8, currency: 'GBP', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 272.8, currency: 'GBP', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-09-30', country: 'GB', venue: 'Bonhams London (online, New Bond Street)', sale_name: 'Vente en ligne Bonhams n° 30983 (16–30 septembre 2025)', lot_number: '257',
     url: 'https://www.bonhams.com/auction/30983/lot/257/penfold-grange-1992-1-x-750ml',
     external_ref: 'bonhams-london-online-new-bond-street:2025-09-30:lot-257:penfolds-grange:1992:bouteille',
@@ -2126,7 +2081,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Penfolds Grange', producer: 'Penfolds', vintage: '2006', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 1152, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 1152, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2021-06-01', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, closing June 01, 2021)', lot_number: '113',
     url: 'https://www.waddingtons.ca/auction/fine-wine-jun-01-2021/gallery/lot/113/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2021-06-01:lot-113:penfolds-grange:2006:bouteille',
@@ -2136,7 +2091,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Petrus', producer: 'Petrus', vintage: '1924', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 4062.5, currency: 'USD', format: 'bouteille', lot_quantity: 2, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 4062.5, currency: 'USD', format: 'bouteille', lot_quantity: 2, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2023-09-07', country: 'US', venue: 'Sotheby\'s (États-Unis, ville non précisée)', sale_name: 'Monumental Cellar (vente d\'un collectionneur unique)',
     url: 'https://www.decanter.com/wine-news/petrus-collection-helps-sothebys-auction-hit-9-3m-sales-in-us-511173',
     external_ref: 'sotheby-s-etats-unis-ville-non-precisee:2023-09-07:monumental-cellar-vente-d-un-collectionn:petrus:1924:bouteille',
@@ -2146,7 +2101,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Petrus', producer: 'Petrus', vintage: '1947', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 12500, currency: 'USD', format: 'bouteille', lot_quantity: 2, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 12500, currency: 'USD', format: 'bouteille', lot_quantity: 2, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2023-09-07', country: 'US', venue: 'Sotheby\'s (États-Unis, ville non précisée)', sale_name: 'Monumental Cellar (vente d\'un collectionneur unique)',
     url: 'https://www.decanter.com/wine-news/petrus-collection-helps-sothebys-auction-hit-9-3m-sales-in-us-511173',
     external_ref: 'sotheby-s-etats-unis-ville-non-precisee:2023-09-07:monumental-cellar-vente-d-un-collectionn:petrus:1947:bouteille',
@@ -2156,7 +2111,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Petrus', producer: 'Petrus', vintage: '1959', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 13333.33, currency: 'USD', format: 'magnum', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 13333.33, currency: 'USD', format: 'magnum', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2023-09-07', country: 'US', venue: 'Sotheby\'s (États-Unis, ville non précisée)', sale_name: 'Monumental Cellar (vente d\'un collectionneur unique)',
     url: 'https://www.decanter.com/wine-news/petrus-collection-helps-sothebys-auction-hit-9-3m-sales-in-us-511173',
     external_ref: 'sotheby-s-etats-unis-ville-non-precisee:2023-09-07:monumental-cellar-vente-d-un-collectionn:petrus:1959:magnum',
@@ -2166,7 +2121,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Petrus', producer: 'Petrus', vintage: '1961', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 9895.83, currency: 'USD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 9895.83, currency: 'USD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2023-09-07', country: 'US', venue: 'Sotheby\'s (États-Unis, ville non précisée)', sale_name: 'Monumental Cellar (vente d\'un collectionneur unique)',
     url: 'https://www.decanter.com/wine-news/petrus-collection-helps-sothebys-auction-hit-9-3m-sales-in-us-511173',
     external_ref: 'sotheby-s-etats-unis-ville-non-precisee:2023-09-07:monumental-cellar-vente-d-un-collectionn:petrus:1961:bouteille',
@@ -2176,7 +2131,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Petrus', producer: 'Petrus', vintage: '1986', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 1770.83, currency: 'USD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 1770.83, currency: 'USD', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2024-12-19', country: 'US', venue: 'Christie\'s Los Angeles (vente en ligne n° 23100)', sale_name: 'Fine and Rare Wines including Vintage Icons from a West Coast Cellar and Historic Port from the Cellars of Raby Castle',
     url: 'https://wineindustryadvisor.com/2024/12/20/christies-wine-final-auctions-of-season-achieved-2-6-million/',
     external_ref: 'christie-s-los-angeles-vente-en-ligne-n-23100:2024-12-19:fine-and-rare-wines-including-vintage-ic:petrus:1986:bouteille',
@@ -2186,7 +2141,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Petrus', producer: 'Petrus', vintage: '1988', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 21960, currency: 'CHF', format: 'imperiale', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 21960, currency: 'CHF', format: 'imperiale', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2026-05-10', country: 'CH', venue: 'Baghera/wines (Lion d\'Or, Cologny, Genève)', sale_name: 'KIPLING #16 Heartbeat', lot_number: '162',
     url: 'https://wineindustryadvisor.com/2026/05/12/baghera-wines-totals-nearly-chf-2-million-in-its-anniversary-sales/',
     external_ref: 'baghera-wines-lion-d-or-cologny-geneve:2026-05-10:lot-162:petrus:1988:imperiale',
@@ -2196,7 +2151,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Petrus', producer: 'Petrus', vintage: '1989', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 87500, currency: 'USD', format: 'imperiale', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 87500, currency: 'USD', format: 'imperiale', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2022-11-11', country: 'US', venue: 'Zachys (restaurant Manhatta, New York)', sale_name: 'A Winemaker\'s Cellar',
     url: 'https://auction.zachys.com/awinemakerscellar',
     external_ref: 'zachys-restaurant-manhatta-new-york:2022-11-11:a-winemaker-s-cellar:petrus:1989:imperiale',
@@ -2206,7 +2161,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Petrus', producer: 'Petrus', vintage: '1990', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 81250, currency: 'USD', format: 'imperiale', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 81250, currency: 'USD', format: 'imperiale', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2022-11-11', country: 'US', venue: 'Zachys (restaurant Manhatta, New York)', sale_name: 'A Winemaker\'s Cellar',
     url: 'https://auction.zachys.com/awinemakerscellar',
     external_ref: 'zachys-restaurant-manhatta-new-york:2022-11-11:a-winemaker-s-cellar:petrus:1990:imperiale',
@@ -2216,7 +2171,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Petrus', producer: 'Petrus', vintage: '1990', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 9400, currency: 'CHF', format: 'magnum', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 9400, currency: 'CHF', format: 'magnum', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2023-10-08', country: 'CH', venue: 'Baghera/wines (Beau-Rivage, Genève)', sale_name: 'A Beautiful Day (vente du 8 octobre 2023)', lot_number: '166',
     url: 'https://wineindustryadvisor.com/2023/10/10/fall-auction-for-baghera-wines/',
     external_ref: 'baghera-wines-beau-rivage-geneve:2023-10-08:lot-166:petrus:1990:magnum',
@@ -2226,7 +2181,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Petrus', producer: 'Petrus', vintage: '1990', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 22400, currency: 'CHF', format: 'double-magnum', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 22400, currency: 'CHF', format: 'double-magnum', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2023-10-08', country: 'CH', venue: 'Baghera/wines (Beau-Rivage, Genève)', sale_name: 'A Beautiful Day (vente du 8 octobre 2023)', lot_number: '170',
     url: 'https://wineindustryadvisor.com/2023/10/10/fall-auction-for-baghera-wines/',
     external_ref: 'baghera-wines-beau-rivage-geneve:2023-10-08:lot-170:petrus:1990:double-magnum',
@@ -2236,7 +2191,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Petrus', producer: 'Petrus', vintage: '1990', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 3125, currency: 'GBP', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 3125, currency: 'GBP', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2024-06-07', country: 'GB', venue: 'Christie\'s Londres (King Street)', sale_name: 'A Legacy Preserved: The Last Treasures of The Avery Collection',
     url: 'https://www.thedrinksbusiness.com/2024/06/christies-sells-1945-clos-de-tart-grand-cru-bottles-for-14x-estimate/',
     external_ref: 'christie-s-londres-king-street:2024-06-07:a-legacy-preserved-the-last-treasures-of:petrus:1990:bouteille',
@@ -2246,7 +2201,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Petrus', producer: 'Petrus', vintage: '1998', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 25000, currency: 'USD', format: 'double-magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 25000, currency: 'USD', format: 'double-magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2023-09-07', country: 'US', venue: 'Sotheby\'s (États-Unis, ville non précisée)', sale_name: 'Monumental Cellar (vente d\'un collectionneur unique)',
     url: 'https://www.decanter.com/wine-news/petrus-collection-helps-sothebys-auction-hit-9-3m-sales-in-us-511173',
     external_ref: 'sotheby-s-etats-unis-ville-non-precisee:2023-09-07:monumental-cellar-vente-d-un-collectionn:petrus:1998:double-magnum',
@@ -2256,7 +2211,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Petrus', producer: 'Petrus', vintage: '2000', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 5000, currency: 'GBP', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 5000, currency: 'GBP', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2022-12-01', country: 'GB', venue: 'Christie\'s Londres', sale_name: 'Finest and Rarest Wines & Spirits',
     url: 'https://thedrinksbusiness.com/?p=555169',
     external_ref: 'christie-s-londres:2022-12-01:finest-and-rarest-wines-spirits:petrus:2000:bouteille',
@@ -2266,7 +2221,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Petrus', producer: 'Petrus', vintage: '2006', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 2440, currency: 'CHF', format: 'bouteille', lot_quantity: 18, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 2440, currency: 'CHF', format: 'bouteille', lot_quantity: 18, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-02-21', country: 'CH', venue: 'Baghera/wines (vente en ligne, Genève)', sale_name: 'Kipling IX – At Home: A Journey Through the World of French Grands Crus', lot_number: '355, 357, 358',
     url: 'https://wineindustryadvisor.com/2025/02/24/baghera-wines-totals-over-one-million-swiss-francs-in-its-online-auction',
     external_ref: 'baghera-wines-vente-en-ligne-geneve:2025-02-21:lot-355-357-358:petrus:2006:bouteille',
@@ -2276,7 +2231,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Petrus', producer: 'Petrus', vintage: '2009', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 3333.33, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 3333.33, currency: 'USD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2024-12-18', country: 'US', venue: 'Christie\'s Los Angeles (vente en ligne n° 24053)', sale_name: 'Pristine Bordeaux Classics: The Directors Collection',
     url: 'https://wineindustryadvisor.com/2024/12/20/christies-wine-final-auctions-of-season-achieved-2-6-million/',
     external_ref: 'christie-s-los-angeles-vente-en-ligne-n-24053:2024-12-18:pristine-bordeaux-classics-the-directors:petrus:2009:bouteille',
@@ -2286,7 +2241,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Petrus', producer: 'Petrus', vintage: '2015', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 22500, currency: 'USD', format: 'double-magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 22500, currency: 'USD', format: 'double-magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2023-09-07', country: 'US', venue: 'Sotheby\'s (États-Unis, ville non précisée)', sale_name: 'Monumental Cellar (vente d\'un collectionneur unique)',
     url: 'https://www.decanter.com/wine-news/petrus-collection-helps-sothebys-auction-hit-9-3m-sales-in-us-511173',
     external_ref: 'sotheby-s-etats-unis-ville-non-precisee:2023-09-07:monumental-cellar-vente-d-un-collectionn:petrus:2015:double-magnum',
@@ -2296,7 +2251,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Salon Blanc de Blancs Le Mesnil', producer: 'Salon', vintage: '1983', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 7083.33, currency: 'EUR', format: 'magnum', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 7083.33, currency: 'EUR', format: 'magnum', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-06-20', country: 'FR', venue: 'Sotheby\'s Paris', sale_name: 'The Ultimate Champagnes', lot_number: '21',
     url: 'https://www.decanter.com/wine-news/sothebys-ultimate-champagne-auction-sales-533248/',
     external_ref: 'sotheby-s-paris:2024-06-20:lot-21:salon-blanc-de-blancs-le-mesnil:1983:magnum',
@@ -2306,7 +2261,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Salon Blanc de Blancs Le Mesnil', producer: 'Salon', vintage: '1988', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 7500, currency: 'EUR', format: 'magnum', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 7500, currency: 'EUR', format: 'magnum', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-06-20', country: 'FR', venue: 'Sotheby\'s Paris', sale_name: 'The Ultimate Champagnes', lot_number: '19',
     url: 'https://www.decanter.com/wine-news/sothebys-ultimate-champagne-auction-sales-533248/',
     external_ref: 'sotheby-s-paris:2024-06-20:lot-19:salon-blanc-de-blancs-le-mesnil:1988:magnum',
@@ -2316,7 +2271,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Salon Blanc de Blancs Le Mesnil', producer: 'Salon', vintage: '1990', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 8333.33, currency: 'EUR', format: 'magnum', lot_quantity: 3, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 8333.33, currency: 'EUR', format: 'magnum', lot_quantity: 3, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-06-20', country: 'FR', venue: 'Sotheby\'s Paris', sale_name: 'The Ultimate Champagnes', lot_number: '17',
     url: 'https://www.decanter.com/wine-news/sothebys-ultimate-champagne-auction-sales-533248/',
     external_ref: 'sotheby-s-paris:2024-06-20:lot-17:salon-blanc-de-blancs-le-mesnil:1990:magnum',
@@ -2326,7 +2281,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Salon Blanc de Blancs Le Mesnil', producer: 'Salon', vintage: '1996', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 1458.33, currency: 'EUR', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 1458.33, currency: 'EUR', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-06-20', country: 'FR', venue: 'Sotheby\'s Paris', sale_name: 'The Ultimate Champagnes', lot_number: '15',
     url: 'https://www.decanter.com/wine-news/sothebys-ultimate-champagne-auction-sales-533248/',
     external_ref: 'sotheby-s-paris:2024-06-20:lot-15:salon-blanc-de-blancs-le-mesnil:1996:bouteille',
@@ -2336,7 +2291,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Screaming Eagle Cabernet Sauvignon', producer: 'Screaming Eagle', vintage: '1992', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 43200, currency: 'EUR', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 43200, currency: 'EUR', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-01-01', country: 'IT', venue: 'Finarte (Milan)', sale_name: 'Ventes de vins Finarte de janvier 2025 (« Timeless Treasures – Two centuries of legendary wines » / « Old but good »)',
     url: 'https://winenews.it/en/?p=548634',
     external_ref: 'finarte-milan:2025-01-01:ventes-de-vins-finarte-de-janvier-2025-t:screaming-eagle-cabernet-sauvignon:1992:magnum',
@@ -2346,7 +2301,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Screaming Eagle Cabernet Sauvignon', producer: 'Screaming Eagle', vintage: '2001', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 6000, currency: 'CAD', format: 'bouteille', lot_quantity: 2, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 6000, currency: 'CAD', format: 'bouteille', lot_quantity: 2, includes_buyer_premium: true, buyer_premium_basis: 'deduit',
     observed_at: '2022-11-29', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, closing November 29, 2022)', lot_number: '43',
     url: 'https://www.waddingtons.ca/auction/fine-wine-nov-29-2022/gallery/lot/43/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2022-11-29:lot-43:screaming-eagle-cabernet-sauvignon:2001:bouteille',
@@ -2356,7 +2311,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Screaming Eagle Cabernet Sauvignon', producer: 'Screaming Eagle', vintage: '2008', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 5100, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 5100, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-12-03', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, November 25 – December 03, 2024)', lot_number: '43',
     url: 'https://www.waddingtons.ca/auction/fine-wine-dec-03-2024/gallery/lot/43/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2024-12-03:lot-43:screaming-eagle-cabernet-sauvignon:2008:bouteille',
@@ -2366,7 +2321,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Screaming Eagle Cabernet Sauvignon', producer: 'Screaming Eagle', vintage: '2017', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 4464, currency: 'GBP', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 4464, currency: 'GBP', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-07-15', country: 'GB', venue: 'Bonhams London (online, New Bond Street)', sale_name: 'A Highly Impressive Small Collection of Gems from Burgundy, Bordeaux, Italy & California removed from professional storage', lot_number: '13',
     url: 'https://www.bonhams.com/auction/30981/lot/13/screaming-eagle-2017-1-x-magnum',
     external_ref: 'bonhams-london-online-new-bond-street:2025-07-15:lot-13:screaming-eagle-cabernet-sauvignon:2017:magnum',
@@ -2376,7 +2331,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Screaming Eagle Cabernet Sauvignon', producer: 'Screaming Eagle', vintage: '2018', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 4500, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 4500, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-12-02', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, November 24 – December 02, 2025)', lot_number: '4',
     url: 'https://www.waddingtons.ca/auction/fine-wine-dec-02-2025/gallery/lot/4/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2025-12-02:lot-4:screaming-eagle-cabernet-sauvignon:2018:bouteille',
@@ -2386,7 +2341,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Screaming Eagle Cabernet Sauvignon', producer: 'Screaming Eagle', vintage: '2020', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 5100, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 5100, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-12-03', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, November 25 – December 03, 2024)', lot_number: '44',
     url: 'https://www.waddingtons.ca/auction/fine-wine-dec-03-2024/gallery/lot/44/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2024-12-03:lot-44:screaming-eagle-cabernet-sauvignon:2020:bouteille',
@@ -2396,7 +2351,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Taittinger Comtes de Champagne Blanc de Blancs', producer: 'Taittinger', vintage: '1996', wine_type: 'champagne',
-    kind: 'enchere_frais_inclus', price: 572.92, currency: 'EUR', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 572.92, currency: 'EUR', format: 'bouteille', lot_quantity: 12, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-06-20', country: 'FR', venue: 'Sotheby\'s Paris', sale_name: 'The Ultimate Champagnes',
     url: 'https://www.decanter.com/wine-news/sothebys-ultimate-champagne-auction-sales-533248/',
     external_ref: 'sotheby-s-paris:2024-06-20:the-ultimate-champagnes:taittinger-comtes-de-champagne-blanc-de-blancs:1996:bouteille',
@@ -2406,7 +2361,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Sassicaia', producer: 'Tenuta San Guido', vintage: '2014', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 380, currency: 'CAD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 380, currency: 'CAD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-12-02', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, November 24 – December 02, 2025)', lot_number: '182',
     url: 'https://www.waddingtons.ca/auction/fine-wine-dec-02-2025/gallery/lot/182/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2025-12-02:lot-182:sassicaia:2014:bouteille',
@@ -2416,7 +2371,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Sassicaia', producer: 'Tenuta San Guido', vintage: '2015', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 520, currency: 'CAD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 520, currency: 'CAD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-12-02', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, November 24 – December 02, 2025)', lot_number: '183',
     url: 'https://www.waddingtons.ca/auction/fine-wine-dec-02-2025/gallery/lot/183/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2025-12-02:lot-183:sassicaia:2015:bouteille',
@@ -2426,7 +2381,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Sassicaia', producer: 'Tenuta San Guido', vintage: '2016', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 770, currency: 'CAD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 770, currency: 'CAD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-12-02', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, November 24 – December 02, 2025)', lot_number: '184',
     url: 'https://www.waddingtons.ca/auction/fine-wine-dec-02-2025/gallery/lot/184/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2025-12-02:lot-184:sassicaia:2016:bouteille',
@@ -2436,7 +2391,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Sassicaia', producer: 'Tenuta San Guido', vintage: '2017', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 400, currency: 'CAD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 400, currency: 'CAD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-12-03', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, November 25 – December 03, 2024)', lot_number: '63',
     url: 'https://www.waddingtons.ca/auction/fine-wine-dec-03-2024/gallery/lot/63/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2024-12-03:lot-63:sassicaia:2017:bouteille',
@@ -2446,7 +2401,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Sassicaia', producer: 'Tenuta San Guido', vintage: '2017', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 396, currency: 'CAD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 396, currency: 'CAD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-12-02', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, November 24 – December 02, 2025)', lot_number: '185',
     url: 'https://www.waddingtons.ca/auction/fine-wine-dec-02-2025/gallery/lot/185/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2025-12-02:lot-185:sassicaia:2017:bouteille',
@@ -2456,7 +2411,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Sassicaia', producer: 'Tenuta San Guido', vintage: '2018', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 780, currency: 'CAD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 780, currency: 'CAD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2023-06-06', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, closing June 06, 2023)', lot_number: '217',
     url: 'https://www.waddingtons.ca/auction/fine-wine-jun-06-2023/gallery/lot/217/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2023-06-06:lot-217:sassicaia:2018:magnum',
@@ -2466,7 +2421,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Sassicaia', producer: 'Tenuta San Guido', vintage: '2018', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 604, currency: 'CAD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 604, currency: 'CAD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-12-03', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, November 25 – December 03, 2024)', lot_number: '64',
     url: 'https://www.waddingtons.ca/auction/fine-wine-dec-03-2024/gallery/lot/64/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2024-12-03:lot-64:sassicaia:2018:bouteille',
@@ -2476,7 +2431,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Sassicaia', producer: 'Tenuta San Guido', vintage: '2018', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 400, currency: 'CAD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 400, currency: 'CAD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-12-02', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, November 24 – December 02, 2025)', lot_number: '186',
     url: 'https://www.waddingtons.ca/auction/fine-wine-dec-02-2025/gallery/lot/186/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2025-12-02:lot-186:sassicaia:2018:bouteille',
@@ -2486,7 +2441,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Sassicaia', producer: 'Tenuta San Guido', vintage: '2019', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 600, currency: 'CAD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 600, currency: 'CAD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-06-04', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, May 27 – June 04, 2024)', lot_number: '274',
     url: 'https://wine.waddingtons.ca/auction/fine-wine-jun-04-2024/gallery/lot/274/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2024-06-04:lot-274:sassicaia:2019:bouteille',
@@ -2496,7 +2451,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Sassicaia', producer: 'Tenuta San Guido', vintage: '2019', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 470, currency: 'CAD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 470, currency: 'CAD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-12-02', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, November 24 – December 02, 2025)', lot_number: '187',
     url: 'https://www.waddingtons.ca/auction/fine-wine-dec-02-2025/gallery/lot/187/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2025-12-02:lot-187:sassicaia:2019:bouteille',
@@ -2506,7 +2461,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Sassicaia', producer: 'Tenuta San Guido', vintage: '2020', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 360, currency: 'CAD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 360, currency: 'CAD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2024-12-03', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, November 25 – December 03, 2024)', lot_number: '65',
     url: 'https://www.waddingtons.ca/auction/fine-wine-dec-03-2024/gallery/lot/65/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2024-12-03:lot-65:sassicaia:2020:bouteille',
@@ -2516,7 +2471,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Sassicaia', producer: 'Tenuta San Guido', vintage: '2021', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 1920, currency: 'CAD', format: 'double-magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 1920, currency: 'CAD', format: 'double-magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-12-02', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, November 24 – December 02, 2025)', lot_number: '188',
     url: 'https://www.waddingtons.ca/auction/fine-wine-dec-02-2025/gallery/lot/188/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2025-12-02:lot-188:sassicaia:2021:double-magnum',
@@ -2526,7 +2481,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Sassicaia', producer: 'Tenuta San Guido', vintage: '2021', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 960, currency: 'CAD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 960, currency: 'CAD', format: 'magnum', lot_quantity: 1, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-12-02', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, November 24 – December 02, 2025)', lot_number: '189',
     url: 'https://www.waddingtons.ca/auction/fine-wine-dec-02-2025/gallery/lot/189/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2025-12-02:lot-189:sassicaia:2021:magnum',
@@ -2536,7 +2491,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Sassicaia', producer: 'Tenuta San Guido', vintage: '2021', wine_type: 'vin_rouge',
-    kind: 'enchere_frais_inclus', price: 450, currency: 'CAD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true,
+    kind: 'enchere_frais_inclus', price: 450, currency: 'CAD', format: 'bouteille', lot_quantity: 6, includes_buyer_premium: true, buyer_premium_basis: 'publie',
     observed_at: '2025-12-02', country: 'CA', venue: 'Waddington\'s, Toronto (vente en ligne)', sale_name: 'Fine Wine (Online Auction, November 24 – December 02, 2025)', lot_number: '190',
     url: 'https://www.waddingtons.ca/auction/fine-wine-dec-02-2025/gallery/lot/190/',
     external_ref: 'waddington-s-toronto-vente-en-ligne:2025-12-02:lot-190:sassicaia:2021:bouteille',
@@ -2583,26 +2538,6 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
     license: 'Fait public publié par Liv-ex (article public), cité avec sa source',
     source_title: 'Talking Trade 20th of March: US wines claim 15% of trade value, Asian buying spikes', source_published_at: '2026-03-23',
     notes: 'Château Lafite Rothschild 2023 (« Lafite 2023 »). Prix par caisse de 12 divisé par 12 (équivalent publié : €367 la bouteille). Prix publié : £3,806 par caisse de 12x75 (ou équivalent 12x75). observed_at = fin de la semaine de négociation indiquée dans le titre (20 mars 2026) ; article publié le 23/03/2026 (métadonnée). Si seule la semaine est connue, observed_at = date de publication du rapport (ou fin de semaine indiquée dans le titre). Prix in bond, hors droits et TVA (convention Liv-ex).',
-  },
-  {
-    wine_name: 'Château Latour', producer: 'Château Latour', vintage: '2005', wine_type: 'vin_rouge',
-    kind: 'transaction_bourse', price: 500, currency: 'GBP', format: 'bouteille', lot_quantity: 12, includes_vat: false,
-    observed_at: '2024-09-27', country: 'GB', venue: 'Liv-ex',
-    url: 'https://liv-ex.com/?p=59884',
-    external_ref: 'liv-ex:2024-09-27:vente:chateau-latour:2005:bouteille',
-    license: 'Fait public publié par Liv-ex (article public), cité avec sa source',
-    source_title: 'La Mission Haut-Brion 2015 trades below ex-Château, high volumes of Tuscan wines change hands', source_published_at: '2024-09-27',
-    notes: 'Château Latour 2005 (« In third place was Château Latour 2005 »). Borne basse des transactions de la semaine. Format non précisé dans la phrase : base 12x75 retenue (convention Liv-ex ; ~£500/bouteille cohérent). Prix divisé par 12. Prix publié : £6,000 par caisse de 12x75 (ou équivalent 12x75). Date déduite (la page n\'affiche pas de date) : le rapport hebdomadaire daté du 04/10/2024 se compare à la clôture de la semaine précédente (part de Bordeaux 37,9 %), part que cette page donne pour sa propre semaine ; vendredi précédent = 27/09/2024. Si seule la semaine est connue, observed_at = date de publication du rapport (ou fin de semaine indiquée dans le titre). Prix in bond, hors droits et TVA (convention Liv-ex).',
-  },
-  {
-    wine_name: 'Château Latour', producer: 'Château Latour', vintage: '2005', wine_type: 'vin_rouge',
-    kind: 'transaction_bourse', price: 516.67, currency: 'GBP', format: 'bouteille', lot_quantity: 12, includes_vat: false,
-    observed_at: '2024-09-27', country: 'GB', venue: 'Liv-ex',
-    url: 'https://liv-ex.com/?p=59884',
-    external_ref: 'liv-ex:2024-09-27:vente:chateau-latour:2005:bouteille:2',
-    license: 'Fait public publié par Liv-ex (article public), cité avec sa source',
-    source_title: 'La Mission Haut-Brion 2015 trades below ex-Château, high volumes of Tuscan wines change hands', source_published_at: '2024-09-27',
-    notes: 'Château Latour 2005. Borne haute des transactions de la semaine. Format non précisé dans la phrase : base 12x75 retenue (convention Liv-ex). Prix divisé par 12. Prix publié : £6,200 par caisse de 12x75 (ou équivalent 12x75). Date déduite (la page n\'affiche pas de date) : le rapport hebdomadaire daté du 04/10/2024 se compare à la clôture de la semaine précédente (part de Bordeaux 37,9 %), part que cette page donne pour sa propre semaine ; vendredi précédent = 27/09/2024. Si seule la semaine est connue, observed_at = date de publication du rapport (ou fin de semaine indiquée dans le titre). Prix in bond, hors droits et TVA (convention Liv-ex).',
   },
   {
     wine_name: 'Château Latour', producer: 'Château Latour', vintage: '2010', wine_type: 'vin_rouge',
@@ -3216,13 +3151,13 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   },
   {
     wine_name: 'Louis Roederer Cristal', producer: 'Louis Roederer', vintage: '2008', wine_type: 'champagne',
-    kind: 'prix_marchand', price: 15000, currency: 'NOK', format: 'jeroboam', lot_quantity: 1, includes_vat: true,
+    kind: 'prix_marchand', price: 15000, currency: 'NOK', format: 'double-magnum', lot_quantity: 1, includes_vat: true,
     observed_at: '2026-10-19', country: 'NO', venue: 'Vinmonopolet',
     url: 'https://www.vinmonopolet.no/p/1497707',
-    external_ref: 'vinmonopolet:2026-10-19:vente:louis-roederer-cristal:2008:jeroboam',
+    external_ref: 'vinmonopolet:2026-10-19:vente:louis-roederer-cristal:2008:double-magnum',
     license: 'Prix public de Vinmonopolet (site officiel), relevé ponctuel cité avec sa source',
     source_title: 'Louis Roederer Cristal 2008',
-    notes: 'Disponibilité au 2026-10-19 : Non commandable (« Kan ikke bestilles »), assortiment « Spesialbestilling ». Format 300 cl (jéroboam champenois).',
+    notes: 'Jéroboam de 3 L, classé double-magnum (même contenance). Disponibilité au 2026-10-19 : Non commandable (« Kan ikke bestilles »), assortiment « Spesialbestilling ». Format 300 cl (jéroboam champenois).',
   },
   {
     wine_name: 'Antinori Solaia', producer: 'Marchesi Antinori', vintage: '2020', wine_type: 'vin_rouge',
@@ -3562,7 +3497,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
     external_ref: 'vinmonopolet:2026-10-19:vente:veuve-clicquot-la-grande-dame:2015:bouteille',
     license: 'Prix public de Vinmonopolet (site officiel), relevé ponctuel cité avec sa source',
     source_title: 'Veuve Clicquot La Grande Dame 2015',
-    notes: 'Disponibilité au 2026-10-19 : Stock non indiqué (assortiment « Spesialutvalg »).',
+    notes: 'Disponibilité au 2026-10-19 : Stock non indiqué (assortiment « Spesialutvalg »). La page indique le produit épuisé à la livraison.',
   },
   {
     wine_name: 'Veuve Clicquot La Grande Dame', producer: 'Veuve Clicquot Ponsardin', vintage: '2018', wine_type: 'champagne',

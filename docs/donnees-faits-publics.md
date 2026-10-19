@@ -18,10 +18,40 @@ migration `supabase/migrations/20261019000500_source_faits_publics.sql`.
 
 ## Couverture (version 2026-10-19)
 
-<!-- couverture -->
+<!-- couverture:debut (généré depuis faits-publics.data.ts) -->
 
-Ces chiffres sont recalculés par les tests à chaque modification du jeu
-(`faits-publics.spec.ts`, section « synchronisation complète »).
+| Nature | Lignes | Dont 36 derniers mois |
+| --- | ---: | ---: |
+| Enchère, frais acheteur inclus (`enchere_frais_inclus`) | 242 | 167 |
+| Prix public de monopole (TTC) (`prix_marchand`) | 88 | 88 |
+| Transaction de bourse (in bond) (`transaction_bourse`) | 16 | 16 |
+| **Total** | **346** | **271** |
+
+Répartition par année : 2010 (1), 2020 (14), 2021 (36), 2022 (9), 2023 (16), 2024 (57), 2025 (67), 2026 (146).
+
+Maisons de ventes, bourse et monopoles (16) : Acker (73), Sotheby's (48), Systembolaget (46), Waddington's (35), Vinmonopolet (30), Baghera/wines (26), Christie's (22), Zachys (17), Liv-ex (16), Bonhams (12), SAQ (7), LCBO (5), Strauss & Co (5), Hart Davis Hart (2), Finarte (1), Langton's (1).
+
+Pages sources par site (20 sites, 194 pages) : wineindustryadvisor.com (81), systembolaget.se (46), decanter.com (42), vinmonopolet.no (30), waddingtons.ca (23), auction.zachys.com (17), wineinvestment.com (17), liv-ex.com (16), thedrinksbusiness.com (16), macaubusiness.com (12), wine.waddingtons.ca (12), bonhams.com (10), saq.com (7), lcbo.com (5), straussart.co.za (5), sothebys.com (2), winespectator.com (2), businesswire.com (1), endeavourgroup.com.au (1), winenews.it (1).
+
+68 vins du référentiel, 254 couples vin × millésime.
+
+Couples vin × millésime avec au moins 3 ventes conclues sur 36 mois (donc une cote publiée) : Château Lafite Rothschild 1870 (5), Louis Roederer Cristal 2012 (5), Domaine de la Romanée-Conti La Tâche 1999 (4), Domaine de la Romanée-Conti Romanée-Conti 1999 (4), Château Lafite Rothschild 1869 (3), Château Latour 1900 (3), Château Latour 1961 (3), Domaine de la Romanée-Conti La Tâche 1971 (3), Domaine de la Romanée-Conti La Tâche 1990 (3), Sassicaia 2021 (3).
+
+<!-- couverture:fin -->
+
+Ces chiffres décrivent la version du jeu ; à chaque modification, les tests
+(`faits-publics.spec.ts`) vérifient que chaque ligne traverse le pipeline sans
+refus et que les cotes publiées correspondent exactement aux millésimes ayant
+au moins 3 ventes conclues sur 36 mois.
+
+**Contrôle indépendant** (2026-10-19) : 45 lignes tirées au hasard, réparties
+par source et par nature, ont été relues sur leur page par un vérificateur qui
+n'avait pas constitué le jeu : 44 confirmées (vin, millésime, prix ramené à la
+bouteille, devise, format, date, vente conclue), 1 non vérifiable (fourchette
+hebdomadaire Liv-ex sans date ni taille de caisse, retirée avec sa jumelle).
+Ce contrôle a aussi fait corriger les jéroboams de 3 L (traités à tort comme
+4,5 L) et attribuer l'origine des frais acheteur (`publie` / `deduit`), dont
+la règle concorde avec le vérificateur sur les 32 enchères de l'échantillon.
 
 ## Ce qui entre, ce qui n'entre pas
 
@@ -32,8 +62,13 @@ Entre, une ligne par fait, avec l'URL de la page lue :
    (Decanter, Wine Spectator, The Drinks Business, articles de Wine-Searcher,
    Gazette Drouot, presse économique) : prix réellement payé pour un lot
    identifié, ramené à une bouteille du format (prix du lot ÷ nombre de
-   bouteilles). Nature `enchere_frais_inclus` quand la source précise que le
-   prix inclut la commission acheteur, sinon `enchere_marteau`.
+   bouteilles). Nature `enchere_frais_inclus` quand le prix inclut la
+   commission acheteur, sinon `enchere_marteau`. L'origine de cette
+   information est notée (`buyer_premium_basis`, gardée dans
+   `raw.frais_acheteur`) : `publie` quand la page le dit, `deduit` quand le
+   montant est exactement un prix marteau rond majoré du taux publié par la
+   maison (× 1,25 chez Sotheby's et Christie's, par exemple), raisonnement
+   dans `notes`. Les communiqués le disent rarement pour chaque lot.
 2. **Transactions de bourse** explicitement publiées (« a traité à … ») par
    Liv-ex dans ses articles publics ou par la presse : prix de la caisse
    ramené à la bouteille, `transaction_bourse`.
@@ -42,13 +77,34 @@ Entre, une ligne par fait, avec l'URL de la page lue :
    `prix_marchand`, contexte de marché, jamais une vente.
 
 N'entrent pas : estimations avant-vente, lots invendus, lots mixtes (plusieurs
-vins ou millésimes) sans prix unitaire publié, cotes, moyennes et indices,
-offres et demandes de bourse, ventes de charité (prix sans rapport avec le
-marché), prix des barriques des Hospices de Beaune, et toute donnée venant de
-Vivino, CellarTracker, des pages de prix de Wine-Searcher, de la cote
-iDealwine ou d'une page derrière connexion ou abonnement. Aucun robot : chaque
-page est lue par une personne (ou un agent qui la lit comme une personne), une
-fois.
+vins ou millésimes) sans prix unitaire publié, prix « autour de » ou en
+fourchette, cotes, moyennes et indices, offres et demandes de bourse, ventes
+de charité (prix sans rapport avec le marché), prix des barriques des Hospices
+de Beaune, et toute donnée venant de Vivino, CellarTracker, des pages de prix
+de Wine-Searcher, d'une page derrière connexion ou abonnement, ou d'une page
+que l'éditeur réserve à ses membres (« Premium content » de Liv-ex, même
+servie sans connexion). Aucun robot : chaque page est lue une fois, comme le
+ferait une personne.
+
+Règles de tri appliquées à la collecte (version 2026-10-19) :
+
+- **iDealwine** : aucune ligne tirée de ses pages ou de ses rapports mensuels
+  (ses conditions interdisent la réutilisation sans accord écrit ; la source
+  `idealwine` du registre attend un flux licencié). Une vente iDealwine
+  rapportée par la presse resterait admissible.
+- **Format et date publiés** : un prix dont le format n'est que présumé, ou
+  dont la vente n'est datée qu'à l'année ou au semestre, est écarté. Une vente
+  sur plusieurs jours est datée du premier ou du dernier jour (noté).
+- **Jéroboam** : 3 L en Bourgogne et en Champagne, 4,5 L (ancien) ou 5 L en
+  Bordeaux, alors que le format `jeroboam` du pipeline vaut 4,5 L. Un jéroboam
+  de 3 L est classé `double-magnum` (même contenance, noté) ; un jéroboam de
+  5 L ou de contenance non publiée est écarté.
+- **Une vente n'est pas un échantillon** : au plus 12 lots par vente, et les
+  lots identiques adjugés au même prix le même jour forment une seule
+  observation (quantités additionnées) : une seule vacation ne peut pas, à
+  elle seule, fournir les 3 ventes d'une cote.
+- **Prix publics** : seulement des prix TTC d'un jour connu (la liste
+  mensuelle de BC Liquor, hors taxes, est écartée).
 
 ## Fondement (à faire valider par un juriste avant la mise en production)
 
@@ -109,7 +165,9 @@ Le pipeline commun s'applique (voir [pipeline-donnees.md](pipeline-donnees.md),
    producteur dans `referentiel.data.ts` (sinon ajouter d'abord le vin au
    référentiel), prix d'une bouteille du format, date de la vente, URL de la
    page lue, `external_ref` unique et stable
-   (`maison:date:lot:vin:millésime:format`), note de conversion dans `notes`.
+   (`maison:date:lot:vin:millésime:format`), pour une enchère l'origine de
+   l'information sur les frais (`buyer_premium_basis`), note de conversion et
+   de déduction dans `notes`.
 3. Mettre à jour `FAITS_PUBLICS_VERSION` (date du relevé le plus récent).
 4. `npm test -- faits-publics` : champs, URL, référentiel exact, gabarit
    d'import, puis synchronisation complète en mémoire (aucun refus, rejeu sans

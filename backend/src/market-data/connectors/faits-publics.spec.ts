@@ -24,7 +24,7 @@ const FIRST_ECB_DAY = '1999-01-04';
 const FORMATS = new Set(['demi-bouteille', 'bouteille', 'magnum', 'double-magnum', 'jeroboam', 'rehoboam', 'mathusalem', 'imperiale']);
 const ALLOWED_KEYS = new Set<string>([
   'wine_name', 'producer', 'vintage', 'wine_type', 'kind', 'price', 'currency', 'format', 'lot_quantity',
-  'includes_buyer_premium', 'buyer_premium_pct', 'includes_vat', 'observed_at', 'country', 'venue', 'sale_name',
+  'includes_buyer_premium', 'buyer_premium_pct', 'buyer_premium_basis', 'includes_vat', 'observed_at', 'country', 'venue', 'sale_name',
   'lot_number', 'url', 'external_ref', 'license', 'source_title', 'source_published_at', 'notes',
 ]);
 /** Pages exclues par principe (CGU interdisant la réutilisation, prix agrégés, base participative). */
@@ -93,7 +93,7 @@ describe('jeu de données « faits publics »', () => {
         problems.push(`${at} : date ${row.observed_at}`);
       }
       if (row.vintage !== 'NV' && Number(row.vintage) > Number(row.observed_at.slice(0, 4))) problems.push(`${at} : millésime postérieur à la vente`);
-      if (!/^[A-Z]{2}$/.test(row.country)) problems.push(`${at} : pays ${row.country}`);
+      if (row.country !== undefined && !/^[A-Z]{2}$/.test(row.country)) problems.push(`${at} : pays ${row.country}`);
       if (!row.venue?.trim()) problems.push(`${at} : lieu manquant`);
       if (!row.license?.trim() || !row.source_title?.trim()) problems.push(`${at} : licence ou titre de la source manquant`);
       let host = '';
@@ -108,6 +108,8 @@ describe('jeu de données « faits publics »', () => {
       if (/wine-searcher\.com$/.test(host) && !new URL(row.url).pathname.startsWith('/m/')) problems.push(`${at} : page de prix Wine-Searcher`);
       const auction = row.kind === 'enchere_frais_inclus' || row.kind === 'enchere_marteau';
       if (auction && row.includes_buyer_premium !== (row.kind === 'enchere_frais_inclus')) problems.push(`${at} : frais acheteur incohérents`);
+      // Frais lus sur la page ou déduits : toujours dit pour une enchère, jamais pour une autre nature.
+      if (auction !== (row.buyer_premium_basis === 'publie' || row.buyer_premium_basis === 'deduit')) problems.push(`${at} : origine des frais acheteur`);
       if (row.buyer_premium_pct !== undefined && (!auction || row.buyer_premium_pct < 0 || row.buyer_premium_pct > 60)) {
         problems.push(`${at} : taux de frais acheteur ${row.buyer_premium_pct}`);
       }
@@ -203,7 +205,11 @@ describe('connecteur faits-publics', () => {
     for (const observation of output.observations!) {
       const row = FAITS_PUBLICS[observation.line! - 1];
       expect(observation.includesVat ?? undefined).toBe(row.includes_vat);
-      expect(observation.raw).toMatchObject({ jeu_de_donnees: FAITS_PUBLICS_VERSION, source_title: row.source_title });
+      expect(observation.raw).toMatchObject({
+        jeu_de_donnees: FAITS_PUBLICS_VERSION,
+        source_title: row.source_title,
+        frais_acheteur: row.buyer_premium_basis ?? null,
+      });
       expect(observation.url).toBe(row.url);
       if (row.currency === 'EUR') continue;
       // Un taux publié dans les 7 jours précédant (ou le jour de) la vente.

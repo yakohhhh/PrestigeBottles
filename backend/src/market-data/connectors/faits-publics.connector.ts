@@ -87,6 +87,7 @@ export class FaitsPublicsConnector implements MarketConnector {
           jeu_de_donnees: this.version,
           source_title: row?.source_title ?? null,
           source_published_at: row?.source_published_at ?? null,
+          frais_acheteur: row?.buyer_premium_basis ?? null,
           notes: row?.notes ?? null,
         },
       };
