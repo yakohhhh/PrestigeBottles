@@ -25,6 +25,13 @@ export interface SourceDefinition {
   syncIntervalMinutes: number;
 }
 
+/** Conditions grapeminds (https://grapeminds.eu/terms-publicapi), résumées. */
+export const GRAPEMINDS_LICENSE_NOTE =
+  "Fiches vins (cépages, description, accords, profil gustatif, fenêtre de dégustation) consultées à la demande pour la bouteille d'un membre connecté. Conditions grapeminds : usage interne, ni stockage ni archivage permanent, ni aspiration, ni enrichissement de bases externes ou entraînement d'IA ; attribution « Données grapeminds » obligatoire. Plan gratuit : 250 appels / mois. Jamais synchronisée.";
+
+/** Sources consultées à la demande : aucune synchronisation possible depuis l'administration. */
+export const ON_DEMAND_SOURCE_IDS: readonly string[] = ['open-food-facts', 'grapeminds'];
+
 const AUCTION: ObservationKind[] = ['enchere_frais_inclus', 'enchere_marteau'];
 
 function auctionHouse(id: string, name: string, homepage: string, prefix: string, licenseNote?: string): SourceDefinition {
@@ -43,7 +50,8 @@ function auctionHouse(id: string, name: string, homepage: string, prefix: string
 
 /**
  * Miroir TypeScript des lignes `market_sources` posées par les migrations
- * `20261018000200_donnees_marche.sql` et `20261019000100_source_open_prices.sql`.
+ * `20261018000200_donnees_marche.sql`, `20261019000100_source_open_prices.sql`
+ * et `20261019000500_source_grapeminds.sql`.
  * Sert quand la base n'est pas configurée (stockage en mémoire, statuts
  * affichés quand même) et pour calculer `configured` depuis l'environnement.
  * Toute nouvelle source s'ajoute aux deux endroits (nouvelle migration).
@@ -92,6 +100,19 @@ export const SOURCE_REGISTRY: readonly SourceDefinition[] = [
     produces: [],
     licenseNote: 'Base ODbL ; identification par code-barres lors du scan, pas de prix.',
     syncIntervalMinutes: 10080,
+  },
+  {
+    // Consultation à la demande uniquement (fiche du vin d'une bouteille vue par
+    // un membre connecté) : aucun connecteur, jamais synchronisée ni stockée.
+    id: 'grapeminds',
+    name: 'grapeminds (fiches vins)',
+    kind: 'referentiel',
+    access: 'cle_api',
+    homepage: 'https://grapeminds.eu/wine-api',
+    requiredEnv: ['GRAPEMINDS_API_KEY'],
+    produces: [],
+    licenseNote: GRAPEMINDS_LICENSE_NOTE,
+    syncIntervalMinutes: 43200,
   },
   {
     id: 'global-wine-score',

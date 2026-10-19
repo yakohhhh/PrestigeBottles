@@ -55,6 +55,13 @@ const SYNC_STATUS: Record<SyncStatus, { label: string; className: string }> = {
   ignore: { label: "Ignoré", className: "bg-surface-bg text-slate border-surface-border" },
 };
 
+/**
+ * Sources consultées à la demande (miroir de `ON_DEMAND_SOURCE_IDS`,
+ * backend/src/market-data/registry.ts) : jamais synchronisées. grapeminds
+ * l'impose dans ses conditions (pas de stockage ni de collecte en masse).
+ */
+const ON_DEMAND_SOURCES = new Set(["open-food-facts", "grapeminds"]);
+
 const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
 const MAX_ERROR_ROWS = 200;
 const TEMPLATE_PATH = "docs/templates/market-observations.csv";
@@ -181,7 +188,7 @@ export default function AdminSourcesPage() {
 
   const [pending, setPending] = useState<Record<string, boolean>>({});
   const syncingAll = Boolean(pending.__all__);
-  const syncableCount = sources.filter((source) => source.configured && source.enabled).length;
+  const syncableCount = sources.filter((source) => source.configured && source.enabled && !ON_DEMAND_SOURCES.has(source.id)).length;
 
   async function runSync(source?: MarketSourceStatus) {
     const key = source?.id ?? "__all__";
@@ -345,14 +352,17 @@ function SourceItem({
   disabled: boolean;
   onSync: () => void;
 }) {
-  const canSync = source.configured && source.enabled && !disabled;
-  const disabledReason = !source.configured
-    ? "Identifiants manquants : configurez les variables d'environnement."
-    : !source.enabled
-      ? "Source désactivée."
-      : disabled
-        ? "Synchronisation indisponible."
-        : undefined;
+  const onDemand = ON_DEMAND_SOURCES.has(source.id);
+  const canSync = source.configured && source.enabled && !disabled && !onDemand;
+  const disabledReason = onDemand
+    ? "Consultation à la demande uniquement : cette source ne se synchronise pas."
+    : !source.configured
+      ? "Identifiants manquants : configurez les variables d'environnement."
+      : !source.enabled
+        ? "Source désactivée."
+        : disabled
+          ? "Synchronisation indisponible."
+          : undefined;
 
   return (
     <li className="flex flex-col gap-4 rounded-xl border border-surface-border bg-white p-5 shadow-sm">

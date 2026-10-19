@@ -29,6 +29,12 @@ Les autres connecteurs du registre (Liv-ex, Wine-Searcher, eBay, flux des
 maisons de ventes, GlobalWineScore) exigent un contrat ou une clé ; sans
 identifiants ils restent `ignore` et ne produisent rien (voir market-data.md).
 
+Une source à clé reste hors du pipeline par ses conditions d'utilisation :
+
+| Source | Licence / conditions | Accès | Documentation et conditions | Ce que nous utilisons | Ce que nous ne faisons pas |
+| --- | --- | --- | --- | --- | --- |
+| **grapeminds** (fiches vins) | Conditions de l'API publique : usage interne à l'intégration ; stockage, archivage permanent et réutilisation hors de cet usage interdits sans accord écrit ; pas d'aspiration, pas d'enrichissement de bases externes ni d'entraînement d'IA ; attribution « Données grapeminds » | API REST à clé (`GRAPEMINDS_API_KEY`), plan gratuit 250 appels / **mois** (60 / min, 5 / s), à la demande seulement (`GET /api/market/wine-profile`, session requise) | https://grapeminds.eu/developers/wine-api ; https://grapeminds.eu/terms-publicapi | Fiche du vin d'une bouteille vue par un membre : cépages, description, accords, profil gustatif, fenêtre de dégustation (années après millésime → années civiles), cache mémoire 24 h | Aucune écriture en base ni dans le référentiel, aucune synchronisation (ni cron ni bouton administrateur), aucune collecte en masse, aucun prix ; jamais une étape du pipeline d'ingestion |
+
 ## 2. Schéma canonique
 
 Toute source est ramenée au même enregistrement typé

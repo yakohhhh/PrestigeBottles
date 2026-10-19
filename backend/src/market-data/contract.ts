@@ -435,3 +435,85 @@ export interface BottleMarketLookup {
   /** Explication en clair du résultat, toujours renseignée. */
   summary: string;
 }
+
+// ─── Fiche du vin (grapeminds, consultation à la demande) ────────────────────
+
+/**
+ * `GET /market/wine-profile` (session requise) : bouteille de la cave à décrire.
+ * `grapemindsId` : vin choisi par le membre parmi les candidats (pas de recherche).
+ */
+export interface WineProfileRequest {
+  name: string;
+  vintage: string;
+  appellation?: string;
+  producer?: string;
+  grapemindsId?: number;
+}
+
+export type WineProfileStatus = 'ok' | 'non-configure' | 'introuvable' | 'quota-epuise' | 'non-autorise' | 'indisponible';
+
+/** `choisi` : vin désigné par le membre (paramètre `id`), sans rapprochement automatique. */
+export type WineProfileConfidence = 'probable' | 'incertain' | 'choisi';
+
+export interface WineProfileCandidate {
+  id: number;
+  displayName: string;
+  producer: string | null;
+  color: string | null;
+}
+
+/** Échelle grapeminds observée : entiers de 1 à 10. */
+export interface WineFlavorProfile {
+  sweetness: number | null;
+  acidity: number | null;
+  tannins: number | null;
+  alcohol: number | null;
+  body: number | null;
+  finish: number | null;
+}
+
+/**
+ * Fiche descriptive d'un vin issue de grapeminds, calculée à la demande et
+ * jamais enregistrée (conditions grapeminds : pas de stockage permanent).
+ */
+export interface WineProfile {
+  source: 'grapeminds';
+  status: WineProfileStatus;
+  /** Explication lisible du statut (jamais de secret). */
+  message: string | null;
+  match: {
+    id: number;
+    displayName: string;
+    producer: string | null;
+    region: string | null;
+    /** Code pays ISO 3166-1 alpha-2 en minuscules (`fr`). */
+    country: string | null;
+    color: string | null;
+    type: string | null;
+    subType: string | null;
+    lwin: string | null;
+    confidence: WineProfileConfidence;
+  } | null;
+  /** Autres vins possibles (5 au plus) pour corriger un rapprochement. */
+  candidates: WineProfileCandidate[];
+  grapes: string[];
+  description: string | null;
+  tastingNotes: string | null;
+  /**
+   * Langue des textes (`fr` attendu). grapeminds génère ses traductions à la
+   * demande : une fiche peut d'abord arriver en anglais (`en`).
+   */
+  contentLanguage: string | null;
+  pairings: string[];
+  flavorProfile: WineFlavorProfile | null;
+  /**
+   * Fenêtre de dégustation en années civiles (millésime + années après millésime
+   * publiées par grapeminds). `generating` : contenu en cours de génération.
+   */
+  drinkWindow: { fromYear: number | null; toYear: number | null; statement: string | null; generating: boolean } | null;
+  /** Pourquoi la fenêtre est absente ou incomplète (non millésimé, indisponible…). */
+  drinkWindowNote: string | null;
+  quota: { monthlyLimit: number | null; monthlyRemaining: number | null } | null;
+  attribution: { label: 'Données grapeminds'; url: 'https://grapeminds.eu' };
+  fetchedAt: string;
+}

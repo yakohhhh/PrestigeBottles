@@ -33,6 +33,7 @@ import { Badge } from "@/components/ui/badge";
 import { AlcoholLegalNotice } from "@/components/alcohol-legal-notice";
 import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
 import { ChartPlaceholder, DataNotice, EmptyState } from "@/components/dashboard/template-state";
+import { WineProfileCard } from "@/components/dashboard/wine-profile-card";
 import {
   OBSERVATION_KIND_LABELS,
   PLACEHOLDER,
@@ -829,6 +830,15 @@ export default function BottleDetailPage() {
 
           {/* Estimation explicable (ventes conclues, sinon repère prix de détail) */}
           {market?.explainableEstimate && <ExplainableEstimateCard estimate={market.explainableEstimate} />}
+
+          {/* Fiche du vin (grapeminds, à la demande) : fenêtre sourcée, la fenêtre par région n'est qu'une estimation générique */}
+          {bottle && (
+            <WineProfileCard
+              key={`fiche:${bottle.id}`}
+              bottle={bottle}
+              genericWindow={insight?.recommendation.drinkWindow ?? null}
+            />
+          )}
 
           {/* Recherche à la demande dans toutes les sources */}
           {bottle && <BottleLookupCard key={bottle.id} bottle={bottle} />}
