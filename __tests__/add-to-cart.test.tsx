@@ -2,14 +2,14 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AddToCart } from "@/components/catalog/add-to-cart";
 import { CartProvider } from "@/context/cart-context";
-import { getProductBySlug } from "@/lib/catalog/products";
+import { testProduct } from "./helpers/catalog";
 import { resetCart } from "./helpers/cart";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
 
-const petrus = getProductBySlug("chateau-petrus-2018")!; // stock 2
-const latour = getProductBySlug("chateau-latour-2010")!; // stock 1
-const chevalBlanc = getProductBySlug("chateau-cheval-blanc-2016")!; // stock 4
+const petrus = testProduct("chateau-petrus-2018"); // stock 2
+const latour = testProduct("chateau-latour-2010"); // stock 1
+const chevalBlanc = testProduct("chateau-cheval-blanc-2016"); // stock 4
 
 function setup(product = petrus) {
   return render(

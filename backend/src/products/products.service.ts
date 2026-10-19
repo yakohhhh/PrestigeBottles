@@ -1,11 +1,12 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { createHash } from 'node:crypto';
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { v4 as uuidv4 } from 'uuid';
-import { SEED_CATEGORIES, SEED_PRODUCTS } from './catalog.data';
+import { isUuid } from '../database/postgrest';
+import { ELIGIBLE_ROOT_CATEGORIES, looksLikeSpirit, MIN_BOTTLE_PRICE_EUR } from '../shared/eligibility';
 import { CreateProductDto } from './dto/create-product.dto';
 import { ListProductsQueryDto } from './dto/list-products-query.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { Category, PaginatedProducts, Product } from './product.types';
+import { createProductsRepository, ProductListQuery, PRODUCTS_REPOSITORY, ProductsRepository } from './products.repository';
 
 /** `Château d'Yquem 2015` → `chateau-d-yquem-2015`. */
 export function slugify(value: string): string {
@@ -19,22 +20,14 @@ export function slugify(value: string): string {
     .replace(/-+$/g, '');
 }
 
+/** Degré maximal d'un vin ou d'un champagne (vins mutés compris) ; au-delà, un spiritueux. */
+export const MAX_WINE_ALCOHOL_PERCENTAGE = 22;
+/** Contenances admises par la table `products` (18,7 cl à 30 L). */
+export const MIN_PRODUCT_VOLUME_ML = 187;
+export const MAX_PRODUCT_VOLUME_ML = 30_000;
+
 /** Champs facultatifs qu'une mise à jour peut retirer en envoyant `null`. */
 const CLEARABLE_FIELDS = new Set<keyof Product>(['compareAtPrice', 'subcategory']);
-
-/**
- * Identifiant stable d'une référence du catalogue initial, dérivé de son slug
- * (format UUID v5) : identique d'un redémarrage ou d'une instance serverless à l'autre.
- */
-export function seedProductId(slug: string): string {
-  const hash = createHash('sha1').update(`prestige-bottles/product/${slug}`).digest();
-  hash[6] = (hash[6] & 0x0f) | 0x50;
-  hash[8] = (hash[8] & 0x3f) | 0x80;
-  const hex = hash.subarray(0, 16).toString('hex');
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
-}
-
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface ListProductsOptions {
   /** Vue d'administration : inclut les références inactives. */
@@ -42,145 +35,72 @@ export interface ListProductsOptions {
 }
 
 /**
- * Catalogue produits (#26), en mémoire comme le reste du backend : les écritures
- * sont perdues au redémarrage et, en mode embarqué (Vercel), propres à chaque
- * instance. La lecture est publique ; l'écriture est réservée aux administrateurs
- * (contrôle fait par le contrôleur / la route embarquée).
+ * Catalogue produits (#26) : vins et champagnes de 50 € minimum. Persisté dans
+ * Supabase (`products`, `categories`) dès que la base est configurée, sinon en
+ * mémoire et vide au démarrage. La lecture est publique ; l'écriture est
+ * réservée aux administrateurs (contrôle fait par le contrôleur / la route embarquée).
  */
 @Injectable()
 export class ProductsService {
-  private readonly categories = new Map<string, Category>();
-  private readonly products = new Map<string, Product>();
+  private readonly repository: ProductsRepository;
 
-  constructor() {
-    for (const category of SEED_CATEGORIES) this.categories.set(category.slug, { ...category });
-    const seededAt = new Date('2026-09-01T08:00:00.000Z').getTime();
-    SEED_PRODUCTS.forEach((seed, index) => {
-      // Dates échelonnées : le tri par défaut (nouveautés) reste stable.
-      const timestamp = new Date(seededAt + index * 3_600_000).toISOString();
-      const slug = this.uniqueSlug(slugify(`${seed.name} ${seed.vintage}`));
-      const product: Product = {
-        ...seed,
-        id: seedProductId(slug),
-        slug,
-        images: [...(seed.images ?? [])],
-        isActive: seed.isActive ?? true,
-        createdAt: timestamp,
-        updatedAt: timestamp,
-      };
-      this.products.set(product.id, product);
-    });
+  constructor(@Optional() @Inject(PRODUCTS_REPOSITORY) repository?: ProductsRepository) {
+    this.repository = repository ?? createProductsRepository();
   }
 
-  listCategories(): Category[] {
-    return Array.from(this.categories.values()).map((category) => ({ ...category }));
+  async listCategories(): Promise<Category[]> {
+    return this.repository.listCategories();
   }
 
-  listProducts(query: ListProductsQueryDto, options: ListProductsOptions = {}): PaginatedProducts {
-    const {
-      page = 1,
-      pageSize = 20,
-      search,
-      category,
-      brand,
-      region,
-      vintage,
-      priceMin,
-      priceMax,
-      inStock,
-      sortBy = 'createdAt',
-      sortOrder = 'desc',
-    } = query;
+  async listProducts(query: ListProductsQueryDto, options: ListProductsOptions = {}): Promise<PaginatedProducts> {
+    const { page = 1, pageSize = 20, priceMin, priceMax } = query;
     if (priceMin !== undefined && priceMax !== undefined && priceMin > priceMax) {
       throw new BadRequestException('priceMin doit être inférieur ou égal à priceMax');
     }
-
-    let items = Array.from(this.products.values());
-    if (!options.includeInactive) items = items.filter((product) => product.isActive);
-    if (search) {
-      const needle = normalize(search.trim());
-      items = items.filter((product) =>
-        [product.name, product.brand, product.description].some((field) => normalize(field).includes(needle)),
-      );
-    }
-    if (category) {
-      const selected = this.categories.get(category);
-      if (!selected) {
-        items = [];
-      } else if (selected.parentId === null) {
-        items = items.filter((product) => product.category === selected.slug);
-      } else {
-        items = items.filter((product) => product.subcategory === selected.slug);
-      }
-    }
-    if (brand) {
-      const wanted = normalize(brand.trim());
-      items = items.filter((product) => normalize(product.brand) === wanted);
-    }
-    if (region) items = items.filter((product) => product.region === region);
-    if (vintage) items = items.filter((product) => product.vintage === vintage);
-    if (priceMin !== undefined) items = items.filter((product) => product.price >= priceMin);
-    if (priceMax !== undefined) items = items.filter((product) => product.price <= priceMax);
-    if (inStock !== undefined) items = items.filter((product) => (product.stock > 0) === inStock);
-
-    const direction = sortOrder === 'asc' ? 1 : -1;
-    items.sort((a, b) => {
-      let order: number;
-      switch (sortBy) {
-        case 'price':
-          order = a.price - b.price;
-          break;
-        case 'name':
-          order = a.name.localeCompare(b.name, 'fr');
-          break;
-        case 'vintage':
-          // Les non millésimés (NV) sont classés comme les plus récents : en tête en
-          // ordre décroissant, en fin en ordre croissant.
-          order = vintageRank(a.vintage) - vintageRank(b.vintage);
-          break;
-        case 'createdAt':
-        default:
-          order = a.createdAt.localeCompare(b.createdAt);
-      }
-      // Ordre total, pour une pagination stable.
-      return (order || a.slug.localeCompare(b.slug)) * direction;
-    });
-
-    const total = items.length;
-    const totalPages = Math.max(1, Math.ceil(total / pageSize));
-    const start = (page - 1) * pageSize;
-    return {
-      items: items.slice(start, start + pageSize).map(copy),
-      total,
+    const resolved: ProductListQuery = {
       page,
       pageSize,
-      totalPages,
+      includeInactive: options.includeInactive ?? false,
+      search: query.search?.trim() || undefined,
+      brand: query.brand?.trim() || undefined,
+      region: query.region,
+      vintage: query.vintage,
+      priceMin,
+      priceMax,
+      inStock: query.inStock,
+      sortBy: query.sortBy ?? 'createdAt',
+      sortOrder: query.sortOrder ?? 'desc',
     };
+    if (query.category) {
+      const selected = (await this.repository.listCategories()).find((category) => category.slug === query.category);
+      if (!selected) return { items: [], total: 0, page, pageSize, totalPages: 1 };
+      if (selected.parentId === null) resolved.rootCategory = selected.slug;
+      else resolved.subcategory = selected.slug;
+    }
+    return this.repository.list(resolved);
   }
 
   /**
    * Fiche publique par id ou par slug ; une référence inactive est
    * indiscernable d'une référence inexistante hors administration.
    */
-  getProduct(idOrSlug: string, options: ListProductsOptions = {}): Product | null {
+  async getProduct(idOrSlug: string, options: ListProductsOptions = {}): Promise<Product | null> {
     // Un slug peut avoir la forme d'un UUID : recherche par slug si l'id ne correspond à rien.
-    const product = (UUID_PATTERN.test(idOrSlug) ? this.products.get(idOrSlug.toLowerCase()) : undefined)
-      ?? Array.from(this.products.values()).find((candidate) => candidate.slug === idOrSlug);
+    const product = (isUuid(idOrSlug) ? await this.repository.findById(idOrSlug) : null)
+      ?? await this.repository.findBySlug(idOrSlug);
     if (!product || (!product.isActive && !options.includeInactive)) return null;
-    return copy(product);
+    return product;
   }
 
-  createProduct(input: CreateProductDto): Product {
+  async createProduct(input: CreateProductDto): Promise<Product> {
     const now = new Date().toISOString();
     const product: Product = {
       name: input.name,
       slug: input.slug ?? '',
       description: input.description,
       price: input.price,
-      compareAtPrice: input.compareAtPrice ?? undefined,
       images: [...(input.images ?? [])],
       category: input.category,
-      subcategory: input.subcategory ?? undefined,
       brand: input.brand,
       volume: input.volume,
       alcoholPercentage: input.alcoholPercentage,
@@ -192,18 +112,29 @@ export class ProductsService {
       createdAt: now,
       updatedAt: now,
     };
-    this.assertConsistent(product);
+    if (input.compareAtPrice !== undefined && input.compareAtPrice !== null) product.compareAtPrice = input.compareAtPrice;
+    if (input.subcategory !== undefined && input.subcategory !== null) product.subcategory = input.subcategory;
+    await this.assertConsistent(product);
+
     if (input.slug) {
-      this.assertSlugAvailable(input.slug);
-    } else {
-      product.slug = this.uniqueSlug(slugify(`${input.name} ${input.vintage}`) || 'produit');
+      // Contrôle préalable pour un message clair ; la contrainte d'unicité tranche les courses.
+      if (await this.repository.findBySlug(input.slug)) throw new ConflictException(`Le slug ${input.slug} est déjà utilisé`);
+      return this.repository.insert(product);
     }
-    this.products.set(product.id, product);
-    return copy(product);
+    const base = slugify(`${input.name} ${input.vintage}`) || 'produit';
+    // Slug généré : une écriture concurrente du même slug relance le calcul.
+    for (let attempt = 0; ; attempt++) {
+      product.slug = uniqueSlug(base, await this.repository.slugsLike(base));
+      try {
+        return await this.repository.insert(product);
+      } catch (error) {
+        if (!(error instanceof ConflictException) || attempt >= 2) throw error;
+      }
+    }
   }
 
-  updateProduct(id: string, input: UpdateProductDto): Product {
-    const current = this.products.get(id);
+  async updateProduct(id: string, input: UpdateProductDto): Promise<Product> {
+    const current = isUuid(id) ? await this.repository.findById(id) : null;
     if (!current) throw new NotFoundException(`Product with id ${id} not found`);
     const next: Product = { ...current, images: [...current.images] };
     for (const [key, value] of Object.entries(input) as [keyof Product, unknown][]) {
@@ -216,58 +147,66 @@ export class ProductsService {
       }
       (next as unknown as Record<string, unknown>)[key] = key === 'images' ? [...(value as string[])] : value;
     }
-    this.assertConsistent(next);
-    if (next.slug !== current.slug) this.assertSlugAvailable(next.slug, id);
+    await this.assertConsistent(next);
+    if (next.slug !== current.slug) {
+      const owner = await this.repository.findBySlug(next.slug);
+      if (owner && owner.id !== id) throw new ConflictException(`Le slug ${next.slug} est déjà utilisé`);
+    }
     next.updatedAt = laterTimestamp(current.updatedAt);
-    this.products.set(id, next);
-    return copy(next);
+    const saved = await this.repository.update(next);
+    if (!saved) throw new NotFoundException(`Product with id ${id} not found`);
+    return saved;
   }
 
-  deleteProduct(id: string): void {
-    if (!this.products.delete(id)) throw new NotFoundException(`Product with id ${id} not found`);
+  async deleteProduct(id: string): Promise<void> {
+    if (!(await this.repository.delete(id))) throw new NotFoundException(`Product with id ${id} not found`);
   }
 
-  private assertConsistent(product: Product): void {
-    const category = this.categories.get(product.category);
+  /**
+   * Périmètre du site (même règle que la base : domaine `prix_eligible`,
+   * contrainte `products_vins_champagnes`) : vins et champagnes, 50 € minimum.
+   */
+  private async assertConsistent(product: Product): Promise<void> {
+    if (!(ELIGIBLE_ROOT_CATEGORIES as readonly string[]).includes(product.category)) {
+      throw new BadRequestException(
+        `Catégorie non autorisée : ${product.category}. Le catalogue ne propose que des vins et des champagnes (${ELIGIBLE_ROOT_CATEGORIES.join(', ')}).`,
+      );
+    }
+    const categories = await this.repository.listCategories();
+    const category = categories.find((candidate) => candidate.slug === product.category);
     if (!category || category.parentId !== null) {
       throw new BadRequestException(`Catégorie inconnue : ${product.category}`);
     }
     if (product.subcategory !== undefined) {
-      const subcategory = this.categories.get(product.subcategory);
+      const subcategory = categories.find((candidate) => candidate.slug === product.subcategory);
       if (!subcategory || subcategory.parentId !== category.id) {
         throw new BadRequestException(`Sous-catégorie inconnue pour ${product.category} : ${product.subcategory}`);
       }
     }
+    if (!(product.price >= MIN_BOTTLE_PRICE_EUR)) {
+      throw new BadRequestException(`Le prix doit être d'au moins ${MIN_BOTTLE_PRICE_EUR} € : le site ne vend pas de bouteille en dessous de ce seuil.`);
+    }
     if (product.compareAtPrice !== undefined && product.compareAtPrice <= product.price) {
       throw new BadRequestException('compareAtPrice doit être supérieur au prix');
     }
-  }
-
-  private assertSlugAvailable(slug: string, exceptId?: string): void {
-    const taken = Array.from(this.products.values()).some((product) => product.slug === slug && product.id !== exceptId);
-    if (taken) throw new ConflictException(`Le slug ${slug} est déjà utilisé`);
-  }
-
-  private uniqueSlug(base: string): string {
-    const taken = new Set(Array.from(this.products.values(), (product) => product.slug));
-    if (!taken.has(base)) return base;
-    for (let suffix = 2; ; suffix++) {
-      const candidate = `${base.slice(0, 115)}-${suffix}`;
-      if (!taken.has(candidate)) return candidate;
+    if (product.alcoholPercentage > MAX_WINE_ALCOHOL_PERCENTAGE) {
+      throw new BadRequestException(`Degré d'alcool trop élevé pour un vin (${MAX_WINE_ALCOHOL_PERCENTAGE} % vol. maximum) : les spiritueux ne sont pas vendus.`);
+    }
+    if (product.volume < MIN_PRODUCT_VOLUME_ML || product.volume > MAX_PRODUCT_VOLUME_ML) {
+      throw new BadRequestException(`La contenance doit être comprise entre ${MIN_PRODUCT_VOLUME_ML} et ${MAX_PRODUCT_VOLUME_ML} mL.`);
+    }
+    if (looksLikeSpirit(`${product.name} ${product.brand}`)) {
+      throw new BadRequestException('Les spiritueux ne sont pas vendus : le catalogue est réservé aux vins et aux champagnes.');
     }
   }
 }
 
-function normalize(value: string): string {
-  return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-}
-
-function vintageRank(vintage: string): number {
-  return vintage === 'NV' ? 10_000 : Number(vintage);
-}
-
-function copy(product: Product): Product {
-  return { ...product, images: [...product.images] };
+function uniqueSlug(base: string, taken: Set<string>): string {
+  if (!taken.has(base)) return base;
+  for (let suffix = 2; ; suffix++) {
+    const candidate = `${base.slice(0, 115)}-${suffix}`;
+    if (!taken.has(candidate)) return candidate;
+  }
 }
 
 /** Horodatage strictement postérieur au précédent (deux écritures dans la même milliseconde). */

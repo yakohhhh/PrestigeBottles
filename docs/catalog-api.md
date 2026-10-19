@@ -1,6 +1,6 @@
 # API catalogue produits (#26)
 
-Le catalogue regroupe les références vendues sur la plateforme. Il est distinct de la cave personnelle (`/api/bottles`), qui reste privée et isolée par utilisateur.
+Le catalogue regroupe les références vendues sur la plateforme : **vins et champagnes uniquement, 50 € minimum**. Il est distinct de la cave personnelle (`/api/bottles`), qui reste privée et isolée par utilisateur, et des annonces entre membres (`/api/listings`, voir [la base de données](database.md#annonces-entre-membres)).
 
 Les mêmes services, DTO et règles d'accès sont utilisés par le backend NestJS et par le backend embarqué de Vercel. Côté navigateur, les routes passent par le proxy `/backend-api/*`. Le client typé se trouve dans `lib/api.ts` : `fetchProducts`, `fetchProduct`, `fetchProductCategories`, `fetchAdminProducts`, `createProduct`, `updateProduct`, `deleteProduct`.
 
@@ -8,25 +8,27 @@ Les mêmes services, DTO et règles d'accès sont utilisés par le backend NestJ
 
 | Champ | Type | Règles |
 | --- | --- | --- |
-| `id` | UUID | attribué par le serveur ; stable pour les références du catalogue initial (dérivé du slug) |
+| `id` | UUID | attribué par le serveur |
 | `name` | texte | 1 à 200 caractères |
 | `slug` | texte | unique ; minuscules, chiffres et tirets ; généré depuis le nom et le millésime s'il est absent |
 | `description` | texte | 1 à 5 000 caractères |
-| `price` | nombre | euros TTC, 2 décimales maximum |
+| `price` | nombre | euros TTC, 2 décimales maximum, **50 € minimum** |
 | `compareAtPrice` | nombre, facultatif | prix barré, strictement supérieur à `price` |
 | `images` | liste d'URL | 10 maximum ; URL HTTPS ou chemin servi par l'application (`/…`) |
-| `category` | slug | catégorie racine existante |
+| `category` | slug | `vins` ou `champagnes` |
 | `subcategory` | slug, facultatif | sous-catégorie de `category` |
 | `brand` | texte | producteur ou maison |
-| `volume` | entier | contenance en mL |
-| `alcoholPercentage` | nombre | % vol., 1 décimale |
+| `volume` | entier | contenance en mL, de 187 à 30 000 |
+| `alcoholPercentage` | nombre | % vol., 1 décimale, 22 maximum (au-delà : spiritueux, exclu) |
 | `vintage` | texte | millésime sur 4 chiffres ou `NV` |
 | `region` | énumération | `Bordeaux`, `Bourgogne`, `Champagne`, `Rhone`, `Loire`, `Alsace`, `Languedoc`, `Provence`, `Autre` |
 | `stock` | entier ≥ 0 | |
 | `isActive` | booléen | `true` par défaut ; une référence inactive n'est visible que par les administrateurs |
 | `createdAt`, `updatedAt` | date ISO | attribuées par le serveur |
 
-Une catégorie a la forme `{ id, name, slug, image?, parentId }`, avec `parentId` à `null` pour une catégorie racine. Catégories racines : `vins`, `champagnes`, `spiritueux`. Sous-catégories : `vins-rouges`, `vins-blancs`, `vins-liquoreux`, `champagnes-millesimes`, `champagnes-non-millesimes`, `cognacs`, `whiskies`.
+Une catégorie a la forme `{ id, name, slug, image?, parentId }`, avec `parentId` à `null` pour une catégorie racine. Catégories racines : `vins`, `champagnes`. Sous-catégories : `vins-rouges`, `vins-blancs`, `vins-liquoreux`, `champagnes-millesimes`, `champagnes-non-millesimes`. Elles sont créées par la migration `20261018000300_catalogue_et_utilisateurs.sql` et recopiées dans `backend/src/products/catalog.data.ts` pour le mode sans base.
+
+Un libellé (nom ou marque) de spiritueux — whisky, cognac, rhum… — est refusé même dans une catégorie de vins.
 
 ## Routes
 
@@ -62,7 +64,7 @@ Réponse : `{ items, total, page, pageSize, totalPages }`, le même format que `
 
 ### Erreurs
 
-- **400** : paramètre ou corps invalide, champ inconnu, catégorie inconnue, prix barré incohérent, identifiant qui n'est pas un UUID.
+- **400** : paramètre ou corps invalide, champ inconnu, catégorie inconnue ou hors vins/champagnes, prix sous 50 €, degré ou contenance hors bornes, spiritueux, prix barré incohérent, identifiant qui n'est pas un UUID. Le message précise la règle en français.
 - **401** : session absente sur une route d'écriture.
 - **403** : utilisateur non administrateur.
 - **404** : référence inexistante, ou inactive sur une route publique.
@@ -73,6 +75,8 @@ Réponse : `{ items, total, page, pageSize, totalPages }`, le même format que `
 
 Les entrées sont validées par les DTO `class-validator` du backend (`backend/src/products/dto`), comme le reste de l'API (#64). Le ticket mentionnait Zod, mais NestJS et le mode embarqué partagent déjà ces DTO : utiliser Zod côté serveur aurait introduit un second contrat à maintenir. Les champs inconnus sont refusés. Dans le corps JSON, les nombres doivent être de vrais nombres : `"12"` ou `""` sont refusés. Dans la query string, les nombres et booléens sont convertis (`?page=2&inStock=true`).
 
-## Limites
+## Persistance
 
-Comme les caves et les rapports, le catalogue est conservé en mémoire. Il est rechargé depuis `backend/src/products/catalog.data.ts` à chaque démarrage, et en mode embarqué chaque instance serverless a sa propre copie. Les modifications faites par un administrateur ne sont donc pas durables tant qu'aucune base de données n'est branchée : le service `ProductsService` est le point de remplacement. Les visuels sont pour l'instant une photo d'illustration commune.
+Dès que la base est configurée (`NEXT_PUBLIC_SUPABASE_URL` + `SUPABASE_SECRET_KEY`), le catalogue est lu et écrit dans les tables `products` et `categories` (voir [la base de données](database.md)) : filtres, recherche sans accents, tri et pagination sont faits en SQL, l'unicité du slug est garantie par la base (409). Les écritures d'un administrateur sont durables et partagées par toutes les instances.
+
+Sans base, le catalogue est en mémoire et **démarre vide** : aucune référence de démonstration n'est livrée. Les pages publiques affichent alors un catalogue vide jusqu'à la création de références par un administrateur.

@@ -15,8 +15,8 @@ describe('MarketValuationService (#69)', () => {
     // Comparables snapshot entre 3410 et 3620 € : la médiane pondérée doit rester dans la fourchette.
     expect(result.estimatedMid).toBeGreaterThanOrEqual(3400);
     expect(result.estimatedMid).toBeLessThanOrEqual(3650);
-    expect(result.estimatedLow).toBeLessThanOrEqual(result.estimatedMid);
-    expect(result.estimatedHigh).toBeGreaterThanOrEqual(result.estimatedMid);
+    expect(result.estimatedLow!).toBeLessThanOrEqual(result.estimatedMid!);
+    expect(result.estimatedHigh!).toBeGreaterThanOrEqual(result.estimatedMid!);
   });
 
   it('expose ses sources, ses comparables et sa date (#69 traçabilité)', async () => {
@@ -61,26 +61,52 @@ describe('MarketValuationService (#69)', () => {
     expect(result.basis).toBe('ventes-comparables');
   });
 
-  it('bascule sur un repli documenté (sans aléa) quand il manque des comparables', async () => {
+  it('renvoie « données insuffisantes » sans aucun chiffre quand il manque des comparables', async () => {
     const service = makeService();
-    const a = await service.estimate({
-      nom: 'Domaine Totalement Inconnu',
-      millesime: '2018',
-      appellation: 'Chinon',
-    });
-    const b = await service.estimate({
+    const result = await service.estimate({
       nom: 'Domaine Totalement Inconnu',
       millesime: '2018',
       appellation: 'Chinon',
     });
 
-    expect(a.basis).toBe('repli-heuristique');
-    expect(a.fallbackReason).toContain('Moins de');
-    expect(a.fallbackReason).toContain('sans composante aléatoire');
-    expect(a.comparablesUsed).toHaveLength(0);
-    expect(a.sources).toHaveLength(0);
-    // Déterminisme du repli : plus de seededRandom sur le chemin de valorisation.
-    expect(a.estimatedMid).toBe(b.estimatedMid);
+    expect(result.basis).toBe('donnees-insuffisantes');
+    expect(result.estimatedLow).toBeNull();
+    expect(result.estimatedMid).toBeNull();
+    expect(result.estimatedHigh).toBeNull();
+    expect(result.insufficientReason).toContain('Données insuffisantes');
+    expect(result.insufficientReason).toContain('aucune vente comparable');
+    expect(result.comparablesUsed).toHaveLength(0);
+    expect(result.sources).toHaveLength(0);
+    expect(result.stats.comparablesCount).toBe(0);
+    expect(result).not.toHaveProperty('fallbackReason');
+  });
+
+  it('une appellation ou un domaine « connus » ne suffisent pas : pas de barème de repli', async () => {
+    const service = makeService();
+    const result = await service.estimate({ nom: 'Terres de Schistes', millesime: '2018', appellation: 'Saint-Joseph' });
+    expect(result.basis).toBe('donnees-insuffisantes');
+    expect(result.estimatedMid).toBeNull();
+  });
+
+  it('expose les ventes trouvées sous le seuil, sans publier de cote', async () => {
+    const sale = (priceEur: number, saleDate: string) => ({
+      source: 'Enchères test',
+      wine: 'domaine rare',
+      millesime: '2015',
+      priceEur,
+      saleDate,
+      format: 'bouteille' as const,
+    });
+    const service = new MarketValuationService([
+      { name: 'test', findComparables: async () => [sale(120, '2026-05-01'), sale(130, '2026-06-01')] },
+    ]);
+    const result = await service.estimate({ nom: 'Domaine Rare', millesime: '2015' });
+
+    expect(result.basis).toBe('donnees-insuffisantes');
+    expect(result.estimatedMid).toBeNull();
+    expect(result.comparablesUsed).toHaveLength(2);
+    expect(result.stats.comparablesCount).toBe(2);
+    expect(result.insufficientReason).toContain('2 ventes comparables');
   });
 
   it('deux bouteilles identiques d\'état différent ont des valeurs différentes (#71)', async () => {
@@ -96,7 +122,7 @@ describe('MarketValuationService (#69)', () => {
       condition: { ullage: 'basse-epaule', labelCondition: 'abimee', storageHistory: 'domicile-non-controle' },
     });
 
-    expect(pristine.estimatedMid).toBeGreaterThan(damaged.estimatedMid);
+    expect(pristine.estimatedMid!).toBeGreaterThan(damaged.estimatedMid!);
     expect(pristine.conditionImpact.adjustments.length).toBeGreaterThan(0);
     expect(damaged.conditionImpact.adjustments.length).toBeGreaterThan(0);
   });

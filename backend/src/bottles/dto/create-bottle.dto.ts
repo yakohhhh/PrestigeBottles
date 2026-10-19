@@ -20,7 +20,7 @@ export class CreateBottleDto implements CreateBottleInput {
   nom!: string;
 
   @IsString()
-  @Length(1, 300)
+  @Length(1, 200)
   appellation!: string;
 
   @IsIn(REGIONS)
@@ -32,10 +32,11 @@ export class CreateBottleDto implements CreateBottleInput {
   })
   millesime!: string;
 
+  /** Même borne que la table `cellar_bottles` (1 à 10 000). */
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(100000)
+  @Max(10000)
   quantite!: number;
 
   @Type(() => Number)
@@ -65,6 +66,11 @@ export class CreateBottleDto implements CreateBottleInput {
   @IsOptional()
   @IsIn(WINE_COLORS)
   color?: WineColor;
+
+  /** Code-barres EAN/UPC lu au scan (8, 12, 13 ou 14 chiffres). */
+  @IsOptional()
+  @Matches(/^(\d{8}|\d{12,14})$/, { message: 'barcode doit contenir 8, 12, 13 ou 14 chiffres' })
+  barcode?: string;
 
   /** Facteurs d'état & provenance (#71) — saisis au scan ou en édition. */
   @IsOptional()

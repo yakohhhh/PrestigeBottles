@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import {
   ArrowLeft,
@@ -9,74 +9,122 @@ import {
   FileText,
   Check,
   Mail,
-  Phone,
-  Building,
   Eye,
   Layers,
+  Receipt,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { useAccessibility } from "@/context/accessibility-context";
 import type { FontSize } from "@/context/accessibility-context";
+import type { ReportStatus } from "@/lib/api";
+import { useReports } from "@/lib/realtime";
+import { DataNotice, EmptyState } from "@/components/dashboard/template-state";
+import { formatDate, formatEur, PLACEHOLDER } from "@/components/dashboard/format";
 
-const userTypes = [
-  { id: "particulier", label: "Particulier" },
-  { id: "notaire", label: "Notaire" },
-  { id: "gestionnaire", label: "Gestionnaire de patrimoine" },
-];
+interface SessionUser {
+  id: string;
+  email: string;
+  name: string;
+  role: "user" | "admin";
+}
 
+type SessionState =
+  | { status: "loading" }
+  | { status: "ready"; user: SessionUser | null }
+  | { status: "error" };
+
+/** Offres commerciales (aucune facturation en ligne pour l'instant). */
 const plans = [
   {
     id: "gratuit",
     name: "Gratuit",
     price: "0 €",
     features: ["Import cave CSV", "Estimation de base", "Score de confiance"],
-    current: false,
   },
   {
     id: "premium",
     name: "Premium",
     price: "29 €/mois",
-    features: [
-      "Historique des prix",
-      "Indice de liquidité",
-      "1 rapport PDF/mois",
-      "Support prioritaire",
-    ],
-    current: true,
+    features: ["Historique des prix", "Indice de liquidité", "1 rapport PDF/mois", "Support prioritaire"],
   },
   {
     id: "pro",
     name: "Professionnel",
     price: "89 €/mois",
-    features: [
-      "Rapports illimités",
-      "Marketplace",
-      "API & export",
-      "Multi-utilisateurs",
-    ],
-    current: false,
+    features: ["Rapports illimités", "Marketplace", "API & export", "Multi-utilisateurs"],
   },
 ];
 
-const invoiceHistory = [
-  { date: "1 Fév 2025", montant: "29,00 €", statut: "Payée" },
-  { date: "1 Jan 2025", montant: "29,00 €", statut: "Payée" },
-  { date: "1 Déc 2024", montant: "29,00 €", statut: "Payée" },
-];
+const REPORT_STATUS: Record<ReportStatus, { label: string; className: string }> = {
+  auto: { label: "Automatique", className: "bg-surface-bg text-slate border-surface-border" },
+  "en-attente-expert": { label: "En attente d'expert", className: "bg-gold/10 text-gold-muted border-gold/20" },
+  "certifie-expert": { label: "Certifié expert", className: "bg-green-50 text-green-700 border-green-200" },
+  "rejete-expert": { label: "Rejeté", className: "bg-red-50 text-red-700 border-red-200" },
+};
+
+function reportReference(id: string) {
+  return `PB-${id.slice(0, 8).toUpperCase()}`;
+}
+
+function ReadOnlyField({ id, label, value, icon: Icon }: { id: string; label: string; value: string; icon?: React.ComponentType<{ className?: string }> }) {
+  return (
+    <div>
+      <label htmlFor={id} className="text-xs text-slate block mb-1.5">
+        {label}
+      </label>
+      <div className="relative">
+        {Icon && <Icon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate" aria-hidden="true" />}
+        <input
+          id={id}
+          readOnly
+          value={value}
+          className={cn(
+            "flex h-10 w-full rounded-md border border-surface-border bg-surface-bg/60 px-3 py-2 text-sm text-charcoal",
+            Icon && "pl-10",
+          )}
+        />
+      </div>
+    </div>
+  );
+}
 
 export default function SettingsPage() {
-  const [selectedUserType, setSelectedUserType] = useState("particulier");
   const { mode, setMode, fontSize, setFontSize } = useAccessibility();
+  const [session, setSession] = useState<SessionState>({ status: "loading" });
+  const reports = useReports();
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/auth/session", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+      .then((data: { user?: SessionUser | null }) => {
+        if (!cancelled) setSession({ status: "ready", user: data.user ?? null });
+      })
+      .catch(() => {
+        if (!cancelled) setSession({ status: "error" });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const fontSizeOptions: { value: FontSize; label: string; description: string }[] = [
     { value: "normal", label: "Normal", description: "18px" },
     { value: "large", label: "Grand", description: "20px" },
     { value: "xlarge", label: "Très grand", description: "22px" },
   ];
+
+  const user = session.status === "ready" ? session.user : null;
+  const sessionValue = (value: string | undefined) =>
+    session.status === "loading" ? "Chargement…" : value || PLACEHOLDER;
+
+  const recentReports = (reports.data ?? [])
+    .slice()
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .slice(0, 5);
 
   return (
     <div className="flex flex-col overflow-hidden h-full">
@@ -86,157 +134,88 @@ export default function SettingsPage() {
             href="/dashboard"
             className="inline-flex items-center gap-2 text-sm text-slate hover:text-wine transition-colors"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             Retour au tableau de bord
           </Link>
 
           <div>
-            <h2 className="text-2xl font-bold text-charcoal">
-              Profil & Paramètres
-            </h2>
-            <p className="text-slate text-sm mt-1">
-              Gérez votre compte, abonnement et facturation
-            </p>
+            <h2 className="text-2xl font-bold text-charcoal">Profil & Paramètres</h2>
+            <p className="text-slate text-sm mt-1">Gérez votre compte, abonnement et facturation</p>
           </div>
 
           {/* Profile info */}
           <Card className="p-6 border-surface-border bg-white">
-            <div className="flex items-center gap-2 mb-6">
-              <User className="w-4 h-4 text-wine" />
-              <h3 className="text-sm font-semibold text-charcoal">
-                Informations personnelles
-              </h3>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+              <div className="flex items-center gap-2">
+                <User className="w-4 h-4 text-wine" aria-hidden="true" />
+                <h3 className="text-sm font-semibold text-charcoal">Informations personnelles</h3>
+              </div>
+              <Link
+                href="/dashboard/profil"
+                className="inline-flex min-h-9 items-center rounded-full border border-surface-border px-4 text-xs font-medium text-charcoal transition-colors hover:border-wine/30 hover:text-wine"
+              >
+                Modifier mon profil
+              </Link>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-              <div>
-                <label className="text-xs text-slate block mb-1.5">
-                  Nom complet
-                </label>
-                <Input
-                  defaultValue="Jean Dupont"
-                  className="border-surface-border"
-                />
-              </div>
-              <div>
-                <label className="text-xs text-slate block mb-1.5">
-                  Email
-                </label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate" />
-                  <Input
-                    defaultValue="jean.dupont@email.fr"
-                    className="pl-10 border-surface-border"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="text-xs text-slate block mb-1.5">
-                  Téléphone
-                </label>
-                <div className="relative">
-                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate" />
-                  <Input
-                    defaultValue="+33 6 12 34 56 78"
-                    className="pl-10 border-surface-border"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="text-xs text-slate block mb-1.5">
-                  Entreprise (optionnel)
-                </label>
-                <div className="relative">
-                  <Building className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate" />
-                  <Input
-                    placeholder="Nom de l'entreprise"
-                    className="pl-10 border-surface-border"
-                  />
-                </div>
-              </div>
-            </div>
+            {session.status === "error" && (
+              <DataNotice
+                kind="error"
+                title="Impossible de charger votre profil"
+                description="La session n'a pas pu être lue. Rechargez la page ou reconnectez-vous."
+                className="mb-4"
+              />
+            )}
+            {session.status === "ready" && !user && (
+              <DataNotice
+                kind="error"
+                title="Vous n'êtes pas connecté"
+                description="Connectez-vous pour afficher les informations de votre compte."
+                action={{ label: "Se connecter", href: "/login" }}
+                className="mb-4"
+              />
+            )}
 
-            {/* User type */}
-            <div className="mb-6">
-              <label className="text-xs text-slate block mb-3">
-                Type d&apos;utilisateur
-              </label>
-              <div className="flex gap-3">
-                {userTypes.map((type) => (
-                  <button
-                    key={type.id}
-                    onClick={() => setSelectedUserType(type.id)}
-                    className={cn(
-                      "px-4 py-2 rounded-full text-sm font-medium border transition-all",
-                      selectedUserType === type.id
-                        ? "border-wine bg-wine/5 text-wine"
-                        : "border-surface-border text-slate hover:border-wine/20"
-                    )}
-                  >
-                    {type.label}
-                  </button>
-                ))}
-              </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <ReadOnlyField id="settings-name" label="Nom complet" value={sessionValue(user?.name)} icon={User} />
+              <ReadOnlyField id="settings-email" label="Email" value={sessionValue(user?.email)} icon={Mail} />
             </div>
-
-            <Button className="bg-wine hover:bg-wine-hover text-white text-sm">
-              Enregistrer les modifications
-            </Button>
+            <p className="mt-4 text-xs text-slate">
+              Le nom et le mot de passe se modifient depuis la page{" "}
+              <Link href="/dashboard/profil" className="font-medium text-wine hover:underline">
+                Mon profil
+              </Link>
+              .
+            </p>
           </Card>
 
           {/* Subscription */}
           <Card className="p-6 border-surface-border bg-white">
-            <div className="flex items-center gap-2 mb-6">
-              <CreditCard className="w-4 h-4 text-wine" />
-              <h3 className="text-sm font-semibold text-charcoal">
-                Abonnement
-              </h3>
+            <div className="flex items-center gap-2 mb-2">
+              <CreditCard className="w-4 h-4 text-wine" aria-hidden="true" />
+              <h3 className="text-sm font-semibold text-charcoal">Abonnement</h3>
             </div>
+            <p className="text-xs text-slate mb-6">
+              La souscription en ligne n&apos;est pas encore ouverte : les offres ci-dessous seront disponibles
+              prochainement.
+            </p>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {plans.map((plan) => (
-                <div
-                  key={plan.id}
-                  className={cn(
-                    "p-5 rounded-xl border-2 transition-all",
-                    plan.current
-                      ? "border-wine bg-wine/5"
-                      : "border-surface-border"
-                  )}
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <h4 className="font-semibold text-charcoal">
-                      {plan.name}
-                    </h4>
-                    {plan.current && (
-                      <Badge className="bg-wine text-white text-xs">
-                        Actuel
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="text-2xl font-bold text-charcoal mb-4">
-                    {plan.price}
-                  </p>
-                  <ul className="space-y-2 mb-4">
-                    {plan.features.map((feature, i) => (
-                      <li
-                        key={i}
-                        className="flex items-center gap-2 text-xs text-slate"
-                      >
-                        <Check className="w-3 h-3 text-wine shrink-0" />
+                <div key={plan.id} className="p-5 rounded-xl border-2 border-surface-border flex flex-col">
+                  <h4 className="font-semibold text-charcoal mb-3">{plan.name}</h4>
+                  <p className="text-2xl font-bold text-charcoal mb-4">{plan.price}</p>
+                  <ul className="space-y-2 mb-4 flex-1">
+                    {plan.features.map((feature) => (
+                      <li key={feature} className="flex items-center gap-2 text-xs text-slate">
+                        <Check className="w-3 h-3 text-wine shrink-0" aria-hidden="true" />
                         {feature}
                       </li>
                     ))}
                   </ul>
-                  {!plan.current && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="w-full text-xs border-surface-border"
-                    >
-                      Changer de plan
-                    </Button>
-                  )}
+                  <Button type="button" variant="outline" size="sm" disabled className="w-full text-xs border-surface-border">
+                    Bientôt disponible
+                  </Button>
                 </div>
               ))}
             </div>
@@ -244,110 +223,75 @@ export default function SettingsPage() {
 
           {/* Report history */}
           <Card className="p-6 border-surface-border bg-white">
-            <div className="flex items-center gap-2 mb-4">
-              <FileText className="w-4 h-4 text-wine" />
-              <h3 className="text-sm font-semibold text-charcoal">
-                Historique des rapports générés
-              </h3>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-wine" aria-hidden="true" />
+                <h3 className="text-sm font-semibold text-charcoal">Historique des rapports générés</h3>
+              </div>
+              <Link href="/dashboard/reports" className="text-xs font-medium text-wine hover:underline">
+                Voir tous les rapports
+              </Link>
             </div>
-            <p className="text-xs text-slate mb-4">
-              3 rapports générés ce mois-ci
-            </p>
-            <div className="space-y-2">
-              {[
-                {
-                  type: "Succession",
-                  date: "15 Jan 2025",
-                  dest: "Me Dupont",
-                },
-                {
-                  type: "Assurance",
-                  date: "3 Déc 2024",
-                  dest: "AXA Patrimoine",
-                },
-                {
-                  type: "Investissement",
-                  date: "20 Oct 2024",
-                  dest: "Usage personnel",
-                },
-              ].map((report, i) => (
-                <div
-                  key={i}
-                  className="flex items-center justify-between p-3 rounded-xl bg-surface-bg"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-wine/5 rounded-lg flex items-center justify-center">
-                      <FileText className="w-4 h-4 text-wine" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-charcoal">
-                        Rapport {report.type}
-                      </p>
-                      <p className="text-xs text-slate">
-                        {report.date} · {report.dest}
-                      </p>
-                    </div>
-                  </div>
-                  <Badge className="bg-green-50 text-green-700 border-green-200 text-xs">
-                    Certifié
-                  </Badge>
-                </div>
-              ))}
-            </div>
+
+            {reports.error && <DataNotice kind="error" onRetry={() => void reports.refresh()} className="mb-4" />}
+
+            {reports.loading && !reports.data ? (
+              <p className="text-xs text-slate py-6 text-center">Chargement des rapports…</p>
+            ) : recentReports.length === 0 ? (
+              !reports.error && (
+                <EmptyState
+                  compact
+                  icon={FileText}
+                  title="Aucun rapport généré"
+                  description="Générez un rapport de valorisation de votre cave depuis la page Rapports."
+                  action={{ label: "Générer un rapport", href: "/dashboard/reports" }}
+                />
+              )
+            ) : (
+              <ul className="space-y-2">
+                {recentReports.map((report) => {
+                  const statusInfo = REPORT_STATUS[report.status];
+                  return (
+                    <li key={report.id} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-surface-bg">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-8 h-8 bg-wine/5 rounded-lg flex items-center justify-center shrink-0">
+                          <FileText className="w-4 h-4 text-wine" aria-hidden="true" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-charcoal font-mono">{reportReference(report.id)}</p>
+                          <p className="text-xs text-slate">
+                            {formatDate(report.createdAt)} · {formatEur(report.totalMarketValue)}
+                          </p>
+                        </div>
+                      </div>
+                      <Badge variant="outline" className={cn("text-xs", statusInfo.className)}>
+                        {statusInfo.label}
+                      </Badge>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </Card>
 
           {/* Billing */}
           <Card className="p-6 border-surface-border bg-white">
             <div className="flex items-center gap-2 mb-4">
-              <CreditCard className="w-4 h-4 text-wine" />
-              <h3 className="text-sm font-semibold text-charcoal">
-                Facturation
-              </h3>
+              <Receipt className="w-4 h-4 text-wine" aria-hidden="true" />
+              <h3 className="text-sm font-semibold text-charcoal">Facturation</h3>
             </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-surface-border">
-                    <th className="text-left p-3 text-xs text-slate font-medium uppercase tracking-wider">
-                      Date
-                    </th>
-                    <th className="text-right p-3 text-xs text-slate font-medium uppercase tracking-wider">
-                      Montant
-                    </th>
-                    <th className="text-center p-3 text-xs text-slate font-medium uppercase tracking-wider">
-                      Statut
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-surface-border">
-                  {invoiceHistory.map((invoice, i) => (
-                    <tr
-                      key={i}
-                      className="hover:bg-surface-bg/50 transition-colors"
-                    >
-                      <td className="p-3 text-sm text-charcoal">
-                        {invoice.date}
-                      </td>
-                      <td className="p-3 text-right text-sm font-medium text-charcoal">
-                        {invoice.montant}
-                      </td>
-                      <td className="p-3 text-center">
-                        <Badge className="bg-green-50 text-green-700 border-green-200 text-xs">
-                          {invoice.statut}
-                        </Badge>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <EmptyState
+              compact
+              icon={Receipt}
+              title="Aucune facture"
+              description="Vos factures apparaîtront ici lorsque la souscription en ligne sera ouverte."
+            />
           </Card>
 
           {/* Accessibility */}
           <Card className="p-6 border-surface-border bg-white">
             <div className="flex items-center gap-2 mb-2">
-              <Eye className="w-4 h-4 text-wine" />
+              <Eye className="w-4 h-4 text-wine" aria-hidden="true" />
               <h3 className="text-sm font-semibold text-charcoal">
                 Accessibilité
               </h3>
@@ -361,6 +305,7 @@ export default function SettingsPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Version normale */}
               <button
+                type="button"
                 onClick={() => setMode("normal")}
                 className={cn(
                   "group flex flex-col items-start gap-3 p-5 rounded-xl border-2 transition-all text-left focus:outline-none focus:ring-2 focus:ring-wine focus:ring-offset-2",
@@ -399,6 +344,7 @@ export default function SettingsPage() {
 
               {/* Version accessible */}
               <button
+                type="button"
                 onClick={() => setMode("accessible")}
                 className={cn(
                   "group flex flex-col items-start gap-3 p-5 rounded-xl border-2 transition-all text-left focus:outline-none focus:ring-2 focus:ring-wine focus:ring-offset-2",
@@ -457,6 +403,7 @@ export default function SettingsPage() {
                   {fontSizeOptions.map((option) => (
                     <button
                       key={option.value}
+                      type="button"
                       onClick={() => setFontSize(option.value)}
                       className={cn(
                         "flex flex-col items-center gap-1.5 p-4 rounded-xl border-2 transition-all focus:outline-none focus:ring-2 focus:ring-wine focus:ring-offset-2",

@@ -1,116 +1,95 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import {
-  PRODUCTS,
-  getAllProducts,
-  getProductBySlug,
+  canOptimizeImage,
   getProductCategory,
-  getSimilarProducts,
+  isEligibleProduct,
+  regionLabel,
   slugify,
+  toCatalogProduct,
+  typeLabel,
 } from "@/lib/catalog/products";
+import { apiProduct } from "./helpers/catalog";
 
 describe("slugify", () => {
-  it("retire les accents et normalise la casse", () => {
+  it("retire accents et ponctuation", () => {
     expect(slugify("Château Pétrus")).toBe("chateau-petrus");
-    expect(slugify("Romanée-Conti")).toBe("romanee-conti");
-    expect(slugify("Côte-Rôtie La Turque")).toBe("cote-rotie-la-turque");
-  });
-
-  it("réduit les séparateurs et n'en laisse pas aux extrémités", () => {
-    expect(slugify("  Krug   Grande   Cuvée  ")).toBe("krug-grande-cuvee");
-    expect(slugify("Château d'Yquem")).toBe("chateau-d-yquem");
+    expect(slugify("  Côte-Rôtie « La Turque »  ")).toBe("cote-rotie-la-turque");
   });
 });
 
-describe("catalogue", () => {
-  it("expose des slugs uniques — ce sont des URLs", () => {
-    const slugs = PRODUCTS.map((product) => product.slug);
-    expect(new Set(slugs).size).toBe(slugs.length);
+describe("toCatalogProduct", () => {
+  it("convertit une référence de l'API en modèle d'affichage", () => {
+    const product = toCatalogProduct(apiProduct());
+    expect(product).toMatchObject({
+      slug: "chateau-petrus-2018",
+      nom: "Château Pétrus",
+      producteur: "Château Pétrus",
+      millesime: "2018",
+      prix: 3200,
+      quantite: 2,
+      type: "Vins rouges",
+      categorie: "vins-rouges",
+      region: "Bordeaux",
+    });
+    expect(product.caracteristiques).toEqual({
+      producteur: "Château Pétrus",
+      type: "Vins rouges",
+      millesime: "2018",
+      contenance: "75 cl",
+      degre: "14,5 % vol.",
+      format: "Bouteille",
+    });
   });
 
-  it("n'expose aucun slug vide ou non normalisé", () => {
-    for (const product of PRODUCTS) {
-      expect(product.slug).not.toBe("");
-      expect(product.slug).toBe(slugify(product.slug));
-    }
+  it("décrit chaque visuel et n'invente pas d'image absente", () => {
+    const product = toCatalogProduct(apiProduct());
+    expect(product.images).toHaveLength(3);
+    expect(product.images[0].alt).toBe("Château Pétrus 2018");
+    expect(product.images[1].alt).toBe("Château Pétrus 2018 — vue 2");
+    expect(toCatalogProduct(apiProduct({ images: [] })).images).toEqual([]);
   });
 
-  it("donne au moins un visuel et des caractéristiques complètes à chaque produit", () => {
-    for (const product of PRODUCTS) {
-      expect(product.images.length).toBeGreaterThan(0);
-      for (const image of product.images) {
-        expect(image.alt).toContain(product.nom);
-      }
-      expect(Object.values(product.caracteristiques).every(Boolean)).toBe(true);
-    }
-  });
-
-  it("retrouve un produit par son slug et renvoie undefined sinon", () => {
-    expect(getProductBySlug("chateau-petrus-2018")?.nom).toBe("Château Pétrus");
-    expect(getProductBySlug("bouteille-inexistante")).toBeUndefined();
-  });
-
-  it("déduit une fenêtre de dégustation, sauf pour un champagne non millésimé", () => {
-    expect(getProductBySlug("chateau-petrus-2018")?.caracteristiques.apogee).toBe("2026 – 2043");
-    expect(getProductBySlug("krug-grande-cuvee-nv")?.caracteristiques.apogee).toBe("Prêt à boire");
-  });
-
-  it("laisse une annonce surcharger ses caractéristiques", () => {
-    // Le cépage de Sassicaia ne suit pas la règle régionale « Autre ».
-    expect(getProductBySlug("sassicaia-2019")?.caracteristiques.cepage).toBe(
-      "Cabernet Sauvignon, Cabernet Franc",
+  it("gère les champagnes non millésimés et les grands formats", () => {
+    const krug = toCatalogProduct(
+      apiProduct({ category: "champagnes", subcategory: "champagnes-non-millesimes", vintage: "NV", volume: 1500 }),
     );
-    // Les champs non surchargés gardent leur valeur déduite.
-    expect(getProductBySlug("sassicaia-2019")?.caracteristiques.contenance).toBe("75 cl");
+    expect(krug.type).toBe("Champagnes");
+    expect(krug.caracteristiques.millesime).toBe("Non millésimé");
+    expect(krug.caracteristiques.contenance).toBe("1,5 l");
+    expect(krug.caracteristiques.format).toBe("Magnum");
   });
 
-  it("dérive la catégorie du fil d'ariane depuis la région", () => {
-    const product = getProductBySlug("hermitage-la-chapelle-2017")!;
-    expect(getProductCategory(product)).toEqual({ label: "Rhone", slug: "rhone" });
+  it("reprend le prix barré", () => {
+    expect(toCatalogProduct(apiProduct({ compareAtPrice: 3500 })).prixBarre).toBe(3500);
   });
 });
 
-describe("getSimilarProducts", () => {
-  it("n'inclut jamais le produit courant", () => {
-    for (const product of getAllProducts()) {
-      const slugs = getSimilarProducts(product.slug).map((similaire) => similaire.slug);
-      expect(slugs).not.toContain(product.slug);
-    }
+describe("périmètre du site", () => {
+  it("n'accepte que les vins et champagnes d'au moins 50 €", () => {
+    expect(isEligibleProduct({ category: "vins", price: 50 })).toBe(true);
+    expect(isEligibleProduct({ category: "champagnes", price: 220 })).toBe(true);
+    expect(isEligibleProduct({ category: "vins", price: 49.99 })).toBe(false);
+    expect(isEligibleProduct({ category: "spiritueux", price: 1150 })).toBe(false);
   });
 
-  it("respecte la limite demandée", () => {
-    expect(getSimilarProducts("chateau-petrus-2018").length).toBe(4);
-    expect(getSimilarProducts("chateau-petrus-2018", 2).length).toBe(2);
+  it("libelle types et régions", () => {
+    expect(typeLabel("vins", "vins-liquoreux")).toBe("Vins liquoreux");
+    expect(typeLabel("champagnes", "champagnes-millesimes")).toBe("Champagnes");
+    expect(typeLabel("vins")).toBe("Vins");
+    expect(regionLabel("Rhone")).toBe("Vallée du Rhône");
+    expect(getProductCategory(toCatalogProduct(apiProduct({ region: "Rhone" })))).toEqual({
+      label: "Vallée du Rhône",
+      slug: "rhone",
+    });
   });
+});
 
-  it("place la même région avant la même couleur", () => {
-    const reference = getProductBySlug("chateau-petrus-2018")!;
-    const similaires = getSimilarProducts(reference.slug);
-    expect(similaires.every((similaire) => similaire.region === reference.region)).toBe(true);
-  });
-
-  it("complète par la couleur quand la région ne suffit pas", () => {
-    // Le Rhône ne compte que deux bouteilles : la seconde moitié vient d'ailleurs.
-    const similaires = getSimilarProducts("hermitage-la-chapelle-2017");
-    expect(similaires.length).toBe(4);
-    expect(similaires.filter((s) => s.region === "Rhone").length).toBe(1);
-    expect(similaires.every((s) => s.couleur === "Rouge")).toBe(true);
-  });
-
-  it("classe chaque rang par écart de prix croissant", () => {
-    const reference = getProductBySlug("chateau-petrus-2018")!;
-    const ecarts = getSimilarProducts(reference.slug)
-      .filter((s) => s.region === reference.region)
-      .map((s) => Math.abs(s.prix - reference.prix));
-    expect(ecarts).toEqual([...ecarts].sort((a, b) => a - b));
-  });
-
-  it("renvoie moins de suggestions que demandé plutôt que d'en inventer", () => {
-    // Trois champagnes au catalogue : Krug ne peut en proposer que deux.
-    expect(getSimilarProducts("krug-grande-cuvee-nv").length).toBe(2);
-  });
-
-  it("renvoie une liste vide pour un slug inconnu", () => {
-    expect(getSimilarProducts("bouteille-inexistante")).toEqual([]);
+describe("canOptimizeImage", () => {
+  it("n'optimise que les hôtes autorisés par next.config", () => {
+    expect(canOptimizeImage("/assets/logo.jpg")).toBe(true);
+    expect(canOptimizeImage("https://images.unsplash.com/photo-1")).toBe(true);
+    expect(canOptimizeImage("https://abcd.supabase.co/storage/v1/object/public/p.jpg")).toBe(false);
+    expect(canOptimizeImage("pas une url")).toBe(false);
   });
 });

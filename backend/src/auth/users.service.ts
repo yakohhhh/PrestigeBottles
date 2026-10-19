@@ -1,7 +1,7 @@
 import { ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { v4 as uuidv4 } from 'uuid';
 import bcrypt from 'bcryptjs';
-import { DEV_DEMO_USER_ID, UserRole } from './constants';
+import { UserRole } from './constants';
 import { usesSupabaseAuth } from './supabase-auth';
 
 export interface User {
@@ -34,14 +34,14 @@ export class UsersService {
     }
     // Known demo credentials are restricted to development and unit tests.
     this.seed(adminEmail ?? 'admin@prestigebottles.fr', adminPassword ?? 'Admin123!', 'Administrateur', 'admin');
-    // Id stable : la cave de démonstration seedée appartient à ce compte.
-    this.seed('demo@prestigebottles.fr', 'Demo1234!', 'Utilisateur Démo', 'user', DEV_DEMO_USER_ID);
+    // Compte de connexion de développement : sa cave démarre vide, comme toute autre.
+    this.seed('demo@prestigebottles.fr', 'Demo1234!', 'Utilisateur Démo', 'user');
   }
 
-  private seed(email: string, password: string, name: string, role: UserRole, id?: string) {
+  private seed(email: string, password: string, name: string, role: UserRole) {
     const normalized = email.trim().toLowerCase();
     this.users.set(normalized, {
-      id: id ?? uuidv4(),
+      id: uuidv4(),
       email: normalized,
       name,
       passwordHash: bcrypt.hashSync(password, SALT_ROUNDS),

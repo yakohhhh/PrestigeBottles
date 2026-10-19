@@ -1,5 +1,5 @@
 import { absoluteUrl } from "@/lib/site-url";
-import type { Product } from "@/lib/catalog/products";
+import { regionLabel, type Product } from "@/lib/catalog/products";
 
 /**
  * Données structurées schema.org de la fiche produit (#28).
@@ -15,16 +15,16 @@ export function productJsonLd(product: Product) {
     "@type": "Product",
     name: `${product.nom} ${product.millesime}`,
     description: productDescription(product),
-    image: product.images.map((image) => image.src),
+    ...(product.images.length > 0 ? { image: product.images.map((image) => image.src) } : {}),
     sku: product.slug,
-    category: `Vin / ${product.region}`,
-    brand: { "@type": "Brand", name: product.nom },
+    category: `${product.type} / ${regionLabel(product.region)}`,
+    brand: { "@type": "Brand", name: product.producteur },
     additionalProperty: [
-      { "@type": "PropertyValue", name: "Appellation", value: product.appellation },
-      { "@type": "PropertyValue", name: "Millésime", value: product.millesime },
-      { "@type": "PropertyValue", name: "Région", value: product.region },
-      { "@type": "PropertyValue", name: "Cépage", value: product.caracteristiques.cepage },
+      { "@type": "PropertyValue", name: "Producteur", value: product.caracteristiques.producteur },
+      { "@type": "PropertyValue", name: "Millésime", value: product.caracteristiques.millesime },
+      { "@type": "PropertyValue", name: "Région", value: regionLabel(product.region) },
       { "@type": "PropertyValue", name: "Contenance", value: product.caracteristiques.contenance },
+      { "@type": "PropertyValue", name: "Degré", value: product.caracteristiques.degre },
     ],
     offers: {
       "@type": "Offer",
@@ -35,8 +35,7 @@ export function productJsonLd(product: Product) {
         product.quantite > 0
           ? "https://schema.org/InStock"
           : "https://schema.org/OutOfStock",
-      itemCondition: "https://schema.org/UsedCondition",
-      seller: { "@type": "Organization", name: product.vendeur },
+      seller: { "@type": "Organization", name: "Prestige Bottles" },
     },
   };
 }
@@ -71,6 +70,7 @@ export function serializeJsonLd(data: unknown): string {
  * une seule formulation, pour éviter que les trois divergent.
  */
 export function productDescription(product: Product): string {
-  const base = `${product.nom} ${product.millesime}, ${product.appellation} (${product.region}). ${product.caracteristiques.cepage}, apogée ${product.caracteristiques.apogee}.`;
+  const millesime = product.millesime === "NV" ? "non millésimé" : product.millesime;
+  const base = `${product.nom} ${millesime}, ${product.producteur} (${regionLabel(product.region)}). ${product.type}, ${product.caracteristiques.contenance}.`;
   return product.description ? `${base} ${product.description}` : base;
 }

@@ -17,10 +17,15 @@ import { CreateProductDto } from '@/backend/src/products/dto/create-product.dto'
 import { UpdateProductDto } from '@/backend/src/products/dto/update-product.dto';
 import { ListProductsQueryDto } from '@/backend/src/products/dto/list-products-query.dto';
 import { CartItemsDto } from '@/backend/src/cart/dto/cart-items.dto';
+import { CreateListingDto } from '@/backend/src/listings/dto/create-listing.dto';
+import { UpdateListingDto } from '@/backend/src/listings/dto/update-listing.dto';
+import { ListListingsQueryDto } from '@/backend/src/listings/dto/list-listings-query.dto';
+import { MarkSoldDto } from '@/backend/src/listings/dto/mark-sold.dto';
 import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS, SessionUser, verifySessionToken } from '@/lib/auth/session';
 import { getTrustedClientIp } from '@/lib/auth/client-ip';
 import { requestAccessToken } from '@/lib/supabase/server';
+import { handleMarketRoute } from '@/lib/server/market-routes';
 import { usesSupabaseAuth, updateSupabaseProfile, changeSupabasePassword } from '@/backend/src/auth/supabase-auth';
 
 export const runtime = 'nodejs';
@@ -59,7 +64,9 @@ async function getSessionUser(request: NextRequest): Promise<SessionUser | null>
   return verifySessionToken(token);
 }
 
-async function readImageUpload(request: NextRequest): Promise<{ buffer: Buffer; quantite?: number } | NextResponse> {
+async function readImageUpload(
+  request: NextRequest,
+): Promise<{ buffer: Buffer; quantite?: number; valeurDeclaree?: number } | NextResponse> {
   const bytes = await readBoundedBody(request, MAX_UPLOAD_BYTES + 65536);
   const form = await new Response(Buffer.from(bytes), { headers: request.headers }).formData().catch(() => null);
   const file = form?.get('image');
@@ -77,12 +84,18 @@ async function readImageUpload(request: NextRequest): Promise<{ buffer: Buffer; 
   if (quantite !== undefined && (!Number.isInteger(quantite) || quantite < 1 || quantite > 1000)) {
     return json({ statusCode: 400, message: 'quantite doit être un entier entre 1 et 1000' }, 400);
   }
+  // Valeur déclarée par le propriétaire (prix d'achat) : jamais une cote de marché.
+  const rawValeur = form.get('valeurDeclaree');
+  const valeurDeclaree = typeof rawValeur === 'string' && rawValeur ? Number(rawValeur) : undefined;
+  if (valeurDeclaree !== undefined && (!Number.isFinite(valeurDeclaree) || valeurDeclaree < 0 || valeurDeclaree > 10_000_000)) {
+    return json({ statusCode: 400, message: 'valeurDeclaree doit être un montant entre 0 et 10 000 000 €' }, 400);
+  }
   const buffer = Buffer.from(await file.arrayBuffer());
   const metadata = await sharp(buffer, { limitInputPixels: 40_000_000 }).metadata().catch(() => null);
   if (!metadata?.format || !['jpeg', 'png', 'webp', 'heif'].includes(metadata.format)) {
     return json({ statusCode: 400, message: 'Image invalide ou format non supporté' }, 400);
   }
-  return { buffer, quantite };
+  return { buffer, quantite, valeurDeclaree };
 }
 
 interface NestLikeException {
@@ -186,21 +199,21 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
 
     // ── Catalogue produits (#26) : lecture publique, écriture admin ──────────
     if (path === 'categories' && method === 'GET') {
-      return json(backend.products.listCategories());
+      return json(await backend.products.listCategories());
     }
     if (path === 'products' && method === 'GET') {
       const query = await validateDto(ListProductsQueryDto, Object.fromEntries(request.nextUrl.searchParams.entries()));
-      return json(backend.products.listProducts(query));
+      return json(await backend.products.listProducts(query));
     }
     if (path === 'products' && method === 'POST') {
       const admin = requireAdmin();
       if (admin instanceof NextResponse) return admin;
       const body = await validateDto(CreateProductDto, await readJsonBody(request));
-      return json(backend.products.createProduct(body), 201);
+      return json(await backend.products.createProduct(body), 201);
     }
     const productMatch = path.match(/^products\/([^/]+)$/);
     if (productMatch && method === 'GET') {
-      const product = backend.products.getProduct(productMatch[1]);
+      const product = await backend.products.getProduct(productMatch[1]);
       return product ? json(product) : json({ statusCode: 404, message: `Product ${productMatch[1]} not found` }, 404);
     }
     if (productMatch && (method === 'PUT' || method === 'DELETE')) {
@@ -210,17 +223,62 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
       if (!UUID_PATTERN.test(id)) return json({ statusCode: 400, message: 'Validation failed (uuid is expected)' }, 400);
       if (method === 'PUT') {
         const body = await validateDto(UpdateProductDto, await readJsonBody(request));
-        return json(backend.products.updateProduct(id, body));
+        return json(await backend.products.updateProduct(id, body));
       }
-      backend.products.deleteProduct(id);
+      await backend.products.deleteProduct(id);
       return json({ message: `Product ${id} deleted successfully` });
     }
     if (path === 'admin/products' && method === 'GET') {
       const admin = requireAdmin();
       if (admin instanceof NextResponse) return admin;
       const query = await validateDto(ListProductsQueryDto, Object.fromEntries(request.nextUrl.searchParams.entries()));
-      return json(backend.products.listProducts(query, { includeInactive: true }));
+      return json(await backend.products.listProducts(query, { includeInactive: true }));
     }
+
+    // ── Annonces entre membres : lecture publique, gestion par le vendeur ────
+    if (path === 'listings' && method === 'GET') {
+      const query = await validateDto(ListListingsQueryDto, Object.fromEntries(request.nextUrl.searchParams.entries()));
+      return json(await backend.listings.listPublic(query));
+    }
+    if (path === 'listings' && method === 'POST') {
+      const seller = requireUser();
+      if (seller instanceof NextResponse) return seller;
+      const body = await validateDto(CreateListingDto, await readJsonBody(request));
+      return json(await backend.listings.createListing(body, seller.id), 201);
+    }
+    if (path === 'listings/mine' && method === 'GET') {
+      const seller = requireUser();
+      if (seller instanceof NextResponse) return seller;
+      const query = await validateDto(ListListingsQueryDto, Object.fromEntries(request.nextUrl.searchParams.entries()));
+      return json(await backend.listings.listMine(query, seller.id));
+    }
+    const listingSoldMatch = path.match(/^listings\/([^/]+)\/mark-sold$/);
+    if (listingSoldMatch && method === 'POST') {
+      const admin = requireAdmin();
+      if (admin instanceof NextResponse) return admin;
+      if (!UUID_PATTERN.test(listingSoldMatch[1])) return json({ statusCode: 400, message: 'Validation failed (uuid is expected)' }, 400);
+      const body = await validateDto(MarkSoldDto, await readJsonBody(request));
+      return json(await backend.listings.markSold(listingSoldMatch[1], body.soldPriceEur));
+    }
+    const listingMatch = path.match(/^listings\/([^/]+)$/);
+    if (listingMatch && ['GET', 'PATCH', 'DELETE'].includes(method)) {
+      const id = listingMatch[1];
+      if (!UUID_PATTERN.test(id)) return json({ statusCode: 400, message: 'Validation failed (uuid is expected)' }, 400);
+      // Lecture publique ; le vendeur (ou un admin) voit aussi ses brouillons.
+      if (method === 'GET') return json(await backend.listings.getListing(id, user ?? undefined));
+      const seller = requireUser();
+      if (seller instanceof NextResponse) return seller;
+      if (method === 'PATCH') {
+        const body = await validateDto(UpdateListingDto, await readJsonBody(request));
+        return json(await backend.listings.updateListing(id, body, seller.id));
+      }
+      await backend.listings.deleteListing(id, seller.id);
+      return json({ message: `Listing ${id} deleted successfully` });
+    }
+
+    // ── Données de marché (cotes, enchères, sources) : lecture publique, admin pour sync/import ──
+    const marketResponse = await handleMarketRoute(request, path, user);
+    if (marketResponse) return marketResponse;
 
     // ── Tout le reste exige une session ──────────────────────────────────────
     const sessionUser = requireUser();
@@ -229,15 +287,15 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
 
     // Panier (#29)
     if (path === 'cart' && method === 'GET') {
-      return json(backend.cart.getCart(ownerId));
+      return json(await backend.cart.getCart(ownerId));
     }
     if (path === 'cart' && method === 'PUT') {
       const body = await validateDto(CartItemsDto, await readJsonBody(request));
-      return json(backend.cart.replaceCart(ownerId, body.items));
+      return json(await backend.cart.replaceCart(ownerId, body.items));
     }
     if (path === 'cart/merge' && method === 'POST') {
       const body = await validateDto(CartItemsDto, await readJsonBody(request));
-      return json(backend.cart.mergeCart(ownerId, body.items));
+      return json(await backend.cart.mergeCart(ownerId, body.items));
     }
 
     // Bouteilles
@@ -320,7 +378,7 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
     }
     const narrativeMatch = path.match(/^ai\/reports\/([^/]+)\/succession-narrative$/);
     if (narrativeMatch && method === 'GET') {
-      const report = backend.reports.getReport(narrativeMatch[1], sessionUser);
+      const report = await backend.reports.getReport(narrativeMatch[1], sessionUser);
       return json(backend.narrative.generate(report));
     }
 
@@ -329,7 +387,7 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
       return json(await backend.reports.createReport(sessionUser), 201);
     }
     if (path === 'reports' && method === 'GET') {
-      return json(backend.reports.listReports(sessionUser));
+      return json(await backend.reports.listReports(sessionUser));
     }
     const reportReviewMatch = path.match(/^reports\/([^/]+)\/(certify|reject)$/);
     if (reportReviewMatch && method === 'POST') {
@@ -337,7 +395,7 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
       if (admin instanceof NextResponse) return admin;
       const body = await validateDto(ReviewReportDto, await readJsonBody(request));
       return json(
-        backend.reports.review(
+        await backend.reports.review(
           reportReviewMatch[1],
           admin,
           reportReviewMatch[2] === 'certify' ? 'certifie' : 'rejete',
@@ -348,7 +406,7 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
     }
     const reportMatch = path.match(/^reports\/([^/]+)$/);
     if (reportMatch && method === 'GET') {
-      const report = backend.reports.getReport(reportMatch[1], sessionUser);
+      const report = await backend.reports.getReport(reportMatch[1], sessionUser);
       return json({
         ...report,
         signatureValid: report.review ? backend.reports.verifySignature(report) : null,
@@ -375,7 +433,7 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
       if (!Number.isInteger(quantite) || quantite < 1 || quantite > 1000) {
         return json({ statusCode: 400, message: 'quantite doit être un entier entre 1 et 1000' }, 400);
       }
-      return json(await backend.scanAndAdd.scanAndAddBottle(upload.buffer, quantite, ownerId));
+      return json(await backend.scanAndAdd.scanAndAddBottle(upload.buffer, quantite, ownerId, upload.valeurDeclaree));
     }
 
     // Admin

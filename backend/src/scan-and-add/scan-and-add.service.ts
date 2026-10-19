@@ -1,43 +1,33 @@
 import { Injectable } from '@nestjs/common';
 import { OcrService } from '../ocr/ocr.service';
 import { BottlesService } from '../bottles/bottles.service';
-import { MarketValuationService } from '../market/market-valuation.service';
 import { Bottle, ScanResult } from '../shared/types';
-import { trendToPercent } from '../shared/valuation';
 
 @Injectable()
 export class ScanAndAddService {
   constructor(
     private readonly ocrService: OcrService,
     private readonly bottlesService: BottlesService,
-    private readonly marketValuation: MarketValuationService,
   ) {}
 
+  /**
+   * Scan puis ajout direct en cave. La bouteille est enregistrée avec la
+   * valeur déclarée par le propriétaire (0 = non renseignée) : la cote de
+   * marché éventuelle reste dans `scanResult.valuation` et n'est jamais
+   * recopiée comme valeur en cave. Confiance, liquidité et tendance sont
+   * inconnues à ce stade (0) plutôt qu'estimées par une heuristique.
+   */
   async scanAndAddBottle(
     imageBuffer: Buffer,
     quantite: number,
     ownerId: string,
+    valeurDeclaree = 0,
   ): Promise<{ bottle: Bottle; scanResult: ScanResult }> {
-    // Step 1: OCR + valuation via OcrService
     const scanResult = await this.ocrService.scanLabel(imageBuffer);
-    const { scanData, valuation } = scanResult;
+    const { scanData } = scanResult;
 
     const millesime = scanData.detectedVintage ? String(scanData.detectedVintage) : 'NV';
 
-    // Step 2 (#69) : valorisation adossée au marché réel quand des ventes
-    // comparables existent ; sinon le barème heuristique déterministe.
-    const market = await this.marketValuation.estimate({
-      nom: scanData.detectedDomain,
-      millesime,
-      appellation: scanData.detectedAppellation,
-      detectedQuality: scanData.detectedQuality,
-    });
-    const valeurUnitaire =
-      market.estimatedMid;
-
-    const tendance = trendToPercent(valuation.marketTrend, scanData.detectedVintage);
-
-    // Step 3: Create bottle from scan results
     const bottle = await this.bottlesService.createBottle({
       nom: scanData.detectedDomain,
       appellation:
@@ -47,10 +37,12 @@ export class ScanAndAddService {
       region: scanData.detectedRegion,
       millesime,
       quantite,
-      valeurUnitaire,
-      confiance: valuation.confidence,
-      liquidite: valuation.liquidityScore,
-      tendance12m: tendance,
+      // Code-barres lu : la recherche de prix de la bouteille s'en sert ensuite.
+      ...(scanData.barcode ? { barcode: scanData.barcode } : {}),
+      valeurUnitaire: Math.max(0, valeurDeclaree),
+      confiance: 0,
+      liquidite: 0,
+      tendance12m: 0,
     }, ownerId);
 
     return { bottle, scanResult };

@@ -1,32 +1,47 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
-import ProductPage, {
-  dynamicParams,
-  generateMetadata,
-  generateStaticParams,
-} from "@/app/(marketing)/products/[slug]/page";
-import { getAllProducts } from "@/lib/catalog/products";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Product as ApiProduct } from "@/lib/api";
+import { apiProduct } from "./helpers/catalog";
+
+// La fiche lit le catalogue côté serveur : l'API est simulée ici.
+const catalog = new Map<string, ApiProduct>();
+vi.mock("@/lib/catalog/server", () => ({
+  fetchCatalogProduct: vi.fn(async (slug: string) => catalog.get(slug) ?? null),
+  fetchCatalogPage: vi.fn(async () => ({ items: [...catalog.values()], total: catalog.size, page: 1, pageSize: 5, totalPages: 1 })),
+}));
+
+const { default: ProductPage, generateMetadata } = await import("@/app/(marketing)/products/[slug]/page");
+
+beforeEach(() => {
+  catalog.clear();
+  for (const product of [
+    apiProduct(),
+    apiProduct({ id: "id-2", slug: "romanee-conti-2019", name: "Romanée-Conti Grand Cru", brand: "Domaine de la Romanée-Conti", region: "Bourgogne", vintage: "2019" }),
+    apiProduct({ id: "id-3", slug: "hennessy-paradis", name: "Hennessy Paradis", category: "spiritueux", subcategory: "cognacs" }),
+    apiProduct({ id: "id-4", slug: "inactif-2020", isActive: false }),
+  ]) {
+    catalog.set(product.slug, product);
+  }
+});
 
 describe("route /products/[slug]", () => {
-  it("énumère exactement les slugs du catalogue", () => {
-    const params = generateStaticParams();
-    expect(params).toHaveLength(getAllProducts().length);
-    expect(params.map((p) => p.slug).sort()).toEqual(
-      getAllProducts().map((product) => product.slug).sort(),
-    );
-  });
-
-  it("ferme la route aux slugs hors catalogue", () => {
-    // `dynamicParams = false` : un slug non énuméré doit donner un 404,
-    // pas une tentative de rendu.
-    expect(dynamicParams).toBe(false);
-  });
-
   it("renvoie une page introuvable pour un slug inconnu", async () => {
     // notFound() lève ; on vérifie que le rendu ne renvoie pas une page valide.
     await expect(
       ProductPage({ params: Promise.resolve({ slug: "bouteille-inexistante" }) } as never),
     ).rejects.toThrow();
+  });
+
+  it("ferme la route aux spiritueux et aux références inactives", async () => {
+    for (const slug of ["hennessy-paradis", "inactif-2020"]) {
+      await expect(ProductPage({ params: Promise.resolve({ slug }) } as never)).rejects.toThrow();
+    }
+  });
+
+  it("rend la fiche d'une référence du catalogue", async () => {
+    await expect(
+      ProductPage({ params: Promise.resolve({ slug: "chateau-petrus-2018" }) } as never),
+    ).resolves.toBeTruthy();
   });
 });
 
@@ -36,8 +51,8 @@ describe("generateMetadata", () => {
       params: Promise.resolve({ slug: "chateau-petrus-2018" }),
     } as never);
 
-    expect(meta.title).toBe("Château Pétrus 2018 — Pomerol");
-    expect(meta.description).toContain("Pomerol (Bordeaux)");
+    expect(meta.title).toBe("Château Pétrus 2018 — Château Pétrus");
+    expect(meta.description).toContain("Château Pétrus (Bordeaux)");
     expect(meta.alternates?.canonical).toBe("/products/chateau-petrus-2018");
   });
 
@@ -55,10 +70,15 @@ describe("generateMetadata", () => {
     expect(meta.twitter).toMatchObject({ card: "summary_large_image" });
   });
 
-  it("dégrade proprement sur un slug inconnu au lieu de lever", async () => {
+  it("dégrade proprement sur un slug inconnu ou un catalogue injoignable", async () => {
     const meta = await generateMetadata({
       params: Promise.resolve({ slug: "bouteille-inexistante" }),
     } as never);
     expect(meta.title).toBe("Bouteille introuvable");
+
+    const { fetchCatalogProduct } = await import("@/lib/catalog/server");
+    vi.mocked(fetchCatalogProduct).mockRejectedValueOnce(new Error("down"));
+    const fallback = await generateMetadata({ params: Promise.resolve({ slug: "chateau-petrus-2018" }) } as never);
+    expect(fallback.title).toBe("Bouteille introuvable");
   });
 });

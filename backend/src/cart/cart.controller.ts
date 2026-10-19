@@ -14,18 +14,18 @@ export class CartController {
   constructor(private readonly cartService: CartService) {}
 
   @Get()
-  getCart(@Req() req: AuthenticatedRequest): Cart {
+  getCart(@Req() req: AuthenticatedRequest): Promise<Cart> {
     return this.cartService.getCart(req.user.id);
   }
 
   @Put()
-  replaceCart(@Body() body: CartItemsDto, @Req() req: AuthenticatedRequest): Cart {
+  replaceCart(@Body() body: CartItemsDto, @Req() req: AuthenticatedRequest): Promise<Cart> {
     return this.cartService.replaceCart(req.user.id, body.items);
   }
 
   @Post('merge')
   @HttpCode(200)
-  mergeCart(@Body() body: CartItemsDto, @Req() req: AuthenticatedRequest): Cart {
+  mergeCart(@Body() body: CartItemsDto, @Req() req: AuthenticatedRequest): Promise<Cart> {
     return this.cartService.mergeCart(req.user.id, body.items);
   }
 }

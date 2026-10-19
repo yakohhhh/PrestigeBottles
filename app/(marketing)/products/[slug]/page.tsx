@@ -12,32 +12,46 @@ import {
   serializeJsonLd,
 } from "@/lib/catalog/structured-data";
 import { AlcoholLegalNotice } from "@/components/alcohol-legal-notice";
+import { CatalogLiveRefresh } from "@/components/catalog/catalog-live-refresh";
 import {
-  getAllProducts,
-  getProductBySlug,
   getProductCategory,
-  getSimilarProducts,
+  isEligibleProduct,
+  regionLabel,
+  toCatalogProduct,
   type Product,
 } from "@/lib/catalog/products";
+import { toCatalogResult } from "@/lib/catalog/query";
+import { fetchCatalogPage, fetchCatalogProduct } from "@/lib/catalog/server";
 
 /**
- * Fiche produit publique (#28).
+ * Fiche produit publique (#28), lue dans l'API produits à chaque requête :
+ * prix et stock sont toujours ceux du catalogue. Une référence absente,
+ * inactive ou hors périmètre (spiritueux, < 50 €) renvoie un 404.
  *
- * Le catalogue est un ensemble fermé : `dynamicParams = false` renvoie donc
- * un 404 pour tout slug absent de `generateStaticParams`, plutôt que de
- * tenter un rendu à la demande.
- *
- * La page n'est volontairement pas pré-rendue : le layout racine appelle
- * `connection()` pour produire un nonce CSP frais à chaque requête, et une
- * page statique ne peut pas en porter un. `generateStaticParams` reste utile
- * — il ferme la route aux slugs inconnus, et le pré-rendu s'activera sans
- * changement de code le jour où la contrainte CSP évoluera. Détail et
- * mesures dans `docs/security-headers.md`.
+ * La page n'est pas pré-rendue : le layout racine appelle `connection()`
+ * pour produire un nonce CSP frais à chaque requête (`docs/security-headers.md`).
  */
-export const dynamicParams = false;
 
-export function generateStaticParams() {
-  return getAllProducts().map((product) => ({ slug: product.slug }));
+/** `null` : introuvable. Lève si le catalogue est injoignable (page d'erreur). */
+async function loadProduct(slug: string): Promise<Product | null> {
+  const product = await fetchCatalogProduct(slug);
+  if (!product || !product.isActive || !isEligibleProduct(product)) return null;
+  return toCatalogProduct(product);
+}
+
+/** Même région d'abord, au prix le plus proche ; le produit courant exclu. */
+async function loadSimilar(product: Product, limit = 4): Promise<Product[]> {
+  try {
+    const page = toCatalogResult(
+      await fetchCatalogPage({ region: product.region, pageSize: limit + 1, inStock: true }),
+    );
+    return page.items
+      .filter((item) => item.slug !== product.slug)
+      .sort((a, b) => Math.abs(a.prix - product.prix) - Math.abs(b.prix - product.prix))
+      .slice(0, limit);
+  } catch {
+    return [];
+  }
 }
 
 const euro = new Intl.NumberFormat("fr-FR", {
@@ -60,13 +74,13 @@ export async function generateMetadata({
   params,
 }: PageProps<"/products/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const product = await loadProduct(slug).catch(() => null);
 
   if (!product) {
     return { title: "Bouteille introuvable" };
   }
 
-  const title = `${product.nom} ${product.millesime} — ${product.appellation}`;
+  const title = `${product.nom} ${product.millesime} — ${product.producteur}`;
   const description = productDescription(product);
   const url = `/products/${product.slug}`;
 
@@ -96,23 +110,23 @@ export async function generateMetadata({
 }
 
 const CARACTERISTIQUES_LABELS: Record<keyof Product["caracteristiques"], string> = {
-  cepage: "Cépage",
+  producteur: "Producteur",
+  type: "Type",
+  millesime: "Millésime",
   contenance: "Contenance",
   degre: "Degré",
-  apogee: "Apogée",
   format: "Format",
-  conservation: "Conservation",
 };
 
 export default async function ProductPage({ params }: PageProps<"/products/[slug]">) {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const product = await loadProduct(slug);
 
   if (!product) {
     notFound();
   }
 
-  const similaires = getSimilarProducts(product.slug);
+  const similaires = await loadSimilar(product);
   const breadcrumb = buildBreadcrumb(product);
 
   return (
@@ -127,6 +141,8 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd(breadcrumb)) }}
       />
 
+      <CatalogLiveRefresh productId={product.id} />
+
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
         <Breadcrumb items={breadcrumb} />
 
@@ -135,7 +151,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
 
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-wine">
-              {product.appellation}
+              {product.producteur}
             </p>
             <h1 className="mt-2 text-3xl font-bold text-charcoal sm:text-4xl">
               {product.nom}{" "}
@@ -144,14 +160,24 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
 
             <p className="mt-3 flex items-center gap-1.5 text-sm text-slate">
               <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {product.region}
+              {regionLabel(product.region)} · {product.type}
             </p>
 
-            <p className="mt-6 text-3xl font-bold text-charcoal">{euro.format(product.prix)}</p>
+            <p className="mt-6 flex items-baseline gap-3">
+              <span className="text-3xl font-bold text-charcoal">{euro.format(product.prix)}</span>
+              {product.prixBarre && (
+                <span className="text-lg text-slate line-through">
+                  <span className="sr-only">au lieu de </span>
+                  {euro.format(product.prixBarre)}
+                </span>
+              )}
+            </p>
             <p className="mt-1 text-sm text-slate">
-              {product.quantite > 1
-                ? `${product.quantite} bouteilles disponibles`
-                : "Dernière bouteille disponible"}
+              {product.quantite === 0
+                ? "Épuisé"
+                : product.quantite > 1
+                  ? `${product.quantite} bouteilles disponibles`
+                  : "Dernière bouteille disponible"}
             </p>
 
             {product.description && (
@@ -161,12 +187,8 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
             )}
 
             <p className="mt-4 flex items-center gap-1.5 text-sm text-slate">
-              <BadgeCheck
-                className={product.vendeurVerifie ? "h-4 w-4 shrink-0 text-olive" : "h-4 w-4 shrink-0 text-slate/50"}
-                aria-hidden="true"
-              />
-              Vendu par {product.vendeur}
-              {product.vendeurVerifie && " — vendeur vérifié"}
+              <BadgeCheck className="h-4 w-4 shrink-0 text-olive" aria-hidden="true" />
+              Vendu et expédié par Prestige Bottles
             </p>
 
             <AddToCart product={product} />

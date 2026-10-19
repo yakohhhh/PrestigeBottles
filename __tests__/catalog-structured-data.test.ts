@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getProductBySlug } from "@/lib/catalog/products";
+import { testProduct } from "./helpers/catalog";
 import {
   breadcrumbJsonLd,
   productDescription,
@@ -39,38 +39,46 @@ describe("getSiteUrl", () => {
 
 describe("productJsonLd", () => {
   it("décrit le produit et son offre", () => {
-    const product = getProductBySlug("chateau-petrus-2018")!;
+    const product = testProduct("chateau-petrus-2018");
     const data = productJsonLd(product);
 
     expect(data["@type"]).toBe("Product");
     expect(data.name).toBe("Château Pétrus 2018");
     expect(data.sku).toBe("chateau-petrus-2018");
-    expect(data.image.length).toBe(product.images.length);
+    expect(data.image).toHaveLength(product.images.length);
+    expect(data.brand.name).toBe("Château Pétrus");
     expect(data.offers).toMatchObject({
       "@type": "Offer",
       priceCurrency: "EUR",
       price: 3200,
       availability: "https://schema.org/InStock",
     });
-    expect(data.offers.seller.name).toBe("Cabinet Moreau");
+    expect(data.offers.seller.name).toBe("Prestige Bottles");
+  });
+
+  it("n'annonce pas d'image quand la référence n'a pas de photo", () => {
+    expect(productJsonLd(testProduct("krug-grande-cuvee-nv"))).not.toHaveProperty("image");
   });
 
   it("reprend la même description que la balise meta", () => {
-    const product = getProductBySlug("chateau-petrus-2018")!;
+    const product = testProduct("chateau-petrus-2018");
     expect(productJsonLd(product).description).toBe(productDescription(product));
   });
 
   it("signale une rupture de stock", () => {
-    const product = { ...getProductBySlug("chateau-latour-2010")!, quantite: 0 };
+    const product = { ...testProduct("chateau-latour-2010"), quantite: 0 };
     expect(productJsonLd(product).offers.availability).toBe("https://schema.org/OutOfStock");
   });
 
   it("ajoute la description de l'annonce quand elle existe", () => {
-    const avec = getProductBySlug("chateau-cheval-blanc-2016")!;
-    expect(productDescription(avec)).toContain("Conservation parfaite en cave climatisée.");
+    const avec = testProduct("chateau-cheval-blanc-2016");
+    expect(productDescription(avec)).toContain("Pomerol de très grande garde.");
 
-    const sans = getProductBySlug("chateau-margaux-2015")!;
-    expect(productDescription(sans)).toContain("Château Margaux 2015");
+    const sans = { ...testProduct("chateau-cheval-blanc-2016"), description: "" };
+    expect(productDescription(sans)).toBe(
+      "Château Cheval Blanc 2016, Château Cheval Blanc (Bordeaux). Vins rouges, 75 cl.",
+    );
+    expect(productDescription(testProduct("krug-grande-cuvee-nv"))).toContain("Krug Grande Cuvée non millésimé");
   });
 });
 
@@ -97,7 +105,7 @@ describe("breadcrumbJsonLd", () => {
 describe("serializeJsonLd", () => {
   it("empêche une valeur de fermer la balise <script>", () => {
     const product = {
-      ...getProductBySlug("chateau-margaux-2015")!,
+      ...testProduct("chateau-cheval-blanc-2016"),
       description: "</script><script>alert(1)</script>",
     };
     const html = serializeJsonLd(productJsonLd(product));

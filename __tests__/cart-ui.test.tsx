@@ -6,11 +6,11 @@ import { CartPageContent } from "@/components/cart/cart-page-content";
 import { CartProvider } from "@/context/cart-context";
 import { formatEuro } from "@/lib/cart/pricing";
 import { useCartStore } from "@/lib/cart/store";
-import { getProductBySlug } from "@/lib/catalog/products";
+import { testProduct } from "./helpers/catalog";
 import { resetCart } from "./helpers/cart";
 
-const petrus = getProductBySlug("chateau-petrus-2018")!; // 3 200 €, stock 2
-const chevalBlanc = getProductBySlug("chateau-cheval-blanc-2016")!; // stock 4
+const petrus = testProduct("chateau-petrus-2018"); // 3 200 €, stock 2
+const chevalBlanc = testProduct("chateau-cheval-blanc-2016"); // stock 4
 
 function setup(ui: React.ReactNode) {
   return render(<CartProvider>{ui}</CartProvider>);

@@ -1,6 +1,6 @@
 # PrestigeBottles
 
-Plateforme d'investissement en bouteilles de vin et spiritueux de prestige. Dashboard de gestion de cave, suivi de valorisation, marketplace et application mobile.
+Plateforme de valorisation et de revente de vins et champagnes de prestige (50 € minimum par bouteille). Dashboard de gestion de cave, suivi de valorisation, marketplace et application mobile.
 
 ## Stack technique
 
@@ -74,6 +74,10 @@ PrestigeBottles/
 - [Configuration des sessions](docs/auth-configuration.md)
 - [Monitoring serveur (métriques, dashboard, alertes)](docs/monitoring.md)
 - [Chaîne TypeScript](docs/typescript.md)
+- [Dossier pour le référent technique (preuves, entretiens, lots)](docs/dossier-referent/README.md)
+- [Base de données Supabase](docs/database.md)
+- [Données de marché : connecteurs, synchronisation, imports](docs/market-data.md)
+- [Pipeline de données : sources, schéma canonique, journal, estimation explicable, démonstration](docs/pipeline-donnees.md)
 - [Business model et offres](docs/offres.md)
 
 ## CI/CD et GitHub Projects

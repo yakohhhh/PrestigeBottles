@@ -1,10 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import { CART_REPOSITORY, CartRepository, createCartRepository } from './cart.repository';
 import { Cart, CartLine, MAX_CART_LINES, MAX_LINE_QUANTITY } from './cart.types';
-
-interface StoredCart {
-  items: CartLine[];
-  updatedAt: string;
-}
 
 function clamp(quantite: number, stockMax: number): number {
   return Math.max(0, Math.min(quantite, stockMax, MAX_LINE_QUANTITY));
@@ -25,17 +21,21 @@ function copyLine(line: CartLine, quantite: number): CartLine {
 /**
  * Panier des utilisateurs connectés (#29).
  *
- * Comme la cave (BottlesService), l'état vit en mémoire, par compte : il
- * survit à la déconnexion et suit l'utilisateur d'un navigateur à l'autre,
- * mais pas au redémarrage du processus. Le brancher sur une base ne change
- * pas le contrat de l'API.
+ * Persisté dans Supabase (`carts`) quand les comptes et la base sont
+ * configurés : il suit l'utilisateur d'un navigateur et d'une instance à
+ * l'autre. Sans base, il reste en mémoire (perdu au redémarrage). Le contrat
+ * de l'API est le même dans les deux cas.
  */
 @Injectable()
 export class CartService {
-  private readonly carts = new Map<string, StoredCart>();
+  private readonly repository: CartRepository;
 
-  getCart(ownerId: string): Cart {
-    const stored = this.carts.get(ownerId);
+  constructor(@Optional() @Inject(CART_REPOSITORY) repository?: CartRepository) {
+    this.repository = repository ?? createCartRepository();
+  }
+
+  async getCart(ownerId: string): Promise<Cart> {
+    const stored = await this.repository.get(ownerId);
     return {
       ownerId,
       items: stored?.items.map((line) => ({ ...line })) ?? [],
@@ -45,7 +45,7 @@ export class CartService {
 
   /** Remplace le panier : le client envoie son état complet après chaque
    *  modification, ce qui rend l'écriture idempotente. */
-  replaceCart(ownerId: string, items: CartLine[]): Cart {
+  async replaceCart(ownerId: string, items: CartLine[]): Promise<Cart> {
     return this.save(ownerId, this.normalize(items));
   }
 
@@ -56,32 +56,38 @@ export class CartService {
    * dans la limite du stock. Les instantanés (prix, stock, visuel) du
    * visiteur l'emportent : ils viennent d'être pris sur la fiche.
    */
-  mergeCart(ownerId: string, guestItems: CartLine[]): Cart {
-    const merged = new Map<string, CartLine>();
-    for (const line of this.carts.get(ownerId)?.items ?? []) merged.set(line.slug, line);
-    for (const line of this.normalize(guestItems)) {
-      const existing = merged.get(line.slug);
-      merged.set(
-        line.slug,
-        copyLine(line, clamp((existing?.quantite ?? 0) + line.quantite, line.stockMax)),
-      );
-    }
-    return this.save(ownerId, [...merged.values()].slice(0, MAX_CART_LINES));
+  async mergeCart(ownerId: string, guestItems: CartLine[]): Promise<Cart> {
+    const guest = this.normalize(guestItems);
+    // Lecture et écriture atomiques : deux fusions simultanées (deux onglets
+    // qui se connectent) cumulent leurs lignes au lieu de s'écraser.
+    const stored = await this.repository.mutate(
+      ownerId,
+      (current) => {
+        const merged = new Map<string, CartLine>();
+        for (const line of current) merged.set(line.slug, line);
+        for (const line of guest) {
+          const existing = merged.get(line.slug);
+          merged.set(line.slug, copyLine(line, clamp((existing?.quantite ?? 0) + line.quantite, line.stockMax)));
+        }
+        return [...merged.values()].slice(0, MAX_CART_LINES);
+      },
+      () => new Date().toISOString(),
+    );
+    return { ownerId, items: stored.items.map((line) => ({ ...line })), updatedAt: stored.updatedAt };
   }
 
-  /** Doublons fusionnés, quantités bornées par le stock, lignes vides retirées. */
+  /** Doublons fusionnés, quantités bornées par le stock, lignes vides retirées, 50 références au plus. */
   private normalize(items: CartLine[]): CartLine[] {
     const bySlug = new Map<string, CartLine>();
     for (const line of items) {
       const existing = bySlug.get(line.slug);
       bySlug.set(line.slug, copyLine(line, clamp((existing?.quantite ?? 0) + line.quantite, line.stockMax)));
     }
-    return [...bySlug.values()].filter((line) => line.quantite > 0);
+    return [...bySlug.values()].filter((line) => line.quantite > 0).slice(0, MAX_CART_LINES);
   }
 
-  private save(ownerId: string, items: CartLine[]): Cart {
-    const updatedAt = new Date().toISOString();
-    this.carts.set(ownerId, { items, updatedAt });
-    return { ownerId, items: items.map((line) => ({ ...line })), updatedAt };
+  private async save(ownerId: string, items: CartLine[]): Promise<Cart> {
+    const stored = await this.repository.save(ownerId, items, new Date().toISOString());
+    return { ownerId, items: stored.items.map((line) => ({ ...line })), updatedAt: stored.updatedAt };
   }
 }

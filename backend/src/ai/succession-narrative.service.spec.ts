@@ -21,7 +21,7 @@ function makeReport(overrides: Partial<ValuationReport> = {}): ValuationReport {
       },
       {
         bottleId: 'b3', nom: 'Vin Douteux', millesime: '2035', region: 'Loire',
-        quantite: 2, valeurUnitaireMarche: null, basis: 'repli-heuristique',
+        quantite: 2, valeurUnitaireMarche: null, basis: 'donnees-insuffisantes',
         confidenceLevel: 'faible', authenticityVerdict: 'suspect',
       },
     ],
@@ -46,6 +46,27 @@ describe('SuccessionNarrativeService (#88)', () => {
     expect(fullText).toMatch(/4\s760\s€/);
     expect(fullText).toContain('Petrus 2010');
     expect(fullText).toContain('Bordeaux');
+  });
+
+  it("signale les références sans cote (données insuffisantes) exclues du total", () => {
+    const base = makeReport();
+    const report = makeReport({
+      lines: [
+        ...base.lines,
+        {
+          bottleId: 'b4', nom: 'Terres de Schistes', millesime: '2018', region: 'Rhone',
+          quantite: 3, valeurUnitaireMarche: null, basis: 'donnees-insuffisantes',
+          confidenceLevel: 'faible', authenticityVerdict: 'ok',
+        },
+      ],
+    });
+    const text = new SuccessionNarrativeService().generate(report).sections.map((s) => s.text).join('\n');
+
+    expect(text).toContain('1 référence (3 bouteilles)');
+    expect(text).toContain('données insuffisantes');
+    expect(text).not.toContain('barème');
+    // Une ligne sans cote n'apparaît pas dans la répartition chiffrée.
+    expect(text).not.toMatch(/Rhone \(0/);
   });
 
   it('mentionne les références à confiance faible et les incohérences (#70/#73)', () => {

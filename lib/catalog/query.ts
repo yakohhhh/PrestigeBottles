@@ -1,12 +1,21 @@
 /**
  * Recherche, filtres, tri et pagination du catalogue (#27).
  *
- * Seule porte d'accès aux données pour la page `/products` : les paramètres
- * d'URL y sont validés puis appliqués. Async pour que le branchement de
- * l'API produits ne touche que ce fichier.
+ * Les paramètres d'URL de la page `/products` sont validés ici puis traduits
+ * en requête `GET /products` : filtrage, tri et pagination sont faits par
+ * l'API, sur les données réelles du catalogue.
  */
 
-import { getAllProducts, slugify, type Product } from "@/lib/catalog/products";
+import type { ListProductsParams, Region } from "@/lib/api";
+import {
+  CATALOG_REGIONS,
+  CATALOG_TYPES,
+  isEligibleProduct,
+  regionLabel,
+  slugify,
+  toCatalogProduct,
+  type Product,
+} from "@/lib/catalog/products";
 
 export const CATALOG_PAGE_SIZE = 12;
 
@@ -14,15 +23,16 @@ export const SORT_OPTIONS = [
   { value: "recent", label: "Nouveautés" },
   { value: "prix-asc", label: "Prix croissant" },
   { value: "prix-desc", label: "Prix décroissant" },
-  { value: "populaire", label: "Popularité" },
+  { value: "millesime", label: "Millésime" },
 ] as const;
 
 export type CatalogSort = (typeof SORT_OPTIONS)[number]["value"];
 
 export interface CatalogParams {
   q: string;
-  couleurs: string[];
-  regions: string[];
+  /** Slug de type (catégorie ou sous-catégorie) ; un seul à la fois. */
+  type?: string;
+  region?: Region;
   prixMin?: number;
   prixMax?: number;
   sort: CatalogSort;
@@ -38,13 +48,12 @@ export interface CatalogResult {
 
 type RawSearchParams = Record<string, string | string[] | undefined>;
 
-function toArray(value: string | string[] | undefined): string[] {
-  if (value === undefined) return [];
-  return Array.isArray(value) ? value : [value];
+function first(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
 }
 
 function toPositiveNumber(value: string | string[] | undefined): number | undefined {
-  const raw = toArray(value)[0];
+  const raw = first(value);
   if (!raw) return undefined;
   const number = Number(raw);
   return Number.isFinite(number) && number >= 0 ? number : undefined;
@@ -52,13 +61,15 @@ function toPositiveNumber(value: string | string[] | undefined): number | undefi
 
 /** Les paramètres viennent de l'URL : toute valeur inconnue est ignorée. */
 export function parseCatalogParams(searchParams: RawSearchParams): CatalogParams {
-  const sort = toArray(searchParams.sort)[0];
-  const page = Math.floor(Number(toArray(searchParams.page)[0]));
+  const sort = first(searchParams.sort);
+  const page = Math.floor(Number(first(searchParams.page)));
+  const type = first(searchParams.type);
+  const region = first(searchParams.region);
 
   return {
-    q: (toArray(searchParams.q)[0] ?? "").trim().slice(0, 100),
-    couleurs: toArray(searchParams.couleur).map(slugify),
-    regions: toArray(searchParams.region).map(slugify),
+    q: (first(searchParams.q) ?? "").trim().slice(0, 100),
+    type: CATALOG_TYPES.some((option) => option.value === type) ? type : undefined,
+    region: CATALOG_REGIONS.find((option) => slugify(option) === slugify(region ?? "")),
     prixMin: toPositiveNumber(searchParams.prixMin),
     prixMax: toPositiveNumber(searchParams.prixMax),
     sort: SORT_OPTIONS.some((option) => option.value === sort) ? (sort as CatalogSort) : "recent",
@@ -66,67 +77,53 @@ export function parseCatalogParams(searchParams: RawSearchParams): CatalogParams
   };
 }
 
-// shortcut: les mocks portent un libellé relatif (« Il y a 2j »), l'API #26 renverra une date ISO à trier directement.
-function ageInDays(dateAjout: string): number {
-  const match = /(\d+)\s*(j|sem)/.exec(dateAjout);
-  if (!match) return Number.POSITIVE_INFINITY;
-  return Number(match[1]) * (match[2] === "sem" ? 7 : 1);
-}
-
-const COMPARATORS: Record<CatalogSort, (a: Product, b: Product) => number> = {
-  recent: (a, b) => ageInDays(a.dateAjout) - ageInDays(b.dateAjout),
-  "prix-asc": (a, b) => a.prix - b.prix,
-  "prix-desc": (a, b) => b.prix - a.prix,
-  populaire: (a, b) => b.vues - a.vues,
+const SORTS: Record<CatalogSort, Pick<ListProductsParams, "sortBy" | "sortOrder">> = {
+  recent: { sortBy: "createdAt", sortOrder: "desc" },
+  "prix-asc": { sortBy: "price", sortOrder: "asc" },
+  "prix-desc": { sortBy: "price", sortOrder: "desc" },
+  millesime: { sortBy: "vintage", sortOrder: "desc" },
 };
 
-export function matchesSearch(product: Product, q: string): boolean {
-  const needle = slugify(q);
-  return !needle || slugify(`${product.nom} ${product.appellation}`).includes(needle);
+/** Paramètres de l'API produits correspondant à l'état d'URL du catalogue. */
+export function toApiParams(params: CatalogParams): ListProductsParams {
+  return {
+    page: params.page,
+    pageSize: CATALOG_PAGE_SIZE,
+    search: params.q || undefined,
+    category: params.type,
+    region: params.region,
+    priceMin: params.prixMin,
+    priceMax: params.prixMax,
+    ...SORTS[params.sort],
+  };
 }
 
-// shortcut: filtrage en mémoire sur les mocks #28, brancher GET /api/products (#26) ici.
-export async function queryProducts(params: CatalogParams): Promise<CatalogResult> {
-  const items = getAllProducts()
-    .filter(
-      (product) =>
-        matchesSearch(product, params.q) &&
-        (params.couleurs.length === 0 || params.couleurs.includes(slugify(product.couleur))) &&
-        (params.regions.length === 0 || params.regions.includes(slugify(product.region))) &&
-        (params.prixMin === undefined || product.prix >= params.prixMin) &&
-        (params.prixMax === undefined || product.prix <= params.prixMax),
-    )
-    .sort(COMPARATORS[params.sort]);
-
-  const totalPages = Math.max(1, Math.ceil(items.length / CATALOG_PAGE_SIZE));
-  const page = Math.min(params.page, totalPages);
-  const start = (page - 1) * CATALOG_PAGE_SIZE;
-
+/** Convertit une page de l'API ; les références hors périmètre sont écartées. */
+export function toCatalogResult(page: {
+  items: Parameters<typeof toCatalogProduct>[0][];
+  total: number;
+  page: number;
+  totalPages: number;
+}): CatalogResult {
+  const items = page.items.filter(isEligibleProduct).map(toCatalogProduct);
+  const hidden = page.items.length - items.length;
   return {
-    items: items.slice(start, start + CATALOG_PAGE_SIZE),
-    total: items.length,
-    page,
-    totalPages,
+    items,
+    total: Math.max(0, page.total - hidden),
+    page: page.page,
+    totalPages: Math.max(1, page.totalPages),
   };
 }
 
 export interface Facet {
   label: string;
   value: string;
-  count: number;
 }
 
-function facet(values: string[]): Facet[] {
-  const counts = new Map<string, number>();
-  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
-  return [...counts].map(([label, count]) => ({ label, value: slugify(label), count }));
-}
-
-/** Valeurs proposées dans la sidebar, avec leur volume sur tout le catalogue. */
-export function getCatalogFacets(): { couleurs: Facet[]; regions: Facet[] } {
-  const products = getAllProducts();
+/** Valeurs proposées dans la sidebar (vins et champagnes uniquement). */
+export function getCatalogFacets(): { types: Facet[]; regions: Facet[] } {
   return {
-    couleurs: facet(products.map((product) => product.couleur)),
-    regions: facet(products.map((product) => product.region)),
+    types: CATALOG_TYPES.map(({ value, label }) => ({ value, label })),
+    regions: CATALOG_REGIONS.map((region) => ({ value: slugify(region), label: regionLabel(region) })),
   };
 }

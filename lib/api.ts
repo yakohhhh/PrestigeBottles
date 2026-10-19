@@ -3,21 +3,122 @@
  */
 
 import { getApiBase } from './api-base';
+import { notifyDataChanged } from './realtime/invalidation';
+import type {
+  BottleMarketLookup,
+  BottleMarketLookupRequest,
+  AuctionResult,
+  ImportRequest,
+  ImportResult,
+  ListAuctionsParams,
+  ListMarketWinesParams,
+  MarketOverview,
+  MarketSourceStatus,
+  MarketWine,
+  MarketWineDetail,
+  Paginated,
+  SyncRunSummary,
+  ValuationBasis,
+  WineTypeCode,
+} from '@/backend/src/market-data/contract';
+
+export type {
+  AuctionResult,
+  BottleMarketLookup,
+  BottleMarketLookupRequest,
+  ExplainableEstimate,
+  ExplainableEstimateBasis,
+  LookupSourceResult,
+  ObservedShelfPrice,
+  ImportRequest,
+  ImportResult,
+  ListAuctionsParams,
+  ListMarketWinesParams,
+  MarketIndexSeries,
+  MarketObservation,
+  MarketOverview,
+  MarketSourceStatus,
+  MarketWine,
+  MarketWineDetail,
+  ObservationKind,
+  Paginated,
+  PipelineStepSummary,
+  SyncRunSummary,
+  SyncStatus,
+  ValuationBasis,
+  ValuationPoint,
+  WineTypeCode,
+} from '@/backend/src/market-data/contract';
 
 const API_BASE = getApiBase();
+
+/** Prix plancher du site : seules les bouteilles de vin et champagne ≥ 50 € sont listées. */
+export const MIN_PRICE_EUR = 50;
+
+/** Erreur HTTP de l'API : le statut permet de distinguer 401/403/404 des pannes. */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+    /** Corps JSON de l'erreur quand il existe (ex. erreurs de validation). */
+    readonly body?: unknown,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+function errorMessage(body: unknown, fallback: string): string {
+  if (body && typeof body === 'object' && 'message' in body) {
+    const message = (body as { message: unknown }).message;
+    if (Array.isArray(message) && typeof message[0] === 'string') return message[0];
+    if (typeof message === 'string' && message.trim()) return message;
+  }
+  return fallback;
+}
+
+/** Erreur typée à partir d'une réponse en échec (message du backend s'il existe). */
+async function toApiError(res: Response, fallback: string): Promise<ApiError> {
+  const body = await res.json().catch(() => undefined);
+  return new ApiError(res.status, errorMessage(body, fallback), body);
+}
+
+/** Appel JSON vers le backend (proxy same-origin, cookie de session HttpOnly). */
+async function requestJson<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
+  const { json, headers, ...rest } = init;
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...rest,
+    headers: json === undefined ? headers : { 'Content-Type': 'application/json', ...headers },
+    body: json === undefined ? rest.body : JSON.stringify(json),
+  });
+  if (!res.ok) throw await toApiError(res, `Requête ${path} refusée (${res.status})`);
+  if (res.status === 204) return undefined as T;
+  const text = await res.text();
+  return (text ? JSON.parse(text) : undefined) as T;
+}
 
 export type Region = 'Bordeaux' | 'Bourgogne' | 'Champagne' | 'Rhone' | 'Loire' | 'Alsace' | 'Languedoc' | 'Provence' | 'Autre';
 export type MarketTrend = 'up' | 'down' | 'stable';
 
 export interface Bottle {
   id: string;
+  /** Lien vers le référentiel marché (`wine_vintages`) quand la bouteille a été rapprochée. */
+  wineVintageId?: string | null;
+  /** Code EAN lu au scan : sert à retrouver les prix observés. */
+  barcode?: string | null;
   nom: string;
   appellation: string;
   region: Region;
   millesime: string;
   quantite: number;
+  /**
+   * Valeur déclarée par le propriétaire (prix d'achat ou estimation
+   * personnelle), 0 si non renseignée. Jamais une cote de marché.
+   */
   valeurUnitaire: number;
+  /** Score 0-100 saisi ; 0 = inconnu. */
   confiance: number;
+  /** Score 0-100 saisi ; 0 = inconnu. */
   liquidite: number;
   tendance12m: number;
   addedAt: string;
@@ -33,20 +134,37 @@ export interface ScanData {
   detectedRegion: Region;
   detectedQuality: string;
   scannedAt: string;
+  /** Code EAN lu sur la photo. */
+  barcode?: string | null;
+  /** Identification par code-barres (Open Food Facts) ou par lecture de l'étiquette. */
+  identifiedBy?: 'code-barres' | 'etiquette';
+  productName?: string | null;
+  /** Spiritueux reconnu : hors périmètre du site. */
+  outOfScope?: boolean;
 }
 
-export interface ValuationResult {
-  estimatedLow: number;
-  estimatedHigh: number;
-  estimatedMid: number;
-  liquidityScore: number;
-  marketTrend: MarketTrend;
-  confidence: number;
+/** Base d'une cote : ventes comparables conclues, ou données insuffisantes (aucun chiffre). */
+export type MarketValuationBasis = ValuationBasis;
+
+/**
+ * Cote de marché jointe à un scan, issue uniquement des ventes comparables
+ * conclues. `donnees-insuffisantes` : aucun montant (null).
+ */
+export interface ScanValuation {
+  basis: MarketValuationBasis;
+  currency: 'EUR';
+  estimatedLow: number | null;
+  estimatedMid: number | null;
+  estimatedHigh: number | null;
+  comparablesCount: number;
+  sources: string[];
+  asOf: string;
+  insufficientReason?: string;
 }
 
 export interface ScanResult {
   scanData: ScanData;
-  valuation: ValuationResult;
+  valuation: ScanValuation;
 }
 
 export interface ScanAndAddResult {
@@ -57,8 +175,10 @@ export interface ScanAndAddResult {
 export interface CellarStats {
   totalBottles: number;
   totalReferences: number;
+  /** Somme des valeurs déclarées. */
   totalValue: number;
-  averageConfidence: number;
+  /** Moyenne des confiances renseignées ; null si aucune. */
+  averageConfidence: number | null;
   byRegion: Record<string, number>;
 }
 
@@ -96,7 +216,7 @@ export async function fetchBottlesPage(params: ListBottlesParams = {}): Promise<
   const serialized = query.toString();
   const suffix = serialized ? `?${serialized}` : '';
   const res = await fetch(`${API_BASE}/bottles${suffix}`);
-  if (!res.ok) throw new Error(`Failed to fetch bottles: ${res.status}`);
+  if (!res.ok) throw await toApiError(res, `Failed to fetch bottles: ${res.status}`);
   return res.json();
 }
 
@@ -113,7 +233,7 @@ export async function fetchBottles(): Promise<Bottle[]> {
 
 export async function fetchBottleById(id: string): Promise<Bottle> {
   const res = await fetch(`${API_BASE}/bottles/${id}`);
-  if (!res.ok) throw new Error(`Failed to fetch bottle: ${res.status}`);
+  if (!res.ok) throw await toApiError(res, `Failed to fetch bottle: ${res.status}`);
   return res.json();
 }
 
@@ -126,19 +246,22 @@ export async function updateBottle(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!res.ok) throw new Error(`Failed to update bottle: ${res.status}`);
-  return res.json();
+  if (!res.ok) throw await toApiError(res, `Failed to update bottle: ${res.status}`);
+  const bottle: Bottle = await res.json();
+  notifyDataChanged('cellar');
+  return bottle;
 }
 
 export async function fetchCellarStats(): Promise<CellarStats> {
   const res = await fetch(`${API_BASE}/bottles/stats`);
-  if (!res.ok) throw new Error(`Failed to fetch stats: ${res.status}`);
+  if (!res.ok) throw await toApiError(res, `Failed to fetch stats: ${res.status}`);
   return res.json();
 }
 
 export async function deleteBottle(id: string): Promise<void> {
   const res = await fetch(`${API_BASE}/bottles/${id}`, { method: 'DELETE' });
-  if (!res.ok) throw new Error(`Failed to delete bottle: ${res.status}`);
+  if (!res.ok) throw await toApiError(res, `Failed to delete bottle: ${res.status}`);
+  notifyDataChanged('cellar');
 }
 
 export async function createBottle(data: Omit<Bottle, 'id' | 'addedAt'>): Promise<Bottle> {
@@ -147,8 +270,10 @@ export async function createBottle(data: Omit<Bottle, 'id' | 'addedAt'>): Promis
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!res.ok) throw new Error(`Failed to create bottle: ${res.status}`);
-  return res.json();
+  if (!res.ok) throw await toApiError(res, `Failed to create bottle: ${res.status}`);
+  const bottle: Bottle = await res.json();
+  notifyDataChanged('cellar');
+  return bottle;
 }
 
 // ─── Catalogue produits (#26) ─────────────────────────────────────────────────
@@ -224,7 +349,7 @@ export type ProductUpdate = Partial<Omit<ProductInput, 'compareAtPrice' | 'subca
   subcategory?: string | null;
 };
 
-function queryString(params: object): string {
+export function queryString(params: object): string {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== null && value !== '') query.set(key, String(value));
@@ -237,53 +362,61 @@ function queryString(params: object): string {
 /** Catalogue public : références actives, paginées, filtrées et triées côté serveur. */
 export async function fetchProducts(params: ListProductsParams = {}): Promise<PaginatedProducts> {
   const res = await fetch(`${API_BASE}/products${queryString(params)}`);
-  if (!res.ok) throw new Error(`Failed to fetch products: ${res.status}`);
+  if (!res.ok) throw await toApiError(res, `Failed to fetch products: ${res.status}`);
   return res.json();
 }
 
 /** Fiche produit par slug (ou par id). */
 export async function fetchProduct(idOrSlug: string): Promise<Product> {
   const res = await fetch(`${API_BASE}/products/${encodeURIComponent(idOrSlug)}`);
-  if (!res.ok) throw new Error(`Failed to fetch product: ${res.status}`);
+  if (!res.ok) throw await toApiError(res, `Failed to fetch product: ${res.status}`);
   return res.json();
 }
 
 export async function fetchProductCategories(): Promise<ProductCategory[]> {
   const res = await fetch(`${API_BASE}/categories`);
-  if (!res.ok) throw new Error(`Failed to fetch categories: ${res.status}`);
+  if (!res.ok) throw await toApiError(res, `Failed to fetch categories: ${res.status}`);
   return res.json();
 }
 
 /** Administration : catalogue complet, références inactives comprises. */
 export async function fetchAdminProducts(params: ListProductsParams = {}): Promise<PaginatedProducts> {
   const res = await fetch(`${API_BASE}/admin/products${queryString(params)}`);
-  if (!res.ok) throw new Error(`Failed to fetch admin products: ${res.status}`);
+  if (!res.ok) throw await toApiError(res, `Failed to fetch admin products: ${res.status}`);
   return res.json();
 }
 
+function assertEligiblePrice(price: number | undefined) {
+  if (price !== undefined && !(price >= MIN_PRICE_EUR)) {
+    throw new ApiError(400, `Le prix doit être d'au moins ${MIN_PRICE_EUR} €.`);
+  }
+}
+
 export async function createProduct(data: ProductInput): Promise<Product> {
+  assertEligiblePrice(data.price);
   const res = await fetch(`${API_BASE}/products`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!res.ok) throw new Error(`Failed to create product: ${res.status}`);
+  if (!res.ok) throw await toApiError(res, `Failed to create product: ${res.status}`);
   return res.json();
 }
 
 export async function updateProduct(id: string, data: ProductUpdate): Promise<Product> {
+  assertEligiblePrice(data.price);
   const res = await fetch(`${API_BASE}/products/${encodeURIComponent(id)}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!res.ok) throw new Error(`Failed to update product: ${res.status}`);
+  if (!res.ok) throw await toApiError(res, `Failed to update product: ${res.status}`);
   return res.json();
 }
 
 export async function deleteProduct(id: string): Promise<void> {
   const res = await fetch(`${API_BASE}/products/${encodeURIComponent(id)}`, { method: 'DELETE' });
-  if (!res.ok) throw new Error(`Failed to delete product: ${res.status}`);
+  if (!res.ok) throw await toApiError(res, `Failed to delete product: ${res.status}`);
 }
 
 // ─── Insights (valorisation marché, confiance, authenticité, reco) ───────────
@@ -296,7 +429,10 @@ export interface RecommendationItem {
   millesime: string;
   region: string;
   quantite: number;
+  /** Valeur déclarée (0 si non renseignée). */
   valeurUnitaire: number;
+  /** Cote de marché unitaire, null si données insuffisantes. */
+  marketMidEur: number | null;
   action: RecommendationAction;
   horizon: 'ce-trimestre' | '12-mois' | 'long-terme';
   reasons: string[];
@@ -314,15 +450,20 @@ export interface DrinkWindow {
 
 export interface CellarRecommendations {
   asOf: string;
-  summary: Record<RecommendationAction, number> & { produitVenteEstime: number };
+  summary: Record<RecommendationAction, number> & {
+    /** Produit des ventes recommandées à la cote de marché (références cotées) ; null si aucune. */
+    produitVenteEstime: number | null;
+    /** Ventes recommandées sans cote (données insuffisantes). */
+    ventesSansCote: number;
+  };
   items: RecommendationItem[];
 }
 
 export interface BottleInsight {
   bottle: Bottle;
   valuation: {
-    basis: 'ventes-comparables' | 'repli-heuristique';
-    status: 'valide' | 'suspendue';
+    basis: MarketValuationBasis;
+    status: 'valide' | 'donnees-insuffisantes' | 'suspendue';
     statusReason?: string;
     currency: 'EUR';
     estimatedLow: number | null;
@@ -340,7 +481,14 @@ export interface BottleInsight {
       provenance?: string;
       reference?: string;
     }[];
-    fallbackReason?: string;
+    stats: {
+      comparablesCount: number;
+      sourcesCount: number;
+      dispersionRatio: number | null;
+      medianAgeDays: number | null;
+    };
+    /** Présent si données insuffisantes : pourquoi aucune cote n'est publiée. */
+    insufficientReason?: string;
   };
   confidence: { score: number; level: 'eleve' | 'moyen' | 'faible'; reasons: string[] };
   authenticity: {
@@ -359,13 +507,13 @@ export interface BottleInsight {
 
 export async function fetchBottleInsight(id: string): Promise<BottleInsight> {
   const res = await fetch(`${API_BASE}/insights/bottles/${id}`);
-  if (!res.ok) throw new Error(`Failed to fetch insight: ${res.status}`);
+  if (!res.ok) throw await toApiError(res, `Failed to fetch insight: ${res.status}`);
   return res.json();
 }
 
 export async function fetchRecommendations(): Promise<CellarRecommendations> {
   const res = await fetch(`${API_BASE}/insights/recommendations`);
-  if (!res.ok) throw new Error(`Failed to fetch recommendations: ${res.status}`);
+  if (!res.ok) throw await toApiError(res, `Failed to fetch recommendations: ${res.status}`);
   return res.json();
 }
 
@@ -383,20 +531,381 @@ export async function scanLabel(imageFile: File): Promise<ScanResult> {
     const text = await res.text().catch(() => '');
     throw new Error(`OCR failed (${res.status}): ${text}`);
   }
-  return res.json();
+  // Le backend (Nest et embarqué) enveloppe le résultat : { success, message, scanResult, timestamp }.
+  const body = (await res.json()) as { scanResult?: ScanResult } & Partial<ScanResult>;
+  const result = body.scanResult ?? (body.scanData && body.valuation ? (body as ScanResult) : undefined);
+  if (!result?.scanData || !result.valuation) throw new Error('Réponse du scan invalide : aucune étiquette exploitable');
+  return result;
 }
 
 /**
  * Scan a wine label and immediately add the bottle to the cellar.
  */
-export async function scanAndAdd(imageFile: File, quantite = 1): Promise<ScanAndAddResult> {
+export async function scanAndAdd(imageFile: File, quantite = 1, valeurDeclaree?: number): Promise<ScanAndAddResult> {
   const form = new FormData();
   form.append('image', imageFile);
   form.append('quantite', String(quantite));
+  if (valeurDeclaree !== undefined) form.append('valeurDeclaree', String(valeurDeclaree));
   const res = await fetch(`${API_BASE}/scan-and-add`, { method: 'POST', body: form });
   if (!res.ok) {
     const text = await res.text().catch(() => '');
     throw new Error(`Scan-and-add failed (${res.status}): ${text}`);
   }
-  return res.json();
+  const result: ScanAndAddResult = await res.json();
+  notifyDataChanged('cellar');
+  return result;
+}
+
+// ─── Historique de valorisation d'une bouteille (#72) ────────────────────────
+
+export interface ValuationVersion {
+  version: number;
+  bottleId: string;
+  /** Première émission de cette version. */
+  recordedAt: string;
+  /** Dernière fois que cette version a été recalculée à l'identique. */
+  lastConfirmedAt: string;
+  inputsHash: string;
+  evidenceHash: string;
+  /** Seules les cotes issues de ventes comparables sont archivées. */
+  basis: string;
+  estimatedLow: number;
+  estimatedMid: number;
+  estimatedHigh: number;
+  conditionMultiplier: number;
+  sources: string[];
+  comparableRefs: string[];
+  fallbackReason?: string;
+}
+
+export function fetchValuationHistory(bottleId: string): Promise<ValuationVersion[]> {
+  return requestJson(`/insights/bottles/${encodeURIComponent(bottleId)}/valuations`);
+}
+
+// ─── Analytique du portefeuille (#80) ────────────────────────────────────────
+
+export interface PositionAnalytics {
+  bottleId: string;
+  nom: string;
+  millesime: string;
+  region: string;
+  quantite: number;
+  /** Valeur déclarée × quantité. */
+  caveValueEur: number;
+  /** Cote de marché × quantité ; null si données insuffisantes. */
+  marketValueEur: number | null;
+  /** Plus-value latente : seulement avec une cote ET une valeur déclarée. */
+  latentGainEur: number | null;
+  latentGainPct: number | null;
+  basis: MarketValuationBasis;
+  confidenceScore: number;
+}
+
+export interface PortfolioCoverage {
+  /** Bouteilles (quantités) cotées sur des ventes comparables. */
+  bottlesWithMarketValue: number;
+  /** Bouteilles sans cote : données insuffisantes. */
+  bottlesWithoutMarketValue: number;
+  referencesWithMarketValue: number;
+  referencesWithoutMarketValue: number;
+}
+
+export interface PortfolioAnalytics {
+  asOf: string;
+  coverage: PortfolioCoverage;
+  roi: {
+    /** Somme des valeurs déclarées. */
+    caveValueEur: number;
+    /** Somme des cotes des seules bouteilles cotées ; null si aucune. */
+    marketValueEur: number | null;
+    /** Valeur déclarée des positions comparables (cotées et valeur déclarée > 0). */
+    comparedCaveValueEur: number;
+    comparedMarketValueEur: number;
+    latentGainEur: number | null;
+    latentGainPct: number | null;
+    topGainers: PositionAnalytics[];
+    topLosers: PositionAnalytics[];
+  };
+  volatility: {
+    weightedStdDevPct: number | null;
+    level: 'faible' | 'moderee' | 'elevee' | null;
+    explanation: string;
+  };
+  liquidity: {
+    /** Score moyen (0-100) des bouteilles à liquidité renseignée ; null sinon. */
+    weightedScore: number | null;
+    breakdownPct: { haute: number; moyenne: number; faible: number } | null;
+    referencesWithoutLiquidity: number;
+  };
+  confidence: {
+    /** Confiance basée données (ventes comparables), pondérée par les quantités. */
+    averageScore: number | null;
+    level: 'eleve' | 'moyen' | 'faible' | null;
+  };
+  diversification: {
+    byRegionPct: Record<string, number>;
+    byColorPct: Record<string, number>;
+    byDecadePct: Record<string, number>;
+    score: number;
+    level: 'faible' | 'moyenne' | 'bonne';
+    weighting: 'valeur-declaree' | 'quantite';
+  };
+}
+
+export function fetchPortfolioAnalytics(): Promise<PortfolioAnalytics> {
+  return requestJson('/analytics/portfolio');
+}
+
+// ─── Alertes de la cave (#82) ────────────────────────────────────────────────
+
+export type AlertType =
+  | 'apogee-atteinte'
+  | 'apogee-depassee'
+  | 'pic-de-valeur'
+  | 'tendance-baissiere'
+  | 'incoherence';
+
+export type AlertSeverity = 'info' | 'opportunite' | 'attention' | 'critique';
+
+export interface CellarAlert {
+  id: string;
+  type: AlertType;
+  severity: AlertSeverity;
+  bottleId: string;
+  nom: string;
+  millesime: string;
+  message: string;
+  suggestedAction: string;
+}
+
+export interface CellarAlerts {
+  asOf: string;
+  summary: Record<AlertSeverity, number>;
+  items: CellarAlert[];
+}
+
+export function fetchAlerts(): Promise<CellarAlerts> {
+  return requestJson('/alerts');
+}
+
+// ─── Rapports de valorisation (#78) ──────────────────────────────────────────
+
+export type ReportStatus = 'auto' | 'en-attente-expert' | 'certifie-expert' | 'rejete-expert';
+
+export interface ReportLine {
+  bottleId: string;
+  nom: string;
+  millesime: string;
+  region: string;
+  quantite: number;
+  /** Valorisation marché unitaire (mid), null si suspendue. */
+  valeurUnitaireMarche: number | null;
+  basis: string;
+  confidenceLevel: 'eleve' | 'moyen' | 'faible';
+  authenticityVerdict: string;
+}
+
+export interface ExpertReview {
+  expertId: string;
+  expertName: string;
+  expertEmail: string;
+  accreditation: string;
+  decision: 'certifie' | 'rejete';
+  comment?: string;
+  signedAt: string;
+  signatureHash: string;
+}
+
+export interface ValuationReport {
+  id: string;
+  createdAt: string;
+  requestedById: string;
+  requestedByEmail: string;
+  lines: ReportLine[];
+  totalMarketValue: number;
+  expertThreshold: number;
+  status: ReportStatus;
+  review?: ExpertReview;
+  /** Présent sur le détail : validité du sceau serveur, null sans revue. */
+  signatureValid?: boolean | null;
+}
+
+export function fetchReports(): Promise<ValuationReport[]> {
+  return requestJson('/reports');
+}
+
+export function fetchReport(id: string): Promise<ValuationReport> {
+  return requestJson(`/reports/${encodeURIComponent(id)}`);
+}
+
+export async function createReport(): Promise<ValuationReport> {
+  const report = await requestJson<ValuationReport>('/reports', { method: 'POST' });
+  notifyDataChanged('reports');
+  return report;
+}
+
+// ─── Données de marché (contrat backend/src/market-data/contract.ts) ─────────
+
+export function fetchMarketOverview(): Promise<MarketOverview> {
+  return requestJson('/market/overview');
+}
+
+export function fetchMarketWines(params: ListMarketWinesParams = {}): Promise<Paginated<MarketWine>> {
+  return requestJson(`/market/wines${queryString(params)}`);
+}
+
+export function fetchMarketWine(wineVintageId: string): Promise<MarketWineDetail> {
+  return requestJson(`/market/wines/${encodeURIComponent(wineVintageId)}`);
+}
+
+export function fetchAuctions(params: ListAuctionsParams = {}): Promise<Paginated<AuctionResult>> {
+  return requestJson(`/market/auctions${queryString(params)}`);
+}
+
+export function fetchMarketSources(): Promise<MarketSourceStatus[]> {
+  return requestJson('/market/sources');
+}
+
+/** Administration : derniers passages de synchronisation, toutes sources. */
+export function fetchSyncRuns(): Promise<SyncRunSummary[]> {
+  return requestJson('/market/sync-runs');
+}
+
+/** Administration : synchronise une source (ou toutes sans `sourceId`). */
+export async function triggerMarketSync(sourceId?: string): Promise<SyncRunSummary[]> {
+  const runs = await requestJson<SyncRunSummary[]>('/market/sync', { method: 'POST', json: sourceId ? { sourceId } : {} });
+  notifyDataChanged('market-sync');
+  return runs;
+}
+
+/**
+ * Ventes et prix connus pour une bouteille de cave : référentiel du marché,
+ * prix relevés pour son code-barres, sources consultées et explication.
+ */
+export function lookupBottleMarket(request: BottleMarketLookupRequest): Promise<BottleMarketLookup> {
+  return requestJson<BottleMarketLookup>('/market/lookup', { method: 'POST', json: request });
+}
+
+/** Administration : import d'un fichier d'observations (gabarit CSV ou JSON). */
+export async function importMarketData(request: ImportRequest): Promise<ImportResult> {
+  const result = await requestJson<ImportResult>('/market/import', { method: 'POST', json: request });
+  notifyDataChanged('market-sync');
+  return result;
+}
+
+// ─── Annonces des membres (marketplace_listings) ─────────────────────────────
+
+export type ListingStatus = 'brouillon' | 'active' | 'reservee' | 'vendue' | 'retiree';
+
+export type BottleFormat =
+  | 'demi-bouteille'
+  | 'bouteille'
+  | 'magnum'
+  | 'double-magnum'
+  | 'jeroboam'
+  | 'rehoboam'
+  | 'mathusalem'
+  | 'imperiale';
+
+export interface Listing {
+  id: string;
+  /** Absent de la vue publique (`GET /listings`) : seulement sur « mes annonces ». */
+  sellerId?: string;
+  /** Absent de la vue publique : lien vers la cave privée du vendeur. */
+  cellarBottleId?: string | null;
+  wineVintageId?: string | null;
+  title: string;
+  vintage: string;
+  region: Region;
+  wineType: WineTypeCode;
+  format: BottleFormat;
+  priceEur: number;
+  quantity: number;
+  description: string;
+  images: string[];
+  condition?: Record<string, unknown> | null;
+  status: ListingStatus;
+  soldPriceEur?: number | null;
+  soldAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ListListingsParams {
+  page?: number;
+  pageSize?: number;
+  region?: Region;
+  wineType?: WineTypeCode;
+  vintage?: string;
+  format?: BottleFormat;
+  priceMin?: number;
+  priceMax?: number;
+  search?: string;
+  status?: ListingStatus;
+  sortBy?: 'createdAt' | 'priceEur' | 'vintage';
+  sortOrder?: 'asc' | 'desc';
+}
+
+export interface CreateListingInput {
+  cellarBottleId?: string;
+  wineVintageId?: string;
+  title: string;
+  vintage: string;
+  region: Region;
+  wineType: WineTypeCode;
+  format?: BottleFormat;
+  /** Prix unitaire en euros, ≥ 50 €. */
+  priceEur: number;
+  quantity: number;
+  description?: string;
+  images?: string[];
+  /** `active` publie immédiatement ; `brouillon` par défaut côté base. */
+  status?: Extract<ListingStatus, 'brouillon' | 'active'>;
+}
+
+/** Transitions vendeur : brouillon → active/retirée, active ⇄ réservée, retirée → brouillon. */
+export type UpdateListingInput = Partial<Omit<CreateListingInput, 'status' | 'cellarBottleId'>> & {
+  status?: Extract<ListingStatus, 'brouillon' | 'active' | 'reservee' | 'retiree'>;
+};
+
+/** Annonces publiques (actives), paginées et filtrées côté serveur. */
+export function fetchListings(params: ListListingsParams = {}): Promise<Paginated<Listing>> {
+  return requestJson(`/listings${queryString(params)}`);
+}
+
+/** Annonces du membre connecté, tous statuts confondus (pages agrégées). */
+export async function fetchMyListings(): Promise<Listing[]> {
+  const items: Listing[] = [];
+  for (let page = 1; page <= 20; page++) {
+    // Tolère une réponse non paginée (simple tableau).
+    const data = await requestJson<Listing[] | Paginated<Listing>>(`/listings/mine${queryString({ page, pageSize: 100 })}`);
+    if (Array.isArray(data)) return data;
+    items.push(...data.items);
+    if (page >= data.totalPages) break;
+  }
+  return items;
+}
+
+export async function createListing(input: CreateListingInput): Promise<Listing> {
+  if (!(input.priceEur >= MIN_PRICE_EUR)) {
+    throw new ApiError(400, `Le prix de vente doit être d'au moins ${MIN_PRICE_EUR} €.`);
+  }
+  const listing = await requestJson<Listing>('/listings', { method: 'POST', json: input });
+  notifyDataChanged('listings');
+  return listing;
+}
+
+export async function updateListing(id: string, input: UpdateListingInput): Promise<Listing> {
+  if (input.priceEur !== undefined && !(input.priceEur >= MIN_PRICE_EUR)) {
+    throw new ApiError(400, `Le prix de vente doit être d'au moins ${MIN_PRICE_EUR} €.`);
+  }
+  const listing = await requestJson<Listing>(`/listings/${encodeURIComponent(id)}`, { method: 'PATCH', json: input });
+  notifyDataChanged('listings');
+  return listing;
+}
+
+/** Suppression définitive : seulement pour un brouillon ou une annonce retirée. */
+export async function deleteListing(id: string): Promise<void> {
+  await requestJson<void>(`/listings/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  notifyDataChanged('listings');
 }

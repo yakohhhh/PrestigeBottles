@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEV_DEMO_USER_ID } from '../auth/constants';
+import { seedTestCellar, TEST_OWNER_ID } from '../bottles/testing/cellar.fixture';
 import { NotFoundException } from '@nestjs/common';
 import { BottlesService } from '../bottles/bottles.service';
 import { MarketValuationService } from '../market/market-valuation.service';
@@ -7,8 +7,9 @@ import { LocalSnapshotSource } from '../market/sources/local-snapshot.source';
 import { ValuationHistoryService } from '../market/valuation-history.service';
 import { InsightsService } from './insights.service';
 
-function makeService() {
+async function makeService() {
   const bottles = new BottlesService();
+  await seedTestCellar(bottles);
   const market = new MarketValuationService([new LocalSnapshotSource()]);
   const history = new ValuationHistoryService();
   return { insights: new InsightsService(bottles, market, history), bottles, history };
@@ -16,10 +17,10 @@ function makeService() {
 
 describe('InsightsService (#69/#70/#73/#81)', () => {
   it('compose valorisation marché, confiance, authenticité et reco pour une bouteille saine', async () => {
-    const { insights, bottles } = makeService();
-    const petrus = (await bottles.getAllBottles(DEV_DEMO_USER_ID)).find((b) => b.nom === 'Petrus')!;
+    const { insights, bottles } = await makeService();
+    const petrus = (await bottles.getAllBottles(TEST_OWNER_ID)).find((b) => b.nom === 'Petrus')!;
 
-    const insight = await insights.getBottleInsight(petrus.id, DEV_DEMO_USER_ID);
+    const insight = await insights.getBottleInsight(petrus.id, TEST_OWNER_ID);
 
     expect(insight.valuation.status).toBe('valide');
     expect(insight.valuation.basis).toBe('ventes-comparables');
@@ -31,7 +32,7 @@ describe('InsightsService (#69/#70/#73/#81)', () => {
   });
 
   it('suspend la valorisation d\'une bouteille incohérente (#73)', async () => {
-    const { insights, bottles } = makeService();
+    const { insights, bottles } = await makeService();
     const fake = await bottles.createBottle({
       nom: 'Petrus',
       appellation: 'Pomerol',
@@ -42,9 +43,9 @@ describe('InsightsService (#69/#70/#73/#81)', () => {
       confiance: 90,
       liquidite: 80,
       tendance12m: 5,
-    }, DEV_DEMO_USER_ID);
+    }, TEST_OWNER_ID);
 
-    const insight = await insights.getBottleInsight(fake.id, DEV_DEMO_USER_ID);
+    const insight = await insights.getBottleInsight(fake.id, TEST_OWNER_ID);
 
     expect(insight.authenticity.verdict).toBe('suspect');
     expect(insight.valuation.status).toBe('suspendue');
@@ -54,7 +55,7 @@ describe('InsightsService (#69/#70/#73/#81)', () => {
   });
 
   it('la confiance reflète l\'absence de comparables (#70)', async () => {
-    const { insights, bottles } = makeService();
+    const { insights, bottles } = await makeService();
     const unknown = await bottles.createBottle({
       nom: 'Domaine Anonyme',
       appellation: 'Chinon',
@@ -65,19 +66,48 @@ describe('InsightsService (#69/#70/#73/#81)', () => {
       confiance: 60,
       liquidite: 40,
       tendance12m: 1,
-    }, DEV_DEMO_USER_ID);
+    }, TEST_OWNER_ID);
 
-    const insight = await insights.getBottleInsight(unknown.id, DEV_DEMO_USER_ID);
-    expect(insight.valuation.basis).toBe('repli-heuristique');
+    const insight = await insights.getBottleInsight(unknown.id, TEST_OWNER_ID);
+    expect(insight.valuation.basis).toBe('donnees-insuffisantes');
+    expect(insight.valuation.status).toBe('donnees-insuffisantes');
+    expect(insight.valuation.estimatedLow).toBeNull();
+    expect(insight.valuation.estimatedMid).toBeNull();
+    expect(insight.valuation.estimatedHigh).toBeNull();
+    expect(insight.valuation.statusReason).toContain('Données insuffisantes');
     expect(insight.confidence.level).toBe('faible');
     expect(insight.confidence.reasons.join(' ')).toContain('Aucune vente comparable');
   });
 
-  it('produit la vue cave "actions recommandées" triée et chiffrée (#81)', async () => {
-    const { insights, bottles } = makeService();
-    const all = await bottles.getAllBottles(DEV_DEMO_USER_ID);
+  it("sans cote de marché, la confiance ne s'appuie pas sur une confiance de saisie inconnue (0)", async () => {
+    const { insights, bottles, history } = await makeService();
+    const scanned = await bottles.createBottle({
+      nom: 'Terres de Schistes',
+      appellation: 'Saint-Joseph',
+      region: 'Rhone',
+      millesime: '2018',
+      quantite: 1,
+      valeurUnitaire: 0,
+      confiance: 0,
+      liquidite: 0,
+      tendance12m: 0,
+    }, TEST_OWNER_ID);
 
-    const view = await insights.getCellarRecommendations(DEV_DEMO_USER_ID);
+    const insight = await insights.getBottleInsight(scanned.id, TEST_OWNER_ID);
+    expect(insight.valuation.estimatedMid).toBeNull();
+    expect(insight.confidence.score).toBeLessThan(45);
+    expect(insight.confidence.reasons.join(' ')).not.toContain('OCR');
+    // Rien à archiver : aucune cote chiffrée.
+    expect(await history.getHistory(scanned.id, TEST_OWNER_ID)).toHaveLength(0);
+    // Pas de recommandation de vente fondée sur une plus-value inventée.
+    expect(insight.recommendation.reasons.join(' ')).not.toContain('Cote de marché');
+  });
+
+  it('produit la vue cave "actions recommandées" triée et chiffrée (#81)', async () => {
+    const { insights, bottles } = await makeService();
+    const all = await bottles.getAllBottles(TEST_OWNER_ID);
+
+    const view = await insights.getCellarRecommendations(TEST_OWNER_ID);
 
     expect(view.items).toHaveLength(all.length);
     expect(view.summary.vendre + view.summary.boire + view.summary.garder).toBe(all.length);
@@ -90,14 +120,17 @@ describe('InsightsService (#69/#70/#73/#81)', () => {
       expect(lastVendre).toBeLessThan(firstGarder);
     }
 
-    const expectedProceeds = view.items
-      .filter((i) => i.action === 'vendre')
-      .reduce((sum, i) => sum + i.valeurUnitaire * i.quantite, 0);
+    const toSell = view.items.filter((i) => i.action === 'vendre');
+    const quoted = toSell.filter((i) => i.marketMidEur !== null);
+    const expectedProceeds = quoted.length
+      ? quoted.reduce((sum, i) => sum + i.marketMidEur! * i.quantite, 0)
+      : null;
     expect(view.summary.produitVenteEstime).toBe(expectedProceeds);
+    expect(view.summary.ventesSansCote).toBe(toSell.length - quoted.length);
   });
 
   it('renvoie 404 pour une bouteille inconnue', async () => {
-    const { insights } = makeService();
-    await expect(insights.getBottleInsight('missing', DEV_DEMO_USER_ID)).rejects.toBeInstanceOf(NotFoundException);
+    const { insights } = await makeService();
+    await expect(insights.getBottleInsight('missing', TEST_OWNER_ID)).rejects.toBeInstanceOf(NotFoundException);
   });
 });

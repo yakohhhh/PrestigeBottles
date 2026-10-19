@@ -45,7 +45,7 @@ email_sent = 100
 sign_in_sign_ups = 100
 
 [realtime]
-enabled = false
+enabled = true
 
 [storage]
 enabled = false

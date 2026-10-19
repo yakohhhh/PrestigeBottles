@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prestigebottles/docs/templates/market-observations.json",
+  "title": "Import d'observations de marché Prestige Bottles",
+  "description": "Format modèle des imports administrateur (POST /api/market/import, format json) et des flux licenciés (<PREFIX>_FEED_URL). Un tableau d'observations, ou un objet { \"rows\": [...] }. Voir docs/templates/README.md pour la signification de chaque champ. Ce fichier décrit la structure : il ne contient aucune donnée.",
+  "oneOf": [
+    { "type": "array", "items": { "$ref": "#/$defs/row" }, "maxItems": 5000 },
+    {
+      "type": "object",
+      "required": ["rows"],
+      "properties": { "rows": { "type": "array", "items": { "$ref": "#/$defs/row" }, "maxItems": 5000 } }
+    }
+  ],
+  "$defs": {
+    "row": {
+      "type": "object",
+      "required": ["wine_name", "vintage", "kind", "price", "observed_at", "license"],
+      "properties": {
+        "wine_name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "producer": { "type": "string", "maxLength": 200 },
+        "vintage": { "type": "string", "pattern": "^(\\d{4}|NV)$" },
+        "region": { "type": "string", "maxLength": 100 },
+        "wine_type": { "enum": ["vin_rouge", "vin_blanc", "vin_rose", "vin_liquoreux", "vin_effervescent", "champagne"] },
+        "kind": {
+          "enum": [
+            "enchere_marteau",
+            "enchere_frais_inclus",
+            "transaction_bourse",
+            "offre_bourse",
+            "demande_bourse",
+            "prix_marchand",
+            "annonce_marketplace",
+            "vente_marketplace"
+          ]
+        },
+        "price": { "type": "number", "exclusiveMinimum": 0 },
+        "currency": { "type": "string", "pattern": "^[A-Za-z]{3}$", "default": "EUR" },
+        "format": {
+          "enum": ["demi-bouteille", "bouteille", "magnum", "double-magnum", "jeroboam", "rehoboam", "mathusalem", "imperiale"],
+          "default": "bouteille"
+        },
+        "volume_ml": { "type": "integer", "minimum": 187, "maximum": 30000 },
+        "lot_quantity": { "type": "integer", "minimum": 1, "maximum": 10000, "default": 1 },
+        "includes_buyer_premium": { "type": "boolean" },
+        "buyer_premium_pct": { "type": "number", "minimum": 0, "maximum": 60 },
+        "observed_at": { "type": "string", "format": "date" },
+        "country": { "type": "string", "pattern": "^[A-Za-z]{2}$" },
+        "venue": { "type": "string", "maxLength": 200 },
+        "sale_name": { "type": "string", "maxLength": 300 },
+        "lot_number": { "type": "string", "maxLength": 50 },
+        "url": { "type": "string", "pattern": "^https://" },
+        "provenance": { "type": "string", "maxLength": 500 },
+        "external_ref": { "type": "string", "maxLength": 200 },
+        "lwin": { "type": "string", "pattern": "^\\d{7}(\\d{4})?$" },
+        "license": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "appellation": { "type": "string", "maxLength": 200 },
+        "condition_ullage": { "type": "string", "maxLength": 100 },
+        "condition_label": { "type": "string", "maxLength": 100 },
+        "condition_capsule": { "type": "string", "maxLength": 100 }
+      }
+    }
+  }
+}

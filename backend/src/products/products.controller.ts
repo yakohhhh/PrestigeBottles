@@ -31,13 +31,13 @@ export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}
 
   @Get()
-  listProducts(@Query() query: ListProductsQueryDto): PaginatedProducts {
+  listProducts(@Query() query: ListProductsQueryDto): Promise<PaginatedProducts> {
     return this.productsService.listProducts(query);
   }
 
   @Get(':idOrSlug')
-  getProduct(@Param('idOrSlug') idOrSlug: string): Product {
-    const product = this.productsService.getProduct(idOrSlug);
+  async getProduct(@Param('idOrSlug') idOrSlug: string): Promise<Product> {
+    const product = await this.productsService.getProduct(idOrSlug);
     if (!product) throw new NotFoundException(`Product ${idOrSlug} not found`);
     return product;
   }
@@ -46,7 +46,7 @@ export class ProductsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   @TrackEvent('products', 'create')
-  createProduct(@Body() body: CreateProductDto): Product {
+  createProduct(@Body() body: CreateProductDto): Promise<Product> {
     return this.productsService.createProduct(body);
   }
 
@@ -54,7 +54,7 @@ export class ProductsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   @TrackEvent('products', 'update')
-  updateProduct(@Param('id', new ParseUUIDPipe()) id: string, @Body() body: UpdateProductDto): Product {
+  updateProduct(@Param('id', new ParseUUIDPipe()) id: string, @Body() body: UpdateProductDto): Promise<Product> {
     return this.productsService.updateProduct(id, body);
   }
 
@@ -63,8 +63,8 @@ export class ProductsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   @TrackEvent('products', 'delete')
-  deleteProduct(@Param('id', new ParseUUIDPipe()) id: string): { message: string } {
-    this.productsService.deleteProduct(id);
+  async deleteProduct(@Param('id', new ParseUUIDPipe()) id: string): Promise<{ message: string }> {
+    await this.productsService.deleteProduct(id);
     return { message: `Product ${id} deleted successfully` };
   }
 }
@@ -74,7 +74,7 @@ export class CategoriesController {
   constructor(private readonly productsService: ProductsService) {}
 
   @Get()
-  listCategories(): Category[] {
+  listCategories(): Promise<Category[]> {
     return this.productsService.listCategories();
   }
 }

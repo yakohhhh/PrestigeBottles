@@ -75,7 +75,7 @@ test("hydration, client navigation, camera and API work without CSP violations",
   await page.goto("/dashboard");
   await page.getByRole("link", { name: /ma cave/i }).first().click();
   await expect(page).toHaveURL(/\/dashboard\/cave/);
-  await page.getByRole("button", { name: /scanner etiquette/i }).click();
+  await page.getByRole("button", { name: /scanner (une )?[ée]tiquette/i }).first().click();
   await page.getByRole("button", { name: /utiliser la camera/i }).click();
   await expect(page.locator("video")).toBeVisible();
   await expect.poll(() => page.locator("video").evaluate((video: HTMLVideoElement) => video.readyState)).toBeGreaterThanOrEqual(2);

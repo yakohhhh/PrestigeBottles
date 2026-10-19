@@ -63,3 +63,29 @@ describe("CatalogFilters — prix (#27)", () => {
     expect(max).toHaveValue(null);
   });
 });
+
+describe("CatalogFilters — type et région", () => {
+  beforeEach(() => {
+    search = "";
+    replace.mockClear();
+  });
+
+  it("ne propose que vins et champagnes, un type à la fois", () => {
+    renderFilters();
+    const types = screen.getAllByRole("group", { name: "Type" })[1];
+    const labels = Array.from(types.querySelectorAll("label")).map((label) => label.textContent);
+    expect(labels).toEqual(["Tous", "Vins rouges", "Vins blancs", "Vins liquoreux", "Champagnes"]);
+
+    fireEvent.click(screen.getAllByRole("radio", { name: "Champagnes" })[1]);
+    expect(replace).toHaveBeenLastCalledWith("/products?type=champagnes", { scroll: false });
+  });
+
+  it("remplace la région choisie (choix unique)", () => {
+    search = "region=bordeaux";
+    renderFilters();
+    expect(screen.getAllByRole("radio", { name: "Bordeaux" })[1]).toBeChecked();
+
+    fireEvent.click(screen.getAllByRole("radio", { name: "Vallée du Rhône" })[1]);
+    expect(replace).toHaveBeenLastCalledWith("/products?region=rhone", { scroll: false });
+  });
+});

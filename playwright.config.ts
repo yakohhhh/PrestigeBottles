@@ -1,7 +1,15 @@
 import { randomBytes } from "node:crypto";
 import { defineConfig } from "@playwright/test";
 
-const testAuth = { AUTH_SECRET: randomBytes(32).toString("hex"), NEXT_PUBLIC_SUPABASE_URL: '', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: '' };
+// Le catalogue démarre vide : l'administrateur de test crée les références
+// dont les parcours ont besoin (tests/security/fixtures.ts).
+process.env.PB_E2E_ADMIN_EMAIL ??= "e2e-admin@example.test";
+process.env.PB_E2E_ADMIN_PASSWORD ??= randomBytes(24).toString("hex");
+const E2E_ADMIN = { email: process.env.PB_E2E_ADMIN_EMAIL, password: process.env.PB_E2E_ADMIN_PASSWORD };
+const testAuth = {
+  AUTH_SECRET: randomBytes(32).toString("hex"), NEXT_PUBLIC_SUPABASE_URL: '', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: '',
+  ADMIN_EMAIL: E2E_ADMIN.email, ADMIN_PASSWORD: E2E_ADMIN.password,
+};
 
 export default defineConfig({
   testDir: "./tests/security",

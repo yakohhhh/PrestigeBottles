@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { createHmac } from 'node:crypto';
 import { AUTH_SECRET } from '../auth/constants';
 import { v4 as uuidv4 } from 'uuid';
@@ -6,20 +6,28 @@ import { AuthenticatedUser } from '../auth/constants';
 import { BottlesService } from '../bottles/bottles.service';
 import { InsightsService } from '../insights/insights.service';
 import { ExpertReview, ReportLine, ValuationReport } from './report.types';
+import { createReportsRepository, REPORTS_REPOSITORY, ReportsRepository } from './reports.repository';
 
 /** Seuil par défaut (EUR) au-delà duquel une revue expert est exigée (#78). */
 export const DEFAULT_EXPERT_THRESHOLD = 10_000;
 
+/**
+ * Rapports de valorisation (#78), persistés dans Supabase
+ * (`valuation_reports`) quand les comptes et la base sont configurés, sinon
+ * en mémoire. Le sceau HMAC est calculé sur le rapport tel qu'il est relu.
+ */
 @Injectable()
 export class ReportsService {
-  private readonly reports = new Map<string, ValuationReport>();
-
   private readonly threshold = Number(process.env.REPORT_EXPERT_THRESHOLD ?? DEFAULT_EXPERT_THRESHOLD);
+  private readonly repository: ReportsRepository;
 
   constructor(
     private readonly bottlesService: BottlesService,
     private readonly insightsService: InsightsService,
-  ) {}
+    @Optional() @Inject(REPORTS_REPOSITORY) repository?: ReportsRepository,
+  ) {
+    this.repository = repository ?? createReportsRepository();
+  }
 
   /**
    * Crée un rapport de valorisation à partir de l'état courant de la cave.
@@ -45,10 +53,10 @@ export class ReportsService {
       });
     }
 
-    const totalMarketValue = lines.reduce(
-      (sum, line) => sum + (line.valeurUnitaireMarche ?? 0) * line.quantite,
-      0,
-    );
+    // Centimes : même précision que la colonne `total_market_value` (numeric 14,2).
+    const totalMarketValue = Math.round(
+      lines.reduce((sum, line) => sum + (line.valeurUnitaireMarche ?? 0) * line.quantite, 0) * 100,
+    ) / 100;
 
     const report: ValuationReport = {
       id: uuidv4(),
@@ -61,19 +69,16 @@ export class ReportsService {
       status: totalMarketValue > this.threshold ? 'en-attente-expert' : 'auto',
     };
 
-    this.reports.set(report.id, report);
-    return report;
+    return this.repository.insert(report);
   }
 
   /** Un utilisateur voit ses rapports ; un expert (admin) les voit tous. */
-  listReports(user: AuthenticatedUser): ValuationReport[] {
-    return [...this.reports.values()]
-      .filter((report) => user.role === 'admin' || report.requestedById === user.id)
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  async listReports(user: AuthenticatedUser): Promise<ValuationReport[]> {
+    return this.repository.list(user.role === 'admin' ? undefined : user.id);
   }
 
-  getReport(id: string, user?: AuthenticatedUser): ValuationReport {
-    const report = this.reports.get(id);
+  async getReport(id: string, user?: AuthenticatedUser): Promise<ValuationReport> {
+    const report = await this.repository.findById(id);
     // Un rapport d'un autre utilisateur est indistinguable d'un rapport inexistant.
     if (!report || (user && user.role !== 'admin' && report.requestedById !== user.id)) {
       throw new NotFoundException(`Report ${id} not found`);
@@ -82,14 +87,14 @@ export class ReportsService {
   }
 
   /** Contre-signature par un expert accrédité : certification ou rejet (#78). */
-  review(
+  async review(
     id: string,
     expert: AuthenticatedUser,
     decision: 'certifie' | 'rejete',
     accreditation: string,
     comment?: string,
-  ): ValuationReport {
-    const report = this.getReport(id);
+  ): Promise<ValuationReport> {
+    const report = await this.getReport(id);
     if (report.status !== 'en-attente-expert') {
       throw new ConflictException(
         `Le rapport est en statut "${report.status}" : seul un rapport en attente d'expert peut être contre-signé`,
@@ -103,15 +108,18 @@ export class ReportsService {
       expertEmail: expert.email,
       accreditation,
       decision,
-      comment,
+      ...(comment !== undefined ? { comment } : {}),
       signedAt,
       signatureHash: '',
     };
 
-    report.review = review;
-    report.status = decision === 'certifie' ? 'certifie-expert' : 'rejete-expert';
-    review.signatureHash = this.computeSignatureHash(report);
-    return report;
+    const status = decision === 'certifie' ? 'certifie-expert' : 'rejete-expert';
+    review.signatureHash = this.computeSignatureHash({ ...report, status, review });
+    const saved = await this.repository.saveReview(id, 'en-attente-expert', status, review);
+    if (!saved) {
+      throw new ConflictException('Le rapport vient d’être contre-signé par un autre expert');
+    }
+    return saved;
   }
 
   /** Recalcule l'empreinte pour vérifier qu'un rapport certifié n'a pas été altéré. */

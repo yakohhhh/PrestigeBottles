@@ -3,12 +3,12 @@ import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { CartProvider, useCart } from "@/context/cart-context";
 import { CART_STORAGE_KEY, useCartStore } from "@/lib/cart/store";
-import { getProductBySlug } from "@/lib/catalog/products";
+import { testProduct } from "./helpers/catalog";
 import { resetCart } from "./helpers/cart";
 
 // Pétrus : stock 2. Cheval Blanc : stock 4.
-const petrus = getProductBySlug("chateau-petrus-2018")!;
-const chevalBlanc = getProductBySlug("chateau-cheval-blanc-2016")!;
+const petrus = testProduct("chateau-petrus-2018");
+const chevalBlanc = testProduct("chateau-cheval-blanc-2016");
 
 let cart: ReturnType<typeof useCart>;
 

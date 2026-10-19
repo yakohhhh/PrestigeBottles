@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { BottlesService } from '../bottles/bottles.service';
 import { checkAuthenticity } from '../market/authenticity';
 import { computeDrinkWindow } from '../market/drink-window';
-import { MarketValuationService } from '../market/market-valuation.service';
+import { MarketValuationService, hasMarketEstimate } from '../market/market-valuation.service';
 
 export type AlertType =
   | 'apogee-atteinte'
@@ -45,7 +45,10 @@ const SEVERITY_ORDER: Record<AlertSeverity, number> = {
 /**
  * Alertes avancées (#82) : apogée atteinte/dépassée (#79), pic de valeur vs
  * marché (#69), tendance baissière, incohérences (#73). Règles déterministes,
- * chaque alerte porte un message et une action suggérée.
+ * chaque alerte porte un message et une action suggérée. Le pic de valeur
+ * n'est émis qu'avec une cote issue de ventes comparables (jamais sur
+ * « données insuffisantes ») ; les alertes d'apogée reposent sur des
+ * fenêtres de dégustation indicatives (région × millésime) et le disent.
  */
 @Injectable()
 export class AlertsService {
@@ -90,7 +93,7 @@ export class AlertsService {
           bottleId: bottle.id,
           nom: bottle.nom,
           millesime: bottle.millesime,
-          message: `${label} est à son apogée (fenêtre ${window.from}–${window.to})`,
+          message: `${label} est à son apogée selon la fenêtre indicative ${window.from}–${window.to} (estimée d'après la région et le millésime)`,
           suggestedAction: 'À déguster dans les meilleures conditions, ou à vendre au pic',
         });
       } else if (window?.status === 'depassee') {
@@ -101,17 +104,22 @@ export class AlertsService {
           bottleId: bottle.id,
           nom: bottle.nom,
           millesime: bottle.millesime,
-          message: `${label} a dépassé sa fenêtre de dégustation (${window.from}–${window.to})`,
+          message: `${label} a dépassé sa fenêtre de dégustation indicative (${window.from}–${window.to}, estimée d'après la région et le millésime)`,
           suggestedAction: 'Boire rapidement ou vendre tant que le marché est preneur',
         });
       }
 
+      // Pic de valeur : uniquement avec une vraie cote (≥ 3 ventes comparables)
+      // et une valeur déclarée à laquelle la comparer.
       if (
         authenticity.verdict !== 'suspect' &&
+        valuation.basis === 'ventes-comparables' &&
+        hasMarketEstimate(valuation) &&
         bottle.valeurUnitaire > 0 &&
         valuation.estimatedMid / bottle.valeurUnitaire >= VALUE_PEAK_THRESHOLD
       ) {
         const gainPct = Math.round((valuation.estimatedMid / bottle.valeurUnitaire - 1) * 100);
+        const sales = valuation.stats.comparablesCount;
         items.push({
           id: `${bottle.id}:pic`,
           type: 'pic-de-valeur',
@@ -119,7 +127,7 @@ export class AlertsService {
           bottleId: bottle.id,
           nom: bottle.nom,
           millesime: bottle.millesime,
-          message: `${label} vaut ${valuation.estimatedMid} € au marché, +${gainPct}% vs valeur en cave`,
+          message: `${label} : cote de marché ${valuation.estimatedMid} € (${sales} ventes comparables), +${gainPct}% vs valeur déclarée`,
           suggestedAction: 'Envisager une mise en vente sur la marketplace',
         });
       }

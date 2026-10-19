@@ -4,13 +4,13 @@ import { CartProvider } from "@/context/cart-context";
 import { notifyAuthChange } from "@/lib/auth/auth-events";
 import { CART_STORAGE_KEY, useCartStore, type CartItem } from "@/lib/cart/store";
 import { pushCart, syncCart } from "@/lib/cart/sync";
-import { getProductBySlug } from "@/lib/catalog/products";
+import { testProduct } from "./helpers/catalog";
 import { resetCart } from "./helpers/cart";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
 
-const petrus = getProductBySlug("chateau-petrus-2018")!; // stock 2
-const chevalBlanc = getProductBySlug("chateau-cheval-blanc-2016")!; // stock 4
+const petrus = testProduct("chateau-petrus-2018"); // stock 2
+const chevalBlanc = testProduct("chateau-cheval-blanc-2016"); // stock 4
 
 function line(product: typeof petrus, quantite: number): CartItem {
   return {

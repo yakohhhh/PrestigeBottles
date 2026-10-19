@@ -1,0 +1,489 @@
+{
+  "methodVersion": "demo-pipeline-v1",
+  "mode": "instantane",
+  "referenceDate": "2026-10-19T08:47:25.229Z",
+  "input": {
+    "source": "Open Prices — Open Food Facts contributors",
+    "licence": "ODbL 1.0 (Open Database License)",
+    "attribution": "Open Prices — Open Food Facts contributors",
+    "api": "https://prices.openfoodfacts.org/api/v1/prices",
+    "documentation": "https://prices.openfoodfacts.org/api/docs",
+    "capturedAt": "2026-10-19T08:47:25.229Z",
+    "categories": [
+      "en:wines",
+      "en:champagnes",
+      "en:sparkling-wines",
+      "en:red-wines",
+      "en:white-wines",
+      "en:rose-wines"
+    ],
+    "params": {
+      "price__gte": "20",
+      "order_by": "-date",
+      "size": "100"
+    },
+    "maxPages": 10,
+    "requests": 7,
+    "itemsReceived": 103,
+    "currencies": {
+      "EUR": 97,
+      "USD": 4,
+      "PLN": 1,
+      "TWD": 1
+    },
+    "dateRange": {
+      "from": "2020-05-27",
+      "to": "2026-09-24"
+    },
+    "fx": {
+      "latestDate": "2026-10-16",
+      "latestCurrencies": 9,
+      "series": {
+        "from": "2024-05-17",
+        "to": "2026-04-10",
+        "currencies": [
+          "PLN",
+          "USD"
+        ],
+        "days": 485
+      }
+    },
+    "unrecordedRequests": []
+  },
+  "referentiel": {
+    "winesBefore": 131,
+    "winesAfter": 139
+  },
+  "runs": [
+    {
+      "label": "Taux BCE (frankfurter-bce)",
+      "sourceId": "frankfurter-bce",
+      "status": "succes",
+      "itemsFetched": 9,
+      "itemsInserted": 0,
+      "itemsUpdated": 0,
+      "itemsRejected": 0,
+      "rejectionReasons": {},
+      "error": null,
+      "steps": [
+        {
+          "name": "import",
+          "inCount": 9,
+          "outCount": 0,
+          "rejected": {},
+          "details": {
+            "taux_de_change": 9
+          }
+        },
+        {
+          "name": "nettoyage",
+          "inCount": 0,
+          "outCount": 0,
+          "rejected": {},
+          "details": {}
+        },
+        {
+          "name": "normalisation",
+          "inCount": 0,
+          "outCount": 0,
+          "rejected": {},
+          "details": {}
+        },
+        {
+          "name": "rapprochement",
+          "inCount": 0,
+          "outCount": 0,
+          "rejected": {},
+          "details": {}
+        },
+        {
+          "name": "dedoublonnage",
+          "inCount": 0,
+          "outCount": 0,
+          "rejected": {},
+          "details": {}
+        },
+        {
+          "name": "stockage",
+          "inCount": 0,
+          "outCount": 0,
+          "rejected": {},
+          "details": {
+            "taux_de_change": 9
+          }
+        },
+        {
+          "name": "journalisation",
+          "inCount": 0,
+          "outCount": 0,
+          "rejected": {},
+          "details": {}
+        }
+      ]
+    },
+    {
+      "label": "Open Prices — premier passage",
+      "sourceId": "open-prices",
+      "status": "succes",
+      "itemsFetched": 103,
+      "itemsInserted": 11,
+      "itemsUpdated": 0,
+      "itemsRejected": 92,
+      "rejectionReasons": {
+        "prix_inferieur_seuil": 79,
+        "contenance_inconnue": 7,
+        "spiritueux": 4,
+        "ligne_invalide": 1,
+        "vin_non_apparie": 1
+      },
+      "error": null,
+      "steps": [
+        {
+          "name": "import",
+          "inCount": 103,
+          "outCount": 12,
+          "rejected": {
+            "prix_inferieur_seuil": 79,
+            "contenance_inconnue": 7,
+            "spiritueux": 4,
+            "ligne_invalide": 1
+          },
+          "details": {
+            "produits_code_barres": 8
+          }
+        },
+        {
+          "name": "nettoyage",
+          "inCount": 12,
+          "outCount": 12,
+          "rejected": {},
+          "details": {}
+        },
+        {
+          "name": "normalisation",
+          "inCount": 12,
+          "outCount": 12,
+          "rejected": {},
+          "details": {
+            "format_deduit-du-volume": 12
+          }
+        },
+        {
+          "name": "rapprochement",
+          "inCount": 12,
+          "outCount": 11,
+          "rejected": {
+            "vin_non_apparie": 1
+          },
+          "details": {
+            "methode_code-barres": 11,
+            "vins_crees": 8
+          }
+        },
+        {
+          "name": "dedoublonnage",
+          "inCount": 11,
+          "outCount": 11,
+          "rejected": {},
+          "details": {}
+        },
+        {
+          "name": "stockage",
+          "inCount": 11,
+          "outCount": 11,
+          "rejected": {},
+          "details": {
+            "inserees": 11
+          }
+        },
+        {
+          "name": "journalisation",
+          "inCount": 12,
+          "outCount": 12,
+          "rejected": {},
+          "details": {
+            "motifs_distincts": 5
+          }
+        }
+      ]
+    },
+    {
+      "label": "Open Prices — rejeu",
+      "sourceId": "open-prices",
+      "status": "succes",
+      "itemsFetched": 103,
+      "itemsInserted": 0,
+      "itemsUpdated": 11,
+      "itemsRejected": 92,
+      "rejectionReasons": {
+        "prix_inferieur_seuil": 79,
+        "contenance_inconnue": 7,
+        "spiritueux": 4,
+        "ligne_invalide": 1,
+        "vin_non_apparie": 1
+      },
+      "error": null,
+      "steps": [
+        {
+          "name": "import",
+          "inCount": 103,
+          "outCount": 12,
+          "rejected": {
+            "prix_inferieur_seuil": 79,
+            "contenance_inconnue": 7,
+            "spiritueux": 4,
+            "ligne_invalide": 1
+          },
+          "details": {
+            "produits_code_barres": 8
+          }
+        },
+        {
+          "name": "nettoyage",
+          "inCount": 12,
+          "outCount": 12,
+          "rejected": {},
+          "details": {}
+        },
+        {
+          "name": "normalisation",
+          "inCount": 12,
+          "outCount": 12,
+          "rejected": {},
+          "details": {
+            "format_deduit-du-volume": 12
+          }
+        },
+        {
+          "name": "rapprochement",
+          "inCount": 12,
+          "outCount": 11,
+          "rejected": {
+            "vin_non_apparie": 1
+          },
+          "details": {
+            "methode_code-barres": 11
+          }
+        },
+        {
+          "name": "dedoublonnage",
+          "inCount": 11,
+          "outCount": 11,
+          "rejected": {},
+          "details": {
+            "deja_connues": 11
+          }
+        },
+        {
+          "name": "stockage",
+          "inCount": 11,
+          "outCount": 11,
+          "rejected": {},
+          "details": {
+            "mises_a_jour": 11
+          }
+        },
+        {
+          "name": "journalisation",
+          "inCount": 12,
+          "outCount": 12,
+          "rejected": {},
+          "details": {
+            "motifs_distincts": 5
+          }
+        }
+      ]
+    }
+  ],
+  "matching": {
+    "observations": 11,
+    "toReferentiel": 0,
+    "createdFromBarcode": 11,
+    "methods": {
+      "code-barres": 11
+    },
+    "winesCreated": 8,
+    "createdWithKnownProducer": 6,
+    "referentielExamples": [],
+    "createdExamples": [
+      {
+        "label": "Deutz — Champagne AOP, brut",
+        "wine": "Deutz Brut",
+        "vintage": "NV",
+        "method": "code-barres"
+      },
+      {
+        "label": "Deutz — Champagne Rosé Brut",
+        "wine": "Deutz Rosé Brut",
+        "vintage": "NV",
+        "method": "code-barres"
+      },
+      {
+        "label": "Laurent Perrier — Champagne cuvée rosé brut",
+        "wine": "Laurent-Perrier Cuvée rosé brut",
+        "vintage": "NV",
+        "method": "code-barres"
+      },
+      {
+        "label": "Moet & Chandon — Champagne Rosé Impérial",
+        "wine": "Moët & Chandon Rosé Impérial",
+        "vintage": "NV",
+        "method": "code-barres"
+      },
+      {
+        "label": "Ruinart — Champagne Ruinart",
+        "wine": "Ruinart (cuvée non précisée)",
+        "vintage": "NV",
+        "method": "code-barres"
+      },
+      {
+        "label": "Ruinart — Champagne Brut Rosé",
+        "wine": "Ruinart Brut Rosé",
+        "vintage": "NV",
+        "method": "code-barres"
+      }
+    ]
+  },
+  "dedup": {
+    "sourceDuplicates": 0,
+    "mergedInBatch": 0,
+    "alreadyKnown": 0,
+    "replay": {
+      "inserted": 0,
+      "updated": 11,
+      "rejected": 92
+    }
+  },
+  "coverage": {
+    "observations": 11,
+    "wines": 8,
+    "vintages": 8,
+    "eligibleVintages": 5,
+    "byRegion": {
+      "Champagne": 8
+    },
+    "byType": {
+      "champagne": 8
+    }
+  },
+  "estimates": [
+    {
+      "wine": "Deutz Rosé Brut",
+      "producer": "Deutz",
+      "vintage": "NV",
+      "region": "Champagne",
+      "basis": "prix-de-detail",
+      "low": 65.42,
+      "mid": 65.42,
+      "high": 65.42,
+      "observationsCount": 3,
+      "sourcesCount": 1,
+      "venuesCount": 1,
+      "from": "2024-10-01",
+      "to": "2024-11-26",
+      "confidenceScore": 25,
+      "confidenceLevel": "faible",
+      "explanation": [
+        "3 observations reçues pour ce vin × millésime ; 3 exploitables (prix net comparable connu, moins de 3 ans).",
+        "Base : 0 vente conclue (minimum 3), donc pas de cote ; 3 prix de détail relevés en magasin servent de repère. Un prix de détail n'est pas une valeur de revente.",
+        "Prix nets comparables (€ TTC / 75 cl, hors transport) : de 65,42 € à 65,42 €.",
+        "Pondération : poids = 0,5^(âge en jours / 365) × (1 en 75 cl, 0,7 pour un autre format) ; plus récente le 2024-11-26 (poids 0,269), plus ancienne le 2024-10-01 (poids 0,241).",
+        "Fourchette = quantiles pondérés P25 / médiane / P75 : 65,42 € / 65,42 € / 65,42 €.",
+        "Dispersion (P75 − P25) / médiane : 0 %.",
+        "Confiance 25/100 (faible)."
+      ]
+    },
+    {
+      "wine": "Ruinart Brut Rosé",
+      "producer": "Ruinart",
+      "vintage": "NV",
+      "region": "Champagne",
+      "basis": "prix-de-detail",
+      "low": 90,
+      "mid": 90,
+      "high": 99.9,
+      "observationsCount": 2,
+      "sourcesCount": 1,
+      "venuesCount": 2,
+      "from": "2025-02-01",
+      "to": "2026-02-10",
+      "confidenceScore": 20,
+      "confidenceLevel": "faible",
+      "explanation": [
+        "2 observations reçues pour ce vin × millésime ; 2 exploitables (prix net comparable connu, moins de 3 ans).",
+        "Base : 0 vente conclue (minimum 3), donc pas de cote ; 2 prix de détail relevés en magasin servent de repère. Un prix de détail n'est pas une valeur de revente.",
+        "Prix nets comparables (€ TTC / 75 cl, hors transport) : de 90,00 € à 99,90 €.",
+        "Pondération : poids = 0,5^(âge en jours / 365) × (1 en 75 cl, 0,7 pour un autre format) ; plus récente le 2026-02-10 (poids 0,620), plus ancienne le 2025-02-01 (poids 0,305).",
+        "Fourchette = quantiles pondérés P25 / médiane / P75 : 90,00 € / 90,00 € / 99,90 €.",
+        "Dispersion (P75 − P25) / médiane : 11 %.",
+        "Confiance 20/100 (faible)."
+      ]
+    }
+  ],
+  "limits": {
+    "vintages": {
+      "observations": 11,
+      "nonVintage": 10
+    },
+    "volume": {
+      "received": 103,
+      "unknownVolume": 7,
+      "formatFromVolume": 12,
+      "formatDefault": 0
+    },
+    "appellation": {
+      "wines": 8,
+      "unknown": 8
+    },
+    "spirits": 4,
+    "outOfScope": 0,
+    "belowThreshold": {
+      "rejected": 79,
+      "received": 103
+    },
+    "discounted": 0,
+    "proofTypes": {
+      "PRICE_TAG": 11
+    },
+    "concentration": {
+      "countries": {
+        "FR": 11
+      },
+      "topCities": [
+        {
+          "name": "Lyon",
+          "count": 9
+        },
+        {
+          "name": "Grenoble",
+          "count": 2
+        }
+      ],
+      "topStores": [
+        {
+          "name": "Super U",
+          "count": 9
+        },
+        {
+          "name": "Carrefour",
+          "count": 2
+        }
+      ],
+      "distinctCities": 2,
+      "distinctStores": 2
+    },
+    "dispersion": {
+      "vintagesWithTwoOrMore": 2,
+      "medianSpreadPct": 5.2,
+      "max": {
+        "wine": "Ruinart Brut Rosé",
+        "vintage": "NV",
+        "spreadPct": 10.4
+      }
+    },
+    "olderThanOneYear": 6,
+    "natures": {
+      "prix-de-detail": 11
+    }
+  }
+}

@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import {
   Droplets,
   ArrowLeft,
   TrendingUp,
   TrendingDown,
+  Minus,
   Info,
   ShoppingCart,
   Clock,
@@ -14,191 +16,115 @@ import {
   Check,
   Wine,
   BarChart3,
-  Shield,
+  Scale,
   Lightbulb,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import Link from "next/link";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Cell,
-} from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
+import type { Bottle } from "@/lib/api";
+import { useCellar, usePortfolioAnalytics } from "@/lib/realtime";
+import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
+import { ChartPlaceholder, DataNotice, EmptyState } from "@/components/dashboard/template-state";
+import { PLACEHOLDER, formatEur, formatNumber, formatPct, regionLabel } from "@/components/dashboard/format";
+import { aggregateByRegion, bottleValue, cellarTotals } from "@/components/dashboard/portfolio-history";
 
-/* ─── Liquidity level definitions ─── */
+/* ─── Liquidity level definitions (méthodologie) ─── */
 
-const liquidityLevels = [
+type LevelId = "haute" | "moyenne" | "basse";
+
+const liquidityLevels: {
+  id: LevelId;
+  label: string;
+  range: string;
+  delay: string;
+  color: string;
+  bg: string;
+  icon: React.ReactNode;
+  description: string;
+  exemple: string;
+}[] = [
   {
     id: "haute",
     label: "Haute",
     range: "80 – 100",
+    delay: "< 30 j",
     color: "text-green-600",
     bg: "bg-green-50",
-    border: "border-green-200",
-    barColor: "#16a34a",
-    icon: <ShoppingCart className="w-5 h-5" />,
+    icon: <ShoppingCart className="w-5 h-5" aria-hidden="true" />,
     description:
-      "Revente rapide possible (< 30 jours). Forte demande sur le marche secondaire, nombreuses transactions recentes, presence reguliere en encheres.",
-    exemple: "Grands crus classes de Bordeaux, Champagnes prestige, Bourgogne premiers & grands crus",
+      "Revente rapide possible (moins de 30 jours). Forte demande sur le marché secondaire, transactions récentes nombreuses, présence régulière en enchères.",
+    exemple: "grands crus classés de Bordeaux, cuvées de prestige de Champagne, premiers et grands crus de Bourgogne",
   },
   {
     id: "moyenne",
     label: "Moyenne",
     range: "50 – 79",
+    delay: "1 – 3 mois",
     color: "text-amber-600",
     bg: "bg-amber-50",
-    border: "border-amber-200",
-    barColor: "#d97706",
-    icon: <Clock className="w-5 h-5" />,
+    icon: <Clock className="w-5 h-5" aria-hidden="true" />,
     description:
-      "Revente en 1 a 3 mois. Demande existante mais moins frequente, cours disponibles mais volume modere.",
-    exemple: "Crus bourgeois, Rhone premium, Super Toscans, vins de niche reconnus",
+      "Revente en 1 à 3 mois. Demande existante mais moins fréquente, cotes disponibles mais volume modéré.",
+    exemple: "crus bourgeois, Rhône haut de gamme, vins de niche reconnus",
   },
   {
     id: "basse",
     label: "Basse",
     range: "0 – 49",
+    delay: "> 3 mois",
     color: "text-red-600",
     bg: "bg-red-50",
-    border: "border-red-200",
-    barColor: "#dc2626",
-    icon: <AlertTriangle className="w-5 h-5" />,
+    icon: <AlertTriangle className="w-5 h-5" aria-hidden="true" />,
     description:
-      "Revente incertaine (> 3 mois). Peu de transactions recentes, marche etroit, prix de reference limites.",
-    exemple: "Appellations peu commercialisees, millesimes faibles, vins de domaines confidentiel",
+      "Revente incertaine (plus de 3 mois). Peu de transactions récentes, marché étroit, prix de référence limités.",
+    exemple: "appellations peu commercialisées, millésimes faibles, domaines confidentiels",
   },
 ];
 
-/* ─── Liquidity by region data ─── */
+function levelOf(score: number): LevelId {
+  if (score >= 80) return "haute";
+  if (score >= 50) return "moyenne";
+  return "basse";
+}
 
-const regionData = [
-  { region: "Bordeaux", score: 88, bottles: 94, value: "18 200 EUR" },
-  { region: "Bourgogne", score: 91, bottles: 52, value: "14 650 EUR" },
-  { region: "Champagne", score: 85, bottles: 38, value: "5 800 EUR" },
-  { region: "Rhone", score: 72, bottles: 46, value: "4 100 EUR" },
-  { region: "Italie", score: 68, bottles: 34, value: "2 900 EUR" },
-  { region: "Napa Valley", score: 65, bottles: 22, value: "1 800 EUR" },
-  { region: "Loire", score: 45, bottles: 18, value: "680 EUR" },
-  { region: "Alsace", score: 38, bottles: 22, value: "620 EUR" },
+const LEVEL_BADGE: Record<LevelId, string> = {
+  haute: "bg-green-50 text-green-700 border-green-200",
+  moyenne: "bg-amber-50 text-amber-700 border-amber-200",
+  basse: "bg-red-50 text-red-700 border-red-200",
+};
+
+/* ─── Distribution (6 tranches de score) ─── */
+
+const DISTRIBUTION_RANGES = [
+  { range: "0-19", min: 0, max: 19 },
+  { range: "20-39", min: 20, max: 39 },
+  { range: "40-59", min: 40, max: 59 },
+  { range: "60-79", min: 60, max: 79 },
+  { range: "80-89", min: 80, max: 89 },
+  { range: "90-100", min: 90, max: 100 },
 ];
 
-const regionChartData = regionData.map((r) => ({
-  name: r.region,
-  score: r.score,
-}));
+/** Variation 12 mois considérée comme stable (en points de %). */
+const STABLE_TREND_PCT = 0.5;
+const RANKING_PREVIEW = 20;
 
-/* ─── Top bottles by liquidity ─── */
-
-const topBottles = [
-  {
-    name: "Romanee-Conti 2016",
-    appellation: "Vosne-Romanee",
-    score: 96,
-    trend: "up" as const,
-    delai: "< 7 jours",
-    transactions: 48,
-    valeur: "12 800 EUR",
-  },
-  {
-    name: "Petrus 2010",
-    appellation: "Pomerol",
-    score: 95,
-    trend: "up" as const,
-    delai: "< 7 jours",
-    transactions: 42,
-    valeur: "3 450 EUR",
-  },
-  {
-    name: "Chateau Margaux 2015",
-    appellation: "Margaux",
-    score: 94,
-    trend: "stable" as const,
-    delai: "< 14 jours",
-    transactions: 56,
-    valeur: "890 EUR",
-  },
-  {
-    name: "Dom Perignon 2012",
-    appellation: "Champagne",
-    score: 91,
-    trend: "up" as const,
-    delai: "< 14 jours",
-    transactions: 38,
-    valeur: "220 EUR",
-  },
-  {
-    name: "Opus One 2018",
-    appellation: "Napa Valley",
-    score: 88,
-    trend: "down" as const,
-    delai: "< 21 jours",
-    transactions: 24,
-    valeur: "420 EUR",
-  },
-  {
-    name: "Sassicaia 2017",
-    appellation: "Bolgheri",
-    score: 82,
-    trend: "stable" as const,
-    delai: "< 30 jours",
-    transactions: 18,
-    valeur: "280 EUR",
-  },
-  {
-    name: "Chateauneuf-du-Pape Rayas 2016",
-    appellation: "Rhone",
-    score: 74,
-    trend: "up" as const,
-    delai: "1 – 2 mois",
-    transactions: 12,
-    valeur: "350 EUR",
-  },
-  {
-    name: "Vouvray Huet Moelleux 2005",
-    appellation: "Loire",
-    score: 42,
-    trend: "down" as const,
-    delai: "> 3 mois",
-    transactions: 4,
-    valeur: "85 EUR",
-  },
-];
-
-/* ─── Distribution histogram data ─── */
-
-const distributionData = [
-  { range: "0-19", count: 12 },
-  { range: "20-39", count: 28 },
-  { range: "40-59", count: 45 },
-  { range: "60-79", count: 98 },
-  { range: "80-89", count: 86 },
-  { range: "90-100", count: 57 },
-];
-
-function ScoreBar({ score }: { score: number }) {
-  const color =
-    score >= 80
-      ? "bg-green-500"
-      : score >= 50
-        ? "bg-amber-500"
-        : "bg-red-500";
+function ScoreBar({ score, label }: { score: number; label?: string }) {
+  const clamped = Math.max(0, Math.min(100, Math.round(score)));
+  const color = clamped >= 80 ? "bg-green-500" : clamped >= 50 ? "bg-amber-500" : "bg-red-500";
   return (
     <div className="flex items-center gap-2">
-      <div className="w-16 h-1.5 bg-surface-bg rounded-full overflow-hidden">
-        <div
-          className={cn("h-full rounded-full", color)}
-          style={{ width: `${score}%` }}
-        />
+      <div
+        className="w-16 h-1.5 bg-surface-bg rounded-full overflow-hidden"
+        role="meter"
+        aria-label={label ?? "Score de liquidité"}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={clamped}
+      >
+        <div className={cn("h-full rounded-full", color)} style={{ width: `${clamped}%` }} />
       </div>
-      <span className="text-xs font-mono font-medium text-charcoal w-6 text-right">
-        {score}
-      </span>
+      <span className="text-xs font-mono font-medium text-charcoal w-6 text-right">{clamped}</span>
     </div>
   );
 }
@@ -209,15 +135,123 @@ function getBarColor(score: number) {
   return "#dc2626";
 }
 
-export default function LiquiditePage() {
-  const [selectedLevel, setSelectedLevel] = useState<string | null>(null);
+const TOOLTIP_STYLE = {
+  backgroundColor: "#1C1917",
+  border: "none",
+  borderRadius: 8,
+  fontSize: 12,
+  color: "#fff",
+};
 
-  const globalScore = 78;
-  const highCount = topBottles.filter((b) => b.score >= 80).length;
-  const midCount = topBottles.filter(
-    (b) => b.score >= 50 && b.score < 80
-  ).length;
-  const lowCount = topBottles.filter((b) => b.score < 50).length;
+function TrendCell({ value }: { value: number }) {
+  if (!Number.isFinite(value)) return <span className="text-xs text-slate">{PLACEHOLDER}</span>;
+  if (value > STABLE_TREND_PCT) {
+    return (
+      <div className="inline-flex items-center gap-1 text-green-600">
+        <TrendingUp className="w-3.5 h-3.5" aria-hidden="true" />
+        <span className="text-xs font-medium">Hausse {formatPct(value)}</span>
+      </div>
+    );
+  }
+  if (value < -STABLE_TREND_PCT) {
+    return (
+      <div className="inline-flex items-center gap-1 text-red-600">
+        <TrendingDown className="w-3.5 h-3.5" aria-hidden="true" />
+        <span className="text-xs font-medium">Baisse {formatPct(value)}</span>
+      </div>
+    );
+  }
+  return (
+    <div className="inline-flex items-center gap-1 text-slate">
+      <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+      <span className="text-xs font-medium">Stable</span>
+    </div>
+  );
+}
+
+export default function LiquiditePage() {
+  const [selectedLevel, setSelectedLevel] = useState<LevelId | null>(null);
+  const [showAll, setShowAll] = useState(false);
+
+  const cellar = useCellar();
+  const analytics = usePortfolioAnalytics();
+  const bottles = cellar.data;
+
+  const isEmpty = bottles !== null && bottles.length === 0;
+  const hasBottles = bottles !== null && bottles.length > 0;
+  const loadingCellar = cellar.loading && bottles === null;
+
+  /* Liquidité 0 = non renseignée (ex. bouteille scannée) : exclue des calculs. */
+  const rated = useMemo(() => (bottles ?? []).filter((bottle) => bottle.liquidite > 0), [bottles]);
+  const unratedCount = (bottles?.length ?? 0) - rated.length;
+  const totals = useMemo(() => cellarTotals(rated), [rated]);
+  const globalScore = hasBottles
+    ? (analytics.data ? analytics.data.liquidity.weightedScore : totals.weightedLiquidity)
+    : null;
+  const globalLevel = globalScore !== null ? levelOf(globalScore) : null;
+  const globalLevelDef = liquidityLevels.find((level) => level.id === globalLevel) ?? null;
+
+  /* Comptes par niveau (en bouteilles) et parts de valeur. */
+  const levelStats = useMemo(() => {
+    const stats: Record<LevelId, { bottles: number; value: number }> = {
+      haute: { bottles: 0, value: 0 },
+      moyenne: { bottles: 0, value: 0 },
+      basse: { bottles: 0, value: 0 },
+    };
+    for (const bottle of rated) {
+      const level = levelOf(bottle.liquidite);
+      stats[level].bottles += bottle.quantite;
+      stats[level].value += bottleValue(bottle);
+    }
+    return stats;
+  }, [rated]);
+  const totalValue = totals.value;
+  const valueShare = (level: LevelId) => (totalValue > 0 ? (levelStats[level].value / totalValue) * 100 : null);
+
+  /* Histogramme. */
+  const distributionData = useMemo(
+    () =>
+      DISTRIBUTION_RANGES.map(({ range, min, max }) => ({
+        range,
+        min,
+        count: rated
+          .filter((bottle) => {
+            const score = Math.round(bottle.liquidite);
+            return score >= min && score <= max;
+          })
+          .reduce((sum, bottle) => sum + bottle.quantite, 0),
+      })),
+    [rated],
+  );
+
+  /* Liquidité par région. */
+  const regionData = useMemo(
+    () =>
+      (bottles ? aggregateByRegion(bottles) : [])
+        .filter((region) => region.liquidity !== null)
+        .map((region) => ({
+          region: region.region,
+          name: regionLabel(region.region),
+          score: Math.round(region.liquidity ?? 0),
+          bottles: region.bottles,
+          value: region.value,
+        }))
+        .sort((a, b) => b.score - a.score),
+    [bottles],
+  );
+
+  /* Classement. */
+  const ranking = useMemo(
+    () =>
+      [...rated]
+        .filter((bottle) => selectedLevel === null || levelOf(bottle.liquidite) === selectedLevel)
+        .sort((a, b) => b.liquidite - a.liquidite || bottleValue(b) - bottleValue(a)),
+    [rated, selectedLevel],
+  );
+  const visibleRanking: Bottle[] = showAll ? ranking : ranking.slice(0, RANKING_PREVIEW);
+
+  const lowShare = valueShare("basse");
+  const highShare = valueShare("haute");
 
   return (
     <div className="flex flex-col overflow-hidden h-full">
@@ -227,178 +261,148 @@ export default function LiquiditePage() {
             href="/dashboard"
             className="inline-flex items-center gap-2 text-sm text-slate hover:text-wine transition-colors"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             Retour au tableau de bord
           </Link>
 
-          <div>
-            <h2 className="text-2xl font-bold text-charcoal">
-              Indice de Liquidite
-            </h2>
-            <p className="text-slate text-sm mt-1">
-              Evaluez la facilite de revente de chaque bouteille et de votre cave
-              globale
-            </p>
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+            <div>
+              <h2 className="text-2xl font-bold text-charcoal">Indice de liquidité</h2>
+              <p className="text-slate text-sm mt-1">
+                Évaluez la facilité de revente de chaque bouteille et de votre cave globale
+              </p>
+            </div>
+            <RealtimeIndicator status={cellar.status} updatedAt={cellar.updatedAt} />
           </div>
+
+          {cellar.error && <DataNotice kind="error" onRetry={() => void cellar.refresh()} />}
+
+          {hasBottles && unratedCount > 0 && (
+            <DataNotice
+              kind="insufficient"
+              title={`${unratedCount} référence${unratedCount > 1 ? "s" : ""} sans liquidité renseignée`}
+              description="Aucune donnée de liquidité n'est connue pour ces bouteilles : elles sont exclues du score, de la distribution et du classement plutôt que comptées comme « basse »."
+            />
+          )}
+
+          {isEmpty && (
+            <Card className="border-surface-border bg-white">
+              <EmptyState
+                icon={Wine}
+                title="Votre cave est vide"
+                description="Le score de liquidité, sa distribution et le classement se calculent à partir de vos bouteilles."
+                action={{ label: "Ajouter une bouteille", href: "/dashboard/cave" }}
+                compact
+              />
+            </Card>
+          )}
 
           {/* ─── Global Score + Summary KPIs ─── */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <Card className="p-6 border-surface-border bg-white md:col-span-1 flex flex-col items-center justify-center">
+            <Card
+              className="p-6 border-surface-border bg-white md:col-span-1 flex flex-col items-center justify-center"
+              aria-busy={loadingCellar}
+            >
               <div className="relative mb-3">
-                <svg className="w-28 h-28" viewBox="0 0 120 120">
-                  <circle
-                    cx="60"
-                    cy="60"
-                    r="52"
-                    fill="none"
-                    stroke="#E8E2D9"
-                    strokeWidth="8"
-                  />
-                  <circle
-                    cx="60"
-                    cy="60"
-                    r="52"
-                    fill="none"
-                    stroke={
-                      globalScore >= 80
-                        ? "#16a34a"
-                        : globalScore >= 50
-                          ? "#d97706"
-                          : "#dc2626"
-                    }
-                    strokeWidth="8"
-                    strokeLinecap="round"
-                    strokeDasharray={`${(globalScore / 100) * 327} 327`}
-                    transform="rotate(-90 60 60)"
-                  />
+                <svg className="w-28 h-28" viewBox="0 0 120 120" aria-hidden="true">
+                  <circle cx="60" cy="60" r="52" fill="none" stroke="#E8E2D9" strokeWidth="8" />
+                  {globalScore !== null && (
+                    <circle
+                      cx="60"
+                      cy="60"
+                      r="52"
+                      fill="none"
+                      stroke={getBarColor(globalScore)}
+                      strokeWidth="8"
+                      strokeLinecap="round"
+                      strokeDasharray={`${(Math.max(0, Math.min(100, globalScore)) / 100) * 327} 327`}
+                      transform="rotate(-90 60 60)"
+                    />
+                  )}
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
                   <span className="text-3xl font-bold text-charcoal">
-                    {globalScore}
+                    {globalScore !== null ? Math.round(globalScore) : PLACEHOLDER}
                   </span>
-                  <span className="text-[10px] text-slate uppercase tracking-wider">
-                    / 100
-                  </span>
+                  <span className="text-[10px] text-slate uppercase tracking-wider">/ 100</span>
                 </div>
               </div>
-              <p className="text-xs text-slate text-center">
-                Score global de liquidite
-              </p>
-              <Badge className="mt-2 bg-amber-50 text-amber-700 border-amber-200 text-xs">
-                Moyenne
-              </Badge>
+              <p className="text-xs text-slate text-center">Score global de liquidité</p>
+              <p className="text-[10px] text-slate/80 text-center">pondéré par la valeur</p>
+              {globalLevelDef && (
+                <Badge className={cn("mt-2 text-xs", LEVEL_BADGE[globalLevelDef.id])}>{globalLevelDef.label}</Badge>
+              )}
             </Card>
 
             <div className="md:col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <Card className="p-4 border-surface-border bg-white">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="w-8 h-8 bg-green-50 rounded-lg flex items-center justify-center">
-                    <ShoppingCart className="w-4 h-4 text-green-600" />
-                  </div>
-                  <p className="text-xs text-slate">Liquidite haute</p>
-                </div>
-                <p className="text-2xl font-bold text-charcoal">
-                  {highCount}{" "}
-                  <span className="text-sm font-normal text-slate">
-                    bouteilles
-                  </span>
-                </p>
-                <p className="text-xs text-green-600 mt-1">
-                  Revente rapide (&lt; 30 j)
-                </p>
-              </Card>
-              <Card className="p-4 border-surface-border bg-white">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="w-8 h-8 bg-amber-50 rounded-lg flex items-center justify-center">
-                    <Clock className="w-4 h-4 text-amber-600" />
-                  </div>
-                  <p className="text-xs text-slate">Liquidite moyenne</p>
-                </div>
-                <p className="text-2xl font-bold text-charcoal">
-                  {midCount}{" "}
-                  <span className="text-sm font-normal text-slate">
-                    bouteilles
-                  </span>
-                </p>
-                <p className="text-xs text-amber-600 mt-1">
-                  Revente en 1 – 3 mois
-                </p>
-              </Card>
-              <Card className="p-4 border-surface-border bg-white">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="w-8 h-8 bg-red-50 rounded-lg flex items-center justify-center">
-                    <AlertTriangle className="w-4 h-4 text-red-600" />
-                  </div>
-                  <p className="text-xs text-slate">Liquidite basse</p>
-                </div>
-                <p className="text-2xl font-bold text-charcoal">
-                  {lowCount}{" "}
-                  <span className="text-sm font-normal text-slate">
-                    bouteilles
-                  </span>
-                </p>
-                <p className="text-xs text-red-600 mt-1">
-                  Revente incertaine (&gt; 3 mois)
-                </p>
-              </Card>
+              {liquidityLevels.map((level) => {
+                const share = valueShare(level.id);
+                return (
+                  <Card key={level.id} className="p-4 border-surface-border bg-white">
+                    <div className="flex items-center gap-2 mb-2">
+                      <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center", level.bg, level.color)}>
+                        {level.icon}
+                      </div>
+                      <p className="text-xs text-slate">Liquidité {level.label.toLowerCase()}</p>
+                    </div>
+                    <p className="text-2xl font-bold text-charcoal">
+                      {hasBottles ? formatNumber(levelStats[level.id].bottles) : PLACEHOLDER}{" "}
+                      <span className="text-sm font-normal text-slate">
+                        bouteille{hasBottles && levelStats[level.id].bottles > 1 ? "s" : ""}
+                      </span>
+                    </p>
+                    <p className={cn("text-xs mt-1", level.color)}>
+                      {level.id === "haute"
+                        ? "Revente rapide (< 30 j)"
+                        : level.id === "moyenne"
+                          ? "Revente en 1 – 3 mois"
+                          : "Revente incertaine (> 3 mois)"}
+                    </p>
+                    {hasBottles && share !== null && (
+                      <p className="text-[11px] text-slate mt-1">
+                        {formatPct(share, { signed: false })} de la valeur
+                      </p>
+                    )}
+                  </Card>
+                );
+              })}
             </div>
           </div>
 
           {/* ─── Liquidity Level Explainer ─── */}
           <Card className="p-6 border-surface-border bg-white">
             <div className="flex items-center gap-2 mb-4">
-              <Info className="w-4 h-4 text-wine" />
-              <h3 className="text-sm font-semibold text-charcoal">
-                Comprendre le Score de Liquidite
-              </h3>
+              <Info className="w-4 h-4 text-wine" aria-hidden="true" />
+              <h3 className="text-sm font-semibold text-charcoal">Comprendre le score de liquidité</h3>
             </div>
             <p className="text-xs text-slate mb-5 max-w-2xl">
-              Le Score de Liquidite mesure la facilite et la rapidite avec
-              laquelle une bouteille peut etre revendue au prix du marche. Il est
-              calcule a partir du volume de transactions recentes, de la demande
-              active et de la profondeur des cotations disponibles.
+              Le score de liquidité mesure la facilité et la rapidité avec laquelle une bouteille peut être revendue
+              au prix du marché. Il tient compte du volume de transactions récentes, de la demande active et de la
+              profondeur des cotations disponibles. Sélectionnez un niveau pour filtrer le classement ci-dessous.
             </p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {liquidityLevels.map((level) => (
                 <button
                   key={level.id}
-                  onClick={() =>
-                    setSelectedLevel(
-                      selectedLevel === level.id ? null : level.id
-                    )
-                  }
+                  type="button"
+                  aria-pressed={selectedLevel === level.id}
+                  onClick={() => setSelectedLevel(selectedLevel === level.id ? null : level.id)}
                   className={cn(
                     "p-4 rounded-xl border-2 text-left transition-all",
-                    selectedLevel === level.id
-                      ? cn("border-wine/40", level.bg)
-                      : cn("border-surface-border hover:border-wine/20")
+                    selectedLevel === level.id ? cn("border-wine/40", level.bg) : "border-surface-border hover:border-wine/20",
                   )}
                 >
                   <div className="flex items-center gap-3 mb-3">
-                    <div
-                      className={cn(
-                        "w-10 h-10 rounded-lg flex items-center justify-center",
-                        level.bg,
-                        level.color
-                      )}
-                    >
+                    <div className={cn("w-10 h-10 rounded-lg flex items-center justify-center", level.bg, level.color)}>
                       {level.icon}
                     </div>
                     <div>
-                      <h4 className="font-semibold text-charcoal text-sm">
-                        {level.label}
-                      </h4>
-                      <p className={cn("text-xs font-mono", level.color)}>
-                        {level.range}
-                      </p>
+                      <h4 className="font-semibold text-charcoal text-sm">{level.label}</h4>
+                      <p className={cn("text-xs font-mono", level.color)}>{level.range}</p>
                     </div>
                   </div>
-                  <p className="text-xs text-slate leading-relaxed mb-2">
-                    {level.description}
-                  </p>
-                  <p className="text-[10px] text-charcoal/50 italic">
-                    Ex. : {level.exemple}
-                  </p>
+                  <p className="text-xs text-slate leading-relaxed mb-2">{level.description}</p>
+                  <p className="text-[10px] text-charcoal/50 italic">Typiquement : {level.exemple}</p>
                 </button>
               ))}
             </div>
@@ -407,310 +411,304 @@ export default function LiquiditePage() {
           {/* ─── Distribution Histogram ─── */}
           <Card className="p-6 border-surface-border bg-white">
             <div className="flex items-center gap-2 mb-4">
-              <BarChart3 className="w-4 h-4 text-wine" />
-              <h3 className="text-sm font-semibold text-charcoal">
-                Distribution de votre cave par score de liquidite
-              </h3>
+              <BarChart3 className="w-4 h-4 text-wine" aria-hidden="true" />
+              <h3 className="text-sm font-semibold text-charcoal">Distribution de votre cave par score de liquidité</h3>
             </div>
-            <div className="h-56">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={distributionData}>
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    stroke="#E8E2D9"
-                    vertical={false}
-                  />
-                  <XAxis
-                    dataKey="range"
-                    tick={{ fontSize: 11, fill: "#78716C" }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    tick={{ fontSize: 11, fill: "#78716C" }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "#1C1917",
-                      border: "none",
-                      borderRadius: 8,
-                      fontSize: 12,
-                      color: "#fff",
-                    }}
-                    formatter={(value) => [
-                      `${value} bouteilles`,
-                      "Quantite",
-                    ]}
-                  />
-                  <Bar dataKey="count" radius={[6, 6, 0, 0]}>
-                    {distributionData.map((entry, index) => {
-                      const midpoint = parseInt(entry.range.split("-")[0]) + 10;
-                      return (
-                        <Cell
-                          key={`cell-${index}`}
-                          fill={getBarColor(midpoint)}
-                          opacity={0.85}
-                        />
-                      );
-                    })}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </Card>
-
-          {/* ─── Liquidity by Region ─── */}
-          <Card className="p-6 border-surface-border bg-white">
-            <div className="flex items-center gap-2 mb-4">
-              <Wine className="w-4 h-4 text-wine" />
-              <h3 className="text-sm font-semibold text-charcoal">
-                Liquidite par region
-              </h3>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Chart */}
-              <div className="h-64">
+            {hasBottles ? (
+              <div
+                className="h-56"
+                role="img"
+                aria-label={`Nombre de bouteilles par tranche de score : ${distributionData.map((d) => `${d.range} : ${d.count}`).join(", ")}`}
+              >
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={regionChartData}
-                    layout="vertical"
-                    margin={{ left: 10 }}
-                  >
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      stroke="#E8E2D9"
-                      horizontal={false}
-                    />
-                    <XAxis
-                      type="number"
-                      domain={[0, 100]}
-                      tick={{ fontSize: 11, fill: "#78716C" }}
-                      axisLine={false}
-                      tickLine={false}
-                    />
+                  <BarChart data={distributionData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E8E2D9" vertical={false} />
+                    <XAxis dataKey="range" tick={{ fontSize: 11, fill: "#78716C" }} axisLine={false} tickLine={false} />
                     <YAxis
-                      dataKey="name"
-                      type="category"
                       tick={{ fontSize: 11, fill: "#78716C" }}
                       axisLine={false}
                       tickLine={false}
-                      width={80}
+                      allowDecimals={false}
                     />
                     <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#1C1917",
-                        border: "none",
-                        borderRadius: 8,
-                        fontSize: 12,
-                        color: "#fff",
-                      }}
-                      formatter={(value) => [
-                        `${value}/100`,
-                        "Liquidite",
-                      ]}
+                      contentStyle={TOOLTIP_STYLE}
+                      formatter={(value) => [`${formatNumber(Number(value))} bouteilles`, "Quantité"]}
                     />
-                    <Bar dataKey="score" radius={[0, 6, 6, 0]} barSize={18}>
-                      {regionChartData.map((entry, index) => (
-                        <Cell
-                          key={`cell-${index}`}
-                          fill={getBarColor(entry.score)}
-                          opacity={0.85}
-                        />
+                    <Bar dataKey="count" radius={[6, 6, 0, 0]}>
+                      {distributionData.map((entry) => (
+                        <Cell key={entry.range} fill={getBarColor(entry.min + 10)} opacity={0.85} />
                       ))}
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-
-              {/* Detail list */}
-              <div className="space-y-2">
-                {regionData.map((r, i) => (
-                  <div
-                    key={i}
-                    className="flex items-center justify-between p-3 rounded-xl bg-surface-bg"
-                  >
-                    <div className="flex items-center gap-3">
-                      <ScoreBar score={r.score} />
-                      <span className="text-sm font-medium text-charcoal">
-                        {r.region}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <span className="text-xs text-slate">
-                        {r.bottles} btl
-                      </span>
-                      <span className="text-xs font-mono font-medium text-charcoal">
-                        {r.value}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            ) : (
+              <ChartPlaceholder
+                height={224}
+                title={loadingCellar ? "Chargement…" : "Aucune bouteille à répartir"}
+                description={loadingCellar ? undefined : "La distribution apparaîtra dès l'ajout de bouteilles."}
+                action={isEmpty ? { label: "Ajouter une bouteille", href: "/dashboard/cave" } : undefined}
+              />
+            )}
           </Card>
 
-          {/* ─── Top Bottles by Liquidity ─── */}
+          {/* ─── Liquidity by Region ─── */}
           <Card className="p-6 border-surface-border bg-white">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <Droplets className="w-4 h-4 text-wine" />
-                <h3 className="text-sm font-semibold text-charcoal">
-                  Classement par liquidite
-                </h3>
+            <div className="flex items-center gap-2 mb-1">
+              <Wine className="w-4 h-4 text-wine" aria-hidden="true" />
+              <h3 className="text-sm font-semibold text-charcoal">Liquidité par région</h3>
+            </div>
+            <p className="text-xs text-slate mb-4">Score moyen pondéré par la valeur des bouteilles de chaque région</p>
+
+            {regionData.length > 0 ? (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Chart */}
+                <div
+                  style={{ height: Math.max(160, regionData.length * 36) }}
+                  role="img"
+                  aria-label={`Score de liquidité par région : ${regionData.map((r) => `${r.name} ${r.score}/100`).join(", ")}`}
+                >
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={regionData} layout="vertical" margin={{ left: 10 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E8E2D9" horizontal={false} />
+                      <XAxis
+                        type="number"
+                        domain={[0, 100]}
+                        tick={{ fontSize: 11, fill: "#78716C" }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        dataKey="name"
+                        type="category"
+                        tick={{ fontSize: 11, fill: "#78716C" }}
+                        axisLine={false}
+                        tickLine={false}
+                        width={100}
+                      />
+                      <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(value) => [`${value}/100`, "Liquidité"]} />
+                      <Bar dataKey="score" radius={[0, 6, 6, 0]} barSize={18}>
+                        {regionData.map((entry) => (
+                          <Cell key={entry.region} fill={getBarColor(entry.score)} opacity={0.85} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+
+                {/* Detail list */}
+                <ul className="space-y-2">
+                  {regionData.map((r) => (
+                    <li key={r.region} className="flex items-center justify-between p-3 rounded-xl bg-surface-bg">
+                      <div className="flex items-center gap-3">
+                        <ScoreBar score={r.score} label={`Liquidité ${r.name}`} />
+                        <span className="text-sm font-medium text-charcoal">{r.name}</span>
+                      </div>
+                      <div className="flex items-center gap-4">
+                        <span className="text-xs text-slate">{formatNumber(r.bottles)} btl</span>
+                        <span className="text-xs font-mono font-medium text-charcoal">{formatEur(r.value)}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <Badge className="bg-surface-bg text-slate border-surface-border text-xs">
-                {topBottles.length} bouteilles
-              </Badge>
+            ) : (
+              <ChartPlaceholder
+                height={224}
+                title={loadingCellar ? "Chargement…" : "Aucune région à afficher"}
+                description={loadingCellar ? undefined : "La liquidité par région apparaîtra dès l'ajout de bouteilles."}
+              />
+            )}
+          </Card>
+
+          {/* ─── Ranking by Liquidity ─── */}
+          <Card className="p-6 border-surface-border bg-white">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div className="flex items-center gap-2">
+                <Droplets className="w-4 h-4 text-wine" aria-hidden="true" />
+                <h3 className="text-sm font-semibold text-charcoal">Classement par liquidité</h3>
+              </div>
+              <div className="flex items-center gap-2">
+                {selectedLevel && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedLevel(null)}
+                    className="text-xs text-wine hover:text-wine-hover font-medium"
+                  >
+                    Retirer le filtre « {liquidityLevels.find((l) => l.id === selectedLevel)?.label} »
+                  </button>
+                )}
+                <Badge className="bg-surface-bg text-slate border-surface-border text-xs">
+                  {hasBottles ? `${ranking.length} référence${ranking.length > 1 ? "s" : ""}` : PLACEHOLDER}
+                </Badge>
+              </div>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-surface-border">
-                    <th className="text-left p-3 text-xs text-slate font-medium uppercase tracking-wider">
-                      Bouteille
-                    </th>
-                    <th className="text-center p-3 text-xs text-slate font-medium uppercase tracking-wider">
-                      Score
-                    </th>
-                    <th className="text-center p-3 text-xs text-slate font-medium uppercase tracking-wider">
-                      Tendance
-                    </th>
-                    <th className="text-center p-3 text-xs text-slate font-medium uppercase tracking-wider">
-                      Delai estime
-                    </th>
-                    <th className="text-center p-3 text-xs text-slate font-medium uppercase tracking-wider">
-                      Transactions 12m
-                    </th>
-                    <th className="text-right p-3 text-xs text-slate font-medium uppercase tracking-wider">
-                      Valeur
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-surface-border">
-                  {topBottles.map((bottle, i) => (
-                    <tr
-                      key={i}
-                      className="hover:bg-surface-bg/50 transition-colors"
+            {visibleRanking.length > 0 ? (
+              <>
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <caption className="sr-only">
+                      Bouteilles de votre cave classées par score de liquidité décroissant
+                    </caption>
+                    <thead>
+                      <tr className="border-b border-surface-border">
+                        <th scope="col" className="text-left p-3 text-xs text-slate font-medium uppercase tracking-wider">
+                          Bouteille
+                        </th>
+                        <th scope="col" className="text-center p-3 text-xs text-slate font-medium uppercase tracking-wider">
+                          Score
+                        </th>
+                        <th scope="col" className="text-center p-3 text-xs text-slate font-medium uppercase tracking-wider">
+                          Tendance 12 m
+                        </th>
+                        <th scope="col" className="text-center p-3 text-xs text-slate font-medium uppercase tracking-wider">
+                          Délai estimé
+                        </th>
+                        <th scope="col" className="text-right p-3 text-xs text-slate font-medium uppercase tracking-wider">
+                          Valeur déclarée
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-surface-border">
+                      {visibleRanking.map((bottle) => {
+                        const level = liquidityLevels.find((l) => l.id === levelOf(bottle.liquidite));
+                        return (
+                          <tr key={bottle.id} className="hover:bg-surface-bg/50 transition-colors">
+                            <td className="p-3">
+                              <Link href={`/dashboard/bottle/${bottle.id}`} className="group block">
+                                <span className="font-medium text-charcoal text-sm group-hover:text-wine">
+                                  {bottle.nom} {bottle.millesime}
+                                </span>
+                                <span className="block text-xs text-slate">
+                                  {bottle.appellation || regionLabel(bottle.region)}
+                                  {bottle.quantite > 1 ? ` · ${bottle.quantite} bouteilles` : ""}
+                                </span>
+                              </Link>
+                            </td>
+                            <td className="p-3">
+                              <div className="flex justify-center">
+                                <ScoreBar score={bottle.liquidite} label={`Liquidité ${bottle.nom}`} />
+                              </div>
+                            </td>
+                            <td className="p-3 text-center">
+                              <TrendCell value={bottle.tendance12m} />
+                            </td>
+                            <td className="p-3 text-center">
+                              <span className={cn("text-xs", level?.color ?? "text-charcoal")}>
+                                {level?.delay ?? PLACEHOLDER}
+                              </span>
+                            </td>
+                            <td className="p-3 text-right">
+                              <span className="text-sm font-bold text-charcoal font-mono">{formatEur(bottleValue(bottle))}</span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                {ranking.length > RANKING_PREVIEW && (
+                  <div className="mt-4 flex justify-center">
+                    <button
+                      type="button"
+                      onClick={() => setShowAll((value) => !value)}
+                      aria-expanded={showAll}
+                      className="text-xs font-medium text-wine hover:text-wine-hover"
                     >
-                      <td className="p-3">
-                        <div>
-                          <span className="font-medium text-charcoal text-sm">
-                            {bottle.name}
-                          </span>
-                          <p className="text-xs text-slate">
-                            {bottle.appellation}
-                          </p>
-                        </div>
-                      </td>
-                      <td className="p-3 text-center">
-                        <ScoreBar score={bottle.score} />
-                      </td>
-                      <td className="p-3 text-center">
-                        {bottle.trend === "up" ? (
-                          <div className="inline-flex items-center gap-1 text-green-600">
-                            <TrendingUp className="w-3.5 h-3.5" />
-                            <span className="text-xs font-medium">Hausse</span>
-                          </div>
-                        ) : bottle.trend === "down" ? (
-                          <div className="inline-flex items-center gap-1 text-red-600">
-                            <TrendingDown className="w-3.5 h-3.5" />
-                            <span className="text-xs font-medium">Baisse</span>
-                          </div>
-                        ) : (
-                          <span className="text-xs text-slate font-medium">
-                            Stable
-                          </span>
-                        )}
-                      </td>
-                      <td className="p-3 text-center">
-                        <span className="text-xs text-charcoal">
-                          {bottle.delai}
-                        </span>
-                      </td>
-                      <td className="p-3 text-center">
-                        <span className="text-xs font-mono text-slate">
-                          {bottle.transactions}
-                        </span>
-                      </td>
-                      <td className="p-3 text-right">
-                        <span className="text-sm font-bold text-charcoal font-mono">
-                          {bottle.valeur}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                      {showAll ? "Afficher moins" : `Afficher les ${ranking.length} références`}
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <EmptyState
+                icon={Droplets}
+                title={
+                  loadingCellar
+                    ? "Chargement de la cave…"
+                    : hasBottles
+                      ? "Aucune bouteille à ce niveau de liquidité"
+                      : "Aucune bouteille à classer"
+                }
+                action={
+                  isEmpty
+                    ? { label: "Ajouter une bouteille", href: "/dashboard/cave" }
+                    : hasBottles && selectedLevel
+                      ? { label: "Retirer le filtre", onClick: () => setSelectedLevel(null) }
+                      : undefined
+                }
+                compact
+              />
+            )}
           </Card>
 
           {/* ─── Conseil Patrimonial ─── */}
           <Card className="p-6 border-wine/20 bg-wine/3">
             <div className="flex items-start gap-4">
-              <div className="w-10 h-10 bg-wine rounded-lg flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 bg-wine rounded-lg flex items-center justify-center shrink-0" aria-hidden="true">
                 <Lightbulb className="w-5 h-5 text-white" />
               </div>
               <div className="flex-1">
-                <h3 className="text-sm font-semibold text-charcoal mb-1">
-                  Conseil patrimonial
-                </h3>
-                <p className="text-xs text-slate leading-relaxed mb-3">
-                  Votre cave presente un score de liquidite global de{" "}
-                  <strong className="text-charcoal">78/100</strong>, ce qui
-                  signifie qu&apos;une part significative de votre portefeuille
-                  peut etre convertie en liquidites dans un delai raisonnable.
-                  Pour ameliorer ce score, privilegiez les millesimes
-                  recherches des appellations majeures (Bordeaux premiers crus,
-                  Bourgogne grands crus) et evitez la sur-representation de
-                  references confidentielles a faible volume de transactions.
-                </p>
-                <div className="flex flex-wrap gap-3">
+                <h3 className="text-sm font-semibold text-charcoal mb-1">Conseil patrimonial</h3>
+                {globalScore !== null && globalLevel ? (
+                  <p className="text-xs text-slate leading-relaxed mb-3">
+                    Votre cave présente un score de liquidité global de{" "}
+                    <strong className="text-charcoal">{Math.round(globalScore)}/100</strong> (niveau{" "}
+                    {globalLevelDef?.label.toLowerCase()}).{" "}
+                    {globalLevel === "haute" &&
+                      "Une large part de votre portefeuille peut être revendue rapidement au prix du marché."}
+                    {globalLevel === "moyenne" &&
+                      "La revente d'une partie de votre portefeuille peut demander de 1 à 3 mois."}
+                    {globalLevel === "basse" &&
+                      "La revente d'une part importante de votre portefeuille pourrait prendre plus de 3 mois."}{" "}
+                    {highShare !== null && (
+                      <>
+                        {formatPct(highShare, { signed: false })} de la valeur est en liquidité haute
+                        {lowShare !== null && lowShare > 0 && <>, {formatPct(lowShare, { signed: false })} en liquidité basse</>}
+                        .{" "}
+                      </>
+                    )}
+                    Pour améliorer ce score, privilégiez les millésimes recherchés des appellations majeures et évitez
+                    la sur-représentation de références confidentielles à faible volume de transactions.
+                  </p>
+                ) : (
+                  <p className="text-xs text-slate leading-relaxed mb-3">
+                    {loadingCellar
+                      ? "Calcul en cours…"
+                      : "Le conseil patrimonial s'appuie sur le score de liquidité de vos bouteilles. Ajoutez des bouteilles à votre cave pour l'obtenir."}
+                  </p>
+                )}
+                <ul className="flex flex-wrap gap-3">
                   {[
-                    "Diversifiez vers des appellations tres liquides",
-                    "Privilegiez les millesimes cotes",
+                    "Diversifiez vers des appellations très liquides",
+                    "Privilégiez les millésimes cotés",
                     "Suivez le volume de transactions avant d'acheter",
-                  ].map((tip, i) => (
-                    <div
-                      key={i}
-                      className="flex items-center gap-1.5 text-[10px] text-wine"
-                    >
-                      <Check className="w-3 h-3" />
+                  ].map((tip) => (
+                    <li key={tip} className="flex items-center gap-1.5 text-[10px] text-wine">
+                      <Check className="w-3 h-3" aria-hidden="true" />
                       <span>{tip}</span>
-                    </div>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
             </div>
           </Card>
 
           {/* ─── Trust Badges ─── */}
           <div className="flex flex-wrap items-center justify-center gap-6 py-4">
-            {[
-              {
-                icon: <Shield className="w-4 h-4" />,
-                text: "Donnees marche reel",
-              },
-              {
-                icon: <BarChart3 className="w-4 h-4" />,
-                text: "Calcul quotidien",
-              },
-              {
-                icon: <Droplets className="w-4 h-4" />,
-                text: "Exclusif Prestige Bottles",
-              },
-            ].map((badge, i) => (
-              <div
-                key={i}
-                className="flex items-center gap-2 text-xs text-slate"
-              >
-                <div className="text-wine">{badge.icon}</div>
-                <span>{badge.text}</span>
-              </div>
-            ))}
+            <div className="flex items-center gap-2 text-xs text-slate">
+              <Scale className="w-4 h-4 text-wine" aria-hidden="true" />
+              <span>Score pondéré par la valeur de vos bouteilles</span>
+            </div>
+            <div className="flex items-center gap-2 text-xs text-slate">
+              <BarChart3 className="w-4 h-4 text-wine" aria-hidden="true" />
+              <span>Recalculé à chaque modification de votre cave</span>
+            </div>
+            <div className="flex items-center gap-2 text-xs text-slate">
+              <Droplets className="w-4 h-4 text-wine" aria-hidden="true" />
+              <span>Exclusif Prestige Bottles</span>
+            </div>
           </div>
         </div>
       </main>

@@ -94,7 +94,7 @@ export default async function AdminOverviewPage() {
         <Kpi
           title="Chiffre d'affaires (30j)"
           value={kpis.revenue30d === null ? "Indisponible" : euro.format(kpis.revenue30d)}
-          subtext={`Portefeuille total : ${euro.format(kpis.totalValue)}`}
+          subtext={`Valeur déclarée totale des caves : ${euro.format(kpis.totalValue)}`}
           icon={Euro}
         />
         <Kpi

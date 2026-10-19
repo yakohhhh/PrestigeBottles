@@ -4,13 +4,15 @@
 
 ```
 market/
-  market-source.interface.ts   # contrat des connecteurs (Wine-Searcher, iDealwine, Liv-ex, enchères…)
+  market-source.interface.ts   # contrat des sources de comparables du moteur
   sources/local-snapshot.*     # fixtures synthétiques réservées aux tests
-  market-valuation.service.ts  # médiane pondérée + fourchette P25/P75 + repli documenté (#69)
+  sources/supabase-observations.source.ts  # ventes conclues ingérées (market_observations)
+  market-valuation.service.ts  # médiane pondérée + fourchette P25/P75, sinon « données insuffisantes » (#69)
   condition-factors.ts         # pondération état/provenance : ullage, OWC, étiquette… (#71)
   confidence.ts                # score de confiance basé données (#70)
   authenticity.ts              # règles de cohérence & signaux contrefaçon (#73)
   recommendation.ts            # règles explicables boire/garder/vendre (#81)
+market-data/                   # connecteurs, ingestion, synchronisation, API marché (docs/market-data.md)
 insights/                      # composition des briques ci-dessus + endpoints
 reports/                       # rapports + contre-signature expert (#78)
 ```
@@ -18,17 +20,42 @@ reports/                       # rapports + contre-signature expert (#78)
 ## Moteur de valorisation (#69)
 
 - **Entrée** : nom/domaine, millésime, appellation, état (#71).
-- **Comparables** : collectés auprès de toutes les sources actives (`MARKET_SOURCES`).
-  Un connecteur = une implémentation de `MarketSource`. Aucun connecteur réel n'est encore branché (#69) : le jeu local est synthétique et chargé uniquement dans les tests. En développement et production, le moteur utilise donc le repli heuristique explicite.
+- **Comparables** : collectés auprès de toutes les sources actives (`MARKET_SOURCES`,
+  `createMarketSources()`). Quand Supabase est configuré, `SupabaseObservationsSource`
+  fournit les **ventes conclues** réellement ingérées par les connecteurs de
+  `backend/src/market-data/` (enchères sous licence ou importées, transactions
+  Liv-ex, ventes eBay Marketplace Insights, ventes de la plateforme) sur 36 mois.
+  Prix marchands, annonces et cotations de bourse n'en font jamais partie.
+  Appariement prudent (nom exact, ou similarité trigramme ≥ 0,6 avec marge sur le
+  second candidat), sinon aucun comparable. Le jeu local reste synthétique et
+  chargé uniquement dans les tests. Sans base ou sans au moins 3 ventes, le
+  moteur renvoie `donnees-insuffisantes` : aucun montant (low/mid/high à null).
+- **Synthèse par millésime** : la même fonction (`computeComparableStats`) calcule
+  la cote publique `wine_market_summary` après chaque synchronisation ; là,
+  moins de 3 ventes donne `donnees-insuffisantes` (aucune estimation publiée,
+  pas de repli). Détails : [données de marché](market-data.md).
 - **Algo** : prix normalisés à l'équivalent 75 cl, pondérés par récence
   (demi-vie 12 mois) et format ; `mid` = médiane pondérée, `low/high` = P25/P75
   pondérés ; l'état s'applique en dernier.
 - **Traçabilité** : chaque estimation expose `comparablesUsed` (source, prix,
   date, pondération, référence), `sources`, `asOf`.
-- **Repli** (< 3 comparables) : barème appellation/domaine × multiplicateurs
-  millésime/qualité, `basis: repli-heuristique` + `fallbackReason`.
-  **Aucune composante aléatoire** : `seededRandom` a été retiré du chemin de
-  valorisation (deux appels identiques → même résultat).
+- **Données insuffisantes** (< 3 comparables) : `basis: donnees-insuffisantes`,
+  `estimatedLow/Mid/High: null` + `insufficientReason`. Les rares ventes
+  trouvées restent listées dans `comparablesUsed`/`stats`. Il n'existe plus de
+  barème de repli : aucune estimation n'est inventée (scan, cave, alertes,
+  rapports). Déterministe : deux appels identiques → même résultat.
+- **Valeur déclarée ≠ cote** : `valeurUnitaire` d'une bouteille est la valeur
+  déclarée par le propriétaire (prix d'achat ou estimation, 0 = non
+  renseignée). La cote de marché n'est jamais recopiée dedans ; le scan ne
+  l'alimente qu'avec la saisie facultative « Prix d'achat / valeur déclarée ».
+  `confiance`/`liquidite` à 0 signifient « inconnu » et sont exclus des moyennes.
+- **Agrégats** (`/api/analytics/portfolio`) : la valeur de marché ne somme que
+  les bouteilles cotées ; `coverage` compte les bouteilles avec/sans cote ; la
+  plus-value latente ne porte que sur les positions cotées ET à valeur
+  déclarée ; volatilité/liquidité valent null sans donnée. L'alerte « pic de
+  valeur » exige une cote ; les alertes d'apogée sont des fenêtres
+  indicatives (région × millésime) et le disent. L'historique (#72) n'archive
+  que des cotes issues de ventes comparables.
 
 ## Score de confiance (#70)
 
@@ -79,5 +106,6 @@ liquidité, écart marché/valeur en cave. Chaque action (`boire`/`garder`/
 | POST | `/api/reports` | JWT | crée un rapport de valorisation |
 | GET | `/api/reports`, `/api/reports/:id` | JWT | liste / détail (+ `signatureValid`) |
 | POST | `/api/reports/:id/certify` / `:id/reject` | JWT + admin | contre-signature expert |
+| GET | `/api/market/*` | public / admin | données de marché, voir [market-data.md](market-data.md) |
 | PATCH | `/api/auth/profile` | JWT | mise à jour du profil (#25) |
 | POST | `/api/auth/change-password` | JWT | changement de mot de passe (#25) |

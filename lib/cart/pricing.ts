@@ -15,7 +15,7 @@
  * sont des instantanés pris au moment de l'ajout.
  */
 
-/** Taux de TVA appliqué aux vins et spiritueux. */
+/** Taux de TVA appliqué aux vins et champagnes. */
 export const TVA_RATE = 0.2;
 
 /** Forfait de livraison assurée, TTC. */
