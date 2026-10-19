@@ -127,7 +127,7 @@ test: ajout / modification de tests
 |--------|--------|
 | Ayman | [@yakohhhh](https://github.com/yakohhhh) |
 | Paul | [@paullz57](https://github.com/paullz57) |
-| Niedra | [@niedraa](https://github.com/niedraa) |
+| Adrien | [@niedraa](https://github.com/niedraa) |
 | Matteo | [@matteospringmann](https://github.com/matteospringmann) |
-| Gvbin | [@Gvbin](https://github.com/Gvbin) |
-| Kel | [@Kel6044](https://github.com/Kel6044) |
+| Gabin | [@Gvbin](https://github.com/Gvbin) |
+| Kelyan | [@Kel6044](https://github.com/Kel6044) |
