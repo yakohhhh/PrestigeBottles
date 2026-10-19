@@ -22,20 +22,20 @@ migration `supabase/migrations/20261019000500_source_faits_publics.sql`.
 
 | Nature | Lignes | Dont 36 derniers mois |
 | --- | ---: | ---: |
-| Enchère, frais acheteur inclus (`enchere_frais_inclus`) | 242 | 167 |
+| Enchère, frais acheteur inclus (`enchere_frais_inclus`) | 300 | 225 |
 | Prix public de monopole (TTC) (`prix_marchand`) | 88 | 88 |
 | Transaction de bourse (in bond) (`transaction_bourse`) | 16 | 16 |
-| **Total** | **346** | **271** |
+| **Total** | **404** | **329** |
 
-Répartition par année : 2010 (1), 2020 (14), 2021 (36), 2022 (9), 2023 (16), 2024 (57), 2025 (67), 2026 (146).
+Répartition par année : 2010 (1), 2020 (14), 2021 (36), 2022 (9), 2023 (28), 2024 (66), 2025 (82), 2026 (168).
 
-Maisons de ventes, bourse et monopoles (16) : Acker (73), Sotheby's (48), Systembolaget (46), Waddington's (35), Vinmonopolet (30), Baghera/wines (26), Christie's (22), Zachys (17), Liv-ex (16), Bonhams (12), SAQ (7), LCBO (5), Strauss & Co (5), Hart Davis Hart (2), Finarte (1), Langton's (1).
+Maisons de ventes, bourse et monopoles (16) : Waddington's (85), Acker (73), Sotheby's (48), Systembolaget (46), Vinmonopolet (30), Baghera/wines (26), Christie's (22), Zachys (17), Liv-ex (16), Bonhams (13), Strauss & Co (12), SAQ (7), LCBO (5), Hart Davis Hart (2), Finarte (1), Langton's (1).
 
-Pages sources par site (20 sites, 194 pages) : wineindustryadvisor.com (81), systembolaget.se (46), decanter.com (42), vinmonopolet.no (30), waddingtons.ca (23), auction.zachys.com (17), wineinvestment.com (17), liv-ex.com (16), thedrinksbusiness.com (16), macaubusiness.com (12), wine.waddingtons.ca (12), bonhams.com (10), saq.com (7), lcbo.com (5), straussart.co.za (5), sothebys.com (2), winespectator.com (2), businesswire.com (1), endeavourgroup.com.au (1), winenews.it (1).
+Pages sources par site (20 sites, 252 pages) : wineindustryadvisor.com (81), waddingtons.ca (73), systembolaget.se (46), decanter.com (42), vinmonopolet.no (30), auction.zachys.com (17), wineinvestment.com (17), liv-ex.com (16), thedrinksbusiness.com (16), macaubusiness.com (12), straussart.co.za (12), wine.waddingtons.ca (12), bonhams.com (11), saq.com (7), lcbo.com (5), sothebys.com (2), winespectator.com (2), businesswire.com (1), endeavourgroup.com.au (1), winenews.it (1).
 
-68 vins du référentiel, 254 couples vin × millésime.
+68 vins du référentiel, 256 couples vin × millésime.
 
-Couples vin × millésime avec au moins 3 ventes conclues sur 36 mois (donc une cote publiée) : Château Lafite Rothschild 1870 (5), Louis Roederer Cristal 2012 (5), Domaine de la Romanée-Conti La Tâche 1999 (4), Domaine de la Romanée-Conti Romanée-Conti 1999 (4), Château Lafite Rothschild 1869 (3), Château Latour 1900 (3), Château Latour 1961 (3), Domaine de la Romanée-Conti La Tâche 1971 (3), Domaine de la Romanée-Conti La Tâche 1990 (3), Sassicaia 2021 (3).
+Couples vin × millésime avec au moins 3 ventes conclues sur 36 mois (donc une cote publiée) : Antinori Tignanello 2016 (6), Dominus 2013 (6), Louis Roederer Cristal Rosé 2012 (6), Sassicaia 2017 (6), Château Lafite Rothschild 1870 (5), Château Margaux 2005 (5), Krug Grande Cuvée NV (5), Louis Roederer Cristal 2012 (5), Sassicaia 2015 (5), Sassicaia 2016 (5), Domaine de la Romanée-Conti La Tâche 1999 (4), Domaine de la Romanée-Conti Romanée-Conti 1999 (4), Louis Roederer Cristal 2008 (4), Sassicaia 2018 (4), Sassicaia 2019 (4), Château Lafite Rothschild 1869 (3), Château Latour 1900 (3), Château Latour 1961 (3), Dom Pérignon 1996 (3), Dom Pérignon P2 2002 (3), Domaine de la Romanée-Conti La Tâche 1971 (3), Domaine de la Romanée-Conti La Tâche 1990 (3), Louis Roederer Cristal 2009 (3), Salon Blanc de Blancs Le Mesnil 1996 (3), Sassicaia 2014 (3), Sassicaia 2020 (3), Sassicaia 2021 (3).
 
 <!-- couverture:fin -->
 
@@ -49,6 +49,10 @@ par source et par nature, ont été relues sur leur page par un vérificateur qu
 n'avait pas constitué le jeu : 44 confirmées (vin, millésime, prix ramené à la
 bouteille, devise, format, date, vente conclue), 1 non vérifiable (fourchette
 hebdomadaire Liv-ex sans date ni taille de caisse, retirée avec sa jumelle).
+Les compléments collectés ensuite (pages de lots) ont été contrôlés de même
+sur 16 lignes : 16 confirmées ; pour 8 d'entre elles, la date ou la quantité
+vient de la page de la vente ou de l'adresse de la page plutôt que du texte du
+lot.
 Ce contrôle a aussi fait corriger les jéroboams de 3 L (traités à tort comme
 4,5 L) et attribuer l'origine des frais acheteur (`publie` / `deduit`), dont
 la règle concorde avec le vérificateur sur les 32 enchères de l'échantillon.
@@ -153,6 +157,14 @@ Le pipeline commun s'applique (voir [pipeline-donnees.md](pipeline-donnees.md),
   aucune cote n'est extrapolée.
 - **Biais de sélection** : la presse et les communiqués mettent en avant les
   records et les lots phares ; les ventes ordinaires sont sous-représentées.
+- **Concentration** : les pages de lots publiques sont rares ; une maison
+  (Waddington's, Toronto, prix en dollars canadiens) fournit une grande part
+  des ventes récentes de Sassicaia, Cristal ou Dominus. Ce sont de vraies
+  ventes, mais d'un seul marché.
+- **Éditions et TVA** : le référentiel ne distingue pas les éditions d'un
+  champagne non millésimé (Krug Grande Cuvée 168e, 169e… sont toutes `NV`) ;
+  les prix de Strauss & Co incluent la TVA sud-africaine sur la commission
+  (prix payé par l'acheteur, conforme à la convention).
 - **Précision** : un article arrondit parfois un prix ; le texte de la page
   précise rarement l'état des bouteilles (toujours `non-renseigne`).
 - **Fraîcheur** : le jeu ne se met à jour qu'en revue de code. Il amorce la

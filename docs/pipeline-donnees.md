@@ -251,8 +251,8 @@ Mesurées sur l'instantané (voir la section « Limites observées » du rapport
 - **Nature** : aucune vente conclue dans une source ouverte : sans flux
   licencié ou import de ventes, les seules ventes conclues sont celles du jeu
   `faits-publics` (quelques centaines de faits publiés), qui ne suffisent à
-  une cote que pour quelques millésimes ; les repères « prix de détail »
-  restent des prix de rayon.
+  une cote que pour quelques dizaines de millésimes ; les repères « prix de
+  détail » restent des prix de rayon.
 - **Référentiel** : centré sur les cuvées de prestige ; les cuvées courantes
   vues en rayon sont créées depuis leur code-barres, rattachées au producteur
   existant quand il est connu.

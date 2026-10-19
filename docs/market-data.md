@@ -284,7 +284,7 @@ mémoire. `MARKET_MEMORY_STORE=0` désactive ce mode (réponses vides,
 conclues sur 36 mois, une cote reste `donnees-insuffisantes` (tendance et
 liquidité nulles) : seuls les prix marchands (min / moyenne / max) et la
 dernière vente connue sont publiés. Les ventes du jeu `faits-publics` suffisent
-pour quelques millésimes seulement (liste dans
+pour quelques dizaines de millésimes seulement (liste dans
 [donnees-faits-publics.md](donnees-faits-publics.md)).
 
 ## Synchronisation automatique
