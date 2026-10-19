@@ -11,8 +11,15 @@
 export const FIRST_ECB_DAY = '1999-01-04';
 /** Devises publiées par la BCE : conversion possible au taux du jour de la vente. */
 export const ECB_CURRENCIES = new Set(['EUR', 'USD', 'GBP', 'CHF', 'HKD', 'SGD', 'JPY', 'AUD', 'CAD', 'CNY', 'SEK', 'NOK', 'DKK', 'NZD', 'KRW', 'ZAR']);
-/** Taux approximatifs (1 EUR = x) pour le seul contrôle de vraisemblance ; le pipeline applique le taux BCE du jour. */
-export const APPROX_RATES = { EUR: 1, USD: 1.1, GBP: 0.85, CHF: 0.95, HKD: 8.6, SGD: 1.45, JPY: 160, AUD: 1.65, CAD: 1.5, CNY: 7.8, SEK: 11.4, NOK: 11.7, DKK: 7.46, NZD: 1.8, KRW: 1480, ZAR: 20 };
+/**
+ * Taux approximatifs (1 EUR = x) pour le seul contrôle de vraisemblance (BCE du
+ * 16/10/2026 pour les 9 devises suivies, ordre de grandeur pour les autres) ;
+ * le pipeline applique le taux BCE du jour de chaque vente.
+ */
+export const APPROX_RATES = {
+  EUR: 1, USD: 1.1253, GBP: 0.84385, CHF: 0.9272, HKD: 8.8316, SGD: 1.4395, JPY: 177.82, AUD: 1.6171, CAD: 1.5935, CNY: 7.524,
+  SEK: 11.2, NOK: 11.7, DKK: 7.46, NZD: 1.9, KRW: 1550, ZAR: 20,
+};
 export const FORMAT_ML = { 'demi-bouteille': 375, bouteille: 750, magnum: 1500, 'double-magnum': 3000, jeroboam: 4500, rehoboam: 4500, mathusalem: 6000, imperiale: 6000 };
 export const KINDS = new Set(['enchere_frais_inclus', 'enchere_marteau', 'transaction_bourse', 'prix_marchand']);
 /** Au plus 12 lots par vente : quelques lots, jamais le tableau de résultats d'une vente. */
