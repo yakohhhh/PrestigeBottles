@@ -116,6 +116,13 @@ export interface ScanData {
   detectedRegion: Region;
   detectedQuality: string;
   scannedAt: string;
+  /** Code EAN lu sur la photo. */
+  barcode?: string | null;
+  /** Identification par code-barres (Open Food Facts) ou par lecture de l'étiquette. */
+  identifiedBy?: 'code-barres' | 'etiquette';
+  productName?: string | null;
+  /** Spiritueux reconnu : hors périmètre du site. */
+  outOfScope?: boolean;
 }
 
 export interface ValuationResult {

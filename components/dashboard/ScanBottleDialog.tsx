@@ -40,6 +40,9 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [quantite, setQuantite] = useState(1);
+  // Résultat corrigeable avant l'ajout : l'OCR peut se tromper et une
+  // contre-étiquette n'indique souvent pas le millésime.
+  const [draft, setDraft] = useState({ nom: "", appellation: "", millesime: "" });
   const [isDragging, setIsDragging] = useState(false);
   const [adding, setAdding] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -75,6 +78,11 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
     try {
       const result = await scanLabel(file);
       setScanResult(result);
+      setDraft({
+        nom: result.scanData.detectedDomain === "Domaine Inconnu" ? "" : result.scanData.detectedDomain,
+        appellation: result.scanData.detectedAppellation === "Inconnu" ? "" : result.scanData.detectedAppellation,
+        millesime: result.scanData.detectedVintage ? String(result.scanData.detectedVintage) : "",
+      });
       setStep("result");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Erreur inconnue";
@@ -167,21 +175,20 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
     if (file) processFile(file);
   };
 
+  const draftMillesimeInvalid = draft.millesime.trim() !== "" && !/^(\d{4}|NV)$/i.test(draft.millesime.trim());
+  const draftComplete =
+    draft.nom.trim().length > 0 && /^(\d{4}|NV)$/i.test(draft.millesime.trim()) && !scanResult?.scanData.outOfScope;
+
   const handleConfirm = async () => {
-    if (!scanResult) return;
+    if (!scanResult || !draftComplete) return;
     setAdding(true);
     try {
       const { scanData, valuation } = scanResult;
       const bottle = await createBottle({
-        nom: scanData.detectedDomain,
-        appellation:
-          scanData.detectedAppellation !== "Inconnu"
-            ? scanData.detectedAppellation
-            : scanData.detectedDomain,
+        nom: draft.nom.trim(),
+        appellation: draft.appellation.trim() || draft.nom.trim(),
         region: scanData.detectedRegion as Region,
-        millesime: scanData.detectedVintage
-          ? String(scanData.detectedVintage)
-          : "NV",
+        millesime: draft.millesime.trim().toUpperCase(),
         quantite,
         valeurUnitaire: valuation.estimatedMid,
         confiance: valuation.confidence,
@@ -354,7 +361,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="text-base font-bold text-charcoal leading-tight">
-                      {scanResult.scanData.detectedDomain}
+                      {draft.nom || "Bouteille non identifiée"}
                     </h3>
                     <span
                       className={cn(
@@ -389,8 +396,60 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                       </span>
                     )}
                   </div>
+                  <p className="mt-1.5 text-[11px] text-slate">
+                    {scanResult.scanData.identifiedBy === "code-barres"
+                      ? `Identifiée par code-barres ${scanResult.scanData.barcode} (Open Food Facts${scanResult.scanData.productName ? ` : ${scanResult.scanData.productName}` : ""})`
+                      : scanResult.scanData.barcode
+                      ? `Code-barres ${scanResult.scanData.barcode} inconnu : identification par lecture de l'étiquette`
+                      : "Identification par lecture de l'étiquette"}
+                  </p>
                 </div>
               </div>
+
+              {scanResult.scanData.outOfScope && (
+                <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
+                  Ce code-barres correspond à un spiritueux : Prestige Bottles ne suit que les vins et champagnes.
+                </p>
+              )}
+
+              {/* Vérification avant ajout */}
+              <fieldset className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_7rem]">
+                <legend className="sr-only">Vérifier les informations lues</legend>
+                <label className="space-y-1 text-xs font-medium text-charcoal">
+                  Nom du vin
+                  <Input
+                    value={draft.nom}
+                    onChange={(e) => setDraft((d) => ({ ...d, nom: e.target.value }))}
+                    placeholder="Château, domaine ou cuvée"
+                    className="border-surface-border text-sm font-normal"
+                  />
+                </label>
+                <label className="space-y-1 text-xs font-medium text-charcoal">
+                  Appellation
+                  <Input
+                    value={draft.appellation}
+                    onChange={(e) => setDraft((d) => ({ ...d, appellation: e.target.value }))}
+                    placeholder="ex. Saint-Joseph"
+                    className="border-surface-border text-sm font-normal"
+                  />
+                </label>
+                <label className="space-y-1 text-xs font-medium text-charcoal">
+                  Millésime
+                  <Input
+                    value={draft.millesime}
+                    onChange={(e) => setDraft((d) => ({ ...d, millesime: e.target.value }))}
+                    placeholder="2018 ou NV"
+                    inputMode="numeric"
+                    aria-invalid={draftMillesimeInvalid}
+                    className="border-surface-border text-sm font-normal"
+                  />
+                </label>
+              </fieldset>
+              {!scanResult.scanData.detectedVintage && (
+                <p className="-mt-2 text-[11px] text-amber-700">
+                  Millésime non lu sur l&apos;étiquette : saisissez-le (ou « NV » pour un non millésimé).
+                </p>
+              )}
 
               {/* Valuation card */}
               <div className="bg-surface-bg rounded-xl p-4 grid grid-cols-3 gap-3">
@@ -508,7 +567,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
               <Button
                 size="sm"
                 onClick={handleConfirm}
-                disabled={adding}
+                disabled={adding || !draftComplete}
                 className="bg-wine hover:bg-wine-hover text-white text-xs px-5 shadow-sm"
               >
                 {adding ? (

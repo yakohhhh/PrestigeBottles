@@ -11,10 +11,23 @@ import {
   APPELLATIONS,
   KNOWN_DOMAINS,
   DOMAIN_KEYWORDS,
-  QUALITY_KEYWORDS,
 } from '../shared/wine-database';
-import { recognizeAppellation, recognizeKnownWine } from '../shared/label-recognition';
+import { normalizeLabelText, recognizeAppellation, recognizeKnownWine } from '../shared/label-recognition';
 import { estimateValue } from '../shared/valuation';
+import type { BarcodeLookupResult } from '../market-data/contract';
+import { OpenFoodFactsClient } from '../market-data/connectors/open-food-facts';
+import { decodeBarcode } from './barcode';
+import { detectAppellation, detectQuality, mergeOcrTexts, pickDomainLine, splitLines } from './label-parsing';
+
+/** Passes Tesseract : le haut de l'étiquette (nom, appellation) puis l'étiquette entière. */
+const OCR_PASSES: { crop: 'haut' | 'entier'; width: number; psm: PSM }[] = [
+  { crop: 'haut', width: 1600, psm: PSM.SINGLE_BLOCK },
+  { crop: 'haut', width: 1600, psm: PSM.AUTO },
+  { crop: 'haut', width: 1600, psm: PSM.SPARSE_TEXT },
+  { crop: 'entier', width: 1600, psm: PSM.AUTO },
+  { crop: 'entier', width: 1600, psm: PSM.SINGLE_BLOCK },
+  { crop: 'entier', width: 2800, psm: PSM.AUTO },
+];
 
 /** Données d'entraînement Tesseract embarquées quand disponibles, CDN sinon
  * (environnements serverless comme Vercel où les fichiers ne sont pas déployés). */
@@ -34,7 +47,41 @@ export class OcrService {
     private readonly market: MarketValuationService,
     // Absent en mode embarqué (Vercel), où le service est construit sans Nest.
     @Optional() private readonly metrics?: MetricsService,
+    // Identification par code-barres ; désactivée dans les tests (aucun réseau)
+    // et avec OCR_BARCODE_LOOKUP=0.
+    @Optional() private readonly openFoodFacts?: OpenFoodFactsClient,
   ) {}
+
+  private barcodeClient(): OpenFoodFactsClient | null {
+    if (this.openFoodFacts) return this.openFoodFacts;
+    if (process.env.NODE_ENV === 'test' || process.env.OCR_BARCODE_LOOKUP === '0') return null;
+    return new OpenFoodFactsClient();
+  }
+
+  /** Code-barres de la photo puis fiche Open Food Facts ; `null` si absent ou injoignable. */
+  private async identifyByBarcode(imageBuffer: Buffer): Promise<{ code: string; product: BarcodeLookupResult | null } | null> {
+    const code = await decodeBarcode(imageBuffer).catch(() => null);
+    if (!code) return null;
+    const client = this.barcodeClient();
+    if (!client) return { code, product: null };
+    try {
+      const product = await client.lookupBarcode(code);
+      return { code, product: product.found ? product : null };
+    } catch (error) {
+      console.warn('⚠️ Open Food Facts indisponible pour le code-barres', code, error instanceof Error ? error.message : String(error));
+      return { code, product: null };
+    }
+  }
+
+  /** Appellation d'une fiche Open Food Facts (catégorie « fr:saint-joseph » ou nom du produit). */
+  private appellationFromProduct(product: BarcodeLookupResult): string | null {
+    for (const tag of product.categories) {
+      const label = tag.replace(/^[a-z]{2}:/, '').replace(/-/g, ' ');
+      const match = Object.keys(APPELLATIONS).find((name) => normalizeLabelText(name) === normalizeLabelText(label));
+      if (match) return match;
+    }
+    return product.name ? recognizeAppellation(product.name) : null;
+  }
   private readonly ollamaUrl = process.env.OLLAMA_URL || 'http://localhost:11434';
   private readonly ollamaModel =
     process.env.OLLAMA_SCAN_MODEL || process.env.OLLAMA_MODEL || 'kimi-k2.5:cloud';
@@ -44,6 +91,9 @@ export class OcrService {
 
   async scanLabel(imageBuffer: Buffer): Promise<ScanResult> {
     let rawText = '';
+    // Le code-barres est lu en parallèle de l'OCR : il identifie la bouteille
+    // de façon fiable quand Open Food Facts la connaît.
+    const barcodePromise = Buffer.isBuffer(imageBuffer) ? this.identifyByBarcode(imageBuffer) : Promise.resolve(null);
 
     try {
       if (!Buffer.isBuffer(imageBuffer)) {
@@ -68,69 +118,35 @@ export class OcrService {
       try {
         console.log(`🖼️ Raw buffer: ${imageBuffer.length} bytes, header: ${imageBuffer.slice(0, 4).toString('hex')}`);
 
-        // Prepare multiple versions of the image to maximise OCR chances
-        const versions: Buffer[] = [];
-
-        try {
-          // Version 1: upscale + grayscale + normalise (standard)
-          versions.push(
-            await sharp(imageBuffer)
-              .resize({ width: 2800, withoutEnlargement: false })
-              .grayscale()
-              .normalise()
-              .png()
-              .toBuffer()
-          );
-          // Version 2: upscale + grayscale + threshold (binarize for clean labels)
-          versions.push(
-            await sharp(imageBuffer)
-              .resize({ width: 2800, withoutEnlargement: false })
-              .grayscale()
-              .threshold(140)
-              .png()
-              .toBuffer()
-          );
-          // Version 3: original converted to high-res PNG, no other processing
-          versions.push(
-            await sharp(imageBuffer)
-              .resize({ width: 2000, withoutEnlargement: false })
-              .png()
-              .toBuffer()
-          );
-          console.log(`🔧 Prepared ${versions.length} image versions`);
-        } catch (sharpErr) {
-          console.warn('⚠️ sharp failed, using raw buffer:', sharpErr instanceof Error ? sharpErr.message : String(sharpErr));
-          versions.push(imageBuffer);
-        }
-
-        const langPath = resolveLangPath();
-        console.log(`📁 langPath: ${langPath}`);
-
+        // Plusieurs passes, toutes conservées puis fusionnées : la meilleure
+        // lecture du nom (souvent calligraphié en haut) et celle du texte
+        // courant ne viennent pas de la même passe.
+        // Orientation EXIF appliquée d'abord : les dimensions du recadrage
+        // correspondent alors à l'image telle qu'elle a été photographiée.
+        const oriented = await sharp(imageBuffer).rotate().png().toBuffer();
+        const metadata = await sharp(oriented).metadata();
         const worker = await createWorker('eng+fra', 1, {
-          langPath,
+          langPath: resolveLangPath(),
           logger: () => {},
           errorHandler: () => {},
         });
 
-        // Try each version and each PSM mode, keep the best result
-        const psmModes = [PSM.AUTO, PSM.SINGLE_BLOCK, PSM.SPARSE_TEXT]; // auto, uniform block, sparse text
-        let bestText = '';
-
-        for (const buf of versions) {
-          for (const psm of psmModes) {
-            await worker.setParameters({ tessedit_pageseg_mode: psm });
-            const { data } = await worker.recognize(buf);
-            const candidate = data.text.trim();
-            if (candidate.length > bestText.length) {
-              bestText = candidate;
+        const texts: string[] = [];
+        try {
+          for (const pass of OCR_PASSES) {
+            let image = sharp(oriented);
+            if (pass.crop === 'haut' && metadata.width && metadata.height) {
+              image = image.extract({ left: 0, top: 0, width: metadata.width, height: Math.max(1, Math.round(metadata.height * 0.35)) });
             }
-            if (bestText.length > 50) break; // good enough
+            const buffer = await image.resize({ width: pass.width, withoutEnlargement: false }).grayscale().normalise().png().toBuffer();
+            await worker.setParameters({ tessedit_pageseg_mode: pass.psm });
+            const { data } = await worker.recognize(buffer);
+            texts.push(data.text.trim());
           }
-          if (bestText.length > 50) break;
+        } finally {
+          await worker.terminate();
         }
-
-        await worker.terminate();
-        rawText = bestText;
+        rawText = mergeOcrTexts(texts);
         console.log(`📄 Tesseract result (${rawText.length} chars):`, rawText.substring(0, 300));
       } catch (tessErr) {
         console.warn('⚠️ Tesseract also failed:', tessErr instanceof Error ? tessErr.message : String(tessErr));
@@ -146,17 +162,26 @@ export class OcrService {
     // erreurs OCR : une étiquette « CHÂTEAU MARGAUX » (ou mal lue « CHATEAV
     // MARGAVX ») est ramenée au domaine canonique du référentiel.
     const recognized = recognizeKnownWine(rawText);
+    const barcode = await barcodePromise;
+    const product = barcode?.product ?? null;
+    const lines = splitLines(rawText);
+    const ocrAppellation = detectAppellation(lines);
 
-    const domain = recognized?.domain || modelExtraction?.detectedDomain || this.detectDomain(rawText);
+    const domain =
+      recognized?.domain ||
+      product?.brand ||
+      modelExtraction?.detectedDomain ||
+      this.detectDomain(rawText, lines, ocrAppellation);
     const vintage = modelExtraction?.detectedVintage ?? this.detectVintage(rawText);
     const appellation =
       recognized?.appellation ||
+      (product ? this.appellationFromProduct(product) : null) ||
       modelExtraction?.detectedAppellation ||
-      recognizeAppellation(rawText) ||
-      this.detectAppellation(rawText);
-    const quality = modelExtraction?.detectedQuality || this.detectQuality(rawText);
+      ocrAppellation ||
+      'Inconnu';
+    const quality = modelExtraction?.detectedQuality || detectQuality(lines);
     const region = recognized?.region || modelExtraction?.detectedRegion || this.detectRegion(domain, appellation);
-    const confidence = this.calculateConfidence(domain, vintage, appellation, quality);
+    const confidence = Math.min(98, this.calculateConfidence(domain, vintage, appellation, quality) + (product ? 15 : 0));
 
     const scanData: ScanData = {
       rawText,
@@ -167,6 +192,10 @@ export class OcrService {
       detectedRegion: region,
       detectedQuality: quality,
       scannedAt: new Date().toISOString(),
+      barcode: barcode?.code ?? null,
+      identifiedBy: product ? 'code-barres' : 'etiquette',
+      productName: product?.name ?? null,
+      outOfScope: product?.isSpirit ?? false,
     };
 
     const valuation = estimateValue(scanData);
@@ -380,7 +409,12 @@ ${rawText}`;
     return match ? parseInt(match[1], 10) : null;
   }
 
-  private detectDomain(text: string): string {
+  /**
+   * Domaine connu du référentiel, puis « Château/Domaine/Clos… » dans une ligne
+   * courte, puis la ligne qui ressemble le plus à un titre. Jamais une phrase de
+   * description ni une mention légale.
+   */
+  private detectDomain(text: string, lines: string[], appellation: string | null): string {
     if (!text) return 'Domaine Inconnu';
     const normalized = text.toLowerCase();
     for (const domainName of Object.keys(KNOWN_DOMAINS)) {
@@ -388,39 +422,15 @@ ${rawText}`;
         return domainName;
       }
     }
+    const shortLines = lines.filter((line) => line.split(/\s+/).length <= 6);
     for (const keyword of DOMAIN_KEYWORDS) {
       const regex = new RegExp(`(${keyword}[\\s\\w'-]+)`, 'i');
-      const match = text.match(regex);
-      if (match) {
-        return match[1].trim().replace(/\n/g, ' ').substring(0, 40);
+      for (const line of shortLines) {
+        const match = line.match(regex);
+        if (match) return match[1].trim().substring(0, 40);
       }
     }
-    const lines = text.split('\n').filter((l) => l.trim().length > 0);
-    return lines[0]?.trim() || 'Domaine Inconnu';
-  }
-
-  private detectAppellation(text: string): string {
-    if (!text) return 'Inconnu';
-    const normalized = text.toLowerCase();
-    const sorted = Object.keys(APPELLATIONS).sort((a, b) => b.length - a.length);
-    for (const appName of sorted) {
-      if (normalized.includes(appName.toLowerCase())) {
-        return appName;
-      }
-    }
-    return 'Inconnu';
-  }
-
-  private detectQuality(text: string): QualityTier {
-    if (!text) return 'Inconnu';
-    const normalized = text.toLowerCase();
-    const sorted = Object.keys(QUALITY_KEYWORDS).sort((a, b) => b.length - a.length);
-    for (const keyword of sorted) {
-      if (normalized.includes(keyword.toLowerCase())) {
-        return QUALITY_KEYWORDS[keyword];
-      }
-    }
-    return 'Inconnu';
+    return pickDomainLine(lines, appellation) ?? 'Domaine Inconnu';
   }
 
   private detectRegion(domain: string, appellation: string): Region {

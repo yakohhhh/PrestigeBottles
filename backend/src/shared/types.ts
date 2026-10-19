@@ -91,6 +91,14 @@ export interface ScanData {
   detectedRegion: Region;
   detectedQuality: QualityTier;
   scannedAt: string;
+  /** Code EAN lu sur la photo, s'il y en a un. */
+  barcode?: string | null;
+  /** Origine de l'identification : code-barres (Open Food Facts) ou lecture de l'étiquette. */
+  identifiedBy?: 'code-barres' | 'etiquette';
+  /** Nom du produit tel que publié par Open Food Facts. */
+  productName?: string | null;
+  /** Spiritueux reconnu par le code-barres : hors périmètre du site. */
+  outOfScope?: boolean;
 }
 
 export interface ValuationResult {
