@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { renderCoverage, renderDataModule } from './mettre-a-jour.mjs';
-import { externalRef, mergeIdenticalLots, normalizeCandidate, premiumBasis, quotedVintages, sameFact } from './regles.mjs';
+import { externalRef, isWithdrawnShelfPrice, mergeIdenticalLots, normalizeCandidate, premiumBasis, quotedVintages, sameFact } from './regles.mjs';
 
 const referentiel = [
   { name: 'Petrus', producer: 'Petrus', wineType: 'vin_rouge' },
@@ -82,6 +82,15 @@ test('bourse : fourchette de la semaine écartée ; TVA déclarée par nature', 
   assert.match(reason(sale({ ...trade, evidence: 'Changing hands between £6,000 and £6,200' })), /fourchette/);
   assert.equal(keep(sale({ ...trade, evidence: 'last traded at £4,800 per 12x75' })).includes_vat, false);
   assert.equal(keep(sale({ kind: 'prix_marchand', venue: 'Systembolaget', currency: 'SEK', price: 9000, lot_quantity: 1 })).includes_vat, true);
+});
+
+test('prix public d’un produit épuisé (dernier prix sans date) écarté, rupture de livraison gardée', () => {
+  const shelf = { kind: 'prix_marchand', venue: 'SAQ', currency: 'CAD', price: 400, lot_quantity: 1 };
+  assert.match(reason(sale({ ...shelf, notes: 'Épuisé : prix affiché = dernier prix public, date de fixation non indiquée.' })), /épuisé/);
+  assert.equal(isWithdrawnShelfPrice('Not available online, Not available in stores'), true);
+  assert.equal(isWithdrawnShelfPrice('Not available online, Check quantities in stores'), false);
+  assert.equal(isWithdrawnShelfPrice('Rupture de stock pour la livraison (« Sluttsolgt »), achat possible en magasin.'), false);
+  assert.equal(keep(sale({ ...shelf, notes: 'Not available in stores ; Add to cart (vente en ligne).' })).kind, 'prix_marchand');
 });
 
 test('frais acheteur déduits quand la note raisonne sur un marteau rond', () => {

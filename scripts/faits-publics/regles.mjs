@@ -63,6 +63,19 @@ export function premiumBasis(row, evidence) {
 }
 
 /**
+ * Prix public d'un produit épuisé ou retiré de la vente : la fiche garde le
+ * dernier prix sans dire de quand il date (SAQ notamment), ce n'est pas un
+ * prix du jour. Une rupture de livraison avec achat en magasin reste un prix courant.
+ */
+export function isWithdrawnShelfPrice(notes = '') {
+  return (
+    /épuisé|sold out|date de fixation non indiquée|dernier prix public|peut être ancien/i.test(notes) ||
+    (/not available online/i.test(notes) && /not available in stores/i.test(notes)) ||
+    (/non disponible en ligne/i.test(notes) && /(non disponible en succursale|ni en succursale)/i.test(notes))
+  );
+}
+
+/**
  * Normalise une ligne candidate ou l'écarte. `referentiel` : vins
  * `{ name, producer, wineType }` ; `version` : date du relevé (AAAA-MM-JJ).
  * Renvoie `{ row, evidence }` ou `{ drop: motif }`.
@@ -133,6 +146,7 @@ export function normalizeCandidate(raw, { referentiel, version }) {
   if (/idealwine/i.test(notes)) return { drop: 'note appuyée sur une page iDealwine' };
   if (/^BC Liquor/i.test(row.venue)) return { drop: 'BC Liquor : prix hors taxes, date au mois' };
   if (/premium content/i.test(notes)) return { drop: "page réservée aux membres (« Premium content »)" };
+  if (row.kind === 'prix_marchand' && isWithdrawnShelfPrice(notes)) return { drop: 'produit épuisé : prix affiché sans date' };
   if (row.kind === 'transaction_bourse' && /\bbetween\b/i.test(evidence ?? '')) return { drop: 'bourse : fourchette, pas une transaction' };
   if (/statut de réserve non affich|réserve non affich/i.test(notes)) return { drop: 'vente conclue non attestée' };
   if (row.kind === 'enchere_marteau' && typeof raw.buyer_premium_pct !== 'number') return { drop: 'prix marteau sans taux de frais acheteur publié' };
