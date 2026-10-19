@@ -52,7 +52,7 @@ Source : `docs/demo/rapport-pipeline.md`.
 - Calcul : médiane et quartiles pondérés par l'ancienneté (demi-vie d'un an), explication pas à pas.
 - Une **cote** exige au moins 3 ventes conclues ; un prix de magasin n'est **jamais** présenté comme une valeur de revente.
 
-Source : `backend/src/market/explainable-estimate.ts`, 848 tests verts.
+Source : `backend/src/market/explainable-estimate.ts`, 897 tests verts.
 
 ---
 

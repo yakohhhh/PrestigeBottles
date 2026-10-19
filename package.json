@@ -26,7 +26,8 @@
     "test:automation": "node --test scripts/github/*.node-test.mjs",
     "test:smoke": "node scripts/smoke.mjs",
     "test:security": "playwright test",
-    "test:supabase": "node scripts/test-supabase.mjs"
+    "test:supabase": "node scripts/test-supabase.mjs",
+    "entretiens:synthese": "node scripts/entretiens-synthese.mjs"
   },
   "dependencies": {
     "@number-flow/react": "^0.6.2",

@@ -8,7 +8,7 @@ Tout ce qui suit est rejouable sur la branche `feat/database-supabase-realtime-m
 npm ci
 npm run demo:pipeline        # instantané figé : résultat identique à chaque exécution
 npm run demo:pipeline -- --live   # mêmes étapes sur les API en direct
-npx vitest run               # 848 tests, 97 fichiers (19/10/2026)
+npx vitest run               # 897 tests, 102 fichiers (19/10/2026)
 ```
 
 La démo écrit [`docs/demo/rapport-pipeline.md`](../demo/rapport-pipeline.md) (et `.json`). Deux exécutions produisent des fichiers identiques octet pour octet, vérifié par `diff` et par un test automatisé. Les durées, seules variables, sont dans [`rapport-pipeline-durees.md`](../demo/rapport-pipeline-durees.md).
@@ -22,6 +22,9 @@ La démo écrit [`docs/demo/rapport-pipeline.md`](../demo/rapport-pipeline.md) (
 | [BCE via Frankfurter](https://frankfurter.dev) | Taux de change de référence datés | API publique | Données publiques BCE |
 | Wikidata | Producteurs et maisons de champagne | SPARQL public | CC0 |
 | LWIN (Liv-ex) | Identifiants de vins | Fichier CSV à importer | Creative Commons (variante exacte à confirmer : la page Liv-ex refuse les requêtes automatisées) |
+| [grapeminds](https://grapeminds.eu/developers/wine-api) | Fiche du vin : cépages, accords, profil gustatif, fenêtre de dégustation (pas de prix) | API REST, clé, 250 appels/mois gratuits | [Conditions](https://grapeminds.eu/terms-publicapi) : usage interne, pas de stockage ⇒ consultation à la demande, cache en mémoire seulement |
+
+Panorama complet des sources évaluées, prix compris : [`docs/sources/panorama-api.md`](../sources/panorama-api.md) et [compte rendu de la réunion données](../sources/compte-rendu-reunion-donnees.md).
 
 **Exclu par principe** : aucun scraping. Les conditions d'iDealwine interdisent la réutilisation de leur base. Les sources de ventes conclues (Liv-ex, Wine-Searcher, maisons de ventes, eBay) disposent d'un connecteur, mais restent inactives sans clé ni contrat. Détail : [`docs/pipeline-donnees.md`](../pipeline-donnees.md).
 
@@ -94,7 +97,7 @@ L'estimation est exposée dans l'API (`GET /api/market/wines/:id`, champ `explai
 
 | Sujet | Où vérifier |
 | --- | --- |
-| Base de données (8 migrations, sécurité par ligne, temps réel sans données privées) | `supabase/migrations/`, `docs/database.md`. Collées deux fois de suite dans PostgreSQL embarqué (PGlite), sans erreur. |
+| Base de données (9 migrations, sécurité par ligne, temps réel sans données privées) | `supabase/migrations/`, `docs/database.md`. Collées deux fois de suite dans PostgreSQL embarqué (PGlite), sans erreur. |
 | Revue Copilot de la PR #179 (7 constats) | Corrigée au commit `399d8eb4`, chaque correctif avec son test. |
 | Scan d'étiquette | Code-barres décodé puis identifié par Open Food Facts ; lecture de l'étiquette en plusieurs passes (`backend/src/ocr/`) |
 | CI | Build, lint, tests, audit des dépendances verts sur la PR #179 |
