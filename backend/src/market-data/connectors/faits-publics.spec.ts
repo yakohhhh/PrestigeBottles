@@ -18,7 +18,7 @@ const NOW = new Date(`${FAITS_PUBLICS_VERSION}T12:00:00Z`);
 const DAY = 86_400_000;
 
 /** Devises publiées par la BCE (taux de référence) : conversion possible à la date de la vente. */
-const ECB_CURRENCIES = new Set(['EUR', 'USD', 'GBP', 'CHF', 'HKD', 'SGD', 'JPY', 'AUD', 'CAD', 'CNY', 'SEK', 'NOK', 'DKK', 'NZD', 'KRW']);
+const ECB_CURRENCIES = new Set(['EUR', 'USD', 'GBP', 'CHF', 'HKD', 'SGD', 'JPY', 'AUD', 'CAD', 'CNY', 'SEK', 'NOK', 'DKK', 'NZD', 'KRW', 'ZAR']);
 /** Premier jour des taux de référence de la BCE. */
 const FIRST_ECB_DAY = '1999-01-04';
 const FORMATS = new Set(['demi-bouteille', 'bouteille', 'magnum', 'double-magnum', 'jeroboam', 'rehoboam', 'mathusalem', 'imperiale']);
@@ -32,7 +32,7 @@ const FORBIDDEN_PAGES = [/(^|\.)vivino\.com$/, /(^|\.)cellartracker\.com$/];
 
 /** Taux fictifs stables (1 EUR = x devise) servis par le Frankfurter simulé. */
 const FAKE_RATES: Record<string, number> = {
-  USD: 1.1, GBP: 0.85, CHF: 0.95, HKD: 8.6, SGD: 1.45, JPY: 160, AUD: 1.65, CAD: 1.5, CNY: 7.8, SEK: 11.4, NOK: 11.7, DKK: 7.46, NZD: 1.8, KRW: 1480,
+  USD: 1.1, GBP: 0.85, CHF: 0.95, HKD: 8.6, SGD: 1.45, JPY: 160, AUD: 1.65, CAD: 1.5, CNY: 7.8, SEK: 11.4, NOK: 11.7, DKK: 7.46, NZD: 1.8, KRW: 1480, ZAR: 20,
 };
 
 /** Frankfurter simulé : séries `/{début}..{fin}` (jours ouvrés) ; toute requête date par date échoue (repli détecté). */
