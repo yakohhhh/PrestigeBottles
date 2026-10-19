@@ -6,6 +6,8 @@ import { useParams } from "next/navigation";
 import {
   ArrowLeft,
   Droplets,
+  RefreshCw,
+  Search,
   ExternalLink,
   Gavel,
   Shield,
@@ -44,12 +46,16 @@ import {
 import {
   useBottle,
   useBottleInsight,
+  useLiveQuery,
   useMarketWine,
   useMarketWines,
   useValuationHistory,
 } from "@/lib/realtime";
 import {
   ApiError,
+  lookupBottleMarket,
+  type Bottle,
+  type BottleMarketLookup,
   type BottleInsight,
   type ListMarketWinesParams,
   type MarketObservation,
@@ -246,6 +252,135 @@ function ObservationsTable({
         </tbody>
       </table>
     </div>
+  );
+}
+
+// ─── Recherche de ventes et de prix pour la bouteille ───────────────────────
+
+const LOOKUP_STATUS: Record<string, { label: string; className: string }> = {
+  consultee: { label: "Consultée", className: "border-green-200 bg-green-50 text-green-700" },
+  "non-configuree": { label: "Non configurée", className: "border-surface-border bg-surface-bg text-slate" },
+  indisponible: { label: "Indisponible", className: "border-red-200 bg-red-50 text-red-700" },
+};
+
+/**
+ * Interroge à la demande toutes les sources pour CETTE bouteille (référentiel
+ * du marché, prix relevés pour son code-barres) et dit clairement ce qui a été
+ * consulté et pourquoi aucune vente n'apparaît : jamais de prix inventé.
+ */
+function BottleLookupCard({ bottle }: { bottle: Bottle }) {
+  // Appels sortants (Open Prices) : pas de rechargement au focus, toutes les 10 min au plus.
+  const lookup = useLiveQuery<BottleMarketLookup>({
+    key: `lookup:${bottle.nom}:${bottle.millesime}:${bottle.barcode ?? ""}`,
+    fetcher: () =>
+      lookupBottleMarket({
+        name: bottle.nom,
+        vintage: bottle.millesime,
+        ...(bottle.barcode ? { barcode: bottle.barcode } : {}),
+      }),
+    topics: ["market-sync"],
+    pollMs: 600_000,
+    refetchOnFocus: false,
+  });
+  const result = lookup.data;
+  const loading = lookup.loading;
+  const error = lookup.error && !result ? lookup.error.message : null;
+  const run = lookup.refresh;
+
+  return (
+    <Card className="gap-0 border-surface-border bg-white p-6" aria-busy={loading}>
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="text-sm font-semibold text-charcoal">Recherche de ventes et de prix</h3>
+          <p className="mt-1 text-xs text-slate">
+            Toutes les sources connectées sont interrogées pour « {bottle.nom} {bottle.millesime} »
+            {bottle.barcode ? ` (code-barres ${bottle.barcode})` : ""}.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void run()}
+          disabled={loading}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-surface-border px-3 py-1.5 text-xs font-medium text-charcoal hover:bg-surface-bg disabled:opacity-60"
+        >
+          <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} aria-hidden="true" />
+          {loading ? "Recherche…" : "Relancer la recherche"}
+        </button>
+      </div>
+
+      {error && <DataNotice kind="error" description={error} onRetry={() => void run()} />}
+
+      {!result && !error && (
+        <EmptyState compact icon={Search} title="Recherche en cours dans les sources…" />
+      )}
+
+      {result && (
+        <div className="space-y-5">
+          <p
+            role="status"
+            className={cn(
+              "rounded-lg px-4 py-3 text-sm",
+              result.salesCount > 0 ? "bg-green-50 text-green-800" : "bg-surface-bg text-charcoal",
+            )}
+          >
+            {result.summary}
+          </p>
+
+          {result.shelfPrices.length > 0 && (
+            <div>
+              <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate">
+                Prix relevés en magasin pour ce code-barres
+              </h4>
+              <ul className="divide-y divide-surface-border rounded-lg border border-surface-border">
+                {result.shelfPrices.map((price) => (
+                  <li key={price.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm">
+                    <span className="text-charcoal">
+                      {[price.venue, price.city].filter(Boolean).join(", ") || "Magasin non précisé"}
+                      <span className="ml-2 text-xs text-slate">
+                        <time dateTime={price.date}>{formatDate(price.date)}</time>
+                        {price.discounted ? " · prix remisé" : ""}
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-3">
+                      <span className="font-mono font-semibold text-charcoal">
+                        {price.currency === "EUR" ? formatEur(price.price) : `${formatNumber(price.price)} ${price.currency}`}
+                      </span>
+                      <a
+                        href={price.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-xs text-wine hover:underline"
+                      >
+                        Source <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        <span className="sr-only">(nouvel onglet)</span>
+                      </a>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div>
+            <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate">Sources consultées</h4>
+            <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
+              {result.sources.map((source) => {
+                const status = LOOKUP_STATUS[source.status] ?? LOOKUP_STATUS.consultee;
+                return (
+                  <li key={source.id} className="rounded-lg border border-surface-border px-3 py-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-medium text-charcoal">{source.name}</span>
+                      <Badge className={cn("shrink-0 text-[10px]", status.className)}>{status.label}</Badge>
+                    </div>
+                    <p className="mt-1 text-xs text-slate">{source.note}</p>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+      )}
+    </Card>
   );
 }
 
@@ -606,6 +741,9 @@ export default function BottleDetailPage() {
               </div>
             </Card>
           </div>
+
+          {/* Recherche à la demande dans toutes les sources */}
+          {bottle && <BottleLookupCard key={bottle.id} bottle={bottle} />}
 
           {/* Ventes conclues */}
           <Card className="gap-0 border-surface-border bg-white p-6">

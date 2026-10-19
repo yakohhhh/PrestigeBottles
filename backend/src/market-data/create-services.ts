@@ -4,6 +4,7 @@ import { FrankfurterClient } from './connectors/frankfurter.connector';
 import { OpenFoodFactsClient } from './connectors/open-food-facts';
 import type { MarketStorage } from './contract';
 import { envValue } from './env';
+import { BottleMarketLookupService } from './bottle-lookup.service';
 import { MarketIngestionService } from './ingestion.service';
 import { MemoryMarketQueries } from './memory-query.service';
 import { MemoryMarketStore } from './memory-store';
@@ -25,6 +26,8 @@ export interface MarketDataServices {
   sync: MarketSyncService;
   /** Identification par code-barres (Open Food Facts), sans prix. */
   barcode: OpenFoodFactsClient;
+  /** Ventes et prix connus pour une bouteille de cave. */
+  lookup: BottleMarketLookupService;
 }
 
 export interface MarketDataServicesOptions {
@@ -74,15 +77,17 @@ export function createMarketDataServices(options: MarketDataServicesOptions = {}
     // Écritures possibles : base configurée, ou stockage en mémoire.
     databaseConfigured: memory ? () => true : mode === 'supabase' ? isConfigured : () => false,
   });
+  const query = new MarketQueryService(undefined, mode === 'supabase' ? isConfigured : () => false, memory ? new MemoryMarketQueries(memory) : null);
   return {
     mode: memory ? 'memoire' : mode === 'supabase' ? 'supabase' : 'aucun',
     store,
     connectors,
-    query: new MarketQueryService(undefined, mode === 'supabase' ? isConfigured : () => false, memory ? new MemoryMarketQueries(memory) : null),
+    query,
     ingestion,
     summaries,
     sync,
     barcode: new OpenFoodFactsClient({ fetch: options.fetch, sleep: options.sleep }),
+    lookup: new BottleMarketLookupService(query, { fetch: options.fetch }),
   };
 }
 

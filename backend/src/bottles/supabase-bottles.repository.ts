@@ -32,6 +32,7 @@ export interface CellarBottleRow {
   liquidite: number;
   tendance_12m: number | string;
   color: WineColor | null;
+  barcode?: string | null;
   condition: BottleCondition | null;
   custody: BottleCustody | null;
   added_at: string;
@@ -53,6 +54,7 @@ export function bottleFromRow(row: CellarBottleRow): Bottle {
     tendance12m: toNumber(row.tendance_12m),
     addedAt: toIso(row.added_at),
     ...(row.color ? { color: row.color } : {}),
+    ...(row.barcode ? { barcode: row.barcode } : {}),
     ...(row.condition ? { condition: row.condition } : {}),
     ...(row.custody ? { custody: row.custody } : {}),
   };
@@ -69,6 +71,7 @@ const COLUMNS: Record<keyof BottlePatch, keyof CellarBottleRow> = {
   liquidite: 'liquidite',
   tendance12m: 'tendance_12m',
   color: 'color',
+  barcode: 'barcode',
   condition: 'condition',
   custody: 'custody',
 };
@@ -97,6 +100,7 @@ export function bottleToRow(bottle: Bottle): CellarBottleRow {
     liquidite: bottle.liquidite,
     tendance_12m: bottle.tendance12m,
     color: bottle.color ?? null,
+    barcode: bottle.barcode ?? null,
     condition: bottle.condition ?? null,
     custody: bottle.custody ?? null,
     added_at: bottle.addedAt,

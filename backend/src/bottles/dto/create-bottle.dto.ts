@@ -67,6 +67,11 @@ export class CreateBottleDto implements CreateBottleInput {
   @IsIn(WINE_COLORS)
   color?: WineColor;
 
+  /** Code-barres EAN/UPC lu au scan (8, 12, 13 ou 14 chiffres). */
+  @IsOptional()
+  @Matches(/^(\d{8}|\d{12,14})$/, { message: 'barcode doit contenir 8, 12, 13 ou 14 chiffres' })
+  barcode?: string;
+
   /** Facteurs d'état & provenance (#71) — saisis au scan ou en édition. */
   @IsOptional()
   @ValidateNested()

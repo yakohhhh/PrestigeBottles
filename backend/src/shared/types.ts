@@ -144,6 +144,8 @@ export interface Bottle {
   tendance12m: number;
   addedAt: string;
   color?: WineColor;
+  /** Code EAN lu au scan : sert à retrouver les prix observés de la bouteille. */
+  barcode?: string;
   condition?: BottleCondition;
   custody?: BottleCustody;
 }
@@ -159,5 +161,7 @@ export interface CreateBottleInput {
   liquidite: number;
   tendance12m: number;
   color?: WineColor;
+  /** Code EAN lu au scan : sert à retrouver les prix observés de la bouteille. */
+  barcode?: string;
   condition?: BottleCondition;
 }

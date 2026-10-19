@@ -35,6 +35,17 @@ describe('BottlesService — CRUD', () => {
     expect(await service.getBottleById(created.id, TEST_OWNER_ID)).toEqual(created);
   });
 
+  it('conserve le code-barres lu au scan, en mémoire comme en base', async () => {
+    const service = await makeService();
+    const created = await service.createBottle({
+      nom: 'Terres de Schistes', appellation: 'Saint-Joseph', region: 'Rhone', millesime: '2018',
+      quantite: 1, valeurUnitaire: 45, confiance: 0, liquidite: 0, tendance12m: 0, barcode: '3760093623957',
+    }, TEST_OWNER_ID);
+    expect(created.barcode).toBe('3760093623957');
+    expect(bottleToRow(created).barcode).toBe('3760093623957');
+    expect(bottleFromRow(bottleToRow(created)).barcode).toBe('3760093623957');
+  });
+
   it('met à jour partiellement une bouteille', async () => {
     const service = await makeService();
     const created = await service.createBottle({

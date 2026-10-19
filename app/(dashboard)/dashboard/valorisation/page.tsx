@@ -304,6 +304,8 @@ export default function ValorisationPage() {
   /* Sources et totaux de marché. */
   const marketOverview = overview.data;
   const databaseConfigured = marketOverview?.databaseConfigured ?? null;
+  // Sans Supabase, le serveur collecte les sources publiques en mémoire : des données existent.
+  const hasMarketStore = Boolean(marketOverview && (marketOverview.databaseConfigured || marketOverview.storage === "memoire"));
   const sourceList = useMemo(() => sources.data ?? marketOverview?.sources ?? [], [sources.data, marketOverview]);
   const lastSync = useMemo(() => {
     const times = sourceList
@@ -312,9 +314,10 @@ export default function ValorisationPage() {
     return times.length > 0 ? Math.max(...times) : null;
   }, [sourceList]);
   const noMarketData =
-    databaseConfigured === true &&
+    hasMarketStore &&
     marketOverview !== null &&
-    (marketOverview.totals.observations === 0 || marketOverview.indices.length === 0);
+    // Des indices vides ne veulent pas dire « rien d'importé » : ils exigent des ventes conclues.
+    marketOverview.totals.observations === 0;
 
   return (
     <div className="flex flex-col overflow-hidden h-full">
@@ -713,7 +716,15 @@ export default function ValorisationPage() {
               <RealtimeIndicator status={sources.status} updatedAt={sources.updatedAt} />
             </div>
 
-            {databaseConfigured === false && <DataNotice kind="database" className="mb-4" />}
+            {databaseConfigured === false && !hasMarketStore && <DataNotice kind="database" className="mb-4" />}
+            {marketOverview?.storage === "memoire" && (
+              <DataNotice
+                kind="database"
+                className="mb-4"
+                title="Données en mémoire (Supabase non configuré) : perdues au redémarrage"
+                description="Les sources publiques sont collectées par le serveur ; configurez Supabase pour les conserver."
+              />
+            )}
             {noMarketData && <DataNotice kind="sync" className="mb-4" />}
             {sources.error && sourceList.length === 0 && (
               <DataNotice
@@ -784,12 +795,12 @@ export default function ValorisationPage() {
               </div>
               <div>
                 <p className="text-sm font-bold text-charcoal">
-                  {marketOverview?.databaseConfigured ? formatNumber(marketOverview.totals.vintages) : PLACEHOLDER}{" "}
-                  millésimes au référentiel
+                  {hasMarketStore ? formatNumber(marketOverview?.totals.wines) : PLACEHOLDER}{" "}
+                  vins au référentiel
                 </p>
                 <p className="text-xs text-slate mt-0.5">
-                  {marketOverview?.databaseConfigured
-                    ? `${formatNumber(marketOverview.totals.observations)} observations de marché importées`
+                  {hasMarketStore && marketOverview
+                    ? `${formatNumber(marketOverview.totals.vintages)} millésime(s) observé(s) · ${formatNumber(marketOverview.totals.observations)} observations de marché importées`
                     : "Référentiel disponible après configuration de la base"}
                 </p>
               </div>

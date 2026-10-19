@@ -321,3 +321,51 @@ export interface BarcodeLookupResult {
   source: 'open-food-facts';
   license: 'ODbL';
 }
+
+// ─── Recherche de prix pour une bouteille de cave ────────────────────────────
+
+/** `POST /market/lookup` (session requise) : bouteille telle qu'enregistrée en cave. */
+export interface BottleMarketLookupRequest {
+  name: string;
+  vintage: string;
+  barcode?: string;
+}
+
+/** Prix publié par Open Prices pour un code-barres (relevé en magasin ou ticket). */
+export interface ObservedShelfPrice {
+  id: string;
+  price: number;
+  currency: string;
+  date: string;
+  venue: string | null;
+  city: string | null;
+  country: string | null;
+  discounted: boolean;
+  proofType: string | null;
+  url: string;
+}
+
+export type LookupSourceStatus = 'consultee' | 'non-configuree' | 'indisponible';
+
+export interface LookupSourceResult {
+  id: string;
+  name: string;
+  status: LookupSourceStatus;
+  /** Nombre de prix ou de ventes trouvés pour cette bouteille. */
+  results: number;
+  note: string;
+}
+
+export interface BottleMarketLookup {
+  checkedAt: string;
+  query: BottleMarketLookupRequest;
+  /** Référence du marché rapprochée (même vin, même millésime), avec ses ventes et offres. */
+  match: MarketWineDetail | null;
+  /** Prix relevés pour ce code-barres, toutes valeurs confondues (non filtrés au seuil de 50 €). */
+  shelfPrices: ObservedShelfPrice[];
+  sources: LookupSourceResult[];
+  /** Ventes conclues trouvées toutes sources confondues. */
+  salesCount: number;
+  /** Explication en clair du résultat, toujours renseignée. */
+  summary: string;
+}

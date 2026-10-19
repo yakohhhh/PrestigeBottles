@@ -75,6 +75,7 @@ export class BottlesService {
       liquidite: input.liquidite,
       tendance12m: input.tendance12m,
       ...(input.color ? { color: input.color } : {}),
+      ...(input.barcode ? { barcode: input.barcode } : {}),
       ...(input.condition ? { condition: input.condition } : {}),
       id: uuidv4(),
       ownerId,

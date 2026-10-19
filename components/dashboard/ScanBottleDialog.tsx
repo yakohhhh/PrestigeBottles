@@ -197,6 +197,8 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
         appellation: draft.appellation.trim() || draft.nom.trim(),
         region: scanData.detectedRegion as Region,
         millesime: draft.millesime.trim().toUpperCase(),
+        // Code-barres lu : la fiche de la bouteille s'en sert pour retrouver ses prix.
+        ...(scanData.barcode ? { barcode: scanData.barcode } : {}),
         quantite,
         // Valeur en cave = valeur déclarée par le propriétaire (0 si non
         // renseignée) ; la cote de marché est recalculée à part, à partir des

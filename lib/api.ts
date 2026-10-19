@@ -5,6 +5,8 @@
 import { getApiBase } from './api-base';
 import { notifyDataChanged } from './realtime/invalidation';
 import type {
+  BottleMarketLookup,
+  BottleMarketLookupRequest,
   AuctionResult,
   ImportRequest,
   ImportResult,
@@ -22,6 +24,10 @@ import type {
 
 export type {
   AuctionResult,
+  BottleMarketLookup,
+  BottleMarketLookupRequest,
+  LookupSourceResult,
+  ObservedShelfPrice,
   ImportRequest,
   ImportResult,
   ListAuctionsParams,
@@ -95,6 +101,8 @@ export interface Bottle {
   id: string;
   /** Lien vers le référentiel marché (`wine_vintages`) quand la bouteille a été rapprochée. */
   wineVintageId?: string | null;
+  /** Code EAN lu au scan : sert à retrouver les prix observés. */
+  barcode?: string | null;
   nom: string;
   appellation: string;
   region: Region;
@@ -765,6 +773,14 @@ export async function triggerMarketSync(sourceId?: string): Promise<SyncRunSumma
   const runs = await requestJson<SyncRunSummary[]>('/market/sync', { method: 'POST', json: sourceId ? { sourceId } : {} });
   notifyDataChanged('market-sync');
   return runs;
+}
+
+/**
+ * Ventes et prix connus pour une bouteille de cave : référentiel du marché,
+ * prix relevés pour son code-barres, sources consultées et explication.
+ */
+export function lookupBottleMarket(request: BottleMarketLookupRequest): Promise<BottleMarketLookup> {
+  return requestJson<BottleMarketLookup>('/market/lookup', { method: 'POST', json: request });
 }
 
 /** Administration : import d'un fichier d'observations (gabarit CSV ou JSON). */

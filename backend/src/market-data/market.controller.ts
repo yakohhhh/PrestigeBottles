@@ -3,6 +3,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import type {
+  BottleMarketLookup,
   AuctionResult,
   BarcodeLookupResult,
   ImportResult,
@@ -14,6 +15,7 @@ import type {
   SyncRunSummary,
 } from './contract';
 import type { MarketDataServices } from './create-services';
+import { BottleLookupDto } from './dto/bottle-lookup.dto';
 import { ImportRequestDto, TriggerSyncDto } from './dto/market-admin.dto';
 import { ListAuctionsQueryDto, ListMarketWinesQueryDto, ListSyncRunsQueryDto } from './dto/market-query.dto';
 import { MARKET_DATA_SERVICES } from './market-data.tokens';
@@ -50,6 +52,14 @@ export class MarketController {
   @Get('sources')
   sources(): Promise<MarketSourceStatus[]> {
     return this.services.query.sources();
+  }
+
+  /** Ventes et prix connus pour une bouteille de cave (session requise : appels sortants). */
+  @Post('lookup')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  lookup(@Body() body: BottleLookupDto): Promise<BottleMarketLookup> {
+    return this.services.lookup.lookup(body);
   }
 
   @Get('barcode/:code')

@@ -11,6 +11,7 @@ import type { SessionUser } from '@/lib/auth/session';
 import { readJsonBody, validateDto } from '@/lib/server/validation';
 import { startMarketAutoSync } from '@/backend/src/market-data/auto-sync';
 import { getMarketDataServices } from '@/backend/src/market-data/create-services';
+import { BottleLookupDto } from '@/backend/src/market-data/dto/bottle-lookup.dto';
 import { ImportRequestDto, TriggerSyncDto } from '@/backend/src/market-data/dto/market-admin.dto';
 import { ListAuctionsQueryDto, ListMarketWinesQueryDto, ListSyncRunsQueryDto } from '@/backend/src/market-data/dto/market-query.dto';
 
@@ -99,6 +100,11 @@ export async function handleMarketRoute(request: NextRequest, path: string, user
       }
     }
 
+    if (method === 'POST' && route === 'lookup') {
+      if (!user) return apiJson({ statusCode: 401, message: 'Token manquant' }, 401);
+      const body = await validateDto(BottleLookupDto, await readJsonBody(request));
+      return apiJson(await services.lookup.lookup(body));
+    }
     if (method === 'POST' && route === 'sync') {
       const denied = requireAdmin();
       if (denied) return denied;
