@@ -90,6 +90,8 @@ test('prix public d’un produit épuisé (dernier prix sans date) écarté, rup
   assert.equal(isWithdrawnShelfPrice('Not available online, Not available in stores'), true);
   assert.equal(isWithdrawnShelfPrice('Not available online, Check quantities in stores'), false);
   assert.equal(isWithdrawnShelfPrice('Rupture de stock pour la livraison (« Sluttsolgt »), achat possible en magasin.'), false);
+  assert.equal(isWithdrawnShelfPrice('« Ikke på lager i noen butikker », « Kan ikke bestilles ».'), true);
+  assert.equal(isWithdrawnShelfPrice('« Kan bestilles » (commande possible).'), false);
   assert.equal(keep(sale({ ...shelf, notes: 'Not available in stores ; Add to cart (vente en ligne).' })).kind, 'prix_marchand');
 });
 

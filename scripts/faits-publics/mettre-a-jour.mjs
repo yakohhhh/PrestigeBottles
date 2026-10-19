@@ -40,7 +40,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const DATA = resolve(root, 'backend/src/market-data/faits-publics.data.ts');
 const REFERENTIEL = resolve(root, 'backend/src/market-data/referentiel.data.ts');
 const DOC = resolve(root, 'docs/donnees-faits-publics.md');
-const OUTPUTS = new Set(['rapport.json', 'audit.json', 'echantillon-verification.json']);
+/** Fichiers produits par l'outil ou par le contrôle, jamais lus comme collecte. */
+const OUTPUT = /^(rapport|audit|echantillon|verification)[^/]*\.json$/;
 
 function args(argv) {
   const out = { ecrire: false };
@@ -166,7 +167,7 @@ async function main() {
   const dropped = [];
   let candidates = [];
   let read = 0;
-  const files = readdirSync(dir).filter((name) => name.endsWith('.json') && !OUTPUTS.has(name)).sort();
+  const files = readdirSync(dir).filter((name) => name.endsWith('.json') && !OUTPUT.test(name)).sort();
   for (const file of files) {
     const data = JSON.parse(readFileSync(join(dir, file), 'utf8'));
     const list = Array.isArray(data) ? data : (data.rows ?? []);

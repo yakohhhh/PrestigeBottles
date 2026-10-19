@@ -78,7 +78,8 @@ export function isWithdrawnShelfPrice(notes = '') {
   return (
     /épuisé|sold out|date de fixation non indiquée|dernier prix public|peut être ancien/i.test(notes) ||
     (/not available online/i.test(notes) && /not available in stores/i.test(notes)) ||
-    (/non disponible en ligne/i.test(notes) && /(non disponible en succursale|ni en succursale)/i.test(notes))
+    (/non disponible en ligne/i.test(notes) && /(non disponible en succursale|ni en succursale)/i.test(notes)) ||
+    (/Kan ikke bestilles/i.test(notes) && /Ikke på lager i noen butikker/i.test(notes))
   );
 }
 
