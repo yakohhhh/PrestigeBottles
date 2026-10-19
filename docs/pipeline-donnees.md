@@ -29,6 +29,14 @@ Les autres connecteurs du registre (Liv-ex, Wine-Searcher, eBay, flux des
 maisons de ventes, GlobalWineScore) exigent un contrat ou une clé ; sans
 identifiants ils restent `ignore` et ne produisent rien (voir market-data.md).
 
+S'y ajoute un jeu de **faits publics sourcés** (`faits-publics`), versionné
+dans le code : résultats d'enchères annoncés par les maisons ou la presse,
+transactions publiées par Liv-ex, prix publics de monopoles d'État, relevés à
+la main avec l'URL de leur page, sans robot ni texte copié. Ce sont les seules
+ventes conclues disponibles sans contrat ; elles suivent le même pipeline
+(gabarit d'import, taux BCE du jour de la vente, référentiel exact). Règles,
+fondement et limites : [donnees-faits-publics.md](donnees-faits-publics.md).
+
 ## 2. Schéma canonique
 
 Toute source est ramenée au même enregistrement typé
@@ -240,9 +248,11 @@ Mesurées sur l'instantané (voir la section « Limites observées » du rapport
   catégories ne citent pas d'appellation du référentiel).
 - **Concentration** : 2 villes et 2 enseignes (Lyon / Super U : 9 observations
   sur 11) ; relevés épars, dont 6 sur 11 de plus d'un an.
-- **Nature** : aucune vente conclue dans une source ouverte : aucune cote ne
-  peut être publiée sans flux licencié ou import de ventes ; les repères
-  « prix de détail » restent des prix de rayon.
+- **Nature** : aucune vente conclue dans une source ouverte : sans flux
+  licencié ou import de ventes, les seules ventes conclues sont celles du jeu
+  `faits-publics` (quelques centaines de faits publiés), qui ne suffisent à
+  une cote que pour quelques millésimes ; les repères « prix de détail »
+  restent des prix de rayon.
 - **Référentiel** : centré sur les cuvées de prestige ; les cuvées courantes
   vues en rayon sont créées depuis leur code-barres, rattachées au producteur
   existant quand il est connu.

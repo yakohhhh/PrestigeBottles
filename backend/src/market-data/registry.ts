@@ -43,7 +43,8 @@ function auctionHouse(id: string, name: string, homepage: string, prefix: string
 
 /**
  * Miroir TypeScript des lignes `market_sources` posées par les migrations
- * `20261018000200_donnees_marche.sql` et `20261019000100_source_open_prices.sql`.
+ * `20261018000200_donnees_marche.sql`, `20261019000100_source_open_prices.sql`
+ * et `20261019000500_source_faits_publics.sql`.
  * Sert quand la base n'est pas configurée (stockage en mémoire, statuts
  * affichés quand même) et pour calculer `configured` depuis l'environnement.
  * Toute nouvelle source s'ajoute aux deux endroits (nouvelle migration).
@@ -177,6 +178,18 @@ export const SOURCE_REGISTRY: readonly SourceDefinition[] = [
     'WINEBID',
     "Résultats d'enchères en ligne sur flux licencié ou import au format modèle.",
   ),
+  {
+    id: 'faits-publics',
+    name: 'Faits publics sourcés (résultats et prix publiés)',
+    kind: 'interne',
+    access: 'public',
+    homepage: null,
+    requiredEnv: [],
+    produces: ['enchere_frais_inclus', 'enchere_marteau', 'transaction_bourse', 'prix_marchand'],
+    licenseNote:
+      "Faits publiés relevés à la main, chacun avec sa page source : résultats annoncés par les maisons de ventes ou la presse, transactions publiées par une bourse, prix publics des monopoles d'État. Aucun texte ni image reproduits, aucune extraction en masse ; retrait sur demande d'un ayant droit.",
+    syncIntervalMinutes: 1440,
+  },
   {
     id: 'import-manuel',
     name: 'Import CSV / JSON (format modèle)',
