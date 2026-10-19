@@ -37,6 +37,8 @@ export class ScanAndAddService {
       region: scanData.detectedRegion,
       millesime,
       quantite,
+      // Code-barres lu : la recherche de prix de la bouteille s'en sert ensuite.
+      ...(scanData.barcode ? { barcode: scanData.barcode } : {}),
       valeurUnitaire: Math.max(0, valeurDeclaree),
       confiance: 0,
       liquidite: 0,

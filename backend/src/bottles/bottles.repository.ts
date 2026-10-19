@@ -29,8 +29,10 @@ export type BottlePatch = { [K in keyof CreateBottleInput]?: CreateBottleInput[K
 export interface PlatformCellarSummary {
   totalValue: number;
   totalBottles: number;
-  /** Références à faible quantité, de la plus basse à la plus haute. */
+  /** Références à faible quantité, de la plus basse à la plus haute (au plus `limit`). */
   lowQuantity: Bottle[];
+  /** Nombre total de références à faible quantité, sans la limite d'affichage. */
+  lowQuantityCount: number;
 }
 
 /**
@@ -136,13 +138,12 @@ export class InMemoryBottlesRepository implements BottlesRepository {
 
   async platformSummary(lowQuantityThreshold: number, limit: number): Promise<PlatformCellarSummary> {
     const all = [...this.bottles.values()];
+    const low = all.filter((b) => b.quantite <= lowQuantityThreshold).sort((a, b) => a.quantite - b.quantite);
     return {
       totalValue: all.reduce((sum, b) => sum + b.valeurUnitaire * b.quantite, 0),
       totalBottles: all.reduce((sum, b) => sum + b.quantite, 0),
-      lowQuantity: all
-        .filter((b) => b.quantite <= lowQuantityThreshold)
-        .sort((a, b) => a.quantite - b.quantite)
-        .slice(0, limit),
+      lowQuantity: low.slice(0, limit),
+      lowQuantityCount: low.length,
     };
   }
 

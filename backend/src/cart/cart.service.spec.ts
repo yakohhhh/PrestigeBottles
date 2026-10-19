@@ -120,19 +120,49 @@ describe('SupabaseCartRepository', () => {
     expect(queries[0].has('eq', 'owner_id', OWNER)).toBe(true);
   });
 
-  it('enregistre par upsert sur owner_id, après normalisation', async () => {
-    const { db, queries } = fakeSupabase((query) => {
-      if (query.operation === 'select') return { data: null };
-      const row = query.call('upsert')?.[0] as { owner_id: string; items: CartLine[]; updated_at: string };
-      return { data: row };
-    });
+  it('remplace le panier par upsert sur owner_id', async () => {
+    const { db, queries } = fakeSupabase((query) => ({ data: query.call('upsert')?.[0] ?? null }));
     const service = new CartService(new SupabaseCartRepository(db));
-    const merged = await service.mergeCart(OWNER, [line('a', 4), line('a', 3)]);
+    await service.replaceCart(OWNER, [line('a', 2)]);
 
-    expect(merged.items).toEqual([line('a', 5)]);
     const upsert = queries.find((query) => query.operation === 'upsert')!;
     expect(upsert.call('upsert')?.[1]).toEqual({ onConflict: 'owner_id' });
     expect((upsert.call('upsert')?.[0] as { owner_id: string }).owner_id).toBe(OWNER);
+  });
+
+  it('fusionne dans un panier inexistant par insert, après normalisation', async () => {
+    const { db, queries } = fakeSupabase((query) => {
+      if (query.operation === 'select') return { data: null };
+      return { data: [query.call('insert')?.[0]] };
+    });
+    const merged = await new CartService(new SupabaseCartRepository(db)).mergeCart(OWNER, [line('a', 4), line('a', 3)]);
+
+    expect(merged.items).toEqual([line('a', 5)]);
+    expect(queries.some((query) => query.operation === 'insert')).toBe(true);
+  });
+
+  it('recommence la fusion quand le panier a changé entre lecture et écriture (revue PR #179)', async () => {
+    const before = { owner_id: OWNER, items: [line('a', 1)], updated_at: '2026-10-19T09:00:00+00:00' };
+    // Un autre onglet ajoute « b » juste après notre lecture.
+    const concurrent = { owner_id: OWNER, items: [line('a', 1), line('b', 1)], updated_at: '2026-10-19T09:00:01+00:00' };
+    let reads = 0;
+    const { db, queries } = fakeSupabase((query) => {
+      if (query.operation === 'select') return { data: reads++ === 0 ? before : concurrent };
+      const guarded = query.all('eq').find(([column]) => column === 'updated_at')?.[1];
+      // Compare-and-swap : la première écriture vise l'ancien horodatage et n'atteint aucune ligne.
+      if (guarded === before.updated_at) return { data: [] };
+      return { data: [{ owner_id: OWNER, ...(query.call('update')?.[0] as object) }] };
+    });
+    const merged = await new CartService(new SupabaseCartRepository(db)).mergeCart(OWNER, [line('c', 1)]);
+
+    expect(merged.items.map((item) => item.slug)).toEqual(['a', 'b', 'c']);
+    expect(queries.filter((query) => query.operation === 'update')).toHaveLength(2);
+  });
+
+  it('deux fusions simultanées en mémoire gardent toutes les lignes (revue PR #179)', async () => {
+    const service = new CartService();
+    await Promise.all([service.mergeCart(OWNER, [line('a', 1)]), service.mergeCart(OWNER, [line('b', 1)])]);
+    expect((await service.getCart(OWNER)).items.map((item) => item.slug).sort()).toEqual(['a', 'b']);
   });
 
   it('écarte les lignes jsonb mal formées', () => {

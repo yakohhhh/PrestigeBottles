@@ -193,12 +193,14 @@ export class SupabaseBottlesRepository implements BottlesRepository {
       (from, to) => this.db().from(TABLE).select('quantite, valeur_unitaire').order('id', { ascending: true }).range(from, to),
       'agrégats caves',
     );
-    const low = await this.db().from(TABLE).select('*').lte('quantite', lowQuantityThreshold)
+    // Le total vient du décompte exact ; seules les lignes affichées sont limitées.
+    const low = await this.db().from(TABLE).select('*', { count: 'exact' }).lte('quantite', lowQuantityThreshold)
       .order('quantite', { ascending: true }).order('id', { ascending: true }).limit(limit);
     return {
       totalValue: totals.reduce((sum, row) => sum + toNumber(row.valeur_unitaire) * row.quantite, 0),
       totalBottles: totals.reduce((sum, row) => sum + row.quantite, 0),
       lowQuantity: ((unwrap(low, 'stock critique') ?? []) as CellarBottleRow[]).map(bottleFromRow),
+      lowQuantityCount: low.count ?? 0,
     };
   }
 }

@@ -51,7 +51,7 @@ export class AdminService {
         revenue30d: null,
         orders30d: null,
         usersCount: await this.usersCount(),
-        criticalStockCount: criticalStock.length,
+        criticalStockCount: summary.lowQuantityCount,
         totalValue: summary.totalValue,
         totalBottles: summary.totalBottles,
       },

@@ -45,6 +45,10 @@ const MARKET_POLL_MS = 60_000;
 
 const MARKET_SUMMARY: TableSubscription[] = [{ table: 'wine_market_summary' }];
 
+/** Signaux publics (`realtime_signals`) : aucune ligne métier n'est diffusée. */
+export const LISTINGS_SIGNAL = { table: 'realtime_signals', filter: 'topic=eq.annonces' } as const satisfies TableSubscription;
+export const CATALOGUE_SIGNAL = { table: 'realtime_signals', filter: 'topic=eq.catalogue' } as const satisfies TableSubscription;
+
 // ─── Cave (privée) ───────────────────────────────────────────────────────────
 
 export function useCellar() {
@@ -183,7 +187,7 @@ export function useMarketWine(wineVintageId: string | null | undefined) {
     tables: [
       { table: 'wine_market_summary', filter },
       { table: 'market_observations', filter },
-      { table: 'marketplace_listings', filter },
+      LISTINGS_SIGNAL,
     ],
     topics: ['market-sync'],
     pollMs: MARKET_POLL_MS,
@@ -232,7 +236,7 @@ export function useListings(params: ListListingsParams = {}) {
   return useLiveQuery({
     key: `listings:${JSON.stringify(params)}`,
     fetcher: () => fetchListings(params),
-    tables: [{ table: 'marketplace_listings' }],
+    tables: [LISTINGS_SIGNAL],
     topics: ['listings'],
     pollMs: MARKET_POLL_MS,
   });
@@ -243,9 +247,9 @@ export function useMyListings() {
     privateData: true,
     key: 'my-listings',
     fetcher: fetchMyListings,
-    // Seules les annonces publiées sont diffusées ; les brouillons suivent
+    // Signal public sans donnée privée ; les brouillons suivent aussi
     // l'invalidation locale et l'actualisation périodique.
-    tables: [{ table: 'marketplace_listings' }],
+    tables: [LISTINGS_SIGNAL],
     topics: ['listings'],
     pollMs: CELLAR_POLL_MS,
     debounceMs: 300,
@@ -256,7 +260,8 @@ export function useProducts(params: ListProductsParams = {}) {
   return useLiveQuery({
     key: `products:${JSON.stringify(params)}`,
     fetcher: () => fetchProducts(params),
-    tables: [{ table: 'products' }],
+    // Le signal couvre aussi les désactivations, invisibles pour la RLS anonyme.
+    tables: [{ table: 'products' }, CATALOGUE_SIGNAL],
     pollMs: MARKET_POLL_MS,
   });
 }

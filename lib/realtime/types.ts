@@ -14,7 +14,12 @@ export type PublicTable =
   | 'market_index_points'
   | 'market_sources'
   | 'products'
-  | 'marketplace_listings';
+  /**
+   * Signal public (sujet + date) mis à jour par trigger : les annonces ne sont
+   * pas diffusées telles quelles, leurs lignes contiennent le vendeur et la
+   * bouteille de cave d'origine (revue PR #179).
+   */
+  | 'realtime_signals';
 
 export type ChangeEvent = 'INSERT' | 'UPDATE' | 'DELETE' | '*';
 

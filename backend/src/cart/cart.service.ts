@@ -57,16 +57,23 @@ export class CartService {
    * visiteur l'emportent : ils viennent d'être pris sur la fiche.
    */
   async mergeCart(ownerId: string, guestItems: CartLine[]): Promise<Cart> {
-    const merged = new Map<string, CartLine>();
-    for (const line of (await this.repository.get(ownerId))?.items ?? []) merged.set(line.slug, line);
-    for (const line of this.normalize(guestItems)) {
-      const existing = merged.get(line.slug);
-      merged.set(
-        line.slug,
-        copyLine(line, clamp((existing?.quantite ?? 0) + line.quantite, line.stockMax)),
-      );
-    }
-    return this.save(ownerId, [...merged.values()].slice(0, MAX_CART_LINES));
+    const guest = this.normalize(guestItems);
+    // Lecture et écriture atomiques : deux fusions simultanées (deux onglets
+    // qui se connectent) cumulent leurs lignes au lieu de s'écraser.
+    const stored = await this.repository.mutate(
+      ownerId,
+      (current) => {
+        const merged = new Map<string, CartLine>();
+        for (const line of current) merged.set(line.slug, line);
+        for (const line of guest) {
+          const existing = merged.get(line.slug);
+          merged.set(line.slug, copyLine(line, clamp((existing?.quantite ?? 0) + line.quantite, line.stockMax)));
+        }
+        return [...merged.values()].slice(0, MAX_CART_LINES);
+      },
+      () => new Date().toISOString(),
+    );
+    return { ownerId, items: stored.items.map((line) => ({ ...line })), updatedAt: stored.updatedAt };
   }
 
   /** Doublons fusionnés, quantités bornées par le stock, lignes vides retirées, 50 références au plus. */

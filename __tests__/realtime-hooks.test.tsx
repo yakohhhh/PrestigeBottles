@@ -4,6 +4,7 @@ import { ApiError } from "@/lib/api";
 import { notifyDataChanged, resetInvalidationBus } from "@/lib/realtime/invalidation";
 import { useLiveQuery } from "@/lib/realtime/use-live-query";
 import { useRealtimeTable } from "@/lib/realtime/use-realtime-table";
+import { useListings, useMyListings, useProducts } from "@/lib/realtime/hooks";
 
 // ─── Client Supabase simulé ───────────────────────────────────────────────────
 
@@ -313,5 +314,24 @@ describe("useLiveQuery", () => {
     });
     expect(fetcher).not.toHaveBeenCalled();
     expect(result.current.loading).toBe(false);
+  });
+});
+
+// ─── Revue PR #179 : aucune ligne privée diffusée ─────────────────────────────
+
+describe("abonnements des annonces et du catalogue", () => {
+  const tablesOf = () => channels.flatMap((channel) => channel.bindings.map((binding) => binding.filter));
+
+  it("les annonces écoutent le signal public, jamais la table marketplace_listings", () => {
+    renderHook(() => useListings());
+    renderHook(() => useMyListings());
+    const filters = tablesOf();
+    expect(filters.some((filter) => filter.table === "marketplace_listings")).toBe(false);
+    expect(filters).toContainEqual(expect.objectContaining({ table: "realtime_signals", filter: "topic=eq.annonces" }));
+  });
+
+  it("le catalogue écoute aussi le signal qui couvre les désactivations", () => {
+    renderHook(() => useProducts());
+    expect(tablesOf()).toContainEqual(expect.objectContaining({ table: "realtime_signals", filter: "topic=eq.catalogue" }));
   });
 });
