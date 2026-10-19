@@ -373,9 +373,10 @@ select cron.schedule(
 ## Référentiel de départ
 
 Source unique : `backend/src/market-data/referentiel.data.ts` (idempotent,
-aucun prix) : 60 appellations, 101 producteurs et 131 cuvées notoires
+aucun prix) : 64 appellations, 119 producteurs et 155 cuvées notoires
 (Bordeaux, Bourgogne, Champagne dont non millésimés, Rhône, Loire, Alsace,
-grands vins étrangers), avec des alias usuels pour l'appariement. Les codes
+grands vins étrangers dont 26 espagnols : Ribera del Duero, Rioja, Priorat,
+Toro), avec des alias usuels pour l'appariement. Les codes
 LWIN et identifiants Wikidata sont ajoutés ensuite par leurs connecteurs.
 
 - `supabase/seed/referentiel.sql` est **généré** :

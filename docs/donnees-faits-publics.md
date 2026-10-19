@@ -25,13 +25,13 @@ migration `supabase/migrations/20261019000500_source_faits_publics.sql`.
 | --- | ---: | ---: |
 | Enchère, frais acheteur inclus (`enchere_frais_inclus`) | 300 | 225 |
 | Prix public de monopole (TTC) (`prix_marchand`) | 88 | 88 |
-| Enchère, prix marteau (`enchere_marteau`) | 83 | 83 |
+| Enchère, prix marteau (+ taux de frais publié) (`enchere_marteau`) | 83 | 83 |
 | Transaction de bourse (in bond) (`transaction_bourse`) | 16 | 16 |
 | **Total** | **487** | **412** |
 
 Répartition par année : 2010 (1), 2020 (14), 2021 (36), 2022 (9), 2023 (40), 2024 (90), 2025 (117), 2026 (180).
 
-Maisons de ventes, bourse et monopoles (20) : Waddington's (85), Acker (73), Sotheby's (48), Systembolaget (46), Millon (45), Vinmonopolet (30), Baghera/wines (26), Christie's (22), Zachys (17), Hôtel des Ventes de Lyon – Bérard-Jeanroy-Rousselot (16), Liv-ex (16), Bonhams (13), Hôtel des Ventes Bordeaux Quinconces (12), Strauss & Co (12), Hôtel des ventes d'Avignon (10), SAQ (7), LCBO (5), Hart Davis Hart (2), Finarte (1), Langton's (1).
+Maisons de ventes, bourse et monopoles (20) : Waddington's (85), Acker (73), Sotheby's (48), Systembolaget (46), Millon (45), Vinmonopolet (30), Baghera/wines (26), Christie's (22), Zachys (17), Hôtel des Ventes de Lyon (16), Liv-ex (16), Bonhams (13), Hôtel des Ventes Bordeaux Quinconces (12), Strauss & Co (12), Hôtel des ventes d'Avignon (10), SAQ (7), LCBO (5), Hart Davis Hart (2), Finarte (1), Langton's (1).
 
 Pages sources par site (24 sites, 278 pages) : wineindustryadvisor.com (81), waddingtons.ca (73), systembolaget.se (46), millon.com (45), decanter.com (42), vinmonopolet.no (30), auction.zachys.com (17), wineinvestment.com (17), liv-ex.com (16), lyon-encheres.fr (16), thedrinksbusiness.com (16), hdv-quinconces.com (12), macaubusiness.com (12), straussart.co.za (12), wine.waddingtons.ca (12), bonhams.com (11), avignon-encheres.com (10), saq.com (7), lcbo.com (5), sothebys.com (2), winespectator.com (2), businesswire.com (1), endeavourgroup.com.au (1), winenews.it (1).
 
@@ -182,6 +182,36 @@ Le pipeline commun s'applique (voir [pipeline-donnees.md](pipeline-donnees.md),
   précise rarement l'état des bouteilles (toujours `non-renseigne`).
 - **Fraîcheur** : le jeu ne se met à jour qu'en revue de code. Il amorce la
   base ; il ne remplace ni un flux licencié ni les ventes de la plateforme.
+
+## Mise à jour mensuelle
+
+Le jeu ne se met pas à jour tout seul : chaque nouveau fait doit être relevé,
+contrôlé puis relu, comme la première fois. Une tâche planifiée le fait chaque
+mois (début de mois) et ouvre une PR ; rien n'entre en base avant sa fusion.
+Priorité actuelle : **vins d'Espagne** (26 cuvées du référentiel : Vega Sicilia,
+Pingus, Alión, Priorat, Rioja, Toro…), les autres régions ensuite.
+
+1. **Collecte** : des agents de recherche relèvent les ventes publiées depuis
+   la version précédente, avec les règles de cette page, au format de collecte
+   (gabarit d'import + `source_title`, `source_published_at`, `evidence`
+   — citation de 15 mots au plus, jamais versionnée —, `notes`), dans un
+   dossier hors du dépôt.
+2. **Tri** : `node scripts/faits-publics/mettre-a-jour.mjs --collecte <dossier> --echantillon 20`
+   applique les règles (`scripts/faits-publics/regles.mjs`, testées par
+   `npm run test:automation`), écarte les doublons du jeu existant et
+   produit `rapport.json` (retenues, écartées avec motif), `audit.json` et un
+   échantillon à relire.
+3. **Contrôle indépendant** : un vérificateur qui n'a pas collecté relit
+   l'échantillon sur les pages sources ; les lignes fausses ou invérifiables
+   sont listées dans un fichier (`external_ref` ou URL).
+4. **Écriture** : `… --retirer <fichier> --ecrire` réécrit
+   `faits-publics.data.ts` (les lignes existantes restent telles quelles) et
+   la couverture de cette page ; puis `npm test -- faits-publics`.
+5. **PR** sur une branche `donnees/faits-publics-AAAA-MM`, avec le rapport du
+   tri et du contrôle ; fusion après relecture, comme le reste du code.
+
+Les prix de monopoles relevés une fois sortent du contexte « prix de détail »
+après 90 jours : la collecte mensuelle les relève de nouveau.
 
 ## Ajouter ou corriger des lignes
 

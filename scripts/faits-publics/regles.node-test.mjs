@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { renderCoverage, renderDataModule } from './mettre-a-jour.mjs';
+import { externalRef, mergeIdenticalLots, normalizeCandidate, premiumBasis, quotedVintages, sameFact } from './regles.mjs';
+
+const referentiel = [
+  { name: 'Petrus', producer: 'Petrus', wineType: 'vin_rouge' },
+  { name: 'Vega Sicilia Único', producer: 'Vega Sicilia', wineType: 'vin_rouge' },
+  { name: 'Vega Sicilia Único Reserva Especial', producer: 'Vega Sicilia', wineType: 'vin_rouge' },
+  { name: 'Krug Grande Cuvée', producer: 'Krug', wineType: 'champagne' },
+];
+const context = { referentiel, version: '2026-10-19' };
+const sale = (overrides = {}) => ({
+  wine_name: 'Petrus',
+  producer: 'Petrus',
+  vintage: '2015',
+  kind: 'enchere_frais_inclus',
+  price: 5000,
+  currency: 'USD',
+  format: 'bouteille',
+  lot_quantity: 12,
+  observed_at: '2025-11-14',
+  country: 'HK',
+  venue: "Sotheby's Hong Kong",
+  lot_number: '12',
+  url: 'https://www.sothebys.com/fr/vente/lot-12',
+  source_title: 'Résultats',
+  evidence: 'Sold for HK$516,000 including buyer premium',
+  notes: 'Prix du lot ÷ 12.',
+  ...overrides,
+});
+const keep = (raw) => {
+  const result = normalizeCandidate(raw, context);
+  assert.ok(!('drop' in result), `ligne écartée : ${result.drop}`);
+  return result.row;
+};
+const reason = (raw) => normalizeCandidate(raw, context).drop;
+
+test('une ligne complète est retenue, nom et type tirés du référentiel, frais acheteur lus sur la page', () => {
+  const row = keep(sale({ producer: 'Château Petrus' }));
+  assert.equal(row.producer, 'Petrus');
+  assert.equal(row.wine_type, 'vin_rouge');
+  assert.equal(row.includes_buyer_premium, true);
+  assert.equal(row.buyer_premium_basis, 'publie');
+  assert.equal(row.license, "Fait public publié par Sotheby's Hong Kong, cité avec sa source");
+});
+
+test('sources exclues : iDealwine, Vivino, sous-domaine de test, page « Premium content », liste BC Liquor', () => {
+  assert.match(reason(sale({ url: 'https://www.idealwine.net/rapport.pdf' })), /iDealwine/);
+  assert.match(reason(sale({ url: 'https://www.vivino.com/x' })), /source exclue/);
+  assert.match(reason(sale({ url: 'https://wwtest.bonhams.com/lot/1' })), /test/);
+  assert.match(reason(sale({ notes: 'Premium content label' })), /Premium content/);
+  assert.match(reason(sale({ venue: 'BC Liquor Stores', kind: 'prix_marchand' })), /BC Liquor/);
+});
+
+test('format présumé, date au semestre, vin hors référentiel ou tranquille sans millésime : écartés', () => {
+  assert.match(reason(sale({ notes: 'Format non précisé (bouteille 75 cl présumée).' })), /format/);
+  assert.match(reason(sale({ notes: 'Date : 1er semestre 2024.' })), /semestre/);
+  assert.match(reason(sale({ wine_name: 'Inconnu' })), /hors référentiel/);
+  assert.match(reason(sale({ vintage: 'NV' })), /sans millésime/);
+  assert.equal(keep(sale({ wine_name: 'Vega Sicilia Único Reserva Especial', producer: 'Vega Sicilia', vintage: 'NV' })).vintage, 'NV');
+  assert.equal(keep(sale({ wine_name: 'Krug Grande Cuvée', producer: 'Krug', vintage: 'NV' })).wine_type, 'champagne');
+});
+
+test('prix marteau : seulement avec le taux de frais publié, et jamais avec TVA en sus', () => {
+  assert.match(reason(sale({ kind: 'enchere_marteau', evidence: 'Adjugé 1 000 €' })), /sans taux/);
+  const row = keep(sale({ kind: 'enchere_marteau', currency: 'EUR', price: 1800, buyer_premium_pct: 28, evidence: 'Adjugé à 1 800 €' }));
+  assert.equal(row.includes_buyer_premium, false);
+  assert.equal(row.buyer_premium_basis, 'publie');
+  assert.match(reason(sale({ kind: 'enchere_marteau', buyer_premium_pct: 25, notes: 'Lot TVA RECUPERABLE.' })), /TVA/);
+});
+
+test('jéroboam : 3 L classé double-magnum, 4,5 L gardé, 5 L ou contenance inconnue écartés', () => {
+  assert.equal(keep(sale({ format: 'jeroboam', notes: 'Jéroboam (3 L).' })).format, 'double-magnum');
+  assert.equal(keep(sale({ format: 'jeroboam', notes: 'Jéroboam de 4,5 litres.' })).format, 'jeroboam');
+  assert.match(reason(sale({ format: 'jeroboam', notes: 'Jéroboam de 5 litres.' })), /5 L/);
+  assert.match(reason(sale({ format: 'jeroboam', notes: '' })), /contenance/);
+});
+
+test('bourse : fourchette de la semaine écartée ; TVA déclarée par nature', () => {
+  const trade = { kind: 'transaction_bourse', venue: 'Liv-ex', country: 'GB', currency: 'GBP', price: 400, lot_quantity: 12 };
+  assert.match(reason(sale({ ...trade, evidence: 'Changing hands between £6,000 and £6,200' })), /fourchette/);
+  assert.equal(keep(sale({ ...trade, evidence: 'last traded at £4,800 per 12x75' })).includes_vat, false);
+  assert.equal(keep(sale({ kind: 'prix_marchand', venue: 'Systembolaget', currency: 'SEK', price: 9000, lot_quantity: 1 })).includes_vat, true);
+});
+
+test('frais acheteur déduits quand la note raisonne sur un marteau rond', () => {
+  assert.equal(premiumBasis({ kind: 'enchere_frais_inclus', notes: 'Frais non mentionnés ; 30 000 × 1,25.' }, '12 bottles sold for £37,500'), 'deduit');
+  assert.equal(premiumBasis({ kind: 'prix_marchand' }, ''), undefined);
+});
+
+test('lots identiques d’une même page fusionnés, numéros de lot gardés', () => {
+  const rows = [keep(sale({ lot_number: '355' })), keep(sale({ lot_number: '357' })), keep(sale({ lot_number: '358', price: 5100 }))];
+  const { rows: merged, removed } = mergeIdenticalLots(rows);
+  assert.equal(merged.length, 2);
+  assert.equal(removed.length, 1);
+  assert.equal(merged[0].lot_quantity, 24);
+  assert.equal(merged[0].lot_number, '355, 357');
+  assert.match(merged[0].notes, /^2 lots identiques/);
+});
+
+test('même fait sur deux pages reconnu ; références uniques et stables ; cotes à 3 ventes sur 36 mois', () => {
+  const a = keep(sale());
+  const b = keep(sale({ url: 'https://www.decanter.com/article', price: 5020 }));
+  assert.equal(sameFact(a, b), true);
+  assert.equal(sameFact(a, keep(sale({ url: 'https://www.decanter.com/article', observed_at: '2025-11-15' }))), false);
+  const taken = new Set();
+  const first = externalRef(a, taken);
+  assert.equal(first, 'sotheby-s-hong-kong:2025-11-14:lot-12:petrus:2015:bouteille');
+  assert.equal(externalRef(a, taken), `${first}:2`);
+  const recent = (date) => ({ ...a, observed_at: date });
+  assert.deepEqual(quotedVintages([recent('2025-01-01'), recent('2024-01-01'), recent('2023-12-01')], '2026-10-19'), [['Petrus 2015', 3]]);
+  assert.deepEqual(quotedVintages([recent('2025-01-01'), recent('2024-01-01'), recent('2022-01-01')], '2026-10-19'), []);
+});
+
+test('le module de données et la couverture sont régénérés à l’identique de leur format', () => {
+  const current = "/** En-tête */\nexport interface FaitPublic { wine_name: string }\n\n/** Date du dernier relevé : aucune ligne n'est postérieure. */\nexport const FAITS_PUBLICS_VERSION = '2026-01-01';\n\nexport const FAITS_PUBLICS: readonly FaitPublic[] = [];\n";
+  const row = { ...keep(sale()), external_ref: 'r1' };
+  const module = renderDataModule(current, [row], '2026-10-19');
+  assert.match(module, /^\/\*\* En-tête \*\//);
+  assert.match(module, /FAITS_PUBLICS_VERSION = '2026-10-19'/);
+  assert.match(module, /wine_name: 'Petrus', producer: 'Petrus', vintage: '2015', wine_type: 'vin_rouge',/);
+  assert.equal(module.match(/Date du dernier relevé/g).length, 1);
+  assert.match(renderCoverage([row], '2026-10-19'), /\*\*Total\*\* \| \*\*1\*\*/);
+});
