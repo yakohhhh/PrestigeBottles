@@ -20,12 +20,13 @@ Réponse aux trois priorités fixées après le mentorat. Chaque document distin
 | Un marché secondaire actif existe en France | [Baromètre iDealwine 2026](https://www.idealwine.info/?p=21242) : 309 924 bouteilles (éq. 75 cl) adjugées en 2025 |
 | La France est un grand marché du vin | [OIV 2025](https://www.oiv.int/sites/default/files/2026-05/OIV_State_of_the_World_Wine_Sector_in_2025_PPT.pdf) : 22,0 Mhl, 2ᵉ marché mondial |
 | La base est sûre | Sécurité par ligne sur les données personnelles ; aucune ligne privée diffusée en temps réel (`supabase/migrations/20261019000400_signaux_temps_reel.sql`) |
-| Le code est testé | 897 tests verts (`npx vitest run`) ; CI verte sur la PR #179 |
+| Des cotes réelles existent déjà | 539 faits publics sourcés (contrôle indépendant : 44 sur 45 confirmés) donnent 29 cotes publiables (`docs/donnees-faits-publics.md`) |
+| Le code est testé | 910 tests verts (`npx vitest run`) ; CI verte sur la PR #179 |
 
 ## Ce qui n'est pas encore prouvé
 
 - **Aucun entretien réalisé**, donc aucune preuve de demande.
-- **Aucune vente conclue sous licence**, donc aucune cote publiable et aucune mesure de précision.
+- **Aucune vente conclue sous licence** : les 29 cotes reposent uniquement sur des faits publiés, la couverture reste étroite et la précision n'est pas mesurée.
 - **Responsables des lots** : proposés à partir de l'historique Git, à confirmer en équipe.
 
 Le dossier de mentorat du 29 septembre (`docs/mentorat-2026-10-02/`, sur la branche locale non poussée `wip/kolkata-landing-et-mentorat-2026-10-18`) reste la référence pour le protocole de validation de la cotation et l'étude des territoires.

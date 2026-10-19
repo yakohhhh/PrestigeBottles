@@ -7,7 +7,7 @@
 Il faut **deux types de données** : savoir **quelle bouteille** c'est (référentiel) et savoir **combien elle s'est vendue** (ventes conclues).
 
 - Le **référentiel** est déjà couvert, gratuitement ou presque.
-- Les **ventes conclues** n'existent dans **aucune API gratuite** : c'est le vrai sujet de la réunion, et il passe par un budget ou des partenariats.
+- Les **ventes conclues** n'existent dans **aucune API gratuite**. Un jeu de 539 faits publics relevés à la main donne déjà **29 cotes** (`docs/donnees-faits-publics.md`). Élargir cette couverture est le vrai sujet de la réunion, et il passe par un budget ou des partenariats.
 
 ## 1. Déjà branché, gratuit
 
@@ -19,6 +19,7 @@ Il faut **deux types de données** : savoir **quelle bouteille** c'est (référe
 | Wikidata | Producteurs, maisons de champagne | Gratuit | Pas de prix |
 | LWIN (Liv-ex) | Identifiant standard des vins | Gratuit (fichier) | Fichier à télécharger |
 | **grapeminds** | 311 000 vins : cépages, description, accords, profil gustatif, fenêtre de dégustation | **Gratuit : 250 appels/mois** | Pas de prix ; texte parfois en anglais ; pas de stockage autorisé |
+| **Faits publics** (relevés à la main) | 539 ventes et prix publiés avec leur page source ; **29 cotes** | Gratuit, mais du temps humain | Mise à jour manuelle ; couverture étroite |
 
 ## 2. Petit budget : améliorer le référentiel
 
