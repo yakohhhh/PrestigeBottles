@@ -24,10 +24,10 @@ const links = [
 function Wordmark({ className, light }: { className?: string; light: boolean }) {
   return (
     <Link href="/" aria-label="Prestige Bottles, accueil" className={cn("group flex flex-col items-center", className)}>
-      <span className={cn(display.className, "text-base sm:text-2xl leading-none uppercase tracking-[0.24em] pl-[0.24em] sm:tracking-[0.32em] sm:pl-[0.32em]")}>
+      <span className={cn(display.className, "whitespace-nowrap text-base sm:text-2xl leading-none uppercase tracking-[0.24em] pl-[0.24em] sm:tracking-[0.32em] sm:pl-[0.32em]")}>
         Prestige Bottles
       </span>
-      <span className={cn("mt-1.5 hidden sm:flex items-center gap-2 text-[0.55rem] uppercase tracking-[0.45em] pl-[0.45em] transition-colors duration-500", light ? "text-white/85" : "text-gold")}>
+      <span className={cn("mt-1.5 hidden sm:flex items-center gap-2 whitespace-nowrap text-[0.55rem] uppercase tracking-[0.45em] pl-[0.45em] transition-colors duration-500", light ? "text-white/85" : "text-gold")}>
         <span className="h-px w-5 bg-current opacity-60 transition-[width] duration-500 ease-out-strong group-hover:w-8" />
         Valorisation de grands vins
         <span className="h-px w-5 bg-current opacity-60 transition-[width] duration-500 ease-out-strong group-hover:w-8" />
@@ -85,9 +85,10 @@ export function SiteHeader() {
           hidden && !open && "-translate-y-full"
         )}
       >
-        <div className="mx-auto grid h-20 max-w-7xl grid-cols-[1fr_auto_1fr] items-center px-5 sm:px-8">
+        {/* Colonnes latérales égales et compressibles : le logo reste au centre exact de la page. */}
+        <div className="mx-auto grid h-20 max-w-7xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-6 px-5 sm:px-8">
           {/* Gauche : navigation (desktop) / menu (mobile) */}
-          <nav aria-label="Navigation principale" className="hidden xl:flex items-center gap-10 whitespace-nowrap">
+          <nav aria-label="Navigation principale" className="hidden xl:flex items-center gap-6 whitespace-nowrap">
             {links.map((l) => (
               <Link key={l.href} href={l.href} className={cn(navLink, overHero ? "text-white" : "text-slate hover:text-charcoal")}>
                 {l.label}

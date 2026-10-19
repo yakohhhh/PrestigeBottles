@@ -327,7 +327,7 @@ const ScrollExpandMedia = ({
                 }`}
               >
                 <motion.h2
-                  className="font-display font-light uppercase text-white text-[clamp(2.4rem,8vw,7.5rem)] leading-none tracking-[0.14em] pl-[0.14em] drop-shadow-[0_10px_40px_rgba(0,0,0,0.45)]"
+                  className="max-w-[92vw] px-4 text-balance font-display font-light uppercase text-white text-[clamp(2.2rem,6vw,6.5rem)] leading-[1.05] tracking-[0.14em] pl-[0.14em] drop-shadow-[0_10px_40px_rgba(0,0,0,0.45)]"
                   style={{ transform: `translateY(${scrollProgress * -10}px)` }}
                 >
                   {title}
