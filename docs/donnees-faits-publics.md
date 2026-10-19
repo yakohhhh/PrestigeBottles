@@ -23,19 +23,20 @@ migration `supabase/migrations/20261019000500_source_faits_publics.sql`.
 | Nature | Lignes | Dont 36 derniers mois |
 | --- | ---: | ---: |
 | Enchère, frais acheteur inclus (`enchere_frais_inclus`) | 300 | 225 |
+| Enchère, prix marteau (`enchere_marteau`) | 95 | 95 |
 | Prix public de monopole (TTC) (`prix_marchand`) | 88 | 88 |
 | Transaction de bourse (in bond) (`transaction_bourse`) | 16 | 16 |
-| **Total** | **404** | **329** |
+| **Total** | **499** | **424** |
 
-Répartition par année : 2010 (1), 2020 (14), 2021 (36), 2022 (9), 2023 (28), 2024 (66), 2025 (82), 2026 (168).
+Répartition par année : 2010 (1), 2020 (14), 2021 (36), 2022 (9), 2023 (40), 2024 (90), 2025 (129), 2026 (180).
 
-Maisons de ventes, bourse et monopoles (16) : Waddington's (85), Acker (73), Sotheby's (48), Systembolaget (46), Vinmonopolet (30), Baghera/wines (26), Christie's (22), Zachys (17), Liv-ex (16), Bonhams (13), Strauss & Co (12), SAQ (7), LCBO (5), Hart Davis Hart (2), Finarte (1), Langton's (1).
+Maisons de ventes, bourse et monopoles (22) : Waddington's (85), Acker (73), Sotheby's (48), Systembolaget (46), Vinmonopolet (30), Baghera/wines (26), Hôtel des Ventes Bordeaux Quinconces (24), Millon – Les Salons du Trocadéro (24), Christie's (22), Zachys (17), Hôtel des Ventes de Lyon – Bérard-Jeanroy-Rousselot (16), Liv-ex (16), Bonhams (13), Millon – Salle VV (12), Strauss & Co (12), Hôtel des ventes d'Avignon (10), Millon – Au Corner (9), SAQ (7), LCBO (5), Hart Davis Hart (2), Finarte (1), Langton's (1).
 
-Pages sources par site (20 sites, 252 pages) : wineindustryadvisor.com (81), waddingtons.ca (73), systembolaget.se (46), decanter.com (42), vinmonopolet.no (30), auction.zachys.com (17), wineinvestment.com (17), liv-ex.com (16), thedrinksbusiness.com (16), macaubusiness.com (12), straussart.co.za (12), wine.waddingtons.ca (12), bonhams.com (11), saq.com (7), lcbo.com (5), sothebys.com (2), winespectator.com (2), businesswire.com (1), endeavourgroup.com.au (1), winenews.it (1).
+Pages sources par site (24 sites, 281 pages) : wineindustryadvisor.com (81), waddingtons.ca (73), systembolaget.se (46), millon.com (45), decanter.com (42), vinmonopolet.no (30), hdv-quinconces.com (24), auction.zachys.com (17), wineinvestment.com (17), liv-ex.com (16), lyon-encheres.fr (16), thedrinksbusiness.com (16), macaubusiness.com (12), straussart.co.za (12), wine.waddingtons.ca (12), bonhams.com (11), avignon-encheres.com (10), saq.com (7), lcbo.com (5), sothebys.com (2), winespectator.com (2), businesswire.com (1), endeavourgroup.com.au (1), winenews.it (1).
 
-68 vins du référentiel, 256 couples vin × millésime.
+75 vins du référentiel, 335 couples vin × millésime.
 
-Couples vin × millésime avec au moins 3 ventes conclues sur 36 mois (donc une cote publiée) : Antinori Tignanello 2016 (6), Dominus 2013 (6), Louis Roederer Cristal Rosé 2012 (6), Sassicaia 2017 (6), Château Lafite Rothschild 1870 (5), Château Margaux 2005 (5), Krug Grande Cuvée NV (5), Louis Roederer Cristal 2012 (5), Sassicaia 2015 (5), Sassicaia 2016 (5), Domaine de la Romanée-Conti La Tâche 1999 (4), Domaine de la Romanée-Conti Romanée-Conti 1999 (4), Louis Roederer Cristal 2008 (4), Sassicaia 2018 (4), Sassicaia 2019 (4), Château Lafite Rothschild 1869 (3), Château Latour 1900 (3), Château Latour 1961 (3), Dom Pérignon 1996 (3), Dom Pérignon P2 2002 (3), Domaine de la Romanée-Conti La Tâche 1971 (3), Domaine de la Romanée-Conti La Tâche 1990 (3), Louis Roederer Cristal 2009 (3), Salon Blanc de Blancs Le Mesnil 1996 (3), Sassicaia 2014 (3), Sassicaia 2020 (3), Sassicaia 2021 (3).
+Couples vin × millésime avec au moins 3 ventes conclues sur 36 mois (donc une cote publiée) : Antinori Tignanello 2016 (6), Dominus 2013 (6), Louis Roederer Cristal Rosé 2012 (6), Sassicaia 2017 (6), Château Lafite Rothschild 1870 (5), Château Margaux 2005 (5), Krug Grande Cuvée NV (5), Louis Roederer Cristal 2012 (5), Sassicaia 2015 (5), Sassicaia 2016 (5), Domaine de la Romanée-Conti La Tâche 1999 (4), Domaine de la Romanée-Conti Romanée-Conti 1999 (4), Louis Roederer Cristal 2008 (4), Sassicaia 2018 (4), Sassicaia 2019 (4), Château Lafite Rothschild 1869 (3), Château Latour 1900 (3), Château Latour 1961 (3), Dom Pérignon 1996 (3), Dom Pérignon P2 2002 (3), Domaine de la Romanée-Conti La Tâche 1971 (3), Domaine de la Romanée-Conti La Tâche 1990 (3), Louis Roederer Cristal 2009 (3), Petrus 1990 (3), Salon Blanc de Blancs Le Mesnil 1996 (3), Sassicaia 2014 (3), Sassicaia 2020 (3), Sassicaia 2021 (3).
 
 <!-- couverture:fin -->
 
@@ -107,6 +108,13 @@ Règles de tri appliquées à la collecte (version 2026-10-19) :
   lots identiques adjugés au même prix le même jour forment une seule
   observation (quantités additionnées) : une seule vacation ne peut pas, à
   elle seule, fournir les 3 ventes d'une cote.
+- **Prix marteau** (ventes françaises, « adjugé ») : retenus seulement avec
+  le taux de frais acheteur publié pour la vente, que le pipeline ajoute
+  (`buyer_premium_pct`) ; sans taux, un prix marteau serait d'environ 25 %
+  inférieur aux prix frais inclus et fausserait la cote. Les lots vendus
+  « TVA récupérable » (TVA en sus du marteau) sont écartés.
+- **Millésimes** : antérieurs à 1800, ils sont refusés par le pipeline et ne
+  sont pas relevés.
 - **Prix publics** : seulement des prix TTC d'un jour connu (la liste
   mensuelle de BC Liquor, hors taxes, est écartée).
 
