@@ -62,6 +62,7 @@ import {
   type ListMarketWinesParams,
   type MarketObservation,
 } from "@/lib/api";
+import { pickMarketWine } from "@/backend/src/market/wine-name";
 
 // ─── Utilitaires ─────────────────────────────────────────────────────────────
 
@@ -480,19 +481,20 @@ export default function BottleDetailPage() {
   const insightQuery = useBottleInsight(id, bottle?.wineVintageId);
   const historyQuery = useValuationHistory(id);
 
-  // Bouteille non rapprochée du référentiel : recherche par nom et millésime.
+  // Bouteille non rapprochée du référentiel : recherche par nom et millésime,
+  // puis même règle que la recherche de ventes (nom identique, sinon libellé
+  // partiel sans ambiguïté) : jamais la fiche d'un autre vin.
   const fallbackParams = useMemo<ListMarketWinesParams | null>(
     () =>
       bottle && !bottle.wineVintageId
-        ? { search: bottle.nom, vintage: bottle.millesime, pageSize: 1, eligibleOnly: false }
+        ? { search: bottle.nom, vintage: bottle.millesime, pageSize: 20, eligibleOnly: false }
         : null,
     [bottle],
   );
   const fallbackQuery = useMarketWines(fallbackParams ?? {}, { enabled: fallbackParams !== null });
-  const fallbackMatch = fallbackParams ? fallbackQuery.data?.items[0] : undefined;
-  const wineVintageId =
-    bottle?.wineVintageId ??
-    (fallbackMatch && bottle && fallbackMatch.vintage === bottle.millesime ? fallbackMatch.wineVintageId : null);
+  const fallbackMatch =
+    fallbackParams && bottle ? pickMarketWine(fallbackQuery.data?.items ?? [], bottle.nom, bottle.millesime) : null;
+  const wineVintageId = bottle?.wineVintageId ?? fallbackMatch?.wineVintageId ?? null;
 
   const marketQuery = useMarketWine(wineVintageId);
   const market = wineVintageId && marketQuery.data?.wine.wineVintageId === wineVintageId ? marketQuery.data : null;
