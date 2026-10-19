@@ -213,6 +213,44 @@ Pingus, Alión, Priorat, Rioja, Toro…), les autres régions ensuite.
 Les prix de monopoles relevés une fois sortent du contexte « prix de détail »
 après 90 jours : la collecte mensuelle les relève de nouveau.
 
+### Format de collecte
+
+Un fichier = un tableau JSON ; un élément = un prix pour **une** bouteille du
+format, avec la page effectivement lue. `wine_name` et `producer` sont copiés
+du référentiel ; l'outil reprend le type, la référence et la licence.
+
+```json
+{
+  "wine_name": "Vega Sicilia Único",
+  "producer": "Vega Sicilia",
+  "vintage": "2010",
+  "kind": "enchere_frais_inclus",
+  "price": 1250,
+  "currency": "USD",
+  "format": "bouteille",
+  "lot_quantity": 6,
+  "buyer_premium_pct": 25,
+  "observed_at": "2026-03-28",
+  "country": "US",
+  "venue": "Acker, New York",
+  "sale_name": "Nom de la vacation",
+  "lot_number": "1234",
+  "url": "https://… (page publique lue)",
+  "license": "Fait public publié par Acker (communiqué), cité avec sa source",
+  "source_title": "Titre de la page",
+  "source_published_at": "2026-03-30",
+  "evidence": "phrase de la page contenant le prix, 15 mots au plus",
+  "notes": "Prix du lot 7 500 USD ÷ 6 ; frais inclus selon la page."
+}
+```
+
+`kind` : `enchere_frais_inclus` (la page dit que le prix inclut la commission
+acheteur, ou le montant est un marteau rond majoré du taux publié — à dire
+dans `notes`), `enchere_marteau` (prix « adjugé » avec le taux de frais publié
+pour la vente dans `buyer_premium_pct`), `transaction_bourse` (Liv-ex, caisse
+÷ 12, in bond), `prix_marchand` (prix public d'un monopole d'État, TTC).
+Les exemples des valeurs illustrent le format, ce ne sont pas des faits.
+
 ## Ajouter ou corriger des lignes
 
 1. Lire la page, vérifier que le fait entre dans les règles ci-dessus.
