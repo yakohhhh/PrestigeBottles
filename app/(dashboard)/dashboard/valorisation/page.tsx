@@ -240,8 +240,8 @@ export default function ValorisationPage() {
     let mid = 0;
     let high = 0;
     let valid = 0;
+    let insufficient = 0;
     let suspended = 0;
-    let heuristic = 0;
     let latestAsOf = NaN;
     for (const insight of insights.data.insights) {
       const valuation = insight.valuation;
@@ -254,9 +254,10 @@ export default function ValorisationPage() {
         mid += m * quantity;
         high += (valuation.estimatedHigh ?? m) * quantity;
         valid += 1;
-        if (valuation.basis === "repli-heuristique") heuristic += 1;
-      } else {
+      } else if (valuation.status === "suspendue") {
         suspended += 1;
+      } else {
+        insufficient += 1;
       }
     }
     return {
@@ -264,8 +265,8 @@ export default function ValorisationPage() {
       mid,
       high,
       valid,
+      insufficient,
       suspended,
-      heuristic,
       failed: insights.data.failed,
       asOf: Number.isFinite(latestAsOf) ? latestAsOf : null,
     };
@@ -359,7 +360,7 @@ export default function ValorisationPage() {
               {/* Left — main valuation */}
               <div className="lg:flex-1 space-y-2">
                 <p className="text-xs text-slate uppercase tracking-wider font-medium">
-                  Valeur de marché estimée totale
+                  Valeur de marché estimée (bouteilles cotées)
                 </p>
                 <span className="text-4xl font-bold text-charcoal font-mono">
                   {hasValuation ? formatEur(summary.mid) : PLACEHOLDER}
@@ -386,16 +387,17 @@ export default function ValorisationPage() {
                         ` (calcul limité aux ${INSIGHTS_MAX_BOTTLES} références les plus valorisées)`}
                       .
                     </p>
-                    {summary.suspended > 0 && (
+                    {summary.insufficient > 0 && (
                       <p className="text-amber-700">
-                        {summary.suspended} référence{summary.suspended > 1 ? "s" : ""} sans cote (ventes comparables
-                        insuffisantes), exclue{summary.suspended > 1 ? "s" : ""} du total.
+                        {summary.insufficient} référence{summary.insufficient > 1 ? "s" : ""} sans cote (données
+                        insuffisantes : moins de 3 ventes comparables), exclue{summary.insufficient > 1 ? "s" : ""} du
+                        total.
                       </p>
                     )}
-                    {summary.heuristic > 0 && (
-                      <p>
-                        Dont {summary.heuristic} estimée{summary.heuristic > 1 ? "s" : ""} sans vente comparable
-                        (méthode de repli, confiance réduite).
+                    {summary.suspended > 0 && (
+                      <p className="text-amber-700">
+                        {summary.suspended} référence{summary.suspended > 1 ? "s" : ""} à valorisation suspendue
+                        (incohérences à vérifier), exclue{summary.suspended > 1 ? "s" : ""} du total.
                       </p>
                     )}
                     {summary.failed > 0 && (

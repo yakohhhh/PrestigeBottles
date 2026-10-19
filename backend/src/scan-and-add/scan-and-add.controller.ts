@@ -48,6 +48,6 @@ export class ScanAndAddController {
     @Req() req: AuthenticatedRequest,
   ) {
     const quantite = resolveScanQuantite(body.quantite, query.quantite);
-    return this.scanAndAddService.scanAndAddBottle(file.buffer, quantite, req.user.id);
+    return this.scanAndAddService.scanAndAddBottle(file.buffer, quantite, req.user.id, body.valeurDeclaree);
   }
 }

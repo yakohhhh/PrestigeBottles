@@ -1,7 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { BottleCondition } from '../shared/types';
-import { APPELLATIONS, KNOWN_DOMAINS } from '../shared/wine-database';
-import { getQualityMultiplier, getVintageMultiplier } from '../shared/valuation';
 import { ConditionImpact, conditionImpact } from './condition-factors';
 import {
   BOTTLE_FORMATS,
@@ -9,7 +7,6 @@ import {
   MARKET_SOURCES,
   MarketSource,
 } from './market-source.interface';
-import { normalizeWineName } from './wine-name';
 
 /** Nombre minimal de comparables pour une estimation adossée au marché. */
 export const MIN_COMPARABLES = 3;
@@ -37,13 +34,20 @@ export interface MarketStats {
   medianAgeDays: number | null;
 }
 
+/**
+ * Base d'une valorisation : `ventes-comparables` quand au moins
+ * MIN_COMPARABLES ventes conclues réelles existent, sinon
+ * `donnees-insuffisantes` (aucun chiffre publié, aucun barème de repli).
+ */
+export type MarketValuationBasis = 'ventes-comparables' | 'donnees-insuffisantes';
+
 export interface MarketValuation {
-  /** 'ventes-comparables' quand assez de données réelles, sinon repli documenté. */
-  basis: 'ventes-comparables' | 'repli-heuristique';
+  basis: MarketValuationBasis;
   currency: 'EUR';
-  estimatedLow: number;
-  estimatedMid: number;
-  estimatedHigh: number;
+  /** Fourchette P25 / médiane / P75 pondérées ; null si données insuffisantes. */
+  estimatedLow: number | null;
+  estimatedMid: number | null;
+  estimatedHigh: number | null;
   /** Détail auditable des ventes utilisées (source, prix, date, pondération). */
   comparablesUsed: UsedComparable[];
   /** Sources distinctes ayant contribué. */
@@ -52,8 +56,22 @@ export interface MarketValuation {
   asOf: string;
   conditionImpact: ConditionImpact;
   stats: MarketStats;
-  /** Présent uniquement en repli : pourquoi et comment la valeur est obtenue. */
-  fallbackReason?: string;
+  /** Présent uniquement si données insuffisantes : pourquoi aucune cote n'est publiée. */
+  insufficientReason?: string;
+}
+
+/** Vrai quand la valorisation porte une cote de marché chiffrée (ventes comparables). */
+export function hasMarketEstimate<T extends { estimatedMid: number | null }>(
+  valuation: T,
+): valuation is T & { estimatedMid: number } {
+  return typeof valuation.estimatedMid === 'number' && Number.isFinite(valuation.estimatedMid);
+}
+
+/** Libellé lisible de l'absence de cote (« données insuffisantes »). */
+export function insufficientDataReason(comparablesFound: number): string {
+  return comparablesFound === 0
+    ? `Données insuffisantes : aucune vente comparable conclue trouvée (minimum ${MIN_COMPARABLES}). Aucune cote n'est estimée.`
+    : `Données insuffisantes : ${comparablesFound} vente${comparablesFound > 1 ? 's' : ''} comparable${comparablesFound > 1 ? 's' : ''} conclue${comparablesFound > 1 ? 's' : ''} trouvée${comparablesFound > 1 ? 's' : ''}, minimum ${MIN_COMPARABLES}. Aucune cote n'est estimée.`;
 }
 
 export interface ValuationQuery {
@@ -157,7 +175,7 @@ export class MarketValuationService {
     const condition = conditionImpact(query.condition);
 
     if (collected.length < MIN_COMPARABLES) {
-      return this.fallbackEstimate(query, condition, collected.length);
+      return this.insufficientData(collected, condition, now);
     }
 
     const { used, median, p25, p75, medianAgeDays, dispersionRatio } = computeComparableStats(collected, now);
@@ -181,58 +199,34 @@ export class MarketValuationService {
   }
 
   /**
-   * Repli documenté quand moins de MIN_COMPARABLES ventes réelles sont
-   * disponibles : barème appellation/domaine × multiplicateurs millésime et
-   * qualité. Déterministe — aucun bruit aléatoire (#69).
+   * Moins de MIN_COMPARABLES ventes conclues : aucune cote n'est publiée
+   * (pas de barème de repli, pas de chiffre inventé). Les rares ventes
+   * trouvées restent exposées pour l'auditabilité.
    */
-  private fallbackEstimate(
-    query: ValuationQuery,
+  private insufficientData(
+    collected: ComparableSale[],
     condition: ConditionImpact,
-    comparablesFound: number,
+    now: number,
   ): MarketValuation {
-    const normalized = normalizeWineName(query.nom);
-    const knownDomain = Object.entries(KNOWN_DOMAINS).find(
-      ([name]) => normalizeWineName(name) === normalized,
-    );
-
-    let basePrice: number;
-    let basis: string;
-    if (knownDomain) {
-      basePrice = knownDomain[1].base;
-      basis = `barème domaine connu (${knownDomain[0]})`;
-    } else if (query.appellation && APPELLATIONS[query.appellation]) {
-      basePrice = APPELLATIONS[query.appellation].base;
-      basis = `barème appellation (${query.appellation})`;
-    } else {
-      basePrice = 25;
-      basis = 'barème générique (vin non référencé)';
-    }
-
-    const vintage = /^\d{4}$/.test(query.millesime) ? Number(query.millesime) : null;
-    const mid = Math.round(
-      basePrice *
-        getVintageMultiplier(vintage) *
-        getQualityMultiplier(query.detectedQuality ?? 'Inconnu') *
-        condition.multiplier,
-    );
-
+    const stats = collected.length > 0 ? computeComparableStats(collected, now) : null;
+    const used = stats?.used ?? [];
     return {
-      basis: 'repli-heuristique',
+      basis: 'donnees-insuffisantes',
       currency: 'EUR',
-      estimatedLow: Math.round(mid * 0.8),
-      estimatedMid: mid,
-      estimatedHigh: Math.round(mid * 1.2),
-      comparablesUsed: [],
-      sources: [],
-      asOf: new Date().toISOString(),
+      estimatedLow: null,
+      estimatedMid: null,
+      estimatedHigh: null,
+      comparablesUsed: used,
+      sources: [...new Set(used.map((u) => u.source))],
+      asOf: new Date(now).toISOString(),
       conditionImpact: condition,
       stats: {
-        comparablesCount: comparablesFound,
-        sourcesCount: 0,
+        comparablesCount: used.length,
+        sourcesCount: new Set(used.map((u) => u.source)).size,
         dispersionRatio: null,
-        medianAgeDays: null,
+        medianAgeDays: stats ? stats.medianAgeDays : null,
       },
-      fallbackReason: `Moins de ${MIN_COMPARABLES} ventes comparables trouvées (${comparablesFound}) : ${basis}, multiplicateurs millésime/qualité, sans composante aléatoire.`,
+      insufficientReason: insufficientDataReason(used.length),
     };
   }
 }

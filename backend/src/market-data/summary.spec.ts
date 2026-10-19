@@ -145,7 +145,12 @@ describe('synthèse de marché par millésime', () => {
       });
     }
     const report = await new MarketSummaryService(store).recompute([v2015, v2016], { now: () => NOW });
-    expect(report).toMatchObject({ recomputed: 2, valuationsRecorded: 1, indicesUpdated: 1 });
+    // Indices recalculés en mémoire : PB-ALL et la série de la région du vin (« Autre » ici).
+    expect(report).toMatchObject({ recomputed: 2, valuationsRecorded: 1, indicesUpdated: 2 });
+    expect(store.indexPoints.map((p) => [p.indexCode, p.value, p.constituents])).toEqual([
+      ['PB-ALL', 100, 1],
+      ['PB-AUTRE', 100, 1],
+    ]);
     expect(store.summaries.get(v2015)).toMatchObject({ basis: 'ventes-comparables', estimate_mid: 920 });
     expect(store.summaries.get(v2016)).toMatchObject({ basis: 'donnees-insuffisantes', comparables_count: 0 });
     // Recalcul sans nouvelle preuve : pas de nouvelle ligne d'historique.

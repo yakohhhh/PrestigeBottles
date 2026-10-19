@@ -3,11 +3,13 @@
  * et mêmes DTO que le contrôleur NestJS `backend/src/market-data/market.controller.ts`.
  * Appelé par `app/api/embedded/[...path]/route.ts` avant les routes qui
  * exigent une session (lecture publique, administration réservée au rôle admin).
+ * Sans Supabase, les données vivent en mémoire de l'instance (`storage: 'memoire'`).
  */
 import 'reflect-metadata';
 import { NextRequest, NextResponse } from 'next/server';
 import type { SessionUser } from '@/lib/auth/session';
 import { readJsonBody, validateDto } from '@/lib/server/validation';
+import { startMarketAutoSync } from '@/backend/src/market-data/auto-sync';
 import { getMarketDataServices } from '@/backend/src/market-data/create-services';
 import { ImportRequestDto, TriggerSyncDto } from '@/backend/src/market-data/dto/market-admin.dto';
 import { ListAuctionsQueryDto, ListMarketWinesQueryDto, ListSyncRunsQueryDto } from '@/backend/src/market-data/dto/market-query.dto';
@@ -67,6 +69,9 @@ export async function handleMarketRoute(request: NextRequest, path: string, user
 
   try {
     const services = getMarketDataServices();
+    // Mode mémoire / développement : synchronisation des sources publiques en
+    // arrière-plan, programmée une fois par processus au premier appel.
+    startMarketAutoSync(services, { origin: 'next' });
 
     if (method === 'GET') {
       if (route === 'overview') return apiJson(await services.query.overview());

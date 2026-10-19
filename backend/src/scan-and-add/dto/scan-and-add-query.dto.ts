@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsInt, IsNumber, IsOptional, Max, Min } from 'class-validator';
 
 export class ScanAndAddQueryDto {
   @IsOptional()
@@ -18,6 +18,14 @@ export class ScanAndAddBodyDto {
   @Min(1)
   @Max(1000)
   quantite?: number;
+
+  /** Valeur déclarée par le propriétaire (prix d'achat), jamais une cote de marché. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ allowNaN: false, allowInfinity: false })
+  @Min(0)
+  @Max(10_000_000)
+  valeurDeclaree?: number;
 }
 
 /**

@@ -250,8 +250,10 @@ export default function MarchePage() {
   const winesParams = useMemo(() => ({ pageSize: 10, ...(search ? { search } : {}) }), [search]);
   const wines = useMarketWines(winesParams);
 
-  const notConfigured = data?.databaseConfigured === false;
-  const awaitingSync = Boolean(data && data.databaseConfigured && data.totals.observations === 0);
+  // Sans Supabase, le serveur peut collecter les sources publiques en mémoire.
+  const inMemory = data?.storage === "memoire";
+  const notConfigured = data?.databaseConfigured === false && !inMemory;
+  const awaitingSync = Boolean(data && (data.databaseConfigured || inMemory) && data.totals.observations === 0);
 
   const indices = data?.indices ?? [];
   const selectedIndex = indices.find((index) => index.code === selectedIndexCode) ?? indices[0] ?? null;
@@ -276,42 +278,8 @@ export default function MarchePage() {
     setAuctionsPage(1);
   };
 
-  return (
-    <div className="flex h-full flex-col overflow-hidden">
-      <main className="flex-1 overflow-y-auto bg-surface-bg p-6">
-        <div className="mx-auto max-w-7xl space-y-6">
-          {/* En-tête */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <div className="mb-1 flex flex-wrap items-center gap-3">
-                <h2 className="text-2xl font-bold text-charcoal">Données de marché</h2>
-                <RealtimeIndicator status={overview.status} updatedAt={overview.updatedAt} />
-              </div>
-              <p className="mt-1 text-sm text-slate">
-                Indices, cotes et ventes conclues du marché secondaire des vins et champagnes (références ≥ 50 €)
-              </p>
-            </div>
-            {data && (
-              <p className="text-xs text-slate">
-                Données au <time dateTime={data.asOf}>{formatDateTime(data.asOf)}</time>
-              </p>
-            )}
-          </div>
-
-          {/* Bandeaux d'état */}
-          {overview.error && !data && (
-            <DataNotice kind="error" description={overview.error.message} onRetry={() => void overview.refresh()} />
-          )}
-          {notConfigured && <DataNotice kind="database" />}
-          {awaitingSync && (
-            <DataNotice
-              kind="sync"
-              description={`Aucune observation de marché n'a encore été importée (${formatNumber(
-                data?.totals.sourcesConfigured,
-              )} source(s) configurée(s) sur ${formatNumber(data?.totals.sourcesTotal)}). Les indices, cotes et ventes apparaîtront dès la première synchronisation.`}
-            />
-          )}
-
+  const indicesSection = (
+    <>
           {/* Indices */}
           <section aria-labelledby="indices-title" className="space-y-4">
             <h3 id="indices-title" className="sr-only">
@@ -396,6 +364,57 @@ export default function MarchePage() {
               <IndexChart index={selectedIndex} />
             </Card>
           </section>
+    </>
+  );
+
+  return (
+    <div className="flex h-full flex-col overflow-hidden">
+      <main className="flex-1 overflow-y-auto bg-surface-bg p-6">
+        <div className="mx-auto max-w-7xl space-y-6">
+          {/* En-tête */}
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <div className="mb-1 flex flex-wrap items-center gap-3">
+                <h2 className="text-2xl font-bold text-charcoal">Données de marché</h2>
+                <RealtimeIndicator status={overview.status} updatedAt={overview.updatedAt} />
+              </div>
+              <p className="mt-1 text-sm text-slate">
+                Indices, cotes et ventes conclues du marché secondaire des vins et champagnes (références ≥ 50 €)
+              </p>
+            </div>
+            {data && (
+              <p className="text-xs text-slate">
+                Données au <time dateTime={data.asOf}>{formatDateTime(data.asOf)}</time>
+              </p>
+            )}
+          </div>
+
+          {/* Bandeaux d'état */}
+          {overview.error && !data && (
+            <DataNotice kind="error" description={overview.error.message} onRetry={() => void overview.refresh()} />
+          )}
+          {notConfigured && <DataNotice kind="database" />}
+          {inMemory && (
+            <DataNotice
+              kind="database"
+              title="Données en mémoire (Supabase non configuré) : perdues au redémarrage"
+              description="Prix publics collectés par le serveur (Open Prices, taux BCE) : configurez Supabase pour les conserver."
+            />
+          )}
+          {awaitingSync && (
+            <DataNotice
+              kind="sync"
+              description={`Aucune observation de marché n'a encore été importée (${formatNumber(
+                data?.totals.sourcesConfigured,
+              )} source(s) configurée(s) sur ${formatNumber(data?.totals.sourcesTotal)}). Les indices, cotes et ventes apparaîtront dès la première synchronisation.`}
+            />
+          )}
+
+          {/* Derniers prix observés : les données réelles d'abord */}
+          <LatestPrices prices={data?.latestPrices ?? []} loading={overview.loading} venueOf={venueOf} />
+
+          {/* Indices : en tête dès qu'ils existent, sinon après les cotes */}
+          {indices.length > 0 && indicesSection}
 
           {/* Mouvements récents */}
           <Card className="gap-0 border-surface-border bg-white p-6">
@@ -532,9 +551,9 @@ export default function MarchePage() {
           <Card className="gap-0 border-surface-border bg-white p-6">
             <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h3 className="text-sm font-semibold text-charcoal">Cotes</h3>
+                <h3 className="text-sm font-semibold text-charcoal">Cotes et prix relevés</h3>
                 <p className="mt-1 text-xs text-slate">
-                  Estimations issues des ventes conclues, pour 75 cl
+                  Cote issue des ventes conclues ; prix relevés chez les marchands et en magasin à titre de repère, pour 75 cl
                   {wines.data ? ` · ${formatNumber(wines.data.total)} référence(s)` : ""}
                 </p>
               </div>
@@ -571,7 +590,8 @@ export default function MarchePage() {
                     <th scope="col" className={cn(thClass, "text-left")}>Vin</th>
                     <th scope="col" className={cn(thClass, "text-left")}>Millésime</th>
                     <th scope="col" className={cn(thClass, "text-left")}>Région</th>
-                    <th scope="col" className={cn(thClass, "text-right")}>Estimation</th>
+                    <th scope="col" className={cn(thClass, "text-right")}>Cote (ventes)</th>
+                    <th scope="col" className={cn(thClass, "text-right")}>Prix relevés</th>
                     <th scope="col" className={cn(thClass, "text-right")}>Dernière vente</th>
                     <th scope="col" className={cn(thClass, "text-right")}>Tendance 12 mois</th>
                     <th scope="col" className={cn(thClass, "text-right")}>Liquidité</th>
@@ -594,6 +614,14 @@ export default function MarchePage() {
                           : PLACEHOLDER}
                       </td>
                       <td className="whitespace-nowrap p-3 text-right">
+                        <span className="block font-mono text-sm text-charcoal">{formatEur(wine.retailAvgEur)}</span>
+                        {wine.retailMinEur !== null && wine.retailMaxEur !== null && wine.retailMinEur !== wine.retailMaxEur && (
+                          <span className="block text-xs text-slate">
+                            {formatEur(wine.retailMinEur)} – {formatEur(wine.retailMaxEur)}
+                          </span>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap p-3 text-right">
                         <span className="block font-mono text-sm text-charcoal">{formatEur(wine.lastSaleEur)}</span>
                         {wine.lastSaleAt && (
                           <span className="block text-xs text-slate">{formatDate(wine.lastSaleAt)}</span>
@@ -610,7 +638,10 @@ export default function MarchePage() {
                       </td>
                       <td className="p-3">
                         {wine.basis === "donnees-insuffisantes" ? (
-                          <Badge className="border-surface-border bg-surface-bg text-xs text-slate">
+                          <Badge
+                            className="border-surface-border bg-surface-bg text-xs text-slate"
+                            title="Moins de 3 ventes conclues comparables : aucune cote publiée. Les prix relevés ne sont pas des ventes."
+                          >
                             Données insuffisantes
                           </Badge>
                         ) : (
@@ -623,7 +654,7 @@ export default function MarchePage() {
                   ))}
                   {wineItems.length === 0 && (
                     <tr>
-                      <td colSpan={9}>
+                      <td colSpan={10}>
                         <EmptyState
                           compact
                           icon={Search}
@@ -651,6 +682,8 @@ export default function MarchePage() {
               </table>
             </div>
           </Card>
+
+          {indices.length === 0 && indicesSection}
 
           {/* Ventes aux enchères */}
           <Card className="gap-0 border-surface-border bg-white p-6">
@@ -904,6 +937,93 @@ export default function MarchePage() {
         </div>
       </main>
     </div>
+  );
+}
+
+// Ce que représente chaque prix : seule une vente conclue fonde une cote.
+const PRICE_KIND_LABELS: Record<string, { label: string; realized: boolean }> = {
+  enchere_marteau: { label: "Adjudication (hors frais)", realized: true },
+  enchere_frais_inclus: { label: "Adjudication (frais inclus)", realized: true },
+  transaction_bourse: { label: "Transaction de bourse", realized: true },
+  vente_marketplace: { label: "Vente sur plateforme", realized: true },
+  vente_plateforme: { label: "Vente Prestige Bottles", realized: true },
+  offre_bourse: { label: "Offre de bourse", realized: false },
+  demande_bourse: { label: "Demande de bourse", realized: false },
+  prix_marchand: { label: "Prix relevé en magasin", realized: false },
+  annonce_marketplace: { label: "Annonce en ligne", realized: false },
+};
+
+function LatestPrices({
+  prices,
+  loading,
+  venueOf,
+}: {
+  prices: AuctionResult[];
+  loading: boolean;
+  venueOf: (result: Pick<AuctionResult, "venue" | "sourceId">) => string;
+}) {
+  return (
+    <Card className="gap-0 border-surface-border bg-white p-6">
+      <div className="mb-5">
+        <h3 className="text-sm font-semibold text-charcoal">Derniers prix observés</h3>
+        <p className="mt-1 text-xs text-slate">
+          Chaque prix est daté et sourcé. Les prix relevés en magasin et les annonces servent de repère, ils ne comptent pas
+          comme des ventes.
+        </p>
+      </div>
+      {prices.length === 0 ? (
+        <EmptyState
+          compact
+          icon={Calendar}
+          title={loading ? "Chargement des prix…" : "Aucun prix observé pour l'instant"}
+          description={loading ? undefined : "Les prix apparaîtront dès la première synchronisation des sources."}
+        />
+      ) : (
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3" aria-busy={loading}>
+          {prices.map((price) => {
+            const kind = PRICE_KIND_LABELS[price.kind] ?? { label: price.kind, realized: false };
+            return (
+              <li key={price.id} className="rounded-lg border border-surface-border bg-surface-bg/40 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-charcoal" title={wineTitle(price)}>
+                      {wineTitle(price)}
+                    </p>
+                    <p className="mt-0.5 text-xs text-slate">{regionLabel(price.region)}</p>
+                  </div>
+                  <span className="shrink-0 font-mono text-base font-bold text-charcoal">{formatEur(price.priceEur75cl)}</span>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate">
+                  <Badge
+                    className={cn(
+                      "text-[10px]",
+                      kind.realized ? "border-green-200 bg-green-50 text-green-700" : "border-surface-border bg-white text-slate",
+                    )}
+                  >
+                    {kind.label}
+                  </Badge>
+                  <span>{venueOf(price)}</span>
+                  <span aria-hidden="true">·</span>
+                  <time dateTime={price.observedAt}>{formatDate(price.observedAt)}</time>
+                  {price.currency !== "EUR" && <span>({formatNumber(price.price)} {price.currency})</span>}
+                  {price.url && (
+                    <a
+                      href={price.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ml-auto inline-flex items-center gap-1 text-wine hover:underline"
+                    >
+                      Source <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      <span className="sr-only">(nouvel onglet)</span>
+                    </a>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Card>
   );
 }
 

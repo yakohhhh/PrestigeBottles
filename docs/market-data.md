@@ -2,7 +2,7 @@
 
 Ce document décrit la couche « données de marché » : d'où viennent les prix,
 comment ils sont ingérés, comment la cote d'une bouteille est calculée et
-comment l'exploiter. Schéma SQL : `supabase/migrations/2026101800*.sql`.
+comment l'exploiter. Schéma SQL : `supabase/migrations/202610*.sql`.
 Contrat d'API : `backend/src/market-data/contract.ts`.
 
 ## Principes
@@ -13,9 +13,11 @@ Contrat d'API : `backend/src/market-data/contract.ts`.
   (iDealwine, Vivino, sites des maisons de ventes) ne sont jamais aspirés :
   leurs résultats n'entrent que par flux licencié ou import au format modèle.
 - **Aucune donnée inventée.** Sans source configurée, les réponses sont vides
-  et l'état est explicite (`databaseConfigured: false`, source `ignore`,
-  `basis: donnees-insuffisantes`). Le référentiel de départ
-  (`supabase/seed/referentiel.sql`) ne contient aucun prix.
+  et l'état est explicite (`databaseConfigured: false`, `storage`, source
+  `ignore`, `basis: donnees-insuffisantes`). Sans Supabase, seules des données
+  réelles de sources publiques sont collectées, en mémoire (voir « Mode
+  mémoire »). Le référentiel de départ (`referentiel.data.ts` →
+  `supabase/seed/referentiel.sql`) ne contient aucun prix.
 - **Une offre n'est pas une vente.** Prix marchands, annonces et cotations de
   bourse sont publiés comme contexte ; seule une vente conclue
   (`REALIZED_KINDS`) entre dans l'estimation.
@@ -31,7 +33,8 @@ Contrat d'API : `backend/src/market-data/contract.ts`.
   GET /api/cron/       │ LWIN (CSV)          GlobalWineScore
   market-sync ───────► │ Wine-Searcher       Liv-ex       │
   (Bearer CRON_SECRET) │ eBay                10 flux licenciés
-                       │ Import admin (CSV/JSON)          │
+  ou auto-sync.ts      │ Open Prices (ODbL)               │
+  (mémoire / dév.)     │ Import admin (CSV/JSON)          │
                        └──────────────┬───────────────────┘
                                       │ connecteurs (market-data/connectors/*)
                                       ▼
@@ -41,7 +44,8 @@ Contrat d'API : `backend/src/market-data/contract.ts`.
   MarketIngestionService.ingest()
         │  taux BCE (fx_rates, Frankfurter si date absente) → prix en €
         │  équivalent 75 cl (format / volume) → refus spiritueux / < 50 €
-        │  appariement : LWIN → nom exact / alias → trigramme (search_wines, seuil 0,6)
+        │  produits à code-barres (Open Prices) → rattachement / création de la cuvée
+        │  appariement : code-barres → LWIN → nom exact / alias → trigramme (search_wines, seuil 0,6)
         │  clé de déduplication → upsert par lots (on conflict dedup_key)
         ▼
   market_observations ──► MarketSummaryService.recompute()
@@ -51,6 +55,7 @@ Contrat d'API : `backend/src/market-data/contract.ts`.
         │
         ▼ lecture (RLS publique) + Supabase Realtime
   MarketQueryService → /api/market/* (NestJS ou backend embarqué)
+    └ sans Supabase : MemoryMarketQueries sur MemoryMarketStore (storage: memoire)
   SupabaseObservationsSource → moteur de valorisation des caves (insights, OCR)
 ```
 
@@ -63,12 +68,16 @@ Fichiers principaux (`backend/src/market-data/`) :
 | `connectors/*.ts` | Un connecteur par source, interface `MarketConnector` |
 | `http.ts` | `fetch` avec délai, reprises 429/5xx, `Retry-After`, budget, URL expurgées |
 | `ingestion.service.ts` | Validation, conversion, éligibilité, appariement, écriture |
-| `matcher.ts`, `reference.ts` | Appariement au référentiel, écriture producteurs / vins |
+| `matcher.ts`, `reference.ts` | Appariement au référentiel (code-barres, LWIN, nom), écriture producteurs / vins |
+| `barcode-product.ts` | Produits à code-barres : vin / champagne avéré, type, région, pays, nom de cuvée |
+| `referentiel.data.ts` | Référentiel de départ, source unique (seed SQL généré, chargement mémoire) |
 | `summary.ts`, `market-summary.service.ts` | Synthèse par millésime et historique |
 | `market-sync.service.ts` | Orchestration, import administrateur |
 | `market-query.service.ts` | Lecture publique (vues `market_wines`, `auction_results`) |
+| `memory-store.ts`, `memory-query.service.ts` | Stockage et lecture en mémoire (Supabase non configuré, tests) |
 | `supabase-store.ts` | Seul accès base en écriture (clé secrète serveur) |
-| `create-services.ts` | Assemblage commun NestJS / backend embarqué |
+| `create-services.ts` | Assemblage commun NestJS / backend embarqué, choix du stockage |
+| `auto-sync.ts` | Synchronisation automatique dans le processus (mémoire, développement) |
 
 ## Sources
 
@@ -84,6 +93,7 @@ jamais appelée : son statut passe à `ignore` avec la liste des variables manqu
 | `open-food-facts` | public | identification par code-barres (`GET /api/market/barcode/:code`) | aucune | ODbL ; jamais de prix ; pas de synchronisation. |
 | `global-wine-score` | clé API | `wine_vintages.critic_score` | `GLOBAL_WINE_SCORE_TOKEN` | Plan d'API GlobalWineScore (10 requêtes / minute respectées). |
 | `wine-searcher` | clé API | `prix_marchand` (moyenne, min, max) | `WINE_SEARCHER_API_KEY` | Contrat commercial « Trade API ». Contexte, jamais une vente. |
+| `open-prices` | public | `prix_marchand` (prix relevés en rayon / sur ticket), cuvées à code-barres | aucune | Open Prices d'Open Food Facts, base ODbL, API sans clé (attribution « Open Prices (Open Food Facts) », User-Agent identifiant l'application). Contexte, jamais une vente. |
 | `liv-ex` | clé API | `transaction_bourse`, `offre_bourse`, `demande_bourse` | `LIVEX_CLIENT_KEY`, `LIVEX_CLIENT_SECRET` | Adhésion Liv-ex + contrat Price Data API. |
 | `ebay` | OAuth | `annonce_marketplace`, `vente_marketplace` | `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET` | eBay API License Agreement ; Marketplace Insights sur accès accordé par eBay. |
 | `idealwine` | licence | enchères | `IDEALWINE_FEED_URL`, `IDEALWINE_FEED_TOKEN` | Aucune API publique ; CGU interdisant la réutilisation : flux uniquement sur accord écrit. |
@@ -156,6 +166,57 @@ jour à chaque passage (`ebay:annonce:{itemId}`). Avec `EBAY_MARKETPLACE_INSIGHT
 conclues de `item_sales/search` deviennent des `vente_marketplace`.
 Au plus `EBAY_MAX_QUERIES` (défaut 30) requêtes Browse par passage.
 
+**Open Prices** — base ouverte de prix relevés par les contributeurs d'Open
+Food Facts (photos d'étiquettes en rayon `PRICE_TAG`, tickets `RECEIPT`),
+<https://prices.openfoodfacts.org>, données ODbL, API publique sans clé.
+`GET {OPEN_PRICES_API_URL}/prices?product__categories_tags__contains=<catégorie>&price__gte=20&order_by=-date&size=100&page=N`
+(défaut `https://prices.openfoodfacts.org/api/v1`, 100 = taille de page
+maximale), une requête par seconde au plus (`OPEN_PRICES_MIN_INTERVAL_MS`),
+pour chaque catégorie de `OPEN_PRICES_CATEGORIES` (défaut `en:wines`,
+`en:champagnes`, `en:sparkling-wines`, `en:red-wines`, `en:white-wines`,
+`en:rose-wines`), au plus `OPEN_PRICES_MAX_PAGES` pages (défaut 10) ;
+dédoublonnage par identifiant de prix. Le seuil de requête (20, toutes
+devises, `OPEN_PRICES_QUERY_MIN_PRICE`) laisse passer les demi-bouteilles ; le
+seuil réel (50 € l'équivalent 75 cl) est appliqué après conversion BCE et
+contenance (`product_quantity` + unité, sinon `quantity`, sinon libellé du
+ticket ; contenance inconnue → `contenance_inconnue`). Un prix = une
+observation `prix_marchand` : lieu = magasin OpenStreetMap, pays du magasin,
+URL `https://prices.openfoodfacts.org/prices/{id}`, référence = id du prix,
+licence `ODbL — Open Prices (Open Food Facts)` ; `raw` garde le type de
+preuve, le libellé du ticket et le drapeau `discounted` (prix promotionnel
+conservé mais signalé). Prix au kilo / de catégorie, doublons signalés par la
+source (`duplicate_of`), spiritueux et produits hors catégories vin sont refusés.
+
+*Référentiel depuis les codes-barres.* Open Prices est aussi une base de
+référence : un produit avéré vin / champagne par ses catégories, avec une
+marque, est rattaché (ou créé) dans l'ordre :
+1. code-barres déjà connu (`wines.metadata.barcodes`) ;
+2. nom exact de la cuvée construite (producteur canonique + mentions
+   distinctives du nom commercial, sans répéter la marque ni « Champagne » :
+   « Champagne Rosé Impérial » de « Moet & Chandon » → « Moët & Chandon Rosé
+   Impérial ») ;
+3. cuvée du même producteur dont tous les mots distinctifs figurent dans le
+   nom du produit (« Krug Grande Cuvée 171ème Édition » → « Krug Grande
+   Cuvée » du référentiel ; égalité = ambigu = pas de rattachement) ;
+4. sinon création : producteur (marque ; rattachée à un producteur existant
+   par clé exacte ou, avec au moins deux mots distinctifs, au seul producteur
+   qui la prolonge : « Veuve Clicquot » → « Veuve Clicquot Ponsardin ») et
+   cuvée ; type depuis les catégories (`en:champagnes` → champagne,
+   `en:sparkling-wines` → effervescent, rosé, liquoreux, rouge, blanc) ; région
+   Champagne pour un champagne, sinon appellation connue citée par une
+   catégorie (`fr:saint-joseph`) ou indices de région, sinon « Autre » ; pays
+   depuis `en:wines-from-…` (une région française reconnue implique FR). Sans
+   type → `type_de_vin_inconnu`, sans origine établie → `origine_inconnue` :
+   rien n'est créé. Sans mention distinctive, le nom reste honnête :
+   « Ruinart (cuvée non précisée) ». Les libellés publiés sont gardés dans
+   `metadata.sourceProductName` / `sourceBrand`.
+
+*Millésime.* Les fiches produit portent rarement un millésime : le prix est
+rattaché au millésime cité dans le nom (« Millésime 2011 ») sinon à une ligne
+`NV`. Pour un vin tranquille, `NV` signifie ici « millésime non précisé par la
+source » : le prix en rayon concerne le produit, quel que soit le millésime en
+rayon ce jour-là.
+
 **Flux licenciés** — `GET <PREFIX>_FEED_URL` avec
 `Authorization: Bearer <PREFIX>_FEED_TOKEN`, réponse JSON (tableau d'`ImportRow`
 ou `{ "rows": [...] }`) ou CSV aux en-têtes du gabarit. Seules les natures
@@ -170,8 +231,55 @@ créer le vin absent du référentiel.
 | GlobalWineScore | Demande d'accès API sur globalwinescore.com (plans payants). |
 | Wine-Searcher | Offre « Trade / API » sur wine-searcher.com/trade (contrat commercial). |
 | Liv-ex | Adhésion marchand Liv-ex, puis activation de la Price Data API. |
+| Open Prices | Aucune démarche : API publique ; respecter l'ODbL (attribution, partage à l'identique des bases dérivées) et un User-Agent identifiant (`OPEN_PRICES_USER_AGENT`). |
 | eBay | Compte développeur (developer.ebay.com), application de production ; demande spécifique pour Marketplace Insights. |
 | Maisons de ventes, iDealwine | Accord écrit de diffusion des résultats (flux ou fichiers), à archiver ; référence du contrat dans la colonne `license`. |
+
+## Mode mémoire (Supabase non configuré)
+
+Sans `NEXT_PUBLIC_SUPABASE_URL` + `SUPABASE_SECRET_KEY`, `createMarketDataServices()`
+choisit `MemoryMarketStore` (même contrat que `SupabaseMarketStore`) :
+
+- le référentiel de départ (`referentiel.data.ts`) est chargé au démarrage ;
+- les sources publiques sans clé se synchronisent dans la mémoire du
+  processus : Frankfurter (taux BCE), Wikidata (producteurs), Open Prices
+  (prix en rayon ≥ 50 € / 75 cl et cuvées à code-barres) ; les sources à clé
+  restent `ignore` ; l'import administrateur fonctionne aussi ;
+- synthèses, éligibilité (`is_eligible`) et indices
+  (`refresh_market_indices()`) sont recalculés en TypeScript ;
+- toutes les routes de lecture répondent avec des données
+  (`MemoryMarketQueries`, mêmes projections que les vues SQL) et
+  `databaseConfigured: false`, **`storage: 'memoire'`** : l'interface affiche
+  « Données en mémoire (Supabase non configuré) : perdues au redémarrage ».
+
+Les données sont perdues à chaque redémarrage (en développement, à chaque
+rechargement de `ts-node-dev`) puis recollectées par la synchronisation
+automatique. Sur Vercel sans Supabase, chaque instance de fonction a sa propre
+mémoire. `MARKET_MEMORY_STORE=0` désactive ce mode (réponses vides,
+`storage: 'aucun'`, synchronisations `ignore`). Sans vente conclue, les cotes
+restent `donnees-insuffisantes` (tendance et liquidité nulles) : seuls les
+prix marchands (min / moyenne / max) sont publiés.
+
+## Synchronisation automatique
+
+`backend/src/market-data/auto-sync.ts` lance `runDue()` dans le processus
+serveur : une première passe 3 s après le démarrage (NestJS :
+`MarketDataModule.onApplicationBootstrap` ; Next embarqué : au premier appel
+`/api/market/*`), puis toutes les `MARKET_AUTO_SYNC_MINUTES` minutes.
+
+- Défaut : 60 min en mode mémoire et en développement ; désactivée en
+  production avec Supabase (la planification reste au cron ci-dessous).
+  `MARKET_AUTO_SYNC_MINUTES=0` la désactive partout.
+- Une seule programmation par processus, jamais deux passes simultanées,
+  jamais bloquante pour les requêtes ; minuteries `unref` (n'empêchent pas
+  l'arrêt).
+- Jamais pendant les tests (`NODE_ENV=test`, `VITEST`) ni pendant `next build`
+  (`NEXT_PHASE=phase-production-build`).
+- Budget d'une passe : `MARKET_AUTO_SYNC_BUDGET_MS` (défaut 240 s, hors
+  contrainte serverless).
+- En local, Next relaie `/backend-api` vers NestJS (:3001) : c'est le
+  processus Nest qui collecte et sert les données (journal :
+  `[market-data] synchronisation automatique …`).
 
 ## Synchronisation
 
@@ -237,12 +345,19 @@ select cron.schedule(
 
 ## Référentiel de départ
 
-`supabase/seed/referentiel.sql` (idempotent, aucun prix) : 60 appellations,
-~100 producteurs et ~130 cuvées notoires (Bordeaux, Bourgogne, Champagne dont
-non millésimés, Rhône, Loire, Alsace, grands vins étrangers), avec des alias
-usuels pour l'appariement. Les codes LWIN et identifiants Wikidata sont
-ajoutés ensuite par leurs connecteurs. À appliquer après les migrations :
-`psql "$DATABASE_URL" -f supabase/seed/referentiel.sql` (ou éditeur SQL Supabase).
+Source unique : `backend/src/market-data/referentiel.data.ts` (idempotent,
+aucun prix) : 60 appellations, 101 producteurs et 131 cuvées notoires
+(Bordeaux, Bourgogne, Champagne dont non millésimés, Rhône, Loire, Alsace,
+grands vins étrangers), avec des alias usuels pour l'appariement. Les codes
+LWIN et identifiants Wikidata sont ajoutés ensuite par leurs connecteurs.
+
+- `supabase/seed/referentiel.sql` est **généré** :
+  `node scripts/generate-referentiel-seed.mjs` (Node ≥ 22.18 lit le module
+  TypeScript directement) ; `--check` échoue si le SQL n'est plus à jour (un
+  test le vérifie). Ne pas éditer le SQL à la main.
+- Le stockage en mémoire charge le même module au démarrage.
+- À appliquer après les migrations :
+  `psql "$DATABASE_URL" -f supabase/seed/referentiel.sql` (ou éditeur SQL Supabase).
 
 ## Import administrateur
 
@@ -267,13 +382,14 @@ par envoi. Réponse `ImportResult` : compteurs, statut (`succes`, `partiel`,
    sinon Frankfurter `/{date}` puis stockage ; échec → `taux_change_indisponible`.
 4. **75 cl** : `price_eur_75cl = price_eur × 750 / volume_ml` (volume explicite,
    sinon celui du format) ; < 50 € → `prix_inferieur_seuil`.
-5. **Appariement** : LWIN-11 / LWIN-7 ; clé normalisée exacte (nom, producteur
+5. **Appariement** : code-barres (`wines.metadata.barcodes`) ; LWIN-11 / LWIN-7 ; clé normalisée exacte (nom, producteur
    + nom, alias `wines.metadata.aliases`, abréviations « Ch. », « Dom. »,
    « DRC ») départagée par le producteur ; sinon `search_wines` (trigrammes) avec
    similarité ≥ 0,6 et 0,05 d'écart avec le second candidat. Millésime absent
    d'un vin connu → créé. Vin absent → `vin_non_apparie`, sauf import / flux
-   licencié portant `producer` + `wine_type` (création producteur + vin). Jamais
-   de création depuis un titre d'annonce ou un agrégateur.
+   licencié portant `producer` + `wine_type` (création producteur + vin) et
+   produit à code-barres d'une base de référence (Open Prices, voir plus haut).
+   Jamais de création depuis un titre d'annonce ou un agrégateur de prix.
 6. **Déduplication** : `source:référence externe`, sinon
    `source:h:sha256(vin, millésime, nature, prix, devise, jour, lieu, lot, format)`.
    Upsert par lots de 500 `on conflict (dedup_key)` ; les doublons d'un même lot
@@ -295,20 +411,25 @@ la valorisation des caves (`computeComparableStats`) :
   `insufficient_reason` explicite.
 - **Dernière vente** : prix 75 cl, date, lieu.
 - **Contexte** (jamais dans l'estimation) : prix marchands des 90 derniers jours
-  (min, moyenne des prix individuels ou des moyennes publiées, max), annonces
+  (365 jours pour Open Prices, relevés participatifs épars :
+  `RETAIL_WINDOW_DAYS_BY_SOURCE`) (min, moyenne des prix individuels ou des
+  moyennes publiées, max), annonces
   vues dans les 14 derniers jours (nombre, minimum), meilleure demande / offre
   de bourse des 30 derniers jours.
 - **Tendance 12 mois** : médiane des ventes des 12 derniers mois vs les 12 mois
   précédents, en % ; nulle sans au moins 2 ventes dans chaque période.
 - **Liquidité (0-100)** :
   `60 × min(1, ln(1 + n) / ln(25)) + 40 × (mois distincts avec vente / 12)`,
-  n = ventes conclues des 12 derniers mois.
+  n = ventes conclues des 12 derniers mois ; nulle (inconnue) sans aucune vente
+  conclue connue.
 - **Éligibilité** (`is_eligible`, colonne générée) :
   `coalesce(estimate_mid, retail_avg_eur, listings_min_eur, last_sale_eur, 0) ≥ 50`.
 - **Historique** (`wine_valuations`) : une ligne par jeu de preuves (empreinte
   SHA-256 des ventes retenues), uniquement s'il existe au moins une vente.
-- **Indices** (`refresh_market_indices()`) : PB-ALL et par région, base 100 au
-  premier point, à partir des synthèses éligibles `ventes-comparables`.
+- **Indices** (`refresh_market_indices()`, ou son équivalent TypeScript en
+  mode mémoire) : PB-ALL et par région, base 100 au premier point, à partir des
+  synthèses éligibles `ventes-comparables` (aucun indice tant qu'aucune vente
+  conclue n'est connue).
 
 La valorisation des caves (`MarketValuationService`) lit les mêmes ventes via
 `SupabaseObservationsSource` ; sans base ou sans assez de ventes, son repli
@@ -327,9 +448,11 @@ heuristique documenté (`basis: repli-heuristique`) reste inchangé.
 | `GET /api/market/sync-runs` | admin | journal |
 | `POST /api/market/sync`, `POST /api/market/import` | admin | voir plus haut |
 
-Sans Supabase configuré, toutes les routes publiques répondent des structures
-vides (`databaseConfigured: false`, sources issues du registre TypeScript) ;
-la fiche d'un millésime répond 404.
+`MarketOverview.storage` (`supabase` | `memoire` | `aucun`) indique où vivent
+les données. Sans Supabase configuré, les routes lisent le stockage en mémoire
+(`storage: 'memoire'`, voir « Mode mémoire ») ; avec `MARKET_MEMORY_STORE=0`,
+elles répondent des structures vides (`databaseConfigured: false`, sources
+issues du registre TypeScript) et la fiche d'un millésime répond 404.
 
 Mode embarqué (Vercel) : `lib/server/market-routes.ts` expose
 `handleMarketRoute(request, path, user)` (mêmes services, mêmes DTO), appelé
@@ -354,7 +477,9 @@ appelées. `CRON_SECRET` est obligatoire en production pour la route cron.
 
 | Symptôme | Cause probable | Action |
 | --- | --- | --- |
-| Toutes les sources `ignore`, « Base de données non configurée » | `NEXT_PUBLIC_SUPABASE_URL` ou `SUPABASE_SECRET_KEY` absent | Renseigner les deux côté serveur. |
+| Toutes les sources `ignore`, « Base de données non configurée » | Ni Supabase ni mode mémoire (`MARKET_MEMORY_STORE=0`) | Renseigner `NEXT_PUBLIC_SUPABASE_URL` et `SUPABASE_SECRET_KEY`, ou retirer `MARKET_MEMORY_STORE=0`. |
+| Page Marché vide en local sans Supabase | Première passe automatique pas encore terminée, ou `MARKET_AUTO_SYNC_MINUTES=0` | Attendre quelques secondes après le démarrage de Nest (journal `[market-data]`) ; vérifier l'accès sortant à prices.openfoodfacts.org. |
+| Open Prices : beaucoup de `prix_inferieur_seuil` | Normal : la base couvre surtout la grande distribution | Seuls les prix ≥ 50 € / 75 cl sont gardés. |
 | Source `ignore`, « Non configurée : X, Y » | Variables manquantes | Ajouter X, Y puis redéployer (lecture au runtime). |
 | Route cron 401 | En-tête absent ou secret différent | Vérifier `CRON_SECRET` dans l'environnement Vercel (Production). |
 | Route cron 503 | `CRON_SECRET` absent en production | Le définir (32 octets aléatoires). |

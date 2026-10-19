@@ -181,9 +181,12 @@ export default function LiquiditePage() {
   const hasBottles = bottles !== null && bottles.length > 0;
   const loadingCellar = cellar.loading && bottles === null;
 
-  const totals = useMemo(() => (bottles ? cellarTotals(bottles) : null), [bottles]);
+  /* Liquidité 0 = non renseignée (ex. bouteille scannée) : exclue des calculs. */
+  const rated = useMemo(() => (bottles ?? []).filter((bottle) => bottle.liquidite > 0), [bottles]);
+  const unratedCount = (bottles?.length ?? 0) - rated.length;
+  const totals = useMemo(() => cellarTotals(rated), [rated]);
   const globalScore = hasBottles
-    ? (analytics.data?.liquidity.weightedScore ?? totals?.weightedLiquidity ?? null)
+    ? (analytics.data ? analytics.data.liquidity.weightedScore : totals.weightedLiquidity)
     : null;
   const globalLevel = globalScore !== null ? levelOf(globalScore) : null;
   const globalLevelDef = liquidityLevels.find((level) => level.id === globalLevel) ?? null;
@@ -195,14 +198,14 @@ export default function LiquiditePage() {
       moyenne: { bottles: 0, value: 0 },
       basse: { bottles: 0, value: 0 },
     };
-    for (const bottle of bottles ?? []) {
+    for (const bottle of rated) {
       const level = levelOf(bottle.liquidite);
       stats[level].bottles += bottle.quantite;
       stats[level].value += bottleValue(bottle);
     }
     return stats;
-  }, [bottles]);
-  const totalValue = totals?.value ?? 0;
+  }, [rated]);
+  const totalValue = totals.value;
   const valueShare = (level: LevelId) => (totalValue > 0 ? (levelStats[level].value / totalValue) * 100 : null);
 
   /* Histogramme. */
@@ -211,14 +214,14 @@ export default function LiquiditePage() {
       DISTRIBUTION_RANGES.map(({ range, min, max }) => ({
         range,
         min,
-        count: (bottles ?? [])
+        count: rated
           .filter((bottle) => {
             const score = Math.round(bottle.liquidite);
             return score >= min && score <= max;
           })
           .reduce((sum, bottle) => sum + bottle.quantite, 0),
       })),
-    [bottles],
+    [rated],
   );
 
   /* Liquidité par région. */
@@ -240,10 +243,10 @@ export default function LiquiditePage() {
   /* Classement. */
   const ranking = useMemo(
     () =>
-      [...(bottles ?? [])]
+      [...rated]
         .filter((bottle) => selectedLevel === null || levelOf(bottle.liquidite) === selectedLevel)
         .sort((a, b) => b.liquidite - a.liquidite || bottleValue(b) - bottleValue(a)),
-    [bottles, selectedLevel],
+    [rated, selectedLevel],
   );
   const visibleRanking: Bottle[] = showAll ? ranking : ranking.slice(0, RANKING_PREVIEW);
 
@@ -273,6 +276,14 @@ export default function LiquiditePage() {
           </div>
 
           {cellar.error && <DataNotice kind="error" onRetry={() => void cellar.refresh()} />}
+
+          {hasBottles && unratedCount > 0 && (
+            <DataNotice
+              kind="insufficient"
+              title={`${unratedCount} référence${unratedCount > 1 ? "s" : ""} sans liquidité renseignée`}
+              description="Aucune donnée de liquidité n'est connue pour ces bouteilles : elles sont exclues du score, de la distribution et du classement plutôt que comptées comme « basse »."
+            />
+          )}
 
           {isEmpty && (
             <Card className="border-surface-border bg-white">
@@ -555,7 +566,7 @@ export default function LiquiditePage() {
                           Délai estimé
                         </th>
                         <th scope="col" className="text-right p-3 text-xs text-slate font-medium uppercase tracking-wider">
-                          Valeur
+                          Valeur déclarée
                         </th>
                       </tr>
                     </thead>

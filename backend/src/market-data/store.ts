@@ -2,9 +2,11 @@ import type { ObservationKind, SyncStatus, ValuationBasis, WineTypeCode } from '
 import type { FxRateRecord, ProducerKind, TrackedWine, WineRegionCode } from './types';
 
 /**
- * Accès base des données de marché. Une seule implémentation réelle
- * (`SupabaseMarketStore`, clé secrète côté serveur) ; les tests utilisent un
- * double en mémoire. Les services n'écrivent jamais de SQL eux-mêmes.
+ * Accès base des données de marché. Deux implémentations :
+ * `SupabaseMarketStore` (clé secrète côté serveur, persistant) et
+ * `MemoryMarketStore` (Supabase non configuré : données perdues au
+ * redémarrage ; aussi utilisé par les tests). Les services n'écrivent jamais
+ * de SQL eux-mêmes.
  */
 
 export interface SourceRow {
@@ -44,6 +46,8 @@ export interface NewProducer {
 export interface AppellationRow {
   id: string;
   name: string;
+  /** Région de l'appellation (déduction de la région d'un produit à code-barres). */
+  region?: WineRegionCode;
 }
 
 export interface NewAppellation {
@@ -64,6 +68,8 @@ export interface WineIndexEntry {
   classification: string | null;
   /** Autres libellés usuels (`wines.metadata.aliases`). */
   aliases: string[];
+  /** Codes-barres EAN / GTIN connus (`wines.metadata.barcodes`). */
+  barcodes?: string[];
   vintages: { id: string; vintage: string; lwin11: string | null }[];
 }
 
@@ -221,7 +227,10 @@ export abstract class MarketStore {
   abstract insertAppellations(rows: NewAppellation[]): Promise<AppellationRow[]>;
   abstract loadWineIndex(): Promise<WineIndexEntry[]>;
   abstract insertWines(rows: NewWine[]): Promise<{ id: string; slug: string }[]>;
-  abstract updateWine(id: string, patch: { lwin7?: string; classification?: string; appellationId?: string }): Promise<void>;
+  abstract updateWine(
+    id: string,
+    patch: { lwin7?: string; classification?: string; appellationId?: string; barcodes?: string[] },
+  ): Promise<void>;
   /** Millésime d'un vin connu (créé s'il est nouveau). */
   abstract ensureVintage(wineId: string, vintage: string, lwin11?: string | null): Promise<string>;
   abstract searchWines(query: string, limit: number): Promise<WineSearchHit[]>;

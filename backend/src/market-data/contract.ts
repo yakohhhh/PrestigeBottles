@@ -192,9 +192,20 @@ export interface MarketSourceStatus {
   observationsCount: number;
 }
 
+/**
+ * Stockage des données de marché côté serveur :
+ * - `supabase` : base persistante ;
+ * - `memoire` : Supabase non configuré, données collectées en mémoire du
+ *   processus (sources publiques), perdues au redémarrage ;
+ * - `aucun` : ni base ni mémoire (`MARKET_MEMORY_STORE=0`), réponses vides.
+ */
+export type MarketStorage = 'supabase' | 'memoire' | 'aucun';
+
 export interface MarketOverview {
-  /** Faux tant que Supabase n'est pas configuré : l'interface affiche ses gabarits vides. */
+  /** Faux tant que Supabase n'est pas configuré (voir `storage` : des données peuvent exister en mémoire). */
   databaseConfigured: boolean;
+  /** Où vivent les données affichées ; `memoire` : afficher qu'elles sont perdues au redémarrage. */
+  storage: MarketStorage;
   asOf: string;
   totals: {
     wines: number;
@@ -208,6 +219,11 @@ export interface MarketOverview {
   indices: MarketIndexSeries[];
   topMovers: { up: MarketWine[]; down: MarketWine[] };
   latestAuctions: AuctionResult[];
+  /**
+   * Derniers prix observés toutes natures confondues (ventes, offres de bourse,
+   * prix relevés en magasin, annonces) : `kind` dit ce que chaque prix représente.
+   */
+  latestPrices: AuctionResult[];
   sources: MarketSourceStatus[];
 }
 

@@ -104,7 +104,9 @@ const AUTHENTICITY_LABELS: Record<string, string> = {
 
 const BASIS_LABELS: Record<string, string> = {
   "ventes-comparables": "Ventes comparables",
-  "repli-heuristique": "Estimation de repli",
+  "donnees-insuffisantes": "Données insuffisantes",
+  // Rapports antérieurs à la suppression du barème de repli.
+  "repli-heuristique": "Barème de repli (ancien rapport)",
 };
 
 function reportReference(id: string) {
@@ -212,6 +214,15 @@ function ReportDetailDialog({ detail, onClose }: { detail: DetailState | null; o
               <div className="rounded-xl border border-surface-border bg-surface-bg p-4">
                 <p className="text-[11px] uppercase tracking-wider text-slate">Valorisation de marché totale</p>
                 <p className="mt-1 text-2xl font-bold text-charcoal font-mono">{formatEur(report.totalMarketValue)}</p>
+                {(() => {
+                  const unquoted = report.lines.filter((line) => line.valeurUnitaireMarche === null).length;
+                  return unquoted > 0 ? (
+                    <p className="mt-1 text-[11px] text-slate">
+                      Hors {unquoted} ligne{unquoted > 1 ? "s" : ""} sans cote (données insuffisantes ou suspendue
+                      {unquoted > 1 ? "s" : ""})
+                    </p>
+                  ) : null;
+                })()}
               </div>
               <div className="rounded-xl border border-surface-border bg-surface-bg p-4">
                 <p className="text-[11px] uppercase tracking-wider text-slate">Seuil de revue expert</p>
@@ -229,7 +240,7 @@ function ReportDetailDialog({ detail, onClose }: { detail: DetailState | null; o
                     <th scope="col" className="text-center p-3 text-xs text-slate font-medium uppercase tracking-wider">
                       <abbr title="Quantité" className="no-underline">Qté</abbr>
                     </th>
-                    <th scope="col" className="text-right p-3 text-xs text-slate font-medium uppercase tracking-wider">Valeur unitaire</th>
+                    <th scope="col" className="text-right p-3 text-xs text-slate font-medium uppercase tracking-wider">Cote unitaire</th>
                     <th scope="col" className="text-left p-3 text-xs text-slate font-medium uppercase tracking-wider">Confiance</th>
                   </tr>
                 </thead>
@@ -257,7 +268,10 @@ function ReportDetailDialog({ detail, onClose }: { detail: DetailState | null; o
                           <td className="p-3 text-right font-mono">
                             {line.valeurUnitaireMarche === null ? (
                               <span className="text-slate">
-                                {PLACEHOLDER} <span className="text-[11px]">suspendue</span>
+                                {PLACEHOLDER}{" "}
+                                <span className="text-[11px]">
+                                  {line.authenticityVerdict === "suspect" ? "suspendue" : "données insuffisantes"}
+                                </span>
                               </span>
                             ) : (
                               <span className="font-semibold text-charcoal">{formatEur(line.valeurUnitaireMarche)}</span>
@@ -370,16 +384,19 @@ export default function ReportsPage() {
     const totalBottles = bottles.reduce((sum, b) => sum + b.quantite, 0);
     const regions = new Set(bottles.map((b) => b.region)).size;
     const caveValue = bottles.reduce((sum, b) => sum + b.valeurUnitaire * b.quantite, 0);
-    const avgConfidence = Math.round(bottles.reduce((sum, b) => sum + b.confiance, 0) / bottles.length);
-    const avgLiquidity = Math.round(bottles.reduce((sum, b) => sum + b.liquidite, 0) / bottles.length);
     const top = [...bottles]
       .sort((a, b) => b.valeurUnitaire * b.quantite - a.valeurUnitaire * a.quantite)
       .slice(0, 3);
-    return { totalBottles, references: bottles.length, regions, caveValue, avgConfidence, avgLiquidity, top };
+    return { totalBottles, references: bottles.length, regions, caveValue, top };
   }, [bottles]);
 
-  const marketValue = preview ? (portfolio.data?.roi.marketValueEur ?? preview.caveValue) : null;
-  const liquidity = preview ? (portfolio.data?.liquidity.weightedScore ?? preview.avgLiquidity) : null;
+  // Cote, confiance et liquidité viennent uniquement de l'analyse de marché :
+  // jamais de repli sur la valeur déclarée ni sur des scores par défaut.
+  const analysis = preview ? portfolio.data : undefined;
+  const marketValue = analysis ? analysis.roi.marketValueEur : null;
+  const liquidity = analysis ? analysis.liquidity.weightedScore : null;
+  const averageConfidence = analysis ? analysis.confidence.averageScore : null;
+  const uncoveredBottles = analysis?.coverage.bottlesWithoutMarketValue ?? 0;
 
   async function handleGenerate() {
     setGenerating(true);
@@ -505,7 +522,7 @@ export default function ReportsPage() {
                   <div>
                     <dt className="text-white/30 text-[10px] uppercase tracking-wider mb-1">Confiance moy.</dt>
                     <dd className="text-gold text-sm font-semibold">
-                      {cellarPending ? "…" : preview ? `${preview.avgConfidence}/100` : PLACEHOLDER}
+                      {cellarPending ? "…" : averageConfidence !== null ? `${averageConfidence}/100` : PLACEHOLDER}
                     </dd>
                   </div>
                   <div>
@@ -518,7 +535,7 @@ export default function ReportsPage() {
 
                 <div className="border-t border-white/10 pt-4">
                   <div className="text-[10px] text-wine uppercase tracking-widest font-semibold mb-1">
-                    Valorisation totale estimée
+                    Valorisation de marché estimée (bouteilles cotées)
                   </div>
                   <div className="text-3xl font-bold text-white">
                     {cellarPending ? "…" : formatEur(marketValue)}
@@ -528,6 +545,12 @@ export default function ReportsPage() {
                       ? `${formatNumber(preview.totalBottles)} bouteille${preview.totalBottles > 1 ? "s" : ""} · ${formatNumber(preview.references)} référence${preview.references > 1 ? "s" : ""} · ${formatNumber(preview.regions)} région${preview.regions > 1 ? "s" : ""} — montant définitif figé à la génération`
                       : "Aucune bouteille dans votre cave"}
                   </div>
+                  {preview && uncoveredBottles > 0 && (
+                    <div className="text-xs text-white/50 mt-1">
+                      {formatNumber(uncoveredBottles)} bouteille{uncoveredBottles > 1 ? "s" : ""} sans cote (données
+                      insuffisantes) : non comptée{uncoveredBottles > 1 ? "s" : ""} dans ce total.
+                    </div>
+                  )}
                 </div>
 
                 <div className="border-t border-white/10 pt-4 space-y-2">
@@ -539,8 +562,8 @@ export default function ReportsPage() {
                             {bottle.nom} {bottle.millesime}
                             {bottle.quantite > 1 && <span className="text-white/30"> × {bottle.quantite}</span>}
                           </span>
-                          <span className="text-white font-mono font-medium shrink-0">
-                            {formatEur(bottle.valeurUnitaire * bottle.quantite)}
+                          <span className="text-white font-mono font-medium shrink-0" title="Valeur déclarée">
+                            {bottle.valeurUnitaire > 0 ? formatEur(bottle.valeurUnitaire * bottle.quantite) : PLACEHOLDER}
                           </span>
                         </div>
                       ))}

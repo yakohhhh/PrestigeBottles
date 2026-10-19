@@ -10,7 +10,7 @@ import {
   unwrap,
 } from '../database/postgrest';
 import { userDataPersisted } from '../database/supabase-admin';
-import { MarketValuation, ValuationQuery } from './market-valuation.service';
+import { MarketValuation, ValuationQuery, hasMarketEstimate } from './market-valuation.service';
 
 /** Version archivée d'une valorisation (#72) : auditable et rejouable. */
 export interface ValuationVersion {
@@ -31,6 +31,7 @@ export interface ValuationVersion {
   sources: string[];
   /** Références des comparables utilisés (auditables auprès des sources). */
   comparableRefs: string[];
+  /** Hérité des anciennes versions ; plus alimenté (aucun repli heuristique). */
   fallbackReason?: string;
 }
 
@@ -193,8 +194,10 @@ export class SupabaseValuationHistoryRepository implements ValuationHistoryRepos
  * Historique versionné des valorisations (#72). Une nouvelle version n'est
  * créée que si les entrées OU le résultat changent (nouvelles ingestions de
  * comparables, état modifié...) ; un recalcul identique confirme la version
- * courante au lieu de dupliquer. Persisté dans Supabase quand les comptes et la
- * base sont configurés, sinon en mémoire.
+ * courante au lieu de dupliquer. Seules les cotes adossées à des ventes
+ * comparables sont archivées : « données insuffisantes » n'a pas de chiffre à
+ * versionner. Persisté dans Supabase quand les comptes et la base sont
+ * configurés, sinon en mémoire.
  */
 @Injectable()
 export class ValuationHistoryService {
@@ -204,12 +207,26 @@ export class ValuationHistoryService {
     this.repository = repository ?? createValuationHistoryRepository();
   }
 
-  async record(bottleId: string, ownerId: string, query: ValuationQuery, valuation: MarketValuation): Promise<ValuationVersion> {
+  async record(
+    bottleId: string,
+    ownerId: string,
+    query: ValuationQuery,
+    valuation: MarketValuation,
+  ): Promise<ValuationVersion | null> {
+    if (
+      valuation.basis !== 'ventes-comparables' ||
+      !hasMarketEstimate(valuation) ||
+      valuation.estimatedLow === null ||
+      valuation.estimatedHigh === null
+    ) {
+      return null;
+    }
     const inputsHash = hashInputs(query);
     const evidenceHash = createHash('sha256').update(JSON.stringify({
       comparables: [...valuation.comparablesUsed].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
       sources: [...valuation.sources].sort(), condition: valuation.conditionImpact,
-      stats: valuation.stats, fallbackReason: valuation.fallbackReason ?? null,
+      // `fallbackReason: null` conservé pour garder les empreintes déjà archivées stables.
+      stats: valuation.stats, fallbackReason: null,
     })).digest('hex');
     const estimatedLow = cents(valuation.estimatedLow);
     const estimatedMid = cents(valuation.estimatedMid);
@@ -250,7 +267,6 @@ export class ValuationHistoryService {
         comparableRefs: valuation.comparablesUsed
           .map((c) => c.reference ?? `${c.source}@${c.saleDate}`)
           .sort(),
-        ...(valuation.fallbackReason !== undefined ? { fallbackReason: valuation.fallbackReason } : {}),
       };
 
       const saved = await this.repository.insert(version, ownerId);
@@ -259,7 +275,13 @@ export class ValuationHistoryService {
     }
   }
 
+  /**
+   * Versions adossées à des ventes comparables. Les anciennes versions
+   * « repli-heuristique » (barème, avant la suppression du repli) sont
+   * écartées : elles ne reflètent aucune donnée de marché.
+   */
   async getHistory(bottleId: string, ownerId: string): Promise<ValuationVersion[]> {
-    return this.repository.list(bottleId, ownerId);
+    const versions = await this.repository.list(bottleId, ownerId);
+    return versions.filter((version) => version.basis === 'ventes-comparables');
   }
 }

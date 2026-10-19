@@ -16,6 +16,7 @@ export interface AdminStats {
     orders30d: number | null;
     usersCount: number | null;
     criticalStockCount: number;
+    /** Somme des valeurs déclarées par les propriétaires (pas une cote de marché). */
     totalValue: number;
     totalBottles: number;
   };

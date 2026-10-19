@@ -14,8 +14,6 @@ export type Region = (typeof REGIONS)[number];
 export const WINE_COLORS = ['Rouge', 'Blanc', 'Rose', 'Effervescent'] as const;
 export type WineColor = (typeof WINE_COLORS)[number];
 
-export type MarketTrend = 'up' | 'down' | 'stable';
-
 // ─── État & provenance (#71) ─────────────────────────────────────────────────
 
 /** Niveau de remplissage (ullage), du meilleur au pire. */
@@ -101,18 +99,27 @@ export interface ScanData {
   outOfScope?: boolean;
 }
 
-export interface ValuationResult {
-  estimatedLow: number;
-  estimatedHigh: number;
-  estimatedMid: number;
-  liquidityScore: number;
-  marketTrend: MarketTrend;
-  confidence: number;
+/**
+ * Cote de marché jointe à un scan : issue exclusivement des ventes
+ * comparables conclues (MarketValuationService). Sans au moins 3 ventes,
+ * `basis` vaut `donnees-insuffisantes` et aucun chiffre n'est fourni.
+ */
+export interface ScanValuation {
+  basis: 'ventes-comparables' | 'donnees-insuffisantes';
+  currency: 'EUR';
+  estimatedLow: number | null;
+  estimatedMid: number | null;
+  estimatedHigh: number | null;
+  /** Ventes conclues retrouvées pour ce vin et ce millésime. */
+  comparablesCount: number;
+  sources: string[];
+  asOf: string;
+  insufficientReason?: string;
 }
 
 export interface ScanResult {
   scanData: ScanData;
-  valuation: ValuationResult;
+  valuation: ScanValuation;
 }
 
 export interface Bottle {
@@ -124,9 +131,16 @@ export interface Bottle {
   region: Region;
   millesime: string;
   quantite: number;
+  /**
+   * Valeur déclarée par le propriétaire (prix d'achat ou estimation
+   * personnelle), 0 si non renseignée. Ce n'est jamais une cote de marché.
+   */
   valeurUnitaire: number;
+  /** Score 0-100 saisi ; 0 = inconnu. */
   confiance: number;
+  /** Score 0-100 saisi ; 0 = inconnu. */
   liquidite: number;
+  /** Tendance 12 mois saisie (%) ; 0 = inconnue ou stable. */
   tendance12m: number;
   addedAt: string;
   color?: WineColor;

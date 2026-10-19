@@ -23,7 +23,7 @@ describe('ValuationHistoryService (#72)', () => {
     const history = new ValuationHistoryService();
     const valuation = await estimate();
 
-    const version = await history.record('b1', OWNER, QUERY, valuation);
+    const version = (await history.record('b1', OWNER, QUERY, valuation))!;
 
     expect(version.version).toBe(1);
     expect(version.inputsHash).toMatch(/^[a-f0-9]{64}$/);
@@ -59,12 +59,34 @@ describe('ValuationHistoryService (#72)', () => {
     expect(versions[1].estimatedMid).toBeLessThan(versions[0].estimatedMid);
   });
 
+  it("n'archive rien quand les données de marché sont insuffisantes", async () => {
+    const history = new ValuationHistoryService();
+    const query = { nom: 'Domaine Inconnu', millesime: '2018', appellation: 'Saint-Joseph' };
+    const valuation = await estimate(query);
+    expect(valuation.basis).toBe('donnees-insuffisantes');
+
+    expect(await history.record('b1', OWNER, query, valuation)).toBeNull();
+    expect(await history.getHistory('b1', OWNER)).toHaveLength(0);
+  });
+
+  it('écarte les anciennes versions « repli-heuristique » à la relecture', async () => {
+    const history = new ValuationHistoryService();
+    await history.record('b1', OWNER, QUERY, await estimate());
+    const repository = (history as unknown as { repository: { insert: (v: unknown, o: string) => Promise<unknown> } }).repository;
+    const [real] = await history.getHistory('b1', OWNER);
+    await repository.insert({ ...real, version: 2, basis: 'repli-heuristique', estimatedMid: 45 }, OWNER);
+
+    const versions = await history.getHistory('b1', OWNER);
+    expect(versions).toHaveLength(1);
+    expect(versions[0].basis).toBe('ventes-comparables');
+  });
+
   it('même entrée => même empreinte (auditabilité reproductible)', async () => {
     const a = new ValuationHistoryService();
     const b = new ValuationHistoryService();
     const valuation = await estimate();
 
-    expect((await a.record('x', OWNER, QUERY, valuation)).inputsHash).toBe((await b.record('y', OWNER, QUERY, valuation)).inputsHash);
+    expect((await a.record('x', OWNER, QUERY, valuation))!.inputsHash).toBe((await b.record('y', OWNER, QUERY, valuation))!.inputsHash);
   });
 
   it('isole les historiques par bouteille et par propriétaire', async () => {
@@ -79,8 +101,8 @@ describe('ValuationHistoryService (#72)', () => {
   it('archive au centime : un recalcul identique à 0,001 € près confirme la version', async () => {
     const history = new ValuationHistoryService();
     const valuation = await estimate();
-    await history.record('b1', OWNER, QUERY, { ...valuation, estimatedMid: valuation.estimatedMid + 0.001 });
-    await history.record('b1', OWNER, QUERY, { ...valuation, estimatedMid: valuation.estimatedMid + 0.002 });
+    await history.record('b1', OWNER, QUERY, { ...valuation, estimatedMid: valuation.estimatedMid! + 0.001 });
+    await history.record('b1', OWNER, QUERY, { ...valuation, estimatedMid: valuation.estimatedMid! + 0.002 });
     expect(await history.getHistory('b1', OWNER)).toHaveLength(1);
   });
 });
@@ -141,12 +163,12 @@ describe('SupabaseValuationHistoryRepository', () => {
   it('confirme la dernière version identique au lieu d’en insérer une nouvelle', async () => {
     const valuation = await estimate();
     const first = new ValuationHistoryService();
-    const reference = await first.record(BOTTLE_ID, OWNER, QUERY, valuation);
+    const reference = (await first.record(BOTTLE_ID, OWNER, QUERY, valuation))!;
     const stored = valuationVersionToRow(reference, OWNER);
 
     const { db, queries } = fakeSupabase([{ data: stored }, { data: null }]);
     const history = new ValuationHistoryService(new SupabaseValuationHistoryRepository(db));
-    const confirmed = await history.record(BOTTLE_ID, OWNER, QUERY, valuation);
+    const confirmed = (await history.record(BOTTLE_ID, OWNER, QUERY, valuation))!;
 
     expect(confirmed.version).toBe(reference.version);
     const [latest, confirm] = queries;
@@ -165,7 +187,7 @@ describe('SupabaseValuationHistoryRepository', () => {
       { data: { ...ROW, version: 2 } },
     ]);
     const history = new ValuationHistoryService(new SupabaseValuationHistoryRepository(db));
-    const saved = await history.record(BOTTLE_ID, OWNER, QUERY, valuation);
+    const saved = (await history.record(BOTTLE_ID, OWNER, QUERY, valuation))!;
 
     expect(saved.version).toBe(2);
     const inserts = queries.filter((query) => query.operation === 'insert');

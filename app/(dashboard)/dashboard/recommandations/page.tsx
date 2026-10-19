@@ -70,8 +70,15 @@ export default function RecommandationsPage() {
               <CardContent>
                 <div className="text-3xl font-bold text-status-sell">{summary ? summary.vendre : PLACEHOLDER}</div>
                 <p className="mt-1 text-xs text-neutral-500">
-                  Produit estimé : {formatEur(summary && summary.vendre > 0 ? summary.produitVenteEstime : null)}
+                  Produit estimé à la cote :{" "}
+                  {formatEur(summary && summary.vendre > 0 ? summary.produitVenteEstime : null)}
                 </p>
+                {summary && summary.ventesSansCote > 0 && (
+                  <p className="mt-0.5 text-xs text-neutral-500">
+                    {summary.ventesSansCote} référence{summary.ventesSansCote > 1 ? "s" : ""} sans cote (données
+                    insuffisantes)
+                  </p>
+                )}
               </CardContent>
             </Card>
             <Card>
@@ -127,7 +134,11 @@ export default function RecommandationsPage() {
                         <p className="mt-2 font-medium text-charcoal">
                           {item.nom} {item.millesime !== "NV" ? item.millesime : ""}
                           <span className="ml-2 text-sm font-normal text-neutral-500">
-                            {item.region} · {item.quantite} bt · {formatEur(item.valeurUnitaire)}/bt
+                            {item.region} · {item.quantite} bt ·{" "}
+                            {item.marketMidEur !== null
+                              ? `cote ${formatEur(item.marketMidEur)}/bt`
+                              : "cote : données insuffisantes"}
+                            {item.valeurUnitaire > 0 && ` · valeur déclarée ${formatEur(item.valeurUnitaire)}/bt`}
                           </span>
                         </p>
                         {item.drinkWindow && (

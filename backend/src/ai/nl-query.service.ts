@@ -23,6 +23,7 @@ export interface NlQueryResult {
   /** Réponse en français, prête à afficher. */
   answer: string;
   items: Bottle[];
+  /** Somme des valeurs déclarées (saisies par le propriétaire), pas une cote de marché. */
   totalValueEur: number;
 }
 
@@ -142,7 +143,10 @@ export class NlQueryService {
     let answer: string;
     switch (interpretation.intent) {
       case 'valeur':
-        answer = `Votre cave${scope} est estimée à ${totalValueEur.toLocaleString('fr-FR')} € (${totalCount} bouteille${totalCount > 1 ? 's' : ''}, ${bottles.length} référence${bottles.length > 1 ? 's' : ''}).`;
+        answer =
+          `La valeur déclarée de votre cave${scope} est de ${totalValueEur.toLocaleString('fr-FR')} € ` +
+          `(${totalCount} bouteille${totalCount > 1 ? 's' : ''}, ${bottles.length} référence${bottles.length > 1 ? 's' : ''}). ` +
+          `Il s'agit des valeurs que vous avez saisies, pas d'une cote de marché : les cotes issues des ventes comparables sont sur le tableau de bord.`;
         break;
       case 'compte':
         answer = `Vous avez ${totalCount} bouteille${totalCount > 1 ? 's' : ''}${scope}, réparties sur ${bottles.length} référence${bottles.length > 1 ? 's' : ''}.`;
@@ -160,7 +164,7 @@ export class NlQueryService {
         answer =
           bottles.length === 0
             ? `Aucune bouteille trouvée${scope}.`
-            : `${bottles.length} référence${bottles.length > 1 ? 's' : ''}${scope}, valeur totale ${totalValueEur.toLocaleString('fr-FR')} €.`;
+            : `${bottles.length} référence${bottles.length > 1 ? 's' : ''}${scope}, valeur déclarée totale ${totalValueEur.toLocaleString('fr-FR')} €.`;
     }
 
     return { question, interpretation, answer, items: bottles, totalValueEur };

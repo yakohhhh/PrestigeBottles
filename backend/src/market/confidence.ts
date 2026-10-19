@@ -9,7 +9,7 @@ export interface ConfidenceInput {
   dispersionRatio: number | null;
   /** Ancienneté médiane des comparables en jours, null si inconnu. */
   medianAgeDays: number | null;
-  /** Confiance OCR (0-100) si l'entrée provient d'un scan. */
+  /** Confiance OCR (0-100) si l'entrée provient d'un scan ; omise si inconnue (0). */
   ocrConfidence?: number;
   /** Score de risque contrefaçon/incohérence (0-100), voir #73. */
   authenticityRiskScore?: number;
@@ -38,10 +38,10 @@ export function computeConfidence(input: ConfidenceInput): ConfidenceResult {
   const { comparablesCount } = input;
   if (comparablesCount === 0) {
     score += 10;
-    reasons.push('Aucune vente comparable : estimation de repli, fiabilité limitée');
+    reasons.push('Aucune vente comparable conclue : données insuffisantes, aucune cote estimée');
   } else if (comparablesCount < 3) {
     score += 25;
-    reasons.push(`Seulement ${comparablesCount} comparable(s) : échantillon insuffisant`);
+    reasons.push(`Seulement ${comparablesCount} vente(s) comparable(s) : données insuffisantes, aucune cote estimée`);
   } else if (comparablesCount < 5) {
     score += 40;
     reasons.push(`${comparablesCount} comparables retenus`);
@@ -96,7 +96,7 @@ export function computeConfidence(input: ConfidenceInput): ConfidenceResult {
   }
 
   // 5. Qualité de la lecture OCR le cas échéant.
-  if (input.ocrConfidence !== undefined) {
+  if (input.ocrConfidence !== undefined && input.ocrConfidence > 0) {
     const bonus = Math.round((Math.max(0, Math.min(100, input.ocrConfidence)) / 100) * 8);
     score += bonus;
     reasons.push(`Lecture d'étiquette : confiance OCR ${Math.round(input.ocrConfidence)}%`);

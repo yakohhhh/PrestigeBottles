@@ -64,7 +64,9 @@ async function getSessionUser(request: NextRequest): Promise<SessionUser | null>
   return verifySessionToken(token);
 }
 
-async function readImageUpload(request: NextRequest): Promise<{ buffer: Buffer; quantite?: number } | NextResponse> {
+async function readImageUpload(
+  request: NextRequest,
+): Promise<{ buffer: Buffer; quantite?: number; valeurDeclaree?: number } | NextResponse> {
   const bytes = await readBoundedBody(request, MAX_UPLOAD_BYTES + 65536);
   const form = await new Response(Buffer.from(bytes), { headers: request.headers }).formData().catch(() => null);
   const file = form?.get('image');
@@ -82,12 +84,18 @@ async function readImageUpload(request: NextRequest): Promise<{ buffer: Buffer; 
   if (quantite !== undefined && (!Number.isInteger(quantite) || quantite < 1 || quantite > 1000)) {
     return json({ statusCode: 400, message: 'quantite doit être un entier entre 1 et 1000' }, 400);
   }
+  // Valeur déclarée par le propriétaire (prix d'achat) : jamais une cote de marché.
+  const rawValeur = form.get('valeurDeclaree');
+  const valeurDeclaree = typeof rawValeur === 'string' && rawValeur ? Number(rawValeur) : undefined;
+  if (valeurDeclaree !== undefined && (!Number.isFinite(valeurDeclaree) || valeurDeclaree < 0 || valeurDeclaree > 10_000_000)) {
+    return json({ statusCode: 400, message: 'valeurDeclaree doit être un montant entre 0 et 10 000 000 €' }, 400);
+  }
   const buffer = Buffer.from(await file.arrayBuffer());
   const metadata = await sharp(buffer, { limitInputPixels: 40_000_000 }).metadata().catch(() => null);
   if (!metadata?.format || !['jpeg', 'png', 'webp', 'heif'].includes(metadata.format)) {
     return json({ statusCode: 400, message: 'Image invalide ou format non supporté' }, 400);
   }
-  return { buffer, quantite };
+  return { buffer, quantite, valeurDeclaree };
 }
 
 interface NestLikeException {
@@ -425,7 +433,7 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
       if (!Number.isInteger(quantite) || quantite < 1 || quantite > 1000) {
         return json({ statusCode: 400, message: 'quantite doit être un entier entre 1 et 1000' }, 400);
       }
-      return json(await backend.scanAndAdd.scanAndAddBottle(upload.buffer, quantite, ownerId));
+      return json(await backend.scanAndAdd.scanAndAddBottle(upload.buffer, quantite, ownerId, upload.valeurDeclaree));
     }
 
     // Admin

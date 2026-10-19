@@ -43,7 +43,11 @@ export function recommend(bottle: Bottle, context: RecommendationContext = {}): 
       reasons.push(`Liquidité encore élevée (${bottle.liquidite}/100) : une vente rapide reste possible`);
       return { action: 'vendre', horizon: 'ce-trimestre', reasons, drinkWindow, marketplacePath: '/dashboard/marketplace' };
     }
-    reasons.push('Liquidité limitée : mieux vaut en profiter que le brader');
+    reasons.push(
+      bottle.liquidite > 0
+        ? 'Liquidité limitée : mieux vaut en profiter que le brader'
+        : 'Liquidité non renseignée : mieux vaut en profiter que risquer une vente décotée',
+    );
     return { action: 'boire', horizon: 'ce-trimestre', reasons, drinkWindow };
   }
 
@@ -57,7 +61,7 @@ export function recommend(bottle: Bottle, context: RecommendationContext = {}): 
   // 3. Forte plus-value latente et momentum qui s'essouffle : prendre le profit.
   if (upside !== null && upside >= 1.3 && bottle.tendance12m < 3) {
     reasons.push(
-      `Valeur de marché (${Math.round(marketMid!)} €) supérieure de ${Math.round((upside - 1) * 100)}% à la valeur en cave`,
+      `Cote de marché (${Math.round(marketMid!)} €, ventes comparables) supérieure de ${Math.round((upside - 1) * 100)}% à la valeur déclarée`,
     );
     reasons.push(`Momentum modéré (${bottle.tendance12m}%/12 mois) : le potentiel restant est limité`);
     return { action: 'vendre', horizon: '12-mois', reasons, drinkWindow, marketplacePath: '/dashboard/marketplace' };
@@ -67,7 +71,7 @@ export function recommend(bottle: Bottle, context: RecommendationContext = {}): 
   if (drinkWindow && vintage) {
     if (drinkWindow.status === 'en-garde') {
       reasons.push(`Millésime ${bottle.millesime} encore en phase de garde (apogée à partir de ${drinkWindow.from})`);
-      if (EXCEPTIONAL_VINTAGES[vintage]) {
+      if (EXCEPTIONAL_VINTAGES.has(vintage)) {
         reasons.push('Millésime exceptionnel : le potentiel de valorisation augmente avec la garde');
       }
       return { action: 'garder', horizon: 'long-terme', reasons, drinkWindow };

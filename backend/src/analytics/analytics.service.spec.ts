@@ -19,11 +19,14 @@ describe('AnalyticsService (#80)', () => {
 
     expect(result.roi.caveValueEur).toBeGreaterThan(0);
     expect(result.roi.marketValueEur).toBeGreaterThan(0);
-    expect(result.roi.latentGainEur).toBe(result.roi.marketValueEur - result.roi.caveValueEur);
+    // Toutes les bouteilles de la cave de test ont ≥ 3 ventes comparables.
+    expect(result.coverage.bottlesWithoutMarketValue).toBe(0);
+    expect(result.roi.comparedCaveValueEur).toBe(result.roi.caveValueEur);
+    expect(result.roi.latentGainEur).toBe(result.roi.marketValueEur! - result.roi.caveValueEur);
     expect(result.roi.latentGainPct).not.toBeNull();
     // Chaque position expose sa plus-value justifiable.
     for (const position of [...result.roi.topGainers, ...result.roi.topLosers]) {
-      expect(position.latentGainEur).toBe(position.marketValueEur - position.caveValueEur);
+      expect(position.latentGainEur).toBe(position.marketValueEur! - position.caveValueEur);
     }
   });
 
@@ -43,7 +46,7 @@ describe('AnalyticsService (#80)', () => {
     expect(liquidity.weightedScore).toBeGreaterThan(0);
     expect(liquidity.weightedScore).toBeLessThanOrEqual(100);
     const total =
-      liquidity.breakdownPct.haute + liquidity.breakdownPct.moyenne + liquidity.breakdownPct.faible;
+      liquidity.breakdownPct!.haute + liquidity.breakdownPct!.moyenne + liquidity.breakdownPct!.faible;
     expect(total).toBeGreaterThan(99);
     expect(total).toBeLessThan(101);
   });
@@ -65,6 +68,76 @@ describe('AnalyticsService (#80)', () => {
     const mono = await monoAnalytics.getPortfolioAnalytics(TEST_OWNER_ID);
     expect(mono.diversification.score).toBe(0);
     expect(mono.diversification.level).toBe('faible');
+  });
+
+  it('sépare les bouteilles cotées des bouteilles sans cote (données insuffisantes)', async () => {
+    const { analytics, bottles } = await makeService();
+    const before = await analytics.getPortfolioAnalytics(TEST_OWNER_ID);
+    // Bouteille scannée sans ventes comparables : aucune cote, valeur déclarée 25 €.
+    await bottles.createBottle({
+      nom: 'Terres de Schistes', appellation: 'Saint-Joseph', region: 'Rhone', millesime: '2018',
+      quantite: 2, valeurUnitaire: 25, confiance: 0, liquidite: 0, tendance12m: 0,
+    }, TEST_OWNER_ID);
+
+    const result = await analytics.getPortfolioAnalytics(TEST_OWNER_ID);
+    expect(result.coverage.bottlesWithoutMarketValue).toBe(2);
+    expect(result.coverage.referencesWithoutMarketValue).toBe(1);
+    expect(result.coverage.bottlesWithMarketValue).toBe(before.coverage.bottlesWithMarketValue);
+    // La valeur de marché ne somme que les bouteilles cotées : rien n'est inventé.
+    expect(result.roi.marketValueEur).toBe(before.roi.marketValueEur);
+    expect(result.roi.latentGainEur).toBe(before.roi.latentGainEur);
+    // La valeur déclarée, elle, couvre toute la cave.
+    expect(result.roi.caveValueEur).toBe(before.roi.caveValueEur + 50);
+    expect(result.liquidity.referencesWithoutLiquidity).toBe(1);
+  });
+
+  it("n'invente ni valeur de marché, ni plus-value, ni volatilité, ni liquidité sans données", async () => {
+    const { analytics, bottles } = await makeService();
+    for (const bottle of await bottles.getAllBottles(TEST_OWNER_ID)) {
+      await bottles.deleteBottle(bottle.id, TEST_OWNER_ID);
+    }
+    await bottles.createBottle({
+      nom: 'Terres de Schistes', appellation: 'Saint-Joseph', region: 'Rhone', millesime: '2018',
+      quantite: 1, valeurUnitaire: 25, confiance: 0, liquidite: 0, tendance12m: 0,
+    }, TEST_OWNER_ID);
+
+    const result = await analytics.getPortfolioAnalytics(TEST_OWNER_ID);
+    expect(result.coverage).toEqual({
+      bottlesWithMarketValue: 0,
+      bottlesWithoutMarketValue: 1,
+      referencesWithMarketValue: 0,
+      referencesWithoutMarketValue: 1,
+    });
+    expect(result.roi.caveValueEur).toBe(25);
+    expect(result.roi.marketValueEur).toBeNull();
+    expect(result.roi.latentGainEur).toBeNull();
+    expect(result.roi.latentGainPct).toBeNull();
+    expect(result.roi.topGainers).toHaveLength(0);
+    expect(result.volatility.weightedStdDevPct).toBeNull();
+    expect(result.volatility.level).toBeNull();
+    expect(result.volatility.explanation).toContain('Données insuffisantes');
+    expect(result.liquidity.weightedScore).toBeNull();
+    expect(result.liquidity.breakdownPct).toBeNull();
+    // Confiance basée données : faible et explicite, pas un score OCR.
+    expect(result.confidence.averageScore).toBeLessThan(45);
+    expect(result.confidence.level).toBe('faible');
+  });
+
+  it('exclut de la plus-value une bouteille cotée sans valeur déclarée', async () => {
+    const { analytics, bottles } = await makeService();
+    for (const bottle of await bottles.getAllBottles(TEST_OWNER_ID)) {
+      await bottles.deleteBottle(bottle.id, TEST_OWNER_ID);
+    }
+    await bottles.createBottle({
+      nom: 'Petrus', appellation: 'Pomerol', region: 'Bordeaux', millesime: '2010',
+      quantite: 1, valeurUnitaire: 0, confiance: 0, liquidite: 0, tendance12m: 0,
+    }, TEST_OWNER_ID);
+
+    const result = await analytics.getPortfolioAnalytics(TEST_OWNER_ID);
+    expect(result.roi.marketValueEur).toBeGreaterThan(3000);
+    expect(result.roi.latentGainEur).toBeNull();
+    expect(result.roi.latentGainPct).toBeNull();
+    expect(result.diversification.weighting).toBe('quantite');
   });
 
   it('est reproductible (hors horodatage)', async () => {

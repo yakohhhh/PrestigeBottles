@@ -16,6 +16,7 @@ import type {
   MarketWineDetail,
   Paginated,
   SyncRunSummary,
+  ValuationBasis,
   WineTypeCode,
 } from '@/backend/src/market-data/contract';
 
@@ -99,8 +100,14 @@ export interface Bottle {
   region: Region;
   millesime: string;
   quantite: number;
+  /**
+   * Valeur déclarée par le propriétaire (prix d'achat ou estimation
+   * personnelle), 0 si non renseignée. Jamais une cote de marché.
+   */
   valeurUnitaire: number;
+  /** Score 0-100 saisi ; 0 = inconnu. */
   confiance: number;
+  /** Score 0-100 saisi ; 0 = inconnu. */
   liquidite: number;
   tendance12m: number;
   addedAt: string;
@@ -125,18 +132,28 @@ export interface ScanData {
   outOfScope?: boolean;
 }
 
-export interface ValuationResult {
-  estimatedLow: number;
-  estimatedHigh: number;
-  estimatedMid: number;
-  liquidityScore: number;
-  marketTrend: MarketTrend;
-  confidence: number;
+/** Base d'une cote : ventes comparables conclues, ou données insuffisantes (aucun chiffre). */
+export type MarketValuationBasis = ValuationBasis;
+
+/**
+ * Cote de marché jointe à un scan, issue uniquement des ventes comparables
+ * conclues. `donnees-insuffisantes` : aucun montant (null).
+ */
+export interface ScanValuation {
+  basis: MarketValuationBasis;
+  currency: 'EUR';
+  estimatedLow: number | null;
+  estimatedMid: number | null;
+  estimatedHigh: number | null;
+  comparablesCount: number;
+  sources: string[];
+  asOf: string;
+  insufficientReason?: string;
 }
 
 export interface ScanResult {
   scanData: ScanData;
-  valuation: ValuationResult;
+  valuation: ScanValuation;
 }
 
 export interface ScanAndAddResult {
@@ -147,8 +164,10 @@ export interface ScanAndAddResult {
 export interface CellarStats {
   totalBottles: number;
   totalReferences: number;
+  /** Somme des valeurs déclarées. */
   totalValue: number;
-  averageConfidence: number;
+  /** Moyenne des confiances renseignées ; null si aucune. */
+  averageConfidence: number | null;
   byRegion: Record<string, number>;
 }
 
@@ -399,7 +418,10 @@ export interface RecommendationItem {
   millesime: string;
   region: string;
   quantite: number;
+  /** Valeur déclarée (0 si non renseignée). */
   valeurUnitaire: number;
+  /** Cote de marché unitaire, null si données insuffisantes. */
+  marketMidEur: number | null;
   action: RecommendationAction;
   horizon: 'ce-trimestre' | '12-mois' | 'long-terme';
   reasons: string[];
@@ -417,15 +439,20 @@ export interface DrinkWindow {
 
 export interface CellarRecommendations {
   asOf: string;
-  summary: Record<RecommendationAction, number> & { produitVenteEstime: number };
+  summary: Record<RecommendationAction, number> & {
+    /** Produit des ventes recommandées à la cote de marché (références cotées) ; null si aucune. */
+    produitVenteEstime: number | null;
+    /** Ventes recommandées sans cote (données insuffisantes). */
+    ventesSansCote: number;
+  };
   items: RecommendationItem[];
 }
 
 export interface BottleInsight {
   bottle: Bottle;
   valuation: {
-    basis: 'ventes-comparables' | 'repli-heuristique' | 'donnees-insuffisantes';
-    status: 'valide' | 'suspendue';
+    basis: MarketValuationBasis;
+    status: 'valide' | 'donnees-insuffisantes' | 'suspendue';
     statusReason?: string;
     currency: 'EUR';
     estimatedLow: number | null;
@@ -443,7 +470,14 @@ export interface BottleInsight {
       provenance?: string;
       reference?: string;
     }[];
-    fallbackReason?: string;
+    stats: {
+      comparablesCount: number;
+      sourcesCount: number;
+      dispersionRatio: number | null;
+      medianAgeDays: number | null;
+    };
+    /** Présent si données insuffisantes : pourquoi aucune cote n'est publiée. */
+    insufficientReason?: string;
   };
   confidence: { score: number; level: 'eleve' | 'moyen' | 'faible'; reasons: string[] };
   authenticity: {
@@ -496,10 +530,11 @@ export async function scanLabel(imageFile: File): Promise<ScanResult> {
 /**
  * Scan a wine label and immediately add the bottle to the cellar.
  */
-export async function scanAndAdd(imageFile: File, quantite = 1): Promise<ScanAndAddResult> {
+export async function scanAndAdd(imageFile: File, quantite = 1, valeurDeclaree?: number): Promise<ScanAndAddResult> {
   const form = new FormData();
   form.append('image', imageFile);
   form.append('quantite', String(quantite));
+  if (valeurDeclaree !== undefined) form.append('valeurDeclaree', String(valeurDeclaree));
   const res = await fetch(`${API_BASE}/scan-and-add`, { method: 'POST', body: form });
   if (!res.ok) {
     const text = await res.text().catch(() => '');
@@ -521,6 +556,7 @@ export interface ValuationVersion {
   lastConfirmedAt: string;
   inputsHash: string;
   evidenceHash: string;
+  /** Seules les cotes issues de ventes comparables sont archivées. */
   basis: string;
   estimatedLow: number;
   estimatedMid: number;
@@ -543,31 +579,57 @@ export interface PositionAnalytics {
   millesime: string;
   region: string;
   quantite: number;
+  /** Valeur déclarée × quantité. */
   caveValueEur: number;
-  marketValueEur: number;
-  latentGainEur: number;
+  /** Cote de marché × quantité ; null si données insuffisantes. */
+  marketValueEur: number | null;
+  /** Plus-value latente : seulement avec une cote ET une valeur déclarée. */
+  latentGainEur: number | null;
   latentGainPct: number | null;
+  basis: MarketValuationBasis;
+  confidenceScore: number;
+}
+
+export interface PortfolioCoverage {
+  /** Bouteilles (quantités) cotées sur des ventes comparables. */
+  bottlesWithMarketValue: number;
+  /** Bouteilles sans cote : données insuffisantes. */
+  bottlesWithoutMarketValue: number;
+  referencesWithMarketValue: number;
+  referencesWithoutMarketValue: number;
 }
 
 export interface PortfolioAnalytics {
   asOf: string;
+  coverage: PortfolioCoverage;
   roi: {
+    /** Somme des valeurs déclarées. */
     caveValueEur: number;
-    marketValueEur: number;
-    latentGainEur: number;
+    /** Somme des cotes des seules bouteilles cotées ; null si aucune. */
+    marketValueEur: number | null;
+    /** Valeur déclarée des positions comparables (cotées et valeur déclarée > 0). */
+    comparedCaveValueEur: number;
+    comparedMarketValueEur: number;
+    latentGainEur: number | null;
     latentGainPct: number | null;
     topGainers: PositionAnalytics[];
     topLosers: PositionAnalytics[];
   };
   volatility: {
-    weightedStdDevPct: number;
-    level: 'faible' | 'moderee' | 'elevee';
+    weightedStdDevPct: number | null;
+    level: 'faible' | 'moderee' | 'elevee' | null;
     explanation: string;
   };
   liquidity: {
-    /** Score moyen pondéré par la valeur (0-100). */
-    weightedScore: number;
-    breakdownPct: { haute: number; moyenne: number; faible: number };
+    /** Score moyen (0-100) des bouteilles à liquidité renseignée ; null sinon. */
+    weightedScore: number | null;
+    breakdownPct: { haute: number; moyenne: number; faible: number } | null;
+    referencesWithoutLiquidity: number;
+  };
+  confidence: {
+    /** Confiance basée données (ventes comparables), pondérée par les quantités. */
+    averageScore: number | null;
+    level: 'eleve' | 'moyen' | 'faible' | null;
   };
   diversification: {
     byRegionPct: Record<string, number>;
@@ -575,6 +637,7 @@ export interface PortfolioAnalytics {
     byDecadePct: Record<string, number>;
     score: number;
     level: 'faible' | 'moyenne' | 'bonne';
+    weighting: 'valeur-declaree' | 'quantite';
   };
 }
 

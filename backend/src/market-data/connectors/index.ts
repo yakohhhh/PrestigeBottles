@@ -5,6 +5,7 @@ import { GlobalWineScoreConnector } from './global-wine-score.connector';
 import { LicensedFeedConnector, LICENSED_FEED_SOURCES } from './licensed-feed.connector';
 import { LivexConnector } from './liv-ex.connector';
 import { LwinConnector } from './lwin.connector';
+import { OpenPricesConnector } from './open-prices.connector';
 import { PrestigeBottlesConnector } from './prestige-bottles.connector';
 import { WikidataConnector } from './wikidata.connector';
 import { WineSearcherConnector } from './wine-searcher.connector';
@@ -20,6 +21,7 @@ export function createConnectors(): MarketConnector[] {
     new LwinConnector(),
     new GlobalWineScoreConnector(),
     new WineSearcherConnector(),
+    new OpenPricesConnector(),
     new LivexConnector(),
     new EbayConnector(),
     ...LICENSED_FEED_SOURCES.map((id) => new LicensedFeedConnector(id)),
@@ -34,6 +36,7 @@ export { LicensedFeedConnector, LICENSED_FEED_SOURCES } from './licensed-feed.co
 export { LivexConnector } from './liv-ex.connector';
 export { LwinConnector } from './lwin.connector';
 export { OpenFoodFactsClient } from './open-food-facts';
+export { mapOpenPricesItems, OpenPricesConnector } from './open-prices.connector';
 export { PrestigeBottlesConnector } from './prestige-bottles.connector';
 export { WikidataConnector } from './wikidata.connector';
 export { WineSearcherConnector } from './wine-searcher.connector';

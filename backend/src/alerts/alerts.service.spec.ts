@@ -26,7 +26,22 @@ describe('AlertsService (#82)', () => {
     expect(peak).toBeDefined();
     expect(peak!.severity).toBe('opportunite');
     expect(peak!.message).toContain('%');
+    expect(peak!.message).toContain('ventes comparables');
     expect(peak!.suggestedAction).toContain('marketplace');
+  });
+
+  it("n'émet aucune alerte d'opportunité sans cote de marché (données insuffisantes)", async () => {
+    const { alerts, bottles } = await makeService(true);
+    // Saint-Joseph sans aucune vente comparable : aucun prix de marché n'existe.
+    await bottles.createBottle({
+      nom: 'Terres de Schistes', appellation: 'Saint-Joseph', region: 'Rhone', millesime: '2018',
+      quantite: 1, valeurUnitaire: 25, confiance: 0, liquidite: 0, tendance12m: 0,
+    }, TEST_OWNER_ID);
+
+    const result = await alerts.getAlerts(TEST_OWNER_ID);
+    expect(result.items.find((a) => a.type === 'pic-de-valeur')).toBeUndefined();
+    expect(result.summary.opportunite).toBe(0);
+    expect(result.items.some((a) => /au marché|cote de marché/.test(a.message))).toBe(false);
   });
 
   it('alerte sur une fenêtre de dégustation dépassée (#79)', async () => {
@@ -40,6 +55,8 @@ describe('AlertsService (#82)', () => {
     const alert = result.items.find((a) => a.type === 'apogee-depassee');
     expect(alert).toBeDefined();
     expect(alert!.severity).toBe('attention');
+    // Heuristique explicitée : la fenêtre est indicative (région × millésime).
+    expect(alert!.message).toContain('indicative');
   });
 
   it('alerte sur une tendance baissière', async () => {

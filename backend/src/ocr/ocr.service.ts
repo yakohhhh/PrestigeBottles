@@ -13,10 +13,10 @@ import {
   DOMAIN_KEYWORDS,
 } from '../shared/wine-database';
 import { normalizeLabelText, recognizeAppellation, recognizeKnownWine } from '../shared/label-recognition';
-import { estimateValue } from '../shared/valuation';
 import type { BarcodeLookupResult } from '../market-data/contract';
 import { OpenFoodFactsClient } from '../market-data/connectors/open-food-facts';
 import { decodeBarcode } from './barcode';
+import { toScanValuation } from './scan-valuation';
 import { detectAppellation, detectQuality, mergeOcrTexts, pickDomainLine, splitLines } from './label-parsing';
 
 /** Passes Tesseract : le haut de l'étiquette (nom, appellation) puis l'étiquette entière. */
@@ -198,9 +198,10 @@ export class OcrService {
       outOfScope: product?.isSpirit ?? false,
     };
 
-    const valuation = estimateValue(scanData);
+    // Cote uniquement adossée aux ventes conclues : sans comparables suffisants,
+    // « données insuffisantes » et aucun chiffre (pas de barème de repli).
     const market = await this.market.estimate({ nom: domain, millesime: vintage ? String(vintage) : 'NV', appellation, detectedQuality: quality });
-    return { scanData, valuation: { ...valuation, estimatedLow: market.estimatedLow, estimatedMid: market.estimatedMid, estimatedHigh: market.estimatedHigh } };
+    return { scanData, valuation: toScanValuation(market) };
   }
 
   private async extractTextWithOllama(imageBuffer: Buffer): Promise<string> {

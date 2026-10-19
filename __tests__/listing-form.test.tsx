@@ -40,7 +40,7 @@ describe("mise en vente depuis la cave", () => {
   it("publie l'annonce rattachée à la bouteille de la cave", async () => {
     const onClose = vi.fn();
     render(<ListingFormModal target={{ mode: "create", bottle: margaux }} onClose={onClose} />);
-    // Prix conseillé : la cote de la bouteille.
+    // Prix initial : la valeur déclarée de la bouteille (pas une cote de marché).
     expect(screen.getByLabelText(/Prix de vente unitaire/)).toHaveValue(890);
 
     fireEvent.click(screen.getByRole("button", { name: "Publier" }));

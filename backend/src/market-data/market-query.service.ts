@@ -7,6 +7,7 @@ import {
   type ListAuctionsParams,
   type ListMarketWinesParams,
   type MarketIndexSeries,
+  type MarketStorage,
   type MarketObservation,
   type MarketOverview,
   type MarketSourceStatus,
@@ -43,7 +44,7 @@ export const INDEX_LABELS: Record<string, string> = {
   'PB-AUTRE': 'Autres régions',
 };
 
-const WINE_SORT_COLUMNS: Record<NonNullable<ListMarketWinesParams['sortBy']>, string> = {
+export const WINE_SORT_COLUMNS: Record<NonNullable<ListMarketWinesParams['sortBy']>, string> = {
   estimateMid: 'estimate_mid',
   trend12mPct: 'trend_12m_pct',
   lastSaleAt: 'last_sale_at',
@@ -130,6 +131,13 @@ export function mapAuction(row: Row): AuctionResult {
     region: String(row.region),
     wineType: row.wine_type as WineTypeCode,
   };
+}
+
+/** Observation avec vin imbriqué (PostgREST) → colonnes à plat de la vue `auction_results`. */
+export function flattenObservationRow(row: Row): Row {
+  const vintage = (Array.isArray(row.wine_vintages) ? row.wine_vintages[0] : row.wine_vintages) as Row | undefined;
+  const wine = (Array.isArray(vintage?.wines) ? vintage?.wines[0] : vintage?.wines) as Row | undefined;
+  return { ...row, wine_name: wine?.name ?? '', vintage: vintage?.vintage ?? '', region: wine?.region ?? 'Autre', wine_type: wine?.wine_type ?? 'vin_rouge' };
 }
 
 export function mapObservation(row: Row): MarketObservation {
@@ -233,24 +241,48 @@ function emptyPage<T>(params: { page?: number; pageSize?: number }): Paginated<T
   return page<T>([], 0, params.page ?? 1, params.pageSize ?? 20);
 }
 
+export { page as paginate };
+
+/**
+ * Lecture des données de marché (contrat `contract.ts`). Deux
+ * implémentations : `MarketQueryService` (Supabase) et
+ * `MemoryMarketQueries` (stockage en mémoire, Supabase non configuré).
+ */
+export interface MarketQueries {
+  readonly storage: MarketStorage;
+  sources(): Promise<MarketSourceStatus[]>;
+  overview(): Promise<MarketOverview>;
+  listWines(params?: ListMarketWinesParams): Promise<Paginated<MarketWine>>;
+  wineDetail(wineVintageId: string): Promise<MarketWineDetail>;
+  auctions(params?: ListAuctionsParams): Promise<Paginated<AuctionResult>>;
+  syncRuns(params?: { sourceId?: string; limit?: number }): Promise<SyncRunSummary[]>;
+}
+
 /**
  * Lecture publique des données de marché (vues `market_wines`,
  * `auction_results`, tables d'indices et de sources). Sans base configurée,
- * renvoie des réponses vides bien formées (`databaseConfigured: false`) —
- * jamais d'exception, jamais de donnée inventée.
+ * délègue au stockage en mémoire s'il est fourni (`storage: 'memoire'`),
+ * sinon renvoie des réponses vides bien formées (`databaseConfigured: false`)
+ * — jamais d'exception, jamais de donnée inventée.
  */
-export class MarketQueryService {
+export class MarketQueryService implements MarketQueries {
   constructor(
     private readonly clientFactory: () => SupabaseClient = supabaseAdmin,
     private readonly isConfigured: () => boolean = databaseConfigured,
+    private readonly fallback: MarketQueries | null = null,
   ) {}
+
+  get storage(): MarketStorage {
+    if (this.isConfigured()) return 'supabase';
+    return this.fallback?.storage ?? 'aucun';
+  }
 
   private get db(): SupabaseClient {
     return this.clientFactory();
   }
 
   async sources(): Promise<MarketSourceStatus[]> {
-    if (!this.isConfigured()) return SOURCE_REGISTRY.map(staticSourceStatus);
+    if (!this.isConfigured()) return this.fallback ? this.fallback.sources() : SOURCE_REGISTRY.map(staticSourceStatus);
     const rows = (assertDb(await this.db.from('market_sources').select('*').order('id'), 'market_sources') ?? []) as Row[];
     const byId = new Map(rows.map((row) => [String(row.id), mapSourceRow(row)]));
     // Ordre du registre (change, référentiel, prix…), sources ajoutées en base à la fin.
@@ -260,17 +292,20 @@ export class MarketQueryService {
   }
 
   async overview(): Promise<MarketOverview> {
+    if (!this.isConfigured() && this.fallback) return this.fallback.overview();
     const asOf = new Date().toISOString();
     const sources = await this.sources();
     const sourceTotals = { sourcesConfigured: sources.filter((s) => s.configured).length, sourcesTotal: sources.length };
     if (!this.isConfigured()) {
       return {
         databaseConfigured: false,
+        storage: 'aucun',
         asOf,
         totals: { wines: 0, vintages: 0, eligibleVintages: 0, observations: 0, auctionResults12m: 0, ...sourceTotals },
         indices: [],
         topMovers: { up: [], down: [] },
         latestAuctions: [],
+        latestPrices: [],
         sources,
       };
     }
@@ -281,7 +316,7 @@ export class MarketQueryService {
       assertDb({ data: null, error }, label);
       return value ?? 0;
     };
-    const [wines, vintages, eligibleVintages, observations, auctionResults12m, indexRows, up, down, latest] = await Promise.all([
+    const [wines, vintages, eligibleVintages, observations, auctionResults12m, indexRows, up, down, latest, prices] = await Promise.all([
       count('wines', this.db.from('wines').select('id', { count: 'exact', head: true })),
       count('wine_vintages', this.db.from('wine_vintages').select('id', { count: 'exact', head: true })),
       count('wine_market_summary', this.db.from('wine_market_summary').select('wine_vintage_id', { count: 'exact', head: true }).eq('is_eligible', true)),
@@ -291,9 +326,16 @@ export class MarketQueryService {
       this.db.from('market_wines').select('*').eq('is_eligible', true).gt('trend_12m_pct', 0).order('trend_12m_pct', { ascending: false }).limit(5),
       this.db.from('market_wines').select('*').eq('is_eligible', true).lt('trend_12m_pct', 0).order('trend_12m_pct', { ascending: true }).limit(5),
       this.db.from('auction_results').select('*').order('observed_at', { ascending: false }).limit(10),
+      this.db
+        .from('market_observations')
+        .select('*, wine_vintages!inner(vintage, wines!inner(name, region, wine_type))')
+        .eq('excluded', false)
+        .order('observed_at', { ascending: false })
+        .limit(12),
     ]);
     return {
       databaseConfigured: true,
+      storage: 'supabase',
       asOf,
       totals: { wines, vintages, eligibleVintages, observations, auctionResults12m, ...sourceTotals },
       indices: buildIndexSeries((assertDb(indexRows, 'market_index_points') ?? []) as Row[]),
@@ -302,6 +344,7 @@ export class MarketQueryService {
         down: ((assertDb(down, 'market_wines (baisses)') ?? []) as Row[]).map(mapMarketWine),
       },
       latestAuctions: ((assertDb(latest, 'auction_results') ?? []) as Row[]).map(mapAuction),
+      latestPrices: ((assertDb(prices, 'market_observations (derniers prix)') ?? []) as Row[]).map(flattenObservationRow).map(mapAuction),
       sources,
     };
   }
@@ -309,7 +352,7 @@ export class MarketQueryService {
   async listWines(params: ListMarketWinesParams = {}): Promise<Paginated<MarketWine>> {
     const pageNumber = params.page ?? 1;
     const pageSize = params.pageSize ?? 20;
-    if (!this.isConfigured()) return emptyPage(params);
+    if (!this.isConfigured()) return this.fallback ? this.fallback.listWines(params) : emptyPage(params);
 
     let wineIds: string[] | null = null;
     const search = params.search ? normalizeWineName(params.search) : '';
@@ -337,7 +380,10 @@ export class MarketQueryService {
 
   async wineDetail(wineVintageId: string): Promise<MarketWineDetail> {
     if (!UUID.test(wineVintageId)) throw new NotFoundException('Millésime introuvable');
-    if (!this.isConfigured()) throw new NotFoundException('Millésime introuvable (base de données non configurée)');
+    if (!this.isConfigured()) {
+      if (this.fallback) return this.fallback.wineDetail(wineVintageId);
+      throw new NotFoundException('Millésime introuvable (base de données non configurée)');
+    }
     const [wine, history, observations] = await Promise.all([
       this.db.from('market_wines').select('*').eq('wine_vintage_id', wineVintageId).maybeSingle(),
       this.db
@@ -377,7 +423,7 @@ export class MarketQueryService {
   async auctions(params: ListAuctionsParams = {}): Promise<Paginated<AuctionResult>> {
     const pageNumber = params.page ?? 1;
     const pageSize = params.pageSize ?? 20;
-    if (!this.isConfigured()) return emptyPage(params);
+    if (!this.isConfigured()) return this.fallback ? this.fallback.auctions(params) : emptyPage(params);
     let query = this.db.from('auction_results').select('*', { count: 'exact' });
     if (params.region) query = query.eq('region', params.region);
     if (params.wineType) query = query.eq('wine_type', params.wineType);
@@ -390,7 +436,7 @@ export class MarketQueryService {
   }
 
   async syncRuns(params: { sourceId?: string; limit?: number } = {}): Promise<SyncRunSummary[]> {
-    if (!this.isConfigured()) return [];
+    if (!this.isConfigured()) return this.fallback ? this.fallback.syncRuns(params) : [];
     let query = this.db.from('sync_runs').select('*').order('started_at', { ascending: false }).limit(params.limit ?? 50);
     if (params.sourceId) query = query.eq('source_id', params.sourceId);
     return ((assertDb(await query, 'sync_runs') ?? []) as Row[]).map(mapSyncRun);

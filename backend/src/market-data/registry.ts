@@ -42,10 +42,11 @@ function auctionHouse(id: string, name: string, homepage: string, prefix: string
 }
 
 /**
- * Miroir TypeScript des lignes `market_sources` posées par la migration
- * `20261018000200_donnees_marche.sql`. Sert quand la base n'est pas
- * configurée (statuts affichés quand même) et pour calculer `configured`
- * depuis l'environnement. Toute nouvelle source s'ajoute aux deux endroits.
+ * Miroir TypeScript des lignes `market_sources` posées par les migrations
+ * `20261018000200_donnees_marche.sql` et `20261019000100_source_open_prices.sql`.
+ * Sert quand la base n'est pas configurée (stockage en mémoire, statuts
+ * affichés quand même) et pour calculer `configured` depuis l'environnement.
+ * Toute nouvelle source s'ajoute aux deux endroits (nouvelle migration).
  */
 export const SOURCE_REGISTRY: readonly SourceDefinition[] = [
   {
@@ -113,6 +114,18 @@ export const SOURCE_REGISTRY: readonly SourceDefinition[] = [
     produces: ['prix_marchand'],
     licenseNote: 'Prix marchands (moyenne/min/max) : contexte de marché, pas des ventes conclues. Clé API commerciale.',
     syncIntervalMinutes: 1440,
+  },
+  {
+    id: 'open-prices',
+    name: 'Open Prices (Open Food Facts)',
+    kind: 'agregateur_prix',
+    access: 'public',
+    homepage: 'https://prices.openfoodfacts.org',
+    requiredEnv: [],
+    produces: ['prix_marchand'],
+    licenseNote:
+      'Prix relevés en rayon et sur tickets par les contributeurs (base ODbL, API publique sans clé) : contexte marchand, jamais une vente conclue.',
+    syncIntervalMinutes: 720,
   },
   {
     id: 'liv-ex',

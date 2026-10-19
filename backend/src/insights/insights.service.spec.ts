@@ -69,9 +69,38 @@ describe('InsightsService (#69/#70/#73/#81)', () => {
     }, TEST_OWNER_ID);
 
     const insight = await insights.getBottleInsight(unknown.id, TEST_OWNER_ID);
-    expect(insight.valuation.basis).toBe('repli-heuristique');
+    expect(insight.valuation.basis).toBe('donnees-insuffisantes');
+    expect(insight.valuation.status).toBe('donnees-insuffisantes');
+    expect(insight.valuation.estimatedLow).toBeNull();
+    expect(insight.valuation.estimatedMid).toBeNull();
+    expect(insight.valuation.estimatedHigh).toBeNull();
+    expect(insight.valuation.statusReason).toContain('Données insuffisantes');
     expect(insight.confidence.level).toBe('faible');
     expect(insight.confidence.reasons.join(' ')).toContain('Aucune vente comparable');
+  });
+
+  it("sans cote de marché, la confiance ne s'appuie pas sur une confiance de saisie inconnue (0)", async () => {
+    const { insights, bottles, history } = await makeService();
+    const scanned = await bottles.createBottle({
+      nom: 'Terres de Schistes',
+      appellation: 'Saint-Joseph',
+      region: 'Rhone',
+      millesime: '2018',
+      quantite: 1,
+      valeurUnitaire: 0,
+      confiance: 0,
+      liquidite: 0,
+      tendance12m: 0,
+    }, TEST_OWNER_ID);
+
+    const insight = await insights.getBottleInsight(scanned.id, TEST_OWNER_ID);
+    expect(insight.valuation.estimatedMid).toBeNull();
+    expect(insight.confidence.score).toBeLessThan(45);
+    expect(insight.confidence.reasons.join(' ')).not.toContain('OCR');
+    // Rien à archiver : aucune cote chiffrée.
+    expect(await history.getHistory(scanned.id, TEST_OWNER_ID)).toHaveLength(0);
+    // Pas de recommandation de vente fondée sur une plus-value inventée.
+    expect(insight.recommendation.reasons.join(' ')).not.toContain('Cote de marché');
   });
 
   it('produit la vue cave "actions recommandées" triée et chiffrée (#81)', async () => {
@@ -91,10 +120,13 @@ describe('InsightsService (#69/#70/#73/#81)', () => {
       expect(lastVendre).toBeLessThan(firstGarder);
     }
 
-    const expectedProceeds = view.items
-      .filter((i) => i.action === 'vendre')
-      .reduce((sum, i) => sum + i.valeurUnitaire * i.quantite, 0);
+    const toSell = view.items.filter((i) => i.action === 'vendre');
+    const quoted = toSell.filter((i) => i.marketMidEur !== null);
+    const expectedProceeds = quoted.length
+      ? quoted.reduce((sum, i) => sum + i.marketMidEur! * i.quantite, 0)
+      : null;
     expect(view.summary.produitVenteEstime).toBe(expectedProceeds);
+    expect(view.summary.ventesSansCote).toBe(toSell.length - quoted.length);
   });
 
   it('renvoie 404 pour une bouteille inconnue', async () => {

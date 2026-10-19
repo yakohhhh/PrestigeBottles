@@ -60,7 +60,7 @@ const regions: Region[] = [
 const sortOptions: { value: SortField; label: string }[] = [
   { value: "nom", label: "Nom" },
   { value: "millesime", label: "Millésime" },
-  { value: "valeur", label: "Valeur unitaire" },
+  { value: "valeur", label: "Valeur déclarée" },
   { value: "confiance", label: "Score de confiance" },
   { value: "liquidite", label: "Score de liquidité" },
   { value: "tendance", label: "Tendance 12 mois" },
@@ -121,6 +121,14 @@ function downloadCsv(bottles: Bottle[]) {
 // ---------------------------------------------------------------------------
 
 function ScoreBar({ score, label }: { score: number; label: string }) {
+  // 0 = score non renseigné (bouteille scannée) : « — » plutôt qu'une note nulle.
+  if (!(score > 0)) {
+    return (
+      <span className="text-xs font-mono text-slate" aria-label={`${label} : non renseigné`}>
+        {PLACEHOLDER}
+      </span>
+    );
+  }
   const color =
     score >= 90 ? "bg-green-500" : score >= 80 ? "bg-gold" : score >= 70 ? "bg-amber-500" : "bg-red-500";
 
@@ -311,15 +319,21 @@ function CaveContent() {
   const totalQty = bottles.reduce((s, b) => s + b.quantite, 0);
   const totalRefs = bottles.length;
   const totalValue = bottles.reduce((s, b) => s + b.valeurUnitaire * b.quantite, 0);
-  const avgConfiance = totalRefs > 0 ? Math.round(bottles.reduce((s, b) => s + b.confiance, 0) / totalRefs) : null;
-  const avgLiquidite = totalRefs > 0 ? Math.round(bottles.reduce((s, b) => s + b.liquidite, 0) / totalRefs) : null;
+  // Moyennes sur les seuls scores renseignés (> 0) ; « — » si aucun.
+  const rated = (key: "confiance" | "liquidite") => bottles.filter((b) => b[key] > 0);
+  const average = (key: "confiance" | "liquidite") => {
+    const list = rated(key);
+    return list.length > 0 ? Math.round(list.reduce((s, b) => s + b[key], 0) / list.length) : null;
+  };
+  const avgConfiance = average("confiance");
+  const avgLiquidite = average("liquidite");
 
   const statValue = (value: string) => (pending ? "…" : isEmpty ? PLACEHOLDER : value);
 
   const stats = [
     { label: "Total bouteilles", value: statValue(formatNumber(totalQty)), icon: Wine, iconColor: "text-wine", iconBg: "bg-wine/5" },
     { label: "Références", value: statValue(formatNumber(totalRefs)), icon: Filter, iconColor: "text-gold", iconBg: "bg-gold/5" },
-    { label: "Valeur totale", value: statValue(formatEur(totalValue)), icon: TrendingUp, iconColor: "text-green-600", iconBg: "bg-green-50" },
+    { label: "Valeur déclarée", value: statValue(formatEur(totalValue)), icon: TrendingUp, iconColor: "text-green-600", iconBg: "bg-green-50" },
     {
       label: "Score de confiance moyen",
       value: statValue(avgConfiance === null ? PLACEHOLDER : `${avgConfiance}/100`),
@@ -353,7 +367,7 @@ function CaveContent() {
               ) : (
                 <>
                   {formatNumber(totalQty)} bouteille{totalQty > 1 ? "s" : ""} &mdash; {formatNumber(totalRefs)}{" "}
-                  référence{totalRefs > 1 ? "s" : ""} &mdash; Valeur totale :{" "}
+                  référence{totalRefs > 1 ? "s" : ""} &mdash; Valeur déclarée :{" "}
                   <span className="font-semibold text-charcoal">{formatEur(totalValue)}</span>
                 </>
               )}
@@ -527,7 +541,7 @@ function CaveContent() {
                         </abbr>
                       </span>
                     </th>
-                    <SortHeader field="valeur" label="Valeur unitaire" align="right" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
+                    <SortHeader field="valeur" label="Valeur déclarée" align="right" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
                     <SortHeader field="confiance" label="Confiance" icon={Shield} sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
                     <SortHeader field="liquidite" label="Liquidité" icon={Droplets} sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
                     <SortHeader field="tendance" label="Tendance 12 mois" align="right" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
@@ -603,7 +617,7 @@ function CaveContent() {
                         </td>
                         <td className="px-4 py-3 text-right">
                           <span className="text-sm font-bold text-charcoal font-mono">
-                            {formatEur(bottle.valeurUnitaire)}
+                            {bottle.valeurUnitaire > 0 ? formatEur(bottle.valeurUnitaire) : PLACEHOLDER}
                           </span>
                         </td>
                         <td className="px-4 py-3">
@@ -616,7 +630,7 @@ function CaveContent() {
                           <div className="flex items-center justify-end gap-1">
                             <TrendingUp className={cn("w-3.5 h-3.5", trendColor(bottle.tendance12m))} aria-hidden="true" />
                             <span className={cn("text-sm font-semibold font-mono", trendColor(bottle.tendance12m))}>
-                              {formatPct(bottle.tendance12m)}
+                              {bottle.tendance12m !== 0 ? formatPct(bottle.tendance12m) : PLACEHOLDER}
                             </span>
                           </div>
                         </td>
@@ -658,7 +672,7 @@ function CaveContent() {
                 {filtersActive && " (filtre actif)"}
               </p>
               <p className="text-xs text-slate">
-                Valeur affichée :{" "}
+                Valeur déclarée affichée :{" "}
                 <span className="font-semibold text-charcoal font-mono">
                   {filteredBottles.length > 0
                     ? formatEur(filteredBottles.reduce((sum, b) => sum + b.valeurUnitaire * b.quantite, 0))

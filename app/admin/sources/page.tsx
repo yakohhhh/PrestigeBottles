@@ -133,7 +133,9 @@ export default function AdminSourcesPage() {
     [sourcesQuery.data, overview.data],
   );
   const sourceNames = useMemo(() => new Map(sources.map((source) => [source.id, source.name])), [sources]);
-  const notConfigured = overview.data?.databaseConfigured === false;
+  // Sans Supabase, le serveur synchronise et importe en mémoire (`storage: "memoire"`).
+  const inMemory = overview.data?.storage === "memoire";
+  const notConfigured = overview.data?.databaseConfigured === false && !inMemory;
   const forbidden = isForbidden(runsQuery.error) || isForbidden(sourcesQuery.error);
 
   const [pending, setPending] = useState<Record<string, boolean>>({});
@@ -222,6 +224,13 @@ export default function AdminSourcesPage() {
         />
       )}
       {notConfigured && <DataNotice kind="database" />}
+      {inMemory && (
+        <DataNotice
+          kind="database"
+          title="Données en mémoire (Supabase non configuré) : perdues au redémarrage"
+          description="Synchronisations et imports s'exécutent en mémoire du serveur : configurez Supabase pour les conserver."
+        />
+      )}
       {sourcesQuery.error && !forbidden && sources.length === 0 && (
         <DataNotice kind="error" description={sourcesQuery.error.message} onRetry={() => void sourcesQuery.refresh()} />
       )}

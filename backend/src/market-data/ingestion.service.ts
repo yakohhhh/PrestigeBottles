@@ -84,7 +84,9 @@ export class MarketIngestionService {
 
     if (output.fxRates?.length) report.fxRatesStored = await this.store.upsertFxRates(output.fxRates);
 
-    const needsIndex = Boolean(output.producers?.length || output.wines?.length || output.criticScores?.length || output.observations?.length);
+    const needsIndex = Boolean(
+      output.producers?.length || output.wines?.length || output.barcodeProducts?.length || output.criticScores?.length || output.observations?.length,
+    );
     if (!needsIndex) return report;
 
     const index = await this.store.loadWineIndex();
@@ -102,6 +104,13 @@ export class MarketIngestionService {
         report.rejected += count;
         report.reasons[reason] = (report.reasons[reason] ?? 0) + count;
       }
+    }
+    // Produits à code-barres : les refus sont comptés sur les observations
+    // qui les portent (motif précis plutôt que « vin_non_apparie »).
+    let barcodeRefusals = new Map<string, string>();
+    if (output.barcodeProducts?.length) {
+      barcodeRefusals = await writer.upsertBarcodeProducts(output.barcodeProducts);
+      report.reference = writer.report;
     }
 
     // ── Notes critiques ──────────────────────────────────────────────────────
@@ -133,7 +142,7 @@ export class MarketIngestionService {
       const fx = new FxService(this.store, this.frankfurter);
       const rows = new Map<string, ObservationInsert>();
       for (const observation of output.observations) {
-        const prepared = await this.prepare(observation, { ...options, now }, { fx, matcher, writer, ensureVintage });
+        const prepared = await this.prepare(observation, { ...options, now }, { fx, matcher, writer, ensureVintage, barcodeRefusals });
         if ('reason' in prepared) {
           reject(prepared.reason, observation.line);
           continue;
@@ -161,10 +170,14 @@ export class MarketIngestionService {
       matcher: WineMatcher;
       writer: ReferenceWriter;
       ensureVintage: (wineId: string, vintage: string) => Promise<string>;
+      barcodeRefusals?: Map<string, string>;
     },
   ): Promise<{ row: ObservationInsert } | { reason: RejectionReason }> {
     const wineName = observation.wineName?.trim();
     if (!wineName || !Number.isFinite(observation.price)) return { reason: 'ligne_invalide' };
+    // Produit hors périmètre d'après ses catégories : jamais rattaché par son seul nom.
+    const productRefusal = observation.barcode ? tools.barcodeRefusals?.get(observation.barcode) : undefined;
+    if (productRefusal === 'spiritueux' || productRefusal === 'hors_perimetre') return { reason: productRefusal };
 
     const vintage = parseVintage(observation.vintage, options.now);
     if (!vintage) return { reason: 'millesime_invalide' };
@@ -200,7 +213,7 @@ export class MarketIngestionService {
     let confidence = observation.matchConfidence ?? 1;
     let method = wineVintageId ? 'requete-par-vin' : '';
     if (!wineVintageId) {
-      const match = await tools.matcher.match({ wineName, producer: observation.producer, lwin: observation.lwin });
+      const match = await tools.matcher.match({ wineName, producer: observation.producer, lwin: observation.lwin, barcode: observation.barcode });
       let wineId = match?.wineId ?? null;
       if (match) {
         confidence = match.confidence;
@@ -217,7 +230,10 @@ export class MarketIngestionService {
         method = 'cree-depuis-import';
         confidence = 1;
       }
-      if (!wineId) return { reason: 'vin_non_apparie' };
+      if (!wineId) {
+        const refusal = observation.barcode ? tools.barcodeRefusals?.get(observation.barcode) : undefined;
+        return { reason: refusal ?? 'vin_non_apparie' };
+      }
       wineVintageId ??= await tools.matcher.vintageId(wineId, vintage, tools.ensureVintage);
     }
 

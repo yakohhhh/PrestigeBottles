@@ -7,6 +7,9 @@
 -- aucun code LWIN (renseigné ensuite par l'import LWIN officiel), aucun
 -- identifiant Wikidata (renseigné par le connecteur Wikidata).
 --
+-- FICHIER GÉNÉRÉ depuis backend/src/market-data/referentiel.data.ts
+-- (`node scripts/generate-referentiel-seed.mjs`) : ne pas éditer à la main.
+--
 -- Idempotent : `on conflict do nothing` partout ; rejouable sans effet de bord.
 -- Application : `psql "$DATABASE_URL" -f supabase/seed/referentiel.sql`
 -- (ou SQL editor Supabase), après les migrations.

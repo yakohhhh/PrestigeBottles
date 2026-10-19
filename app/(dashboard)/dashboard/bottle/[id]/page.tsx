@@ -332,20 +332,22 @@ export default function BottleDetailPage() {
 
   const insufficient =
     valuation !== null &&
-    (valuation.status === "suspendue" ||
-      valuation.basis === "repli-heuristique" ||
+    (valuation.status !== "valide" ||
+      valuation.basis === "donnees-insuffisantes" ||
+      valuation.estimatedMid === null ||
       wine?.basis === "donnees-insuffisantes");
   const estimateMid = insufficient ? null : valuation?.estimatedMid ?? null;
   const estimateLow = insufficient ? null : valuation?.estimatedLow ?? null;
   const estimateHigh = insufficient ? null : valuation?.estimatedHigh ?? null;
-  const trend = wine?.trend12mPct ?? bottle?.tendance12m ?? null;
+  // 0 en cave = tendance non renseignée : jamais affichée comme « 0 % ».
+  const trend = wine?.trend12mPct ?? (bottle && bottle.tendance12m !== 0 ? bottle.tendance12m : null);
   const comparablesCount = valuation?.comparablesUsed.length || wine?.comparablesCount || 0;
-  const liquidityScore = wine?.liquidityScore ?? bottle?.liquidite ?? null;
+  const liquidityScore = wine?.liquidityScore ?? (bottle && bottle.liquidite > 0 ? bottle.liquidite : null);
   const liquidity = liquidityLevel(liquidityScore);
   const confidence = insight?.confidence ?? null;
   const confidenceLevel = confidence ? CONFIDENCE_LEVELS[confidence.level] : null;
   const valuationSources = valuation?.sources ?? [];
-  const insufficientReason = [valuation?.statusReason, valuation?.fallbackReason].filter(Boolean).join(" ");
+  const insufficientReason = valuation?.statusReason ?? valuation?.insufficientReason ?? "";
 
   const sales = market?.sales ?? [];
   const offers = market?.offers ?? [];
@@ -410,6 +412,10 @@ export default function BottleDetailPage() {
                 {bottle && (
                   <p className="mt-1 text-xs text-slate">
                     {bottle.quantite} bouteille{bottle.quantite > 1 ? "s" : ""} en cave
+                    {" · "}
+                    {bottle.valeurUnitaire > 0
+                      ? `Valeur déclarée ${formatEur(bottle.valeurUnitaire)} / bouteille`
+                      : "Valeur déclarée non renseignée"}
                     {wine && (wine.drinkFrom || wine.drinkTo)
                       ? ` · À boire ${wine.drinkFrom ?? "?"}–${wine.drinkTo ?? "?"}`
                       : ""}
@@ -440,7 +446,7 @@ export default function BottleDetailPage() {
                 )}
                 <div className="grid grid-cols-1 gap-6 md:grid-cols-3" aria-busy={insightQuery.loading}>
                   <div>
-                    <p className="mb-1 text-xs font-medium uppercase tracking-wider text-slate">Estimation (75 cl)</p>
+                    <p className="mb-1 text-xs font-medium uppercase tracking-wider text-slate">Cote de marché (75 cl)</p>
                     <span className="font-mono text-3xl font-bold text-charcoal">{formatEur(estimateMid)}</span>
                     <div className="mt-1 flex items-center gap-1.5">
                       {typeof trend === "number" && trend !== 0 && (

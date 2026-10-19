@@ -146,7 +146,11 @@ describe("scanLabel", () => {
       rawText: "SAINT-JOSEPH", confidence: 62, detectedDomain: "Saint-Joseph", detectedVintage: 2019,
       detectedAppellation: "Saint-Joseph", detectedRegion: "Rhone", detectedQuality: "Inconnu", scannedAt: "2026-10-19T09:15:50.000Z",
     },
-    valuation: { estimatedLow: 24, estimatedMid: 30, estimatedHigh: 36, liquidityScore: 40, marketTrend: "stable", confidence: 35 },
+    valuation: {
+      basis: "donnees-insuffisantes", currency: "EUR", estimatedLow: null, estimatedMid: null, estimatedHigh: null,
+      comparablesCount: 0, sources: [], asOf: "2026-10-19T09:15:50.000Z",
+      insufficientReason: "Données insuffisantes : aucune vente comparable conclue trouvée (minimum 3). Aucune cote n'est estimée.",
+    },
   };
   const image = new File([new Uint8Array([0xff, 0xd8, 0xff])], "etiquette.jpg", { type: "image/jpeg" });
 

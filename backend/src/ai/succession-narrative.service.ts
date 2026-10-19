@@ -28,7 +28,8 @@ export class SuccessionNarrativeService {
     const totalBottles = report.lines.reduce((sum, l) => sum + l.quantite, 0);
     const byRegion = new Map<string, number>();
     for (const line of report.lines) {
-      const value = (line.valeurUnitaireMarche ?? 0) * line.quantite;
+      if (line.valeurUnitaireMarche === null) continue;
+      const value = line.valeurUnitaireMarche * line.quantite;
       byRegion.set(line.region, (byRegion.get(line.region) ?? 0) + value);
     }
     const regions = [...byRegion.entries()].sort((a, b) => b[1] - a[1]);
@@ -40,6 +41,10 @@ export class SuccessionNarrativeService {
 
     const lowConfidence = report.lines.filter((l) => l.confidenceLevel === 'faible').length;
     const suspects = report.lines.filter((l) => l.authenticityVerdict !== 'ok');
+    const unquoted = report.lines.filter(
+      (l) => l.valeurUnitaireMarche === null && l.authenticityVerdict !== 'suspect',
+    );
+    const unquotedBottles = unquoted.reduce((sum, l) => sum + l.quantite, 0);
 
     const sections: NarrativeSection[] = [];
 
@@ -49,8 +54,12 @@ export class SuccessionNarrativeService {
         `La cave inventoriée comprend ${totalBottles} bouteilles réparties sur ` +
         `${report.lines.length} références, pour une valeur de marché totale estimée à ` +
         `${euro(report.totalMarketValue)} à la date du ${new Date(report.createdAt).toLocaleDateString('fr-FR')}. ` +
-        `Cette estimation s'appuie sur des ventes comparables réelles (médiane pondérée par récence) ` +
-        `et, à défaut, sur un barème documenté.`,
+        `Cette estimation s'appuie exclusivement sur des ventes comparables conclues (médiane pondérée par récence).` +
+        (unquoted.length > 0
+          ? ` ${unquoted.length} référence${unquoted.length > 1 ? 's' : ''} (${unquotedBottles} bouteille${unquotedBottles > 1 ? 's' : ''}) ` +
+            `n'${unquoted.length > 1 ? 'ont' : 'a'} pas de cote faute de ventes comparables suffisantes (données insuffisantes) ` +
+            `et ne ${unquoted.length > 1 ? 'sont' : 'est'} pas comptée${unquoted.length > 1 ? 's' : ''} dans ce total.`
+          : ''),
     });
 
     if (regions.length > 0) {

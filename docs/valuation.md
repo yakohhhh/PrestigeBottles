@@ -7,7 +7,7 @@ market/
   market-source.interface.ts   # contrat des sources de comparables du moteur
   sources/local-snapshot.*     # fixtures synthétiques réservées aux tests
   sources/supabase-observations.source.ts  # ventes conclues ingérées (market_observations)
-  market-valuation.service.ts  # médiane pondérée + fourchette P25/P75 + repli documenté (#69)
+  market-valuation.service.ts  # médiane pondérée + fourchette P25/P75, sinon « données insuffisantes » (#69)
   condition-factors.ts         # pondération état/provenance : ullage, OWC, étiquette… (#71)
   confidence.ts                # score de confiance basé données (#70)
   authenticity.ts              # règles de cohérence & signaux contrefaçon (#73)
@@ -29,7 +29,7 @@ reports/                       # rapports + contre-signature expert (#78)
   Appariement prudent (nom exact, ou similarité trigramme ≥ 0,6 avec marge sur le
   second candidat), sinon aucun comparable. Le jeu local reste synthétique et
   chargé uniquement dans les tests. Sans base ou sans au moins 3 ventes, le
-  moteur applique le repli heuristique explicite ci-dessous.
+  moteur renvoie `donnees-insuffisantes` : aucun montant (low/mid/high à null).
 - **Synthèse par millésime** : la même fonction (`computeComparableStats`) calcule
   la cote publique `wine_market_summary` après chaque synchronisation ; là,
   moins de 3 ventes donne `donnees-insuffisantes` (aucune estimation publiée,
@@ -39,10 +39,23 @@ reports/                       # rapports + contre-signature expert (#78)
   pondérés ; l'état s'applique en dernier.
 - **Traçabilité** : chaque estimation expose `comparablesUsed` (source, prix,
   date, pondération, référence), `sources`, `asOf`.
-- **Repli** (< 3 comparables) : barème appellation/domaine × multiplicateurs
-  millésime/qualité, `basis: repli-heuristique` + `fallbackReason`.
-  **Aucune composante aléatoire** : `seededRandom` a été retiré du chemin de
-  valorisation (deux appels identiques → même résultat).
+- **Données insuffisantes** (< 3 comparables) : `basis: donnees-insuffisantes`,
+  `estimatedLow/Mid/High: null` + `insufficientReason`. Les rares ventes
+  trouvées restent listées dans `comparablesUsed`/`stats`. Il n'existe plus de
+  barème de repli : aucune estimation n'est inventée (scan, cave, alertes,
+  rapports). Déterministe : deux appels identiques → même résultat.
+- **Valeur déclarée ≠ cote** : `valeurUnitaire` d'une bouteille est la valeur
+  déclarée par le propriétaire (prix d'achat ou estimation, 0 = non
+  renseignée). La cote de marché n'est jamais recopiée dedans ; le scan ne
+  l'alimente qu'avec la saisie facultative « Prix d'achat / valeur déclarée ».
+  `confiance`/`liquidite` à 0 signifient « inconnu » et sont exclus des moyennes.
+- **Agrégats** (`/api/analytics/portfolio`) : la valeur de marché ne somme que
+  les bouteilles cotées ; `coverage` compte les bouteilles avec/sans cote ; la
+  plus-value latente ne porte que sur les positions cotées ET à valeur
+  déclarée ; volatilité/liquidité valent null sans donnée. L'alerte « pic de
+  valeur » exige une cote ; les alertes d'apogée sont des fenêtres
+  indicatives (région × millésime) et le disent. L'historique (#72) n'archive
+  que des cotes issues de ventes comparables.
 
 ## Score de confiance (#70)
 

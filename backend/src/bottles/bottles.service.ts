@@ -16,8 +16,10 @@ export type PaginatedBottles = Page<Bottle>;
 export interface CellarStats {
   totalBottles: number;
   totalReferences: number;
+  /** Somme des valeurs déclarées (prix d'achat ou estimation du propriétaire). */
   totalValue: number;
-  averageConfidence: number;
+  /** Moyenne des confiances renseignées (> 0) ; null si aucune n'est connue. */
+  averageConfidence: number | null;
   byRegion: Record<string, number>;
 }
 
@@ -138,12 +140,14 @@ export class BottlesService {
     const byRegion: Record<string, number> = {};
     for (const b of bottles) byRegion[b.region] = (byRegion[b.region] || 0) + b.quantite;
 
+    // 0 = confiance inconnue (scan sans cote) : exclue de la moyenne.
+    const rated = bottles.filter((b) => b.confiance > 0);
     return {
       totalBottles: bottles.reduce((sum, b) => sum + b.quantite, 0),
       totalReferences: bottles.length,
       totalValue: bottles.reduce((sum, b) => sum + b.valeurUnitaire * b.quantite, 0),
       averageConfidence:
-        bottles.length > 0 ? Math.round(bottles.reduce((sum, b) => sum + b.confiance, 0) / bottles.length) : 0,
+        rated.length > 0 ? Math.round(rated.reduce((sum, b) => sum + b.confiance, 0) / rated.length) : null,
       byRegion,
     };
   }

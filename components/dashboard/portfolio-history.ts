@@ -35,15 +35,18 @@ function dayOf(iso: string): string | null {
 }
 
 /**
- * Série de valeur du portefeuille : pour chaque jour où une valorisation a été
+ * Série de valeur du portefeuille : pour chaque jour où une cote a été
  * enregistrée ou reconfirmée, somme sur les bouteilles de la dernière version
  * connue à cette date (estimatedMid) × quantité actuelle. Une bouteille sans
- * version à une date donnée n'y contribue pas.
+ * version à une date donnée n'y contribue pas. Seules les cotes issues de
+ * ventes comparables sont prises en compte (les anciennes versions de repli
+ * heuristique sont ignorées).
  */
 export function buildPortfolioHistory(histories: BottleValuationHistory[]): PortfolioHistoryPoint[] {
   const days = new Set<string>();
   const series = histories
-    .map(({ bottle, versions }) => {
+    .map(({ bottle, versions: allVersions }) => {
+      const versions = allVersions.filter((version) => version.basis === "ventes-comparables");
       const dated = versions
         .map((version) => ({ day: dayOf(version.recordedAt), mid: version.estimatedMid, version: version.version }))
         .filter((entry): entry is { day: string; mid: number; version: number } =>
@@ -223,46 +226,67 @@ export function bottleValue(bottle: Bottle): number {
 }
 
 export interface CellarTotals {
-  /** Somme des valeurs unitaires × quantités. */
+  /** Somme des valeurs déclarées (valeur unitaire × quantité). */
   value: number;
   /** Nombre de bouteilles (somme des quantités). */
   bottles: number;
   references: number;
-  /** Confiance moyenne pondérée par les quantités, null si cave vide. */
+  /** Bouteilles (quantités) sans valeur déclarée. */
+  bottlesWithoutDeclaredValue: number;
+  /** Confiance moyenne des bouteilles où elle est renseignée (> 0), pondérée par les quantités ; null sinon. */
   averageConfidence: number | null;
-  /** Liquidité moyenne pondérée par la valeur, null si cave vide. */
+  /** Liquidité moyenne des bouteilles où elle est renseignée (> 0), pondérée par la valeur ; null sinon. */
   weightedLiquidity: number | null;
 }
 
+/**
+ * Totaux de la cave. Les scores (confiance, liquidité) valant 0 sont inconnus
+ * (bouteille scannée sans donnée) : ils sont exclus des moyennes au lieu de
+ * les tirer vers zéro, et la moyenne vaut null si aucun n'est renseigné.
+ */
 export function cellarTotals(bottles: readonly Bottle[]): CellarTotals {
   let value = 0;
   let count = 0;
+  let withoutValue = 0;
   let confidenceSum = 0;
+  let confidenceCount = 0;
   let liquidityWeighted = 0;
+  let liquidityValue = 0;
   let liquidityPlain = 0;
+  let liquidityCount = 0;
   for (const bottle of bottles) {
     const quantity = Math.max(0, bottle.quantite || 0);
     const lineValue = bottleValue(bottle);
     value += lineValue;
     count += quantity;
-    confidenceSum += bottle.confiance * quantity;
-    liquidityWeighted += bottle.liquidite * lineValue;
-    liquidityPlain += bottle.liquidite * quantity;
+    if (!(bottle.valeurUnitaire > 0)) withoutValue += quantity;
+    if (bottle.confiance > 0) {
+      confidenceSum += bottle.confiance * quantity;
+      confidenceCount += quantity;
+    }
+    if (bottle.liquidite > 0) {
+      liquidityWeighted += bottle.liquidite * lineValue;
+      liquidityValue += lineValue;
+      liquidityPlain += bottle.liquidite * quantity;
+      liquidityCount += quantity;
+    }
   }
   return {
     value,
     bottles: count,
     references: bottles.length,
-    averageConfidence: count > 0 ? confidenceSum / count : null,
-    weightedLiquidity: value > 0 ? liquidityWeighted / value : count > 0 ? liquidityPlain / count : null,
+    bottlesWithoutDeclaredValue: withoutValue,
+    averageConfidence: confidenceCount > 0 ? confidenceSum / confidenceCount : null,
+    weightedLiquidity:
+      liquidityValue > 0 ? liquidityWeighted / liquidityValue : liquidityCount > 0 ? liquidityPlain / liquidityCount : null,
   };
 }
 
 export interface RegionAggregate {
   region: string;
-  /** Valeur (valeur unitaire × quantité) de la région. */
+  /** Valeur déclarée (valeur unitaire × quantité) de la région. */
   value: number;
-  /** Part de la valeur totale de la cave, en %. */
+  /** Part de la valeur déclarée totale, ou du nombre de bouteilles si aucune valeur n'est déclarée, en %. */
   pct: number;
   /** Nombre de bouteilles (somme des quantités). */
   bottles: number;
@@ -279,13 +303,19 @@ export function aggregateByRegion(bottles: readonly Bottle[]): RegionAggregate[]
     groups.set(region, [...(groups.get(region) ?? []), bottle]);
   }
   const total = bottles.reduce((sum, bottle) => sum + bottleValue(bottle), 0);
+  const totalBottles = bottles.reduce((sum, bottle) => sum + Math.max(0, bottle.quantite || 0), 0);
   return [...groups.entries()]
     .map(([region, items]) => {
       const totals = cellarTotals(items);
       return {
         region,
         value: totals.value,
-        pct: total > 0 ? (totals.value / total) * 100 : 0,
+        pct:
+          total > 0
+            ? (totals.value / total) * 100
+            : totalBottles > 0
+              ? (totals.bottles / totalBottles) * 100
+              : 0,
         bottles: totals.bottles,
         references: totals.references,
         liquidity: totals.weightedLiquidity,

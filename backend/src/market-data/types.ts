@@ -62,6 +62,8 @@ export interface RawObservation {
   license: string;
   /** LWIN-7 ou LWIN-11 fourni par la source, prioritaire pour l'appariement. */
   lwin?: string | null;
+  /** Code-barres EAN / GTIN du produit (Open Prices) : apparié via `wines.metadata.barcodes`. */
+  barcode?: string | null;
   /** Millésime déjà résolu (requête par vin suivi). */
   wineVintageId?: string | null;
   matchConfidence?: number | null;
@@ -98,6 +100,24 @@ export interface WineRecord {
   metadata?: Record<string, unknown>;
 }
 
+/**
+ * Produit identifié par code-barres dans une base de référence ouverte
+ * (Open Food Facts / Open Prices, ODbL) : marque, nom commercial,
+ * catégories. Sert à rattacher (ou créer) la cuvée correspondante.
+ */
+export interface BarcodeProductRecord {
+  barcode: string;
+  /** Nom commercial publié (« Champagne Rosé Impérial »). */
+  productName: string;
+  /** Première marque publiée : producteur ou maison (« Moët & Chandon »). */
+  brand: string;
+  /** Étiquettes de catégories Open Food Facts (`en:champagnes`, `fr:saint-joseph`…). */
+  categories: string[];
+  volumeMl?: number | null;
+  /** Source du produit, conservée dans `wines.metadata.source`. */
+  source: string;
+}
+
 export interface FxRateRecord {
   currency: string;
   /** YYYY-MM-DD (date effective publiée par la BCE). */
@@ -125,6 +145,8 @@ export interface ConnectorOutput {
   wines?: WineRecord[];
   /** Créer les producteurs inconnus (sinon seuls les vins de producteurs connus sont importés). */
   createProducers?: boolean;
+  /** Produits à code-barres : rattachés au référentiel (créés si vin / champagne avéré). */
+  barcodeProducts?: BarcodeProductRecord[];
   fxRates?: FxRateRecord[];
   criticScores?: CriticScoreRecord[];
   /** Lignes refusées par le connecteur lui-même (format, type exclu…). */

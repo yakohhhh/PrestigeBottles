@@ -6,7 +6,7 @@ export const FUZZY_MATCH_THRESHOLD = 0.6;
 /** Écart minimal avec le second candidat (sinon ambigu → non apparié). */
 export const FUZZY_MATCH_MARGIN = 0.05;
 
-export type MatchMethod = 'lwin' | 'exact' | 'trigram';
+export type MatchMethod = 'code-barres' | 'lwin' | 'exact' | 'trigram';
 
 export interface WineMatch {
   wineId: string;
@@ -20,6 +20,8 @@ export interface MatchInput {
   wineName: string;
   producer?: string | null;
   lwin?: string | null;
+  /** EAN / GTIN : prioritaire (identifiant exact du produit). */
+  barcode?: string | null;
 }
 
 type SearchFn = (query: string, limit: number) => Promise<WineSearchHit[]>;
@@ -31,8 +33,15 @@ function tokenOverlap(a: string, b: string): number {
   return left.filter((t) => right.has(t)).length / left.length;
 }
 
+/** Code-barres normalisé (chiffres, EAN-8 / UPC-A / EAN-13 / GTIN-14), sinon null. */
+export function normalizeBarcode(value: string | null | undefined): string | null {
+  const code = value?.replace(/\s+/g, '') ?? '';
+  return /^\d{8}$|^\d{12,14}$/.test(code) ? code : null;
+}
+
 /**
  * Appariement d'un libellé de source au référentiel `wines` :
+ * 0. code-barres connu (`wines.metadata.barcodes`) ;
  * 1. LWIN (11 puis 7 chiffres) ;
  * 2. clé normalisée exacte (nom, producteur + nom, alias), départagée par le
  *    producteur s'il est connu ;
@@ -44,6 +53,7 @@ export class WineMatcher {
   private readonly byLwin7 = new Map<string, WineIndexEntry>();
   private readonly byLwin11 = new Map<string, { entry: WineIndexEntry; vintageId: string }>();
   private readonly byId = new Map<string, WineIndexEntry>();
+  private readonly byBarcode = new Map<string, WineIndexEntry>();
   private readonly cache = new Map<string, WineMatch | null>();
 
   constructor(
@@ -70,6 +80,10 @@ export class WineMatcher {
       this.byKey.set(key, list);
     }
     if (entry.lwin7) this.byLwin7.set(entry.lwin7, entry);
+    for (const barcode of entry.barcodes ?? []) {
+      const code = normalizeBarcode(barcode);
+      if (code) this.byBarcode.set(code, entry);
+    }
     for (const vintage of entry.vintages) {
       if (vintage.lwin11) this.byLwin11.set(vintage.lwin11, { entry, vintageId: vintage.id });
     }
@@ -80,8 +94,31 @@ export class WineMatcher {
     return this.byId.get(wineId);
   }
 
+  /** Vin portant ce code-barres, s'il est connu. */
+  byBarcodeCode(barcode: string | null | undefined): WineIndexEntry | undefined {
+    const code = normalizeBarcode(barcode);
+    return code ? this.byBarcode.get(code) : undefined;
+  }
+
+  /** Entrées du référentiel d'un producteur (appariement des produits à code-barres). */
+  entriesOfProducer(producerId: string): WineIndexEntry[] {
+    return [...this.byId.values()].filter((entry) => entry.producerId === producerId);
+  }
+
+  /** Rattache un code-barres à un vin connu (appariements suivants). */
+  addBarcode(wineId: string, barcode: string): void {
+    const entry = this.byId.get(wineId);
+    const code = normalizeBarcode(barcode);
+    if (!entry || !code) return;
+    entry.barcodes = [...new Set([...(entry.barcodes ?? []), code])];
+    this.byBarcode.set(code, entry);
+    this.cache.clear();
+  }
+
   /** `fuzzy: false` : LWIN et clé exacte seulement (référentiel, gros volumes). */
   async match(input: MatchInput, options: { fuzzy?: boolean } = {}): Promise<WineMatch | null> {
+    const byBarcode = this.byBarcodeCode(input.barcode);
+    if (byBarcode) return { wineId: byBarcode.wineId, confidence: 1, method: 'code-barres' };
     const lwin = input.lwin?.trim();
     if (lwin && /^\d{11}$/.test(lwin) && this.byLwin11.has(lwin)) {
       const hit = this.byLwin11.get(lwin)!;

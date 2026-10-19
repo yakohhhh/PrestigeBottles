@@ -1,8 +1,9 @@
+import { brandFromProduct, classifyBarcodeProduct, containedCandidate, originFromCategories, wineNameFromProduct } from './barcode-product';
 import type { WineTypeCode } from './contract';
-import type { WineMatcher } from './matcher';
+import { normalizeBarcode, type WineMatcher } from './matcher';
 import { matchKey, normalizeCountry, regionFromText, slugify } from './normalize';
 import type { MarketStore, NewWine, ProducerRow } from './store';
-import type { AppellationRecord, ProducerKind, ProducerRecord, WineRecord, WineRegionCode } from './types';
+import type { AppellationRecord, BarcodeProductRecord, ProducerKind, ProducerRecord, WineRecord, WineRegionCode } from './types';
 
 export interface ReferenceReport {
   producersCreated: number;
@@ -34,6 +35,7 @@ export class ReferenceWriter {
   private producersByKey = new Map<string, ProducerRow>();
   private producersByWikidata = new Map<string, ProducerRow>();
   private appellations = new Map<string, string>();
+  private appellationRows: { id: string; name: string; region?: WineRegionCode }[] = [];
   private wineSlugs = new Set<string>();
   private loaded = false;
   readonly report: ReferenceReport = { producersCreated: 0, producersUpdated: 0, winesCreated: 0, winesUpdated: 0, skipped: {} };
@@ -59,7 +61,8 @@ export class ReferenceWriter {
   private async load(): Promise<void> {
     if (this.loaded) return;
     for (const producer of await this.store.loadProducers()) this.remember(producer);
-    for (const appellation of await this.store.loadAppellations()) this.appellations.set(matchKey(appellation.name), appellation.id);
+    this.appellationRows = await this.store.loadAppellations();
+    for (const appellation of this.appellationRows) this.appellations.set(matchKey(appellation.name), appellation.id);
     this.loaded = true;
   }
 
@@ -69,6 +72,21 @@ export class ReferenceWriter {
       this.producersBySlug.get(slugify(record.name)) ??
       this.producersByKey.get(matchKey(record.name))
     );
+  }
+
+  /**
+   * Producteur d'une marque publiée : clé exacte, sinon unique producteur
+   * dont le nom prolonge la marque (« Veuve Clicquot » → « Veuve Clicquot
+   * Ponsardin »), jamais sur un seul mot ni sur « Château » / « Domaine » seul.
+   */
+  private findProducerForBrand(brand: string): ProducerRow | undefined {
+    const exact = this.findProducer({ name: brand });
+    if (exact) return exact;
+    const key = matchKey(brand);
+    const distinctive = key.split(' ').filter((token) => !['chateau', 'domaine', 'maison', 'champagne', 'clos'].includes(token));
+    if (distinctive.length < 2) return undefined;
+    const candidates = [...new Set(this.producersByKey.values())].filter((producer) => matchKey(producer.name).startsWith(`${key} `));
+    return candidates.length === 1 ? candidates[0] : undefined;
   }
 
   /** Producteurs : complète l'existant (Wikidata, site) et crée les nouveaux si autorisé. */
@@ -81,7 +99,8 @@ export class ReferenceWriter {
         this.skip('producteur_invalide');
         continue;
       }
-      const existing = this.findProducer(record);
+      // « Veuve Clicquot » (Wikidata) complète « Veuve Clicquot Ponsardin » du référentiel au lieu d'en créer un doublon.
+      const existing = this.findProducer(record) ?? this.findProducerForBrand(name);
       if (existing) {
         const patch: { wikidataId?: string; website?: string } = {};
         if (record.wikidataId && !existing.wikidataId && !this.producersByWikidata.has(record.wikidataId)) patch.wikidataId = record.wikidataId;
@@ -250,6 +269,127 @@ export class ReferenceWriter {
         vintages: [],
       });
     }
+  }
+
+  /**
+   * Produits à code-barres d'une base de référence ouverte (Open Prices /
+   * Open Food Facts, ODbL) : rattachement par code-barres, puis par nom
+   * exact ou par inclusion des mots distinctifs d'une cuvée du même
+   * producteur ; à défaut création producteur + cuvée, uniquement pour un
+   * vin / champagne avéré par ses catégories, avec une marque, un type et
+   * une origine établis. Le code-barres est conservé dans
+   * `wines.metadata.barcodes`. Renvoie les refus par code-barres.
+   */
+  async upsertBarcodeProducts(products: BarcodeProductRecord[]): Promise<Map<string, string>> {
+    await this.load();
+    const refused = new Map<string, string>();
+    const refuse = (barcode: string, reason: string) => {
+      refused.set(barcode, reason);
+      this.skip(reason);
+    };
+    const seen = new Set<string>();
+    for (const product of products) {
+      const barcode = normalizeBarcode(product.barcode);
+      if (!barcode) {
+        this.skip('code_barres_invalide');
+        continue;
+      }
+      if (seen.has(barcode)) continue;
+      seen.add(barcode);
+      if (this.matcher.byBarcodeCode(barcode)) continue;
+
+      const classification = classifyBarcodeProduct(product.categories, product.productName);
+      if (classification.isExcluded) {
+        refuse(barcode, 'spiritueux');
+        continue;
+      }
+      if (!classification.isWine) {
+        refuse(barcode, 'hors_perimetre');
+        continue;
+      }
+      if (!classification.wineType) {
+        refuse(barcode, 'type_de_vin_inconnu');
+        continue;
+      }
+      const brand = brandFromProduct(product.brand);
+      if (!brand) {
+        refuse(barcode, 'marque_absente');
+        continue;
+      }
+      const wineType = classification.wineType;
+      const origin = originFromCategories(product.categories, wineType, this.appellationRows);
+
+      // Cuvée déjà connue : nom exact, ou mots distinctifs d'une cuvée du même producteur.
+      const existingProducer = this.findProducerForBrand(brand);
+      const producerName = existingProducer?.name ?? brand;
+      const name = wineNameFromProduct(producerName, product.productName, brand);
+      let match = await this.matcher.match({ wineName: name, producer: producerName }, { fuzzy: false });
+      match ??= await this.matcher.match({ wineName: product.productName, producer: producerName }, { fuzzy: false });
+      let wineId = match?.wineId ?? null;
+      if (!wineId && existingProducer) {
+        const candidate = containedCandidate(producerName, [product.productName, name], this.matcher.entriesOfProducer(existingProducer.id));
+        wineId = candidate?.wineId ?? null;
+      }
+      if (wineId) {
+        const entry = this.matcher.entry(wineId);
+        const barcodes = [...new Set([...(entry?.barcodes ?? []), barcode])];
+        await this.store.updateWine(wineId, { barcodes });
+        this.matcher.addBarcode(wineId, barcode);
+        this.report.winesUpdated += 1;
+        continue;
+      }
+
+      if (!origin.country) {
+        refuse(barcode, 'origine_inconnue');
+        continue;
+      }
+      const producer =
+        existingProducer ??
+        (await this.resolveProducer({ name: brand, region: origin.region, country: origin.country }, true));
+      if (!producer) {
+        refuse(barcode, 'producteur_invalide');
+        continue;
+      }
+      const slug = this.uniqueSlug(name, [producer.name, barcode]);
+      this.wineSlugs.add(slug);
+      const row: NewWine = {
+        producerId: producer.id,
+        appellationId: origin.appellation?.id ?? null,
+        name,
+        slug,
+        lwin7: null,
+        wineType,
+        region: wineType === 'champagne' ? 'Champagne' : origin.region,
+        country: origin.country,
+        classification: null,
+        metadata: {
+          barcodes: [barcode],
+          source: product.source,
+          // Libellés publiés, pour l'audit du nom construit.
+          sourceProductName: product.productName.slice(0, 200),
+          sourceBrand: brand,
+        },
+      };
+      const [inserted] = await this.store.insertWines([row]);
+      if (!inserted) {
+        refuse(barcode, 'vin_deja_present');
+        continue;
+      }
+      this.report.winesCreated += 1;
+      this.matcher.add({
+        wineId: inserted.id,
+        name: row.name,
+        slug: row.slug,
+        producerId: row.producerId,
+        producerName: producer.name,
+        lwin7: null,
+        classification: null,
+        aliases: [],
+        barcodes: [barcode],
+        vintages: [],
+      });
+    }
+    return refused;
   }
 
   /**

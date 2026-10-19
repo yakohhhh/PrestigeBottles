@@ -68,6 +68,26 @@ describe('ReportsService (#78)', () => {
     expect(report.status).toBe('auto');
   });
 
+  it('une ligne sans ventes comparables reste sans cote et hors du total', async () => {
+    const { reports, bottles } = await makeServices(true);
+    await bottles.createBottle({
+      nom: 'Petrus', appellation: 'Pomerol', region: 'Bordeaux', millesime: '2010',
+      quantite: 1, valeurUnitaire: 3000, confiance: 0, liquidite: 0, tendance12m: 0,
+    }, TEST_OWNER_ID);
+    await bottles.createBottle({
+      nom: 'Terres de Schistes', appellation: 'Saint-Joseph', region: 'Rhone', millesime: '2018',
+      quantite: 4, valeurUnitaire: 25, confiance: 0, liquidite: 0, tendance12m: 0,
+    }, TEST_OWNER_ID);
+
+    const report = await reports.createReport(USER);
+    const unquoted = report.lines.find((l) => l.nom === 'Terres de Schistes')!;
+    const petrus = report.lines.find((l) => l.nom === 'Petrus')!;
+    expect(unquoted.valeurUnitaireMarche).toBeNull();
+    expect(unquoted.basis).toBe('donnees-insuffisantes');
+    expect(petrus.valeurUnitaireMarche).toBeGreaterThan(3000);
+    expect(report.totalMarketValue).toBe(petrus.valeurUnitaireMarche);
+  });
+
   it('certifie un rapport avec identité, accréditation et empreinte (#78 traçabilité)', async () => {
     const { reports } = await makeServices();
     const report = await reports.createReport(USER);

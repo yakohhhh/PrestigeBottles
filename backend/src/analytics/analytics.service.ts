@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { BottlesService } from '../bottles/bottles.service';
-import { MarketValuationService } from '../market/market-valuation.service';
+import { checkAuthenticity } from '../market/authenticity';
+import { ConfidenceLevel, computeConfidence } from '../market/confidence';
+import {
+  MarketValuationBasis,
+  MarketValuationService,
+  hasMarketEstimate,
+} from '../market/market-valuation.service';
+import { Bottle } from '../shared/types';
 
 export interface PositionAnalytics {
   bottleId: string;
@@ -8,33 +15,63 @@ export interface PositionAnalytics {
   millesime: string;
   region: string;
   quantite: number;
+  /** Valeur déclarée par le propriétaire × quantité (0 si non renseignée). */
   caveValueEur: number;
-  marketValueEur: number;
-  latentGainEur: number;
+  /** Cote de marché × quantité ; null si données insuffisantes ou valorisation suspendue. */
+  marketValueEur: number | null;
+  /** Plus-value latente : seulement avec une cote ET une valeur déclarée. */
+  latentGainEur: number | null;
   latentGainPct: number | null;
+  basis: MarketValuationBasis;
+  /** Score de confiance basé données (#70). */
+  confidenceScore: number;
+}
+
+export interface PortfolioCoverage {
+  /** Bouteilles (quantités) disposant d'une cote issue de ventes comparables. */
+  bottlesWithMarketValue: number;
+  /** Bouteilles sans cote : données insuffisantes (ou valorisation suspendue). */
+  bottlesWithoutMarketValue: number;
+  referencesWithMarketValue: number;
+  referencesWithoutMarketValue: number;
 }
 
 export interface PortfolioAnalytics {
   asOf: string;
+  coverage: PortfolioCoverage;
   roi: {
+    /** Somme des valeurs déclarées de toute la cave. */
     caveValueEur: number;
-    marketValueEur: number;
-    latentGainEur: number;
+    /** Somme des cotes des seules positions cotées ; null si aucune n'est cotée. */
+    marketValueEur: number | null;
+    /** Valeur déclarée des positions comparables (cotées ET valeur déclarée > 0). */
+    comparedCaveValueEur: number;
+    /** Cote des mêmes positions comparables. */
+    comparedMarketValueEur: number;
+    /** Plus-value latente sur les positions comparables ; null s'il n'y en a aucune. */
+    latentGainEur: number | null;
     latentGainPct: number | null;
     topGainers: PositionAnalytics[];
     topLosers: PositionAnalytics[];
   };
   volatility: {
-    /** Écart-type des tendances 12 mois, pondéré par la valeur. */
-    weightedStdDevPct: number;
-    level: 'faible' | 'moderee' | 'elevee';
+    /** Écart-type des tendances 12 mois des positions cotées, pondéré par leur cote ; null si aucune. */
+    weightedStdDevPct: number | null;
+    level: 'faible' | 'moderee' | 'elevee' | null;
     explanation: string;
   };
   liquidity: {
-    /** Score moyen pondéré par la valeur (0-100). */
-    weightedScore: number;
-    /** Répartition de la valeur par tranche de liquidité. */
-    breakdownPct: { haute: number; moyenne: number; faible: number };
+    /** Score moyen (0-100) des bouteilles dont la liquidité est renseignée ; null sinon. */
+    weightedScore: number | null;
+    /** Répartition par tranche de liquidité ; null si aucune liquidité renseignée. */
+    breakdownPct: { haute: number; moyenne: number; faible: number } | null;
+    /** Références sans liquidité renseignée (0 = inconnue). */
+    referencesWithoutLiquidity: number;
+  };
+  confidence: {
+    /** Confiance moyenne basée données (#70), pondérée par les quantités ; null si cave vide. */
+    averageScore: number | null;
+    level: ConfidenceLevel | null;
   };
   diversification: {
     byRegionPct: Record<string, number>;
@@ -43,6 +80,8 @@ export interface PortfolioAnalytics {
     /** 0 (mono-position) à 100 (parfaitement diversifié), via Herfindahl inversé. */
     score: number;
     level: 'faible' | 'moyenne' | 'bonne';
+    /** Pondération : valeur déclarée, ou nombre de bouteilles si aucune valeur n'est déclarée. */
+    weighting: 'valeur-declaree' | 'quantite';
   };
 }
 
@@ -58,10 +97,20 @@ function toPctMap(values: Map<string, number>, total: number): Record<string, nu
   return result;
 }
 
+/** Pondération d'une bouteille : valeur déclarée si la cave en a, sinon quantité. */
+function weightFn(bottles: Bottle[]): { weight: (b: Bottle) => number; byValue: boolean } {
+  const declared = bottles.reduce((sum, b) => sum + b.valeurUnitaire * b.quantite, 0);
+  return declared > 0
+    ? { weight: (b) => b.valeurUnitaire * b.quantite, byValue: true }
+    : { weight: (b) => b.quantite, byValue: false };
+}
+
 /**
- * Analytics portfolio réels (#80) : ROI latent vs marché, volatilité,
- * liquidité et diversification — calculés depuis les bouteilles et le moteur
- * de valorisation (#69), sans aucune donnée simulée.
+ * Analytics portfolio (#80) : ROI latent vs cote de marché, volatilité,
+ * liquidité, confiance et diversification. Une cote n'existe que si au moins
+ * 3 ventes comparables conclues sont connues : les bouteilles sans cote sont
+ * comptées à part (`coverage`) et n'entrent ni dans la valeur de marché ni
+ * dans la plus-value. Aucun chiffre n'est inventé pour combler un manque.
  */
 @Injectable()
 export class AnalyticsService {
@@ -81,8 +130,23 @@ export class AnalyticsService {
         appellation: bottle.appellation,
         condition: bottle.condition,
       });
+      const authenticity = checkAuthenticity(bottle, valuation.estimatedMid);
+      const suspect = authenticity.verdict === 'suspect';
+      const marketMid = !suspect && hasMarketEstimate(valuation) ? valuation.estimatedMid : null;
+
+      const confidence = computeConfidence({
+        comparablesCount: valuation.stats.comparablesCount,
+        sourcesCount: valuation.stats.sourcesCount,
+        dispersionRatio: valuation.stats.dispersionRatio,
+        medianAgeDays: valuation.stats.medianAgeDays,
+        ocrConfidence: bottle.confiance > 0 ? bottle.confiance : undefined,
+        authenticityRiskScore: authenticity.riskScore,
+        hasCondition: !!bottle.condition,
+      });
+
       const caveValueEur = bottle.valeurUnitaire * bottle.quantite;
-      const marketValueEur = valuation.estimatedMid * bottle.quantite;
+      const marketValueEur = marketMid !== null ? marketMid * bottle.quantite : null;
+      const comparable = marketValueEur !== null && caveValueEur > 0;
       positions.push({
         bottleId: bottle.id,
         nom: bottle.nom,
@@ -91,59 +155,100 @@ export class AnalyticsService {
         quantite: bottle.quantite,
         caveValueEur,
         marketValueEur,
-        latentGainEur: marketValueEur - caveValueEur,
-        latentGainPct: caveValueEur > 0 ? round1(((marketValueEur - caveValueEur) / caveValueEur) * 100) : null,
+        latentGainEur: comparable ? marketValueEur - caveValueEur : null,
+        latentGainPct: comparable ? round1(((marketValueEur - caveValueEur) / caveValueEur) * 100) : null,
+        basis: valuation.basis,
+        confidenceScore: suspect ? Math.min(confidence.score, 30) : confidence.score,
       });
     }
 
+    // ── Couverture & ROI : uniquement sur les positions cotées ──────────────
+    const covered = positions.filter((p) => p.marketValueEur !== null);
+    const uncovered = positions.filter((p) => p.marketValueEur === null);
+    const coverage: PortfolioCoverage = {
+      bottlesWithMarketValue: covered.reduce((sum, p) => sum + p.quantite, 0),
+      bottlesWithoutMarketValue: uncovered.reduce((sum, p) => sum + p.quantite, 0),
+      referencesWithMarketValue: covered.length,
+      referencesWithoutMarketValue: uncovered.length,
+    };
+
     const caveValueEur = positions.reduce((sum, p) => sum + p.caveValueEur, 0);
-    const marketValueEur = positions.reduce((sum, p) => sum + p.marketValueEur, 0);
-    const latentGainEur = marketValueEur - caveValueEur;
+    const marketValueEur = covered.length > 0
+      ? covered.reduce((sum, p) => sum + (p.marketValueEur ?? 0), 0)
+      : null;
+    const compared = positions.filter((p) => p.latentGainEur !== null);
+    const comparedCaveValueEur = compared.reduce((sum, p) => sum + p.caveValueEur, 0);
+    const comparedMarketValueEur = compared.reduce((sum, p) => sum + (p.marketValueEur ?? 0), 0);
+    const latentGainEur = compared.length > 0 ? comparedMarketValueEur - comparedCaveValueEur : null;
 
-    const sortedByGain = [...positions].sort((a, b) => b.latentGainEur - a.latentGainEur);
-    const topGainers = sortedByGain.filter((p) => p.latentGainEur > 0).slice(0, 5);
-    const topLosers = sortedByGain.filter((p) => p.latentGainEur < 0).slice(-5).reverse();
+    const sortedByGain = [...compared].sort((a, b) => (b.latentGainEur ?? 0) - (a.latentGainEur ?? 0));
+    const topGainers = sortedByGain.filter((p) => (p.latentGainEur ?? 0) > 0).slice(0, 5);
+    const topLosers = sortedByGain.filter((p) => (p.latentGainEur ?? 0) < 0).slice(-5).reverse();
 
-    // Volatilité : écart-type des tendances 12 mois pondéré par la valeur.
-    const totalWeight = caveValueEur || 1;
-    const weightedMean =
-      bottles.reduce((sum, b) => sum + b.tendance12m * b.valeurUnitaire * b.quantite, 0) / totalWeight;
-    const weightedVariance =
-      bottles.reduce(
-        (sum, b) => sum + (b.tendance12m - weightedMean) ** 2 * b.valeurUnitaire * b.quantite,
-        0,
-      ) / totalWeight;
-    const weightedStdDevPct = round1(Math.sqrt(weightedVariance));
-    const volatilityLevel = weightedStdDevPct < 3 ? 'faible' : weightedStdDevPct < 6 ? 'moderee' : 'elevee';
+    // ── Volatilité : tendances 12 mois des seules positions cotées ──────────
+    const coveredIds = new Set(covered.map((p) => p.bottleId));
+    const marketWeight = new Map(covered.map((p) => [p.bottleId, p.marketValueEur ?? 0]));
+    const volatilityBottles = bottles.filter((b) => coveredIds.has(b.id));
+    const volatilityWeight = volatilityBottles.reduce((sum, b) => sum + (marketWeight.get(b.id) ?? 0), 0);
+    let weightedStdDevPct: number | null = null;
+    if (volatilityBottles.length > 0 && volatilityWeight > 0) {
+      const mean =
+        volatilityBottles.reduce((sum, b) => sum + b.tendance12m * (marketWeight.get(b.id) ?? 0), 0) / volatilityWeight;
+      const variance =
+        volatilityBottles.reduce((sum, b) => sum + (b.tendance12m - mean) ** 2 * (marketWeight.get(b.id) ?? 0), 0) /
+        volatilityWeight;
+      weightedStdDevPct = round1(Math.sqrt(variance));
+    }
+    const volatilityLevel =
+      weightedStdDevPct === null ? null : weightedStdDevPct < 3 ? 'faible' : weightedStdDevPct < 6 ? 'moderee' : 'elevee';
 
-    // Liquidité pondérée par la valeur.
-    const weightedLiquidity = round1(
-      bottles.reduce((sum, b) => sum + b.liquidite * b.valeurUnitaire * b.quantite, 0) / totalWeight,
-    );
-    const liquidityBuckets = { haute: 0, moyenne: 0, faible: 0 };
-    for (const bottle of bottles) {
-      const value = bottle.valeurUnitaire * bottle.quantite;
-      if (bottle.liquidite >= 75) liquidityBuckets.haute += value;
-      else if (bottle.liquidite >= 50) liquidityBuckets.moyenne += value;
-      else liquidityBuckets.faible += value;
+    // ── Liquidité : seulement les bouteilles dont elle est renseignée (> 0) ──
+    const withLiquidity = bottles.filter((b) => b.liquidite > 0);
+    const liquidityWeighting = weightFn(withLiquidity);
+    const liquidityTotal = withLiquidity.reduce((sum, b) => sum + liquidityWeighting.weight(b), 0);
+    let weightedLiquidity: number | null = null;
+    let breakdownPct: PortfolioAnalytics['liquidity']['breakdownPct'] = null;
+    if (liquidityTotal > 0) {
+      weightedLiquidity = round1(
+        withLiquidity.reduce((sum, b) => sum + b.liquidite * liquidityWeighting.weight(b), 0) / liquidityTotal,
+      );
+      const buckets = { haute: 0, moyenne: 0, faible: 0 };
+      for (const bottle of withLiquidity) {
+        const weight = liquidityWeighting.weight(bottle);
+        if (bottle.liquidite >= 75) buckets.haute += weight;
+        else if (bottle.liquidite >= 50) buckets.moyenne += weight;
+        else buckets.faible += weight;
+      }
+      breakdownPct = {
+        haute: round1((buckets.haute / liquidityTotal) * 100),
+        moyenne: round1((buckets.moyenne / liquidityTotal) * 100),
+        faible: round1((buckets.faible / liquidityTotal) * 100),
+      };
     }
 
-    // Diversification par valeur (régions, couleurs, décennies) + Herfindahl.
+    // ── Confiance basée données, pondérée par les quantités ─────────────────
+    const totalQuantity = positions.reduce((sum, p) => sum + p.quantite, 0);
+    const averageConfidence = totalQuantity > 0
+      ? Math.round(positions.reduce((sum, p) => sum + p.confidenceScore * p.quantite, 0) / totalQuantity)
+      : null;
+    const confidenceLevel: ConfidenceLevel | null =
+      averageConfidence === null ? null : averageConfidence >= 70 ? 'eleve' : averageConfidence >= 45 ? 'moyen' : 'faible';
+
+    // ── Diversification (régions, couleurs, décennies) + Herfindahl ─────────
+    const diversificationWeighting = weightFn(bottles);
+    const diversificationTotal = bottles.reduce((sum, b) => sum + diversificationWeighting.weight(b), 0);
     const byRegion = new Map<string, number>();
     const byColor = new Map<string, number>();
     const byDecade = new Map<string, number>();
     for (const bottle of bottles) {
-      const value = bottle.valeurUnitaire * bottle.quantite;
+      const value = diversificationWeighting.weight(bottle);
       byRegion.set(bottle.region, (byRegion.get(bottle.region) ?? 0) + value);
       byColor.set(bottle.color ?? 'Non renseigné', (byColor.get(bottle.color ?? 'Non renseigné') ?? 0) + value);
-      const decade = /^\d{4}$/.test(bottle.millesime)
-        ? `${bottle.millesime.slice(0, 3)}0s`
-        : 'NV';
+      const decade = /^\d{4}$/.test(bottle.millesime) ? `${bottle.millesime.slice(0, 3)}0s` : 'NV';
       byDecade.set(decade, (byDecade.get(decade) ?? 0) + value);
     }
 
-    // Indice de Herfindahl sur les régions, normalisé en score 0-100.
-    const regionShares = [...byRegion.values()].map((v) => v / totalWeight);
+    const regionShares = [...byRegion.values()].map((v) => (diversificationTotal > 0 ? v / diversificationTotal : 0));
     const herfindahl = regionShares.reduce((sum, share) => sum + share ** 2, 0);
     const n = Math.max(1, regionShares.length);
     const normalized = n > 1 ? (herfindahl - 1 / n) / (1 - 1 / n) : 1; // 0 = équiréparti, 1 = concentré
@@ -153,33 +258,42 @@ export class AnalyticsService {
 
     return {
       asOf: new Date().toISOString(),
+      coverage,
       roi: {
         caveValueEur,
         marketValueEur,
+        comparedCaveValueEur,
+        comparedMarketValueEur,
         latentGainEur,
-        latentGainPct: caveValueEur > 0 ? round1((latentGainEur / caveValueEur) * 100) : null,
+        latentGainPct:
+          latentGainEur !== null && comparedCaveValueEur > 0 ? round1((latentGainEur / comparedCaveValueEur) * 100) : null,
         topGainers,
         topLosers,
       },
       volatility: {
         weightedStdDevPct,
         level: volatilityLevel,
-        explanation: `Dispersion des tendances 12 mois pondérée par la valeur : ±${weightedStdDevPct}%`,
+        explanation:
+          weightedStdDevPct === null
+            ? 'Données insuffisantes : aucune bouteille cotée sur des ventes comparables'
+            : `Dispersion des tendances 12 mois des ${covered.length} référence${covered.length > 1 ? 's' : ''} cotée${covered.length > 1 ? 's' : ''}, pondérée par la cote : ±${weightedStdDevPct}%`,
       },
       liquidity: {
         weightedScore: weightedLiquidity,
-        breakdownPct: {
-          haute: round1((liquidityBuckets.haute / totalWeight) * 100),
-          moyenne: round1((liquidityBuckets.moyenne / totalWeight) * 100),
-          faible: round1((liquidityBuckets.faible / totalWeight) * 100),
-        },
+        breakdownPct,
+        referencesWithoutLiquidity: bottles.length - withLiquidity.length,
+      },
+      confidence: {
+        averageScore: averageConfidence,
+        level: confidenceLevel,
       },
       diversification: {
-        byRegionPct: toPctMap(byRegion, totalWeight),
-        byColorPct: toPctMap(byColor, totalWeight),
-        byDecadePct: toPctMap(byDecade, totalWeight),
+        byRegionPct: toPctMap(byRegion, diversificationTotal),
+        byColorPct: toPctMap(byColor, diversificationTotal),
+        byDecadePct: toPctMap(byDecade, diversificationTotal),
         score: diversificationScore,
         level: diversificationLevel,
+        weighting: diversificationWeighting.byValue ? 'valeur-declaree' : 'quantite',
       },
     };
   }

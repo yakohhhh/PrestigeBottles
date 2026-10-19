@@ -17,7 +17,7 @@ import {
   WineIndexEntry,
   WineSearchHit,
 } from './store';
-import type { FxRateRecord, TrackedWine } from './types';
+import type { FxRateRecord, TrackedWine, WineRegionCode } from './types';
 
 /** PostgREST plafonne les réponses (1000 lignes par défaut) : lecture par pages. */
 const PAGE = 1000;
@@ -263,8 +263,8 @@ export class SupabaseMarketStore extends MarketStore {
   }
 
   async loadAppellations(): Promise<AppellationRow[]> {
-    const rows = await readAll((from, to) => this.db.from('appellations').select('id, name').order('id').range(from, to), 'appellations');
-    return rows.map((row) => ({ id: String(row.id), name: String(row.name) }));
+    const rows = await readAll((from, to) => this.db.from('appellations').select('id, name, region').order('id').range(from, to), 'appellations');
+    return rows.map((row) => ({ id: String(row.id), name: String(row.name), region: (str(row.region) as WineRegionCode | null) ?? undefined }));
   }
 
   async insertAppellations(rows: NewAppellation[]): Promise<AppellationRow[]> {
@@ -302,7 +302,7 @@ export class SupabaseMarketStore extends MarketStore {
     return wines.map((row) => {
       const producer = row.producers as { name?: string } | { name?: string }[] | null;
       const producerName = Array.isArray(producer) ? producer[0]?.name : producer?.name;
-      const metadata = (row.metadata as { aliases?: unknown } | null) ?? {};
+      const metadata = (row.metadata as { aliases?: unknown; barcodes?: unknown } | null) ?? {};
       return {
         wineId: String(row.id),
         name: String(row.name),
@@ -312,6 +312,7 @@ export class SupabaseMarketStore extends MarketStore {
         lwin7: str(row.lwin7),
         classification: str(row.classification),
         aliases: Array.isArray(metadata.aliases) ? metadata.aliases.filter((a): a is string => typeof a === 'string') : [],
+        barcodes: Array.isArray(metadata.barcodes) ? metadata.barcodes.filter((b): b is string => typeof b === 'string') : [],
         vintages: byWine.get(String(row.id)) ?? [],
       };
     });
@@ -346,11 +347,17 @@ export class SupabaseMarketStore extends MarketStore {
     return out;
   }
 
-  async updateWine(id: string, patch: { lwin7?: string; classification?: string; appellationId?: string }): Promise<void> {
+  async updateWine(id: string, patch: { lwin7?: string; classification?: string; appellationId?: string; barcodes?: string[] }): Promise<void> {
     const update: Row = {};
     if (patch.lwin7) update.lwin7 = patch.lwin7;
     if (patch.classification) update.classification = patch.classification;
     if (patch.appellationId) update.appellation_id = patch.appellationId;
+    if (patch.barcodes) {
+      // `metadata` est un objet jsonb : relu puis complété (alias et autres clés conservés).
+      const current = assertDb(await this.db.from('wines').select('metadata').eq('id', id).maybeSingle(), 'wines (métadonnées)') as Row | null;
+      const metadata = (current?.metadata as Row | null) ?? {};
+      update.metadata = { ...metadata, barcodes: [...new Set(patch.barcodes)] };
+    }
     if (Object.keys(update).length === 0) return;
     const result = await this.db.from('wines').update(update).eq('id', id);
     if (result.error?.code === '23505') return; // LWIN déjà attribué à une autre fiche.

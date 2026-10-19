@@ -225,6 +225,7 @@ export function CellarBottleCard({
     >
       <div className="relative">
         <BottleVisual wineType={deriveWineType(bottle)} />
+        {/* Valeur déclarée par le propriétaire, pas une cote de marché. */}
         <PricePill value={value} />
         <div className="absolute top-2 right-2">
           {statusCfg ? (

@@ -8,12 +8,13 @@ import { MarketValuation, MarketValuationService } from '../market/market-valuat
 import { ValuationHistoryService } from '../market/valuation-history.service';
 import { Recommendation, RecommendationAction, recommend } from '../market/recommendation';
 
-/** Valorisation exposée : suspendue (valeurs nulles) si la bouteille est suspecte (#73). */
-export type InsightValuation = Omit<MarketValuation, 'estimatedLow' | 'estimatedMid' | 'estimatedHigh'> & {
-  status: 'valide' | 'suspendue';
-  estimatedLow: number | null;
-  estimatedMid: number | null;
-  estimatedHigh: number | null;
+/**
+ * Valorisation exposée : `valide` (cote issue de ventes comparables),
+ * `donnees-insuffisantes` (moins de 3 ventes conclues : aucun chiffre) ou
+ * `suspendue` (bouteille suspecte, valeurs nulles, #73).
+ */
+export type InsightValuation = MarketValuation & {
+  status: 'valide' | 'donnees-insuffisantes' | 'suspendue';
   statusReason?: string;
 };
 
@@ -31,7 +32,10 @@ export interface RecommendationItem {
   millesime: string;
   region: string;
   quantite: number;
+  /** Valeur déclarée par le propriétaire (0 si non renseignée). */
   valeurUnitaire: number;
+  /** Cote de marché unitaire (ventes comparables), null si données insuffisantes. */
+  marketMidEur: number | null;
   action: RecommendationAction;
   horizon: Recommendation['horizon'];
   reasons: string[];
@@ -43,8 +47,13 @@ export interface RecommendationItem {
 export interface CellarRecommendations {
   asOf: string;
   summary: Record<RecommendationAction, number> & {
-    /** Produit estimé des ventes recommandées (valeur en cave). */
-    produitVenteEstime: number;
+    /**
+     * Produit des ventes recommandées à la cote de marché, sur les seules
+     * références cotées ; null si aucune n'a de cote.
+     */
+    produitVenteEstime: number | null;
+    /** Ventes recommandées sans cote de marché (données insuffisantes). */
+    ventesSansCote: number;
   };
   items: RecommendationItem[];
 }
@@ -92,9 +101,8 @@ export class InsightsService {
         condition: bottle.condition,
       });
       const authenticity = checkAuthenticity(bottle, valuation.estimatedMid);
-      const recommendation = recommend(bottle, {
-        marketMidEur: authenticity.verdict === 'suspect' ? null : valuation.estimatedMid,
-      });
+      const marketMidEur = authenticity.verdict === 'suspect' ? null : valuation.estimatedMid;
+      const recommendation = recommend(bottle, { marketMidEur });
       items.push({
         bottleId: bottle.id,
         nom: bottle.nom,
@@ -102,6 +110,7 @@ export class InsightsService {
         region: bottle.region,
         quantite: bottle.quantite,
         valeurUnitaire: bottle.valeurUnitaire,
+        marketMidEur,
         action: recommendation.action,
         horizon: recommendation.horizon,
         reasons: recommendation.reasons,
@@ -111,16 +120,22 @@ export class InsightsService {
     }
 
     items.sort(
-      (a, b) => ACTION_PRIORITY[a.action] - ACTION_PRIORITY[b.action] || b.valeurUnitaire - a.valeurUnitaire,
+      (a, b) =>
+        ACTION_PRIORITY[a.action] - ACTION_PRIORITY[b.action] ||
+        (b.marketMidEur ?? -1) - (a.marketMidEur ?? -1) ||
+        b.valeurUnitaire - a.valeurUnitaire,
     );
 
+    const toSell = items.filter((i) => i.action === 'vendre');
+    const quoted = toSell.filter((i) => i.marketMidEur !== null);
     const summary = {
-      vendre: items.filter((i) => i.action === 'vendre').length,
+      vendre: toSell.length,
       boire: items.filter((i) => i.action === 'boire').length,
       garder: items.filter((i) => i.action === 'garder').length,
-      produitVenteEstime: items
-        .filter((i) => i.action === 'vendre')
-        .reduce((sum, i) => sum + i.valeurUnitaire * i.quantite, 0),
+      produitVenteEstime: quoted.length > 0
+        ? quoted.reduce((sum, i) => sum + (i.marketMidEur ?? 0) * i.quantite, 0)
+        : null,
+      ventesSansCote: toSell.length - quoted.length,
     };
 
     return { asOf: new Date().toISOString(), summary, items };
@@ -151,14 +166,21 @@ export class InsightsService {
           statusReason:
             'Incohérences critiques détectées : valorisation suspendue en attente de vérification',
         }
-      : { ...marketValuation, status: 'valide' };
+      : marketValuation.estimatedMid !== null
+        ? { ...marketValuation, status: 'valide' }
+        : {
+            ...marketValuation,
+            status: 'donnees-insuffisantes',
+            statusReason: marketValuation.insufficientReason,
+          };
 
     let confidence = computeConfidence({
       comparablesCount: marketValuation.stats.comparablesCount,
       sourcesCount: marketValuation.stats.sourcesCount,
       dispersionRatio: marketValuation.stats.dispersionRatio,
       medianAgeDays: marketValuation.stats.medianAgeDays,
-      ocrConfidence: bottle.confiance,
+      // 0 = confiance de saisie inconnue : n'entre pas dans le score.
+      ocrConfidence: bottle.confiance > 0 ? bottle.confiance : undefined,
       authenticityRiskScore: authenticity.riskScore,
       hasCondition: !!bottle.condition,
     });

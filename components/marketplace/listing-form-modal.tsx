@@ -287,10 +287,11 @@ export function ListingFormModal({
               <TrendingUp className="w-3 h-3 text-gold" aria-hidden="true" />
               {isCreate ? (
                 <>
-                  Prix conseillé : valeur de cote{" "}
+                  Repère : votre valeur déclarée{" "}
                   <span className="font-mono font-semibold text-charcoal ml-1">
-                    {suggestedPrice && suggestedPrice > 0 ? formatEur(suggestedPrice) : "—"}
+                    {suggestedPrice && suggestedPrice > 0 ? formatEur(suggestedPrice) : "non renseignée"}
                   </span>
+                  <span className="ml-1">(pas une cote de marché)</span>
                 </>
               ) : (
                 <>Prix minimum : {MIN_PRICE_EUR} € par bouteille</>

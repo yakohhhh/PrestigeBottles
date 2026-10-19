@@ -1,5 +1,6 @@
 import { computeComparableStats, MIN_COMPARABLES } from '../market/market-valuation.service';
 import { BOTTLE_FORMATS, type BottleFormat, type ComparableSale } from '../market/market-source.interface';
+import { MIN_BOTTLE_PRICE_EUR } from '../shared/eligibility';
 import { REALIZED_KINDS } from './contract';
 import { sha256Hex } from './dedup';
 import { round2 } from './normalize';
@@ -12,6 +13,12 @@ export const SUMMARY_METHOD_VERSION = 'v1';
 export const REALIZED_LOOKBACK_DAYS = 3 * 365;
 /** Prix marchands récents (90 jours) ; annonces vues dans les 14 derniers jours ; bourse 30 jours. */
 export const RETAIL_WINDOW_DAYS = 90;
+/**
+ * Fenêtre propre à certaines sources de prix marchands : les relevés
+ * participatifs d'Open Prices sont épars (quelques relevés par produit et
+ * par an), 12 mois restent représentatifs d'un prix en rayon.
+ */
+export const RETAIL_WINDOW_DAYS_BY_SOURCE: Readonly<Record<string, number>> = { 'open-prices': 365 };
 export const LISTING_WINDOW_DAYS = 14;
 export const EXCHANGE_WINDOW_DAYS = 30;
 /** Ventes minimales dans chaque période de 12 mois pour publier une tendance. */
@@ -80,6 +87,17 @@ export function liquidityScore(realized: SummaryObservation[], now: number): num
   return Math.round(60 * volume + 40 * Math.min(1, months / 12));
 }
 
+/**
+ * Bouteille visible sur le site : valeur de référence ≥ 50 €. Miroir de la
+ * colonne générée SQL `wine_market_summary.is_eligible` (stockage en mémoire).
+ */
+export function summaryIsEligible(
+  row: Pick<SummaryRow, 'estimate_mid' | 'retail_avg_eur' | 'listings_min_eur' | 'last_sale_eur'> | null | undefined,
+): boolean {
+  if (!row) return false;
+  return (row.estimate_mid ?? row.retail_avg_eur ?? row.listings_min_eur ?? row.last_sale_eur ?? 0) >= MIN_BOTTLE_PRICE_EUR;
+}
+
 export interface ComputedSummary {
   summary: SummaryRow;
   valuation: ValuationRow;
@@ -142,7 +160,9 @@ export function computeSummary(wineVintageId: string, observations: SummaryObser
   }
 
   const lastSale = realizedAll[0];
-  const retail = valid.filter((o) => o.kind === 'prix_marchand' && ageDays(o.observedAt, now) <= RETAIL_WINDOW_DAYS);
+  const retail = valid.filter(
+    (o) => o.kind === 'prix_marchand' && ageDays(o.observedAt, now) <= (RETAIL_WINDOW_DAYS_BY_SOURCE[o.sourceId] ?? RETAIL_WINDOW_DAYS),
+  );
   // Moyenne : prix individuels, ou à défaut moyennes publiées par l'agrégateur.
   const retailForAvg = retail.filter((o) => o.stat === null || o.stat === 'avg');
   const listings = valid.filter((o) => o.kind === 'annonce_marketplace' && ageDays(o.observedAt, now) <= LISTING_WINDOW_DAYS);
@@ -178,7 +198,8 @@ export function computeSummary(wineVintageId: string, observations: SummaryObser
     exchange_bid_eur: bid ? bid.priceEur75cl : null,
     exchange_offer_eur: offer ? offer.priceEur75cl : null,
     trend_12m_pct: trend12mPct(realized, now),
-    liquidity_score: liquidityScore(realized, now),
+    // Sans aucune vente conclue connue, la liquidité est inconnue (null), pas nulle.
+    liquidity_score: realizedAll.length ? liquidityScore(realized, now) : null,
     method_version: SUMMARY_METHOD_VERSION,
     computed_at: computedAt,
   };

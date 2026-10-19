@@ -8,7 +8,7 @@ export interface ReportLine {
   millesime: string;
   region: string;
   quantite: number;
-  /** Valorisation marché unitaire (mid), null si suspendue (#73). */
+  /** Cote de marché unitaire (mid), null si données insuffisantes ou suspendue (#73). */
   valeurUnitaireMarche: number | null;
   basis: string;
   confidenceLevel: ConfidenceLevel;

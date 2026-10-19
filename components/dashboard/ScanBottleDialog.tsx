@@ -12,9 +12,7 @@ import {
   MapPin,
   Calendar,
   Star,
-  TrendingUp,
-  TrendingDown,
-  Minus,
+  LineChart,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,11 +26,15 @@ interface Props {
   onBottleAdded: (bottle: Bottle) => void;
 }
 
-const trendIcon = (trend: string) => {
-  if (trend === "up") return <TrendingUp className="w-3.5 h-3.5 text-green-500" />;
-  if (trend === "down") return <TrendingDown className="w-3.5 h-3.5 text-red-500" />;
-  return <Minus className="w-3.5 h-3.5 text-slate-400" />;
-};
+/** Valeur déclarée saisie : vide → 0 (non renseignée), sinon montant positif. */
+export function parseDeclaredValue(raw: string): number | null {
+  const trimmed = raw.trim().replace(/\s/g, "").replace(",", ".");
+  if (trimmed === "") return 0;
+  const value = Number(trimmed);
+  return Number.isFinite(value) && value >= 0 && value <= 10_000_000 ? Math.round(value * 100) / 100 : null;
+}
+
+const eur = (value: number) => `${value.toLocaleString("fr-FR")} €`;
 
 export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
   const [step, setStep] = useState<Step>("upload");
@@ -43,6 +45,8 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
   // Résultat corrigeable avant l'ajout : l'OCR peut se tromper et une
   // contre-étiquette n'indique souvent pas le millésime.
   const [draft, setDraft] = useState({ nom: "", appellation: "", millesime: "" });
+  // Valeur déclarée par le propriétaire (prix d'achat) : jamais déduite du scan.
+  const [valeurDeclaree, setValeurDeclaree] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [adding, setAdding] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -176,25 +180,31 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
   };
 
   const draftMillesimeInvalid = draft.millesime.trim() !== "" && !/^(\d{4}|NV)$/i.test(draft.millesime.trim());
+  const declaredValue = parseDeclaredValue(valeurDeclaree);
   const draftComplete =
-    draft.nom.trim().length > 0 && /^(\d{4}|NV)$/i.test(draft.millesime.trim()) && !scanResult?.scanData.outOfScope;
+    draft.nom.trim().length > 0 &&
+    /^(\d{4}|NV)$/i.test(draft.millesime.trim()) &&
+    declaredValue !== null &&
+    !scanResult?.scanData.outOfScope;
 
   const handleConfirm = async () => {
     if (!scanResult || !draftComplete) return;
     setAdding(true);
     try {
-      const { scanData, valuation } = scanResult;
+      const { scanData } = scanResult;
       const bottle = await createBottle({
         nom: draft.nom.trim(),
         appellation: draft.appellation.trim() || draft.nom.trim(),
         region: scanData.detectedRegion as Region,
         millesime: draft.millesime.trim().toUpperCase(),
         quantite,
-        valeurUnitaire: valuation.estimatedMid,
-        confiance: valuation.confidence,
-        liquidite: valuation.liquidityScore,
-        // Aucune évolution chiffrée n'est connue au scan : la tendance vient
-        // ensuite des ventes comparables, jamais d'une valeur inventée.
+        // Valeur en cave = valeur déclarée par le propriétaire (0 si non
+        // renseignée) ; la cote de marché est recalculée à part, à partir des
+        // ventes comparables, et n'est jamais recopiée ici.
+        valeurUnitaire: declaredValue ?? 0,
+        // Inconnues au scan : 0 plutôt qu'un score inventé.
+        confiance: 0,
+        liquidite: 0,
         tendance12m: 0,
       });
       onBottleAdded(bottle);
@@ -212,6 +222,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
     setStep("upload");
     setPreview(null);
     setScanResult(null);
+    setValeurDeclaree("");
     setError(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
@@ -231,7 +242,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                 Scanner une etiquette
               </h2>
               <p className="text-[11px] text-slate">
-                OCR + valorisation automatique
+                Lecture de l&apos;étiquette + cote issue des ventes conclues
               </p>
             </div>
           </div>
@@ -339,7 +350,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                     Analyse OCR en cours...
                   </p>
                   <p className="text-xs text-slate mt-0.5">
-                    Extraction et valorisation de l&apos;etiquette
+                    Lecture de l&apos;étiquette et recherche de ventes comparables
                   </p>
                 </div>
               </div>
@@ -451,53 +462,73 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                 </p>
               )}
 
-              {/* Valuation card */}
-              <div className="bg-surface-bg rounded-xl p-4 grid grid-cols-3 gap-3">
-                <div className="text-center">
-                  <p className="text-[10px] text-slate uppercase tracking-wide mb-0.5">
-                    Bas
+              {/* Cote de marché : uniquement issue des ventes comparables */}
+              {scanResult.valuation.basis === "ventes-comparables" &&
+              scanResult.valuation.estimatedMid !== null ? (
+                <section aria-label="Cote de marché" className="space-y-1.5">
+                  <div className="bg-surface-bg rounded-xl p-4 grid grid-cols-3 gap-3">
+                    <div className="text-center">
+                      <p className="text-[10px] text-slate uppercase tracking-wide mb-0.5">Bas</p>
+                      <p className="text-sm font-bold text-charcoal font-mono">
+                        {scanResult.valuation.estimatedLow !== null ? eur(scanResult.valuation.estimatedLow) : "—"}
+                      </p>
+                    </div>
+                    <div className="text-center border-x border-surface-border">
+                      <p className="text-[10px] text-slate uppercase tracking-wide mb-0.5">Cote de marché</p>
+                      <p className="text-lg font-bold text-wine font-mono">{eur(scanResult.valuation.estimatedMid)}</p>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-[10px] text-slate uppercase tracking-wide mb-0.5">Haut</p>
+                      <p className="text-sm font-bold text-charcoal font-mono">
+                        {scanResult.valuation.estimatedHigh !== null ? eur(scanResult.valuation.estimatedHigh) : "—"}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-slate">
+                    Médiane de {scanResult.valuation.comparablesCount} ventes comparables conclues
+                    {scanResult.valuation.sources.length > 0 && ` (${scanResult.valuation.sources.join(", ")})`}.
                   </p>
-                  <p className="text-sm font-bold text-charcoal font-mono">
-                    {scanResult.valuation.estimatedLow.toLocaleString("fr-FR")}€
-                  </p>
+                </section>
+              ) : (
+                <div
+                  role="status"
+                  className="flex items-start gap-2.5 rounded-xl border border-surface-border bg-surface-bg p-3"
+                >
+                  <LineChart className="mt-0.5 h-4 w-4 shrink-0 text-slate" aria-hidden="true" />
+                  <div>
+                    <p className="text-xs font-semibold text-charcoal">
+                      Cote de marché : données insuffisantes
+                      {scanResult.valuation.comparablesCount === 0
+                        ? " (aucune vente comparable)"
+                        : ` (${scanResult.valuation.comparablesCount} vente${scanResult.valuation.comparablesCount > 1 ? "s" : ""} comparable${scanResult.valuation.comparablesCount > 1 ? "s" : ""}, 3 minimum)`}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-slate">
+                      Aucune estimation n&apos;est affichée sans ventes conclues réelles. La cote apparaîtra dès que des
+                      ventes comparables seront connues.
+                    </p>
+                  </div>
                 </div>
-                <div className="text-center border-x border-surface-border">
-                  <p className="text-[10px] text-slate uppercase tracking-wide mb-0.5">
-                    Estime
-                  </p>
-                  <p className="text-lg font-bold text-wine font-mono">
-                    {scanResult.valuation.estimatedMid.toLocaleString("fr-FR")}€
-                  </p>
-                </div>
-                <div className="text-center">
-                  <p className="text-[10px] text-slate uppercase tracking-wide mb-0.5">
-                    Haut
-                  </p>
-                  <p className="text-sm font-bold text-charcoal font-mono">
-                    {scanResult.valuation.estimatedHigh.toLocaleString("fr-FR")}€
-                  </p>
-                </div>
-              </div>
+              )}
 
-              {/* Stats row */}
-              <div className="flex items-center justify-between text-xs text-slate">
-                <span className="flex items-center gap-1">
-                  Confiance valorisation :
-                  <strong className="text-charcoal ml-0.5">
-                    {scanResult.valuation.confidence}%
-                  </strong>
+              {/* Valeur déclarée */}
+              <label className="block space-y-1 text-xs font-medium text-charcoal">
+                Prix d&apos;achat / valeur déclarée (€)
+                <Input
+                  type="text"
+                  inputMode="decimal"
+                  value={valeurDeclaree}
+                  onChange={(e) => setValeurDeclaree(e.target.value)}
+                  placeholder="Optionnel — ex. 25"
+                  aria-invalid={declaredValue === null}
+                  aria-describedby="valeur-declaree-aide"
+                  className="border-surface-border text-sm font-normal"
+                />
+                <span id="valeur-declaree-aide" className="block text-[11px] font-normal text-slate">
+                  {declaredValue === null
+                    ? "Saisissez un montant positif (ex. 25 ou 25,50)."
+                    : "Votre prix d'achat ou votre propre estimation. Laissez vide si inconnu : ce n'est pas une cote de marché."}
                 </span>
-                <span className="flex items-center gap-1">
-                  Liquidite :
-                  <strong className="text-charcoal ml-0.5">
-                    {scanResult.valuation.liquidityScore}/100
-                  </strong>
-                </span>
-                <span className="flex items-center gap-1">
-                  Tendance :
-                  {trendIcon(scanResult.valuation.marketTrend)}
-                </span>
-              </div>
+              </label>
 
               {/* Quantity */}
               <div className="flex items-center gap-3">

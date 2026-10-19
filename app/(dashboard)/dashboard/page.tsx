@@ -92,7 +92,15 @@ function initials(user: SessionUser): string {
 /*  SUB-COMPONENTS                                                     */
 /* ------------------------------------------------------------------ */
 
-function ScoreBar({ score, label }: { score: number; label: string }) {
+/** Score 0-100 ; 0 ou absent = inconnu, affiché « — » (jamais une barre vide trompeuse). */
+function ScoreBar({ score, label }: { score: number | null | undefined; label: string }) {
+  if (typeof score !== "number" || !Number.isFinite(score) || score <= 0) {
+    return (
+      <span className="text-xs font-mono text-slate" aria-label={`${label} : non renseigné`}>
+        {PLACEHOLDER}
+      </span>
+    );
+  }
   const clamped = Math.max(0, Math.min(100, Math.round(score)));
   const color =
     clamped >= 90 ? "bg-green-500" : clamped >= 80 ? "bg-gold" : clamped >= 70 ? "bg-amber-500" : "bg-red-500";
@@ -139,7 +147,8 @@ function HistoryTooltip({
 interface KpiCardProps {
   label: string;
   value: string;
-  hint?: string;
+  /** Une ou plusieurs lignes d'explication sous la valeur. */
+  hint?: string | string[];
   trend?: { value: number | null; label: string };
   icon: React.ReactNode;
   mono?: boolean;
@@ -182,7 +191,15 @@ function KpiCard({ label, value, hint, trend, icon, mono = true, busy = false }:
           <span className="text-xs text-slate">{trend.label}</span>
         </div>
       )}
-      {hint && <p className="text-xs text-slate mt-2">{hint}</p>}
+      {hint && (
+        <div className="mt-2 space-y-0.5">
+          {(Array.isArray(hint) ? hint : [hint]).map((line) => (
+            <p key={line} className="text-xs text-slate">
+              {line}
+            </p>
+          ))}
+        </div>
+      )}
     </Card>
   );
 }
@@ -260,7 +277,7 @@ export default function Dashboard() {
   const pieData = useMemo(
     () =>
       regions
-        .filter((region) => region.value > 0)
+        .filter((region) => region.pct > 0)
         .map((region) => ({
           name: regionLabel(region.region),
           value: Math.round(region.pct * 10) / 10,
@@ -298,10 +315,34 @@ export default function Dashboard() {
   );
   const tickFormatter = useMemo(() => historyTickFormatter(chartData), [chartData]);
 
-  const roi = hasBottles ? analytics.data?.roi : undefined;
-  const liquidityScore = hasBottles
-    ? (analytics.data?.liquidity.weightedScore ?? totals?.weightedLiquidity ?? null)
-    : null;
+  const portfolio = hasBottles ? analytics.data : undefined;
+  const roi = portfolio?.roi;
+  const coverage = portfolio?.coverage;
+  // Liquidité : uniquement renseignée ; jamais complétée par une valeur par défaut.
+  const liquidityScore = portfolio ? portfolio.liquidity.weightedScore : null;
+  const marketValueHints: string[] = [];
+  if (hasBottles && totals) {
+    marketValueHints.push(
+      totals.value > 0 ? `Valeur déclarée : ${formatEur(totals.value)}` : "Valeur déclarée non renseignée",
+    );
+  }
+  if (coverage && coverage.bottlesWithoutMarketValue > 0) {
+    const n = coverage.bottlesWithoutMarketValue;
+    marketValueHints.push(`${formatNumber(n)} bouteille${n > 1 ? "s" : ""} sans cote (données insuffisantes)`);
+  }
+  const confidenceHint = !portfolio
+    ? undefined
+    : portfolio.coverage.referencesWithMarketValue === 0
+      ? "Aucune vente comparable : confiance faible"
+      : "Fondée sur les ventes comparables";
+  const withoutLiquidity = portfolio?.liquidity.referencesWithoutLiquidity ?? 0;
+  const liquidityHint = !portfolio
+    ? undefined
+    : liquidityScore === null
+      ? "Non renseignée (aucune donnée de liquidité)"
+      : withoutLiquidity > 0
+        ? `Hors ${withoutLiquidity} référence${withoutLiquidity > 1 ? "s" : ""} non renseignée${withoutLiquidity > 1 ? "s" : ""}`
+        : "Moyenne pondérée par la valeur";
   const user = session.data;
 
   function handleSearch(event: React.FormEvent<HTMLFormElement>) {
@@ -418,8 +459,18 @@ export default function Dashboard() {
             <KpiCard
               label="Valeur de marché estimée"
               value={roi ? formatEur(roi.marketValueEur) : PLACEHOLDER}
-              trend={roi ? { value: roi.latentGainPct, label: "plus-value latente" } : undefined}
-              hint={hasBottles && totals ? `Valeur en cave : ${formatEur(totals.value)}` : undefined}
+              trend={
+                roi && roi.latentGainPct !== null
+                  ? {
+                      value: roi.latentGainPct,
+                      label:
+                        coverage && coverage.bottlesWithoutMarketValue > 0
+                          ? "plus-value latente (bouteilles cotées)"
+                          : "plus-value latente",
+                    }
+                  : undefined
+              }
+              hint={marketValueHints.length > 0 ? marketValueHints : undefined}
               icon={<TrendingUp className="w-4 h-4 text-wine" />}
               busy={loadingCellar || (hasBottles && analytics.loading)}
             />
@@ -435,18 +486,18 @@ export default function Dashboard() {
               busy={loadingCellar}
             />
             <KpiCard
-              label="Confiance moyenne"
-              value={hasBottles ? formatScore(totals?.averageConfidence) : PLACEHOLDER}
-              hint={hasBottles ? "Moyenne par bouteille" : undefined}
+              label="Confiance des cotes"
+              value={portfolio ? formatScore(portfolio.confidence.averageScore) : PLACEHOLDER}
+              hint={confidenceHint}
               icon={<Shield className="w-4 h-4 text-gold" />}
-              busy={loadingCellar}
+              busy={loadingCellar || (hasBottles && analytics.loading)}
             />
             <KpiCard
               label="Liquidité"
               value={formatScore(liquidityScore)}
-              hint={hasBottles ? "Moyenne pondérée par la valeur" : undefined}
+              hint={liquidityHint}
               icon={<Droplets className="w-4 h-4 text-gold" />}
-              busy={loadingCellar}
+              busy={loadingCellar || (hasBottles && analytics.loading)}
             />
           </div>
 
@@ -465,7 +516,7 @@ export default function Dashboard() {
               <div>
                 <h2 className="text-sm font-semibold text-charcoal">Évolution de la valorisation</h2>
                 <p className="text-xs text-slate mt-0.5">
-                  Somme des valorisations médianes enregistrées, aux quantités actuelles
+                  Somme des cotes de marché enregistrées (ventes comparables), aux quantités actuelles
                   {history.totalCount > history.includedCount &&
                     ` (${history.includedCount} références les plus valorisées sur ${history.totalCount})`}
                 </p>
@@ -512,7 +563,7 @@ export default function Dashboard() {
               <ChartPlaceholder
                 height={280}
                 title="Historique en cours de constitution"
-                description="Un point est enregistré à chaque réévaluation de vos bouteilles. La courbe apparaîtra dès que deux dates de valorisation seront disponibles."
+                description="Un point est enregistré à chaque cote de marché établie sur des ventes comparables. La courbe apparaîtra dès que deux dates de cote seront disponibles."
               />
             ) : chartData.length < 2 ? (
               <ChartPlaceholder
@@ -568,7 +619,10 @@ export default function Dashboard() {
             {/* Pie chart -- 1/3 */}
             <Card className="p-6 border-surface-border bg-white">
               <h3 className="text-sm font-semibold text-charcoal mb-1">Répartition du portefeuille</h3>
-              <p className="text-xs text-slate mb-4">Par région viticole, en part de la valeur en cave</p>
+              <p className="text-xs text-slate mb-4">
+                Par région viticole,{" "}
+                {totals && totals.value > 0 ? "en part de la valeur déclarée" : "en part du nombre de bouteilles"}
+              </p>
               {pieData.length > 0 ? (
                 <div
                   role="img"
@@ -607,7 +661,7 @@ export default function Dashboard() {
                   height={260}
                   title={loadingCellar ? "Chargement…" : "Aucune répartition à afficher"}
                   description={
-                    loadingCellar ? undefined : "La répartition par région apparaîtra dès l'ajout de bouteilles valorisées."
+                    loadingCellar ? undefined : "La répartition par région apparaîtra dès l'ajout de bouteilles."
                   }
                 />
               )}
@@ -687,8 +741,11 @@ export default function Dashboard() {
                             </p>
                           </div>
                           <div className="text-right shrink-0">
-                            <p className="text-sm font-semibold font-mono text-charcoal">
-                              {formatEur(item.bottle.valeurUnitaire)}
+                            <p
+                              className="text-sm font-semibold font-mono text-charcoal"
+                              title="Valeur déclarée par bouteille"
+                            >
+                              {item.bottle.valeurUnitaire > 0 ? formatEur(item.bottle.valeurUnitaire) : PLACEHOLDER}
                             </p>
                             {item.time !== null && <p className="text-xs text-slate">{formatRelativeTime(item.time, now)}</p>}
                           </div>
@@ -704,7 +761,7 @@ export default function Dashboard() {
                   description={
                     loadingCellar || alerts.loading
                       ? undefined
-                      : "Les alertes (apogée, pic de valeur, tendance) et vos ajouts récents apparaîtront ici."
+                      : "Les alertes (apogée indicative, pic de valeur sur cote réelle, tendance) et vos ajouts récents apparaîtront ici."
                   }
                   action={isEmpty ? { label: "Ajouter une bouteille", href: "/dashboard/cave" } : undefined}
                   compact
@@ -717,8 +774,10 @@ export default function Dashboard() {
           <Card className="p-6 border-surface-border bg-white">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-3">
               <div>
-                <h3 className="text-sm font-semibold text-charcoal">Top 5 bouteilles valorisées</h3>
-                <p className="text-xs text-slate mt-1">Classement par valeur unitaire en cave</p>
+                <h3 className="text-sm font-semibold text-charcoal">Top 5 bouteilles par valeur déclarée</h3>
+                <p className="text-xs text-slate mt-1">
+                  Classement par valeur unitaire déclarée (prix d&apos;achat ou estimation personnelle)
+                </p>
               </div>
               {hasBottles && (
                 <Link href="/dashboard/cave" className="text-xs font-medium text-wine hover:text-wine-hover">
@@ -730,7 +789,7 @@ export default function Dashboard() {
             {topBottles.length > 0 ? (
               <div className="overflow-x-auto">
                 <table className="w-full">
-                  <caption className="sr-only">Les cinq bouteilles de votre cave à la plus forte valeur unitaire</caption>
+                  <caption className="sr-only">Les cinq bouteilles de votre cave à la plus forte valeur unitaire déclarée</caption>
                   <thead>
                     <tr className="border-b border-surface-border">
                       <th scope="col" className="text-left p-3 text-xs text-slate font-medium uppercase tracking-wider">
@@ -746,7 +805,7 @@ export default function Dashboard() {
                         Millésime
                       </th>
                       <th scope="col" className="text-right p-3 text-xs text-slate font-medium uppercase tracking-wider">
-                        Valeur unitaire
+                        Valeur déclarée
                       </th>
                       <th
                         scope="col"
@@ -782,7 +841,9 @@ export default function Dashboard() {
                         <td className="p-3 text-sm text-slate hidden sm:table-cell">{bottle.appellation || PLACEHOLDER}</td>
                         <td className="p-3 text-sm text-charcoal font-mono">{bottle.millesime || PLACEHOLDER}</td>
                         <td className="p-3 text-right">
-                          <span className="text-sm font-bold text-charcoal font-mono">{formatEur(bottle.valeurUnitaire)}</span>
+                          <span className="text-sm font-bold text-charcoal font-mono">
+                            {bottle.valeurUnitaire > 0 ? formatEur(bottle.valeurUnitaire) : PLACEHOLDER}
+                          </span>
                         </td>
                         <td className="p-3 hidden md:table-cell">
                           <ScoreBar score={bottle.confiance} label={`Confiance ${bottle.nom}`} />
