@@ -23,18 +23,18 @@ migration `supabase/migrations/20261019000500_source_faits_publics.sql`.
 | Nature | Lignes | Dont 36 derniers mois |
 | --- | ---: | ---: |
 | Enchère, frais acheteur inclus (`enchere_frais_inclus`) | 300 | 225 |
-| Enchère, prix marteau (`enchere_marteau`) | 95 | 95 |
 | Prix public de monopole (TTC) (`prix_marchand`) | 88 | 88 |
+| Enchère, prix marteau (`enchere_marteau`) | 83 | 83 |
 | Transaction de bourse (in bond) (`transaction_bourse`) | 16 | 16 |
-| **Total** | **499** | **424** |
+| **Total** | **487** | **412** |
 
-Répartition par année : 2010 (1), 2020 (14), 2021 (36), 2022 (9), 2023 (40), 2024 (90), 2025 (129), 2026 (180).
+Répartition par année : 2010 (1), 2020 (14), 2021 (36), 2022 (9), 2023 (40), 2024 (90), 2025 (117), 2026 (180).
 
-Maisons de ventes, bourse et monopoles (22) : Waddington's (85), Acker (73), Sotheby's (48), Systembolaget (46), Vinmonopolet (30), Baghera/wines (26), Hôtel des Ventes Bordeaux Quinconces (24), Millon – Les Salons du Trocadéro (24), Christie's (22), Zachys (17), Hôtel des Ventes de Lyon – Bérard-Jeanroy-Rousselot (16), Liv-ex (16), Bonhams (13), Millon – Salle VV (12), Strauss & Co (12), Hôtel des ventes d'Avignon (10), Millon – Au Corner (9), SAQ (7), LCBO (5), Hart Davis Hart (2), Finarte (1), Langton's (1).
+Maisons de ventes, bourse et monopoles (22) : Waddington's (85), Acker (73), Sotheby's (48), Systembolaget (46), Vinmonopolet (30), Baghera/wines (26), Millon – Les Salons du Trocadéro (24), Christie's (22), Zachys (17), Hôtel des Ventes de Lyon – Bérard-Jeanroy-Rousselot (16), Liv-ex (16), Bonhams (13), Hôtel des Ventes Bordeaux Quinconces (12), Millon – Salle VV (12), Strauss & Co (12), Hôtel des ventes d'Avignon (10), Millon – Au Corner (9), SAQ (7), LCBO (5), Hart Davis Hart (2), Finarte (1), Langton's (1).
 
-Pages sources par site (24 sites, 281 pages) : wineindustryadvisor.com (81), waddingtons.ca (73), systembolaget.se (46), millon.com (45), decanter.com (42), vinmonopolet.no (30), hdv-quinconces.com (24), auction.zachys.com (17), wineinvestment.com (17), liv-ex.com (16), lyon-encheres.fr (16), thedrinksbusiness.com (16), macaubusiness.com (12), straussart.co.za (12), wine.waddingtons.ca (12), bonhams.com (11), avignon-encheres.com (10), saq.com (7), lcbo.com (5), sothebys.com (2), winespectator.com (2), businesswire.com (1), endeavourgroup.com.au (1), winenews.it (1).
+Pages sources par site (24 sites, 278 pages) : wineindustryadvisor.com (81), waddingtons.ca (73), systembolaget.se (46), millon.com (45), decanter.com (42), vinmonopolet.no (30), auction.zachys.com (17), wineinvestment.com (17), liv-ex.com (16), lyon-encheres.fr (16), thedrinksbusiness.com (16), hdv-quinconces.com (12), macaubusiness.com (12), straussart.co.za (12), wine.waddingtons.ca (12), bonhams.com (11), avignon-encheres.com (10), saq.com (7), lcbo.com (5), sothebys.com (2), winespectator.com (2), businesswire.com (1), endeavourgroup.com.au (1), winenews.it (1).
 
-75 vins du référentiel, 335 couples vin × millésime.
+74 vins du référentiel, 326 couples vin × millésime.
 
 Couples vin × millésime avec au moins 3 ventes conclues sur 36 mois (donc une cote publiée) : Antinori Tignanello 2016 (6), Dominus 2013 (6), Louis Roederer Cristal Rosé 2012 (6), Sassicaia 2017 (6), Château Lafite Rothschild 1870 (5), Château Margaux 2005 (5), Krug Grande Cuvée NV (5), Louis Roederer Cristal 2012 (5), Sassicaia 2015 (5), Sassicaia 2016 (5), Domaine de la Romanée-Conti La Tâche 1999 (4), Domaine de la Romanée-Conti Romanée-Conti 1999 (4), Louis Roederer Cristal 2008 (4), Sassicaia 2018 (4), Sassicaia 2019 (4), Château Lafite Rothschild 1869 (3), Château Latour 1900 (3), Château Latour 1961 (3), Dom Pérignon 1996 (3), Dom Pérignon P2 2002 (3), Domaine de la Romanée-Conti La Tâche 1971 (3), Domaine de la Romanée-Conti La Tâche 1990 (3), Louis Roederer Cristal 2009 (3), Petrus 1990 (3), Salon Blanc de Blancs Le Mesnil 1996 (3), Sassicaia 2014 (3), Sassicaia 2020 (3), Sassicaia 2021 (3).
 
@@ -53,7 +53,11 @@ hebdomadaire Liv-ex sans date ni taille de caisse, retirée avec sa jumelle).
 Les compléments collectés ensuite (pages de lots) ont été contrôlés de même
 sur 16 lignes : 16 confirmées ; pour 8 d'entre elles, la date ou la quantité
 vient de la page de la vente ou de l'adresse de la page plutôt que du texte du
-lot.
+lot. Pour les ventes françaises (12 lignes) : 12 prix marteau exacts ; le taux
+de frais acheteur figure sur la page citée chez Millon, sur la page de la
+vente chez Bordeaux Quinconces (19 septembre 2024) et Avignon (24 mai 2024),
+sur les pages des lots chez Lyon Enchères ; la vente Bordeaux Quinconces du
+22 mai 2025, dont le taux n'a pu être vérifié, a été retirée.
 Ce contrôle a aussi fait corriger les jéroboams de 3 L (traités à tort comme
 4,5 L) et attribuer l'origine des frais acheteur (`publie` / `deduit`), dont
 la règle concorde avec le vérificateur sur les 32 enchères de l'échantillon.
