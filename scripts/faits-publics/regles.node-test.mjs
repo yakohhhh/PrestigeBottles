@@ -116,10 +116,10 @@ test('même fait sur deux pages reconnu ; références uniques et stables ; cote
 test('le module de données et la couverture sont régénérés à l’identique de leur format', () => {
   const current = "/** En-tête */\nexport interface FaitPublic { wine_name: string }\n\n/** Date du dernier relevé : aucune ligne n'est postérieure. */\nexport const FAITS_PUBLICS_VERSION = '2026-01-01';\n\nexport const FAITS_PUBLICS: readonly FaitPublic[] = [];\n";
   const row = { ...keep(sale()), external_ref: 'r1' };
-  const module = renderDataModule(current, [row], '2026-10-19');
-  assert.match(module, /^\/\*\* En-tête \*\//);
-  assert.match(module, /FAITS_PUBLICS_VERSION = '2026-10-19'/);
-  assert.match(module, /wine_name: 'Petrus', producer: 'Petrus', vintage: '2015', wine_type: 'vin_rouge',/);
-  assert.equal(module.match(/Date du dernier relevé/g).length, 1);
+  const rendered = renderDataModule(current, [row], '2026-10-19');
+  assert.match(rendered, /^\/\*\* En-tête \*\//);
+  assert.match(rendered, /FAITS_PUBLICS_VERSION = '2026-10-19'/);
+  assert.match(rendered, /wine_name: 'Petrus', producer: 'Petrus', vintage: '2015', wine_type: 'vin_rouge',/);
+  assert.equal(rendered.match(/Date du dernier relevé/g).length, 1);
   assert.match(renderCoverage([row], '2026-10-19'), /\*\*Total\*\* \| \*\*1\*\*/);
 });
