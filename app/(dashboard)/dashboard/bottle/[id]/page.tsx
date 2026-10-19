@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
   ArrowLeft,
+  Calculator,
   Droplets,
   RefreshCw,
   Search,
@@ -57,6 +58,7 @@ import {
   type Bottle,
   type BottleMarketLookup,
   type BottleInsight,
+  type ExplainableEstimate,
   type ListMarketWinesParams,
   type MarketObservation,
 } from "@/lib/api";
@@ -256,6 +258,89 @@ function ObservationsTable({
 }
 
 // ─── Recherche de ventes et de prix pour la bouteille ───────────────────────
+
+const ESTIMATE_BASIS: Record<ExplainableEstimate["basis"], { label: string; className: string }> = {
+  "ventes-conclues": { label: "Cote · ventes conclues", className: "border-green-200 bg-green-50 text-green-700" },
+  "prix-de-detail": { label: "Prix de détail · pas une valeur de revente", className: "border-gold/20 bg-gold/10 text-gold-muted" },
+  "donnees-insuffisantes": { label: "Données insuffisantes", className: "border-surface-border bg-surface-bg text-slate" },
+};
+
+const ESTIMATE_LEVEL: Record<ExplainableEstimate["confidence"]["level"], string> = {
+  faible: "faible",
+  moyen: "moyenne",
+  eleve: "élevée",
+};
+
+/**
+ * Estimation simple et explicable (backend/src/market/explainable-estimate.ts) :
+ * base, fourchette, observations, sources, fraîcheur, confiance et calcul pas à pas.
+ */
+function ExplainableEstimateCard({ estimate }: { estimate: ExplainableEstimate }) {
+  const basis = ESTIMATE_BASIS[estimate.basis] ?? ESTIMATE_BASIS["donnees-insuffisantes"];
+  const hasRange = estimate.mid !== null;
+  return (
+    <Card className="gap-0 border-surface-border bg-white p-6">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Calculator className="h-4 w-4 text-wine" aria-hidden="true" />
+          <h3 className="text-sm font-semibold text-charcoal">Estimation explicable</h3>
+        </div>
+        <Badge className={cn("text-xs", basis.className)}>{basis.label}</Badge>
+      </div>
+
+      <p className="mb-4 font-mono text-lg font-semibold text-charcoal">
+        {hasRange
+          ? `${formatEur(estimate.low, { precise: true })} – ${formatEur(estimate.mid, { precise: true })} – ${formatEur(estimate.high, { precise: true })}`
+          : PLACEHOLDER}
+        <span className="ml-2 font-sans text-xs font-normal text-slate">
+          {hasRange ? "P25 – médiane – P75, € TTC pour 75 cl" : "aucun chiffre publié"}
+        </span>
+      </p>
+
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs md:grid-cols-4">
+        <div>
+          <dt className="text-slate">Observations</dt>
+          <dd className="font-medium text-charcoal">{formatNumber(estimate.observationsCount)}</dd>
+        </div>
+        <div>
+          <dt className="text-slate">Sources · lieux</dt>
+          <dd className="font-medium text-charcoal">
+            {formatNumber(estimate.sourcesCount)} · {formatNumber(estimate.venuesCount)}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-slate">Mis à jour le</dt>
+          <dd className="font-medium text-charcoal">
+            {estimate.updatedAt ? <time dateTime={estimate.updatedAt}>{formatDate(estimate.updatedAt)}</time> : PLACEHOLDER}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-slate">Confiance</dt>
+          <dd className="font-medium text-charcoal">
+            {estimate.confidence.score}/100 · {ESTIMATE_LEVEL[estimate.confidence.level] ?? estimate.confidence.level}
+          </dd>
+        </div>
+      </dl>
+
+      {estimate.confidence.reasons.length > 0 && (
+        <ul className="mt-4 list-disc space-y-1 pl-4 text-xs leading-relaxed text-slate">
+          {estimate.confidence.reasons.map((reason) => (
+            <li key={reason}>{reason}</li>
+          ))}
+        </ul>
+      )}
+
+      <details className="mt-4 border-t border-surface-border pt-4">
+        <summary className="cursor-pointer text-xs font-medium text-charcoal">Comment ce chiffre est calculé</summary>
+        <ol className="mt-2 list-decimal space-y-1 pl-4 text-xs leading-relaxed text-slate">
+          {estimate.explanation.map((line, index) => (
+            <li key={index}>{line}</li>
+          ))}
+        </ol>
+      </details>
+    </Card>
+  );
+}
 
 const LOOKUP_STATUS: Record<string, { label: string; className: string }> = {
   consultee: { label: "Consultée", className: "border-green-200 bg-green-50 text-green-700" },
@@ -741,6 +826,9 @@ export default function BottleDetailPage() {
               </div>
             </Card>
           </div>
+
+          {/* Estimation explicable (ventes conclues, sinon repère prix de détail) */}
+          {market?.explainableEstimate && <ExplainableEstimateCard estimate={market.explainableEstimate} />}
 
           {/* Recherche à la demande dans toutes les sources */}
           {bottle && <BottleLookupCard key={bottle.id} bottle={bottle} />}

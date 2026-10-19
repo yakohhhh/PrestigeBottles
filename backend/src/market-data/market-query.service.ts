@@ -1,9 +1,12 @@
 import { NotFoundException } from '@nestjs/common';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { assertDb, databaseConfigured, supabaseAdmin } from '../database/supabase-admin';
+import { computeExplainableEstimate } from '../market/explainable-estimate';
+import { canonicalFromMarketObservation } from './canonical';
 import {
   REALIZED_KINDS,
   type AuctionResult,
+  type ExplainableEstimate,
   type ListAuctionsParams,
   type ListMarketWinesParams,
   type MarketIndexSeries,
@@ -22,6 +25,7 @@ import {
   type WineTypeCode,
 } from './contract';
 import { normalizeWineName } from './normalize';
+import { parsePipelineSteps } from './pipeline-journal';
 import { isEnvConfigured, SOURCE_REGISTRY, sourceDefinition, sourceName, staticSourceStatus } from './registry';
 
 type Row = Record<string, unknown>;
@@ -166,6 +170,17 @@ export function mapObservation(row: Row): MarketObservation {
   };
 }
 
+/**
+ * Estimation explicable d'un millésime depuis ses observations relues
+ * (toutes natures : la fonction ne retient que ventes conclues et prix de détail).
+ */
+export function explainableEstimateOf(observations: MarketObservation[], vintage: string | null, now: Date = new Date()): ExplainableEstimate {
+  return computeExplainableEstimate(
+    observations.map((observation) => canonicalFromMarketObservation(observation, vintage)),
+    { now },
+  );
+}
+
 export function mapSourceRow(row: Row): MarketSourceStatus {
   const requiredEnv = (row.required_env as string[] | null) ?? sourceDefinition(String(row.id))?.requiredEnv ?? [];
   return {
@@ -198,6 +213,8 @@ export function mapSyncRun(row: Row): SyncRunSummary {
     itemsRejected: num(row.items_rejected) ?? 0,
     rejectionReasons: (row.rejection_reasons as Record<string, number> | null) ?? {},
     error: str(row.error),
+    // Colonne ajoutée par 20261019000300_journal_pipeline.sql : absente avant migration.
+    steps: parsePipelineSteps(row.steps),
   };
 }
 
@@ -411,12 +428,14 @@ export class MarketQueryService implements MarketQueries {
       comparablesCount: num(row.comparables_count) ?? 0,
     }));
     const list = ((assertDb(observations, 'market_observations (détail)') ?? []) as Row[]).map(mapObservation);
+    const marketWine = mapMarketWine(wineRow);
     return {
-      wine: mapMarketWine(wineRow),
+      wine: marketWine,
       valuationHistory,
       sales: list.filter((o) => REALIZED.has(o.kind)),
       offers: list.filter((o) => OFFER_KINDS.has(o.kind)),
       listings: list.filter((o) => o.kind === 'annonce_marketplace'),
+      explainableEstimate: explainableEstimateOf(list, marketWine.vintage),
     };
   }
 

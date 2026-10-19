@@ -43,6 +43,10 @@ lot de 12 bouteilles adjugé 12 000 €, indiquer `price=1000`, `lot_quantity=12
 | `external_ref` | non, recommandé | Référence stable chez la source : rend l'import rejouable sans doublon (`source:référence`). |
 | `lwin` | non | LWIN-7 ou LWIN-11 : appariement prioritaire au référentiel. |
 | `license` | oui | Référence du droit d'usage (contrat, licence, CGU). Une ligne sans droit établi ne doit pas être importée. |
+| `appellation` | non | Appellation publiée (« Pauillac », « Saint-Joseph »), reprise telle quelle dans l'enregistrement canonique. |
+| `condition_ullage` | non | Niveau publié (« base du goulot », « haute épaule »). |
+| `condition_label` | non | État de l'étiquette publié (« légèrement tachée »). |
+| `condition_capsule` | non | État de la capsule publié. Sans aucune des trois colonnes d'état : « non renseigné », jamais « parfait ». |
 
 ## Natures (`kind`)
 

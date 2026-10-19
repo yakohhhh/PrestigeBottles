@@ -1,9 +1,12 @@
-import { eligibilityRejection, FORMAT_VOLUMES_ML, formatFromVolume, type BottleFormatName } from '../shared/eligibility';
+import { eligibilityRejection } from '../shared/eligibility';
+import { normalizeCanonical, toCanonical, validateCanonical, type CanonicalObservation } from './canonical';
+import type { PipelineStepSummary } from './contract';
 import { FrankfurterClient } from './connectors/frankfurter.connector';
 import { dedupKey } from './dedup';
 import { FxService } from './fx';
 import { WineMatcher } from './matcher';
-import { normalizeCountry, normalizeCurrency, parseVintage, round2 } from './normalize';
+import { parseVintage, round2 } from './normalize';
+import { defaultClock, PipelineJournal, type Clock } from './pipeline-journal';
 import { ReferenceWriter, type ReferenceReport } from './reference';
 import type { MarketStore, ObservationInsert } from './store';
 import type { ConnectorOutput, RawObservation } from './types';
@@ -31,6 +34,8 @@ export interface IngestOptions {
    * licenciés au format modèle). Jamais pour les annonces / agrégateurs.
    */
   allowCreateWines?: boolean;
+  /** Durée de la collecte (étape `import`), mesurée par l'appelant. */
+  importDurationMs?: number;
 }
 
 export interface IngestReport {
@@ -45,24 +50,42 @@ export interface IngestReport {
   fxRatesStored: number;
   criticScoresUpdated: number;
   reference: ReferenceReport | null;
+  /** Journal par étape (import → journalisation), persisté dans `sync_runs.steps`. */
+  steps: PipelineStepSummary[];
 }
 
 const AUCTION_KINDS = new Set(['enchere_marteau', 'enchere_frais_inclus']);
 
+/** Observation suivie d'étape en étape : brute (clé de déduplication, audit) et canonique. */
+interface PipelineItem {
+  raw: RawObservation;
+  canonical: CanonicalObservation;
+  wineVintageId?: string;
+  confidence?: number;
+  method?: string;
+}
+
 /**
- * Pipeline d'ingestion : taux de change, référentiel, notes critiques puis
- * observations de prix (validation, appariement, conversion en euros,
- * équivalent 75 cl, contrôle d'éligibilité, clé de déduplication, écriture
- * par lots `on conflict (dedup_key)`).
+ * Pipeline d'ingestion, en étapes explicites et journalisées
+ * (docs/pipeline-donnees.md) :
+ * 1. import (collecte par le connecteur, mesurée par l'appelant) ;
+ * 2. nettoyage : `toCanonical()` puis `validateCanonical()` ;
+ * 3. normalisation : change BCE, équivalent 75 cl, prix net comparable, seuil de 50 € ;
+ * 4. rapprochement au référentiel (et écriture du référentiel / des notes) ;
+ * 5. dédoublonnage (`dedup_key`) ;
+ * 6. stockage par lots `on conflict (dedup_key)` ;
+ * 7. journalisation (compteurs et motifs consolidés).
  */
 export class MarketIngestionService {
   constructor(
     private readonly store: MarketStore,
     private readonly frankfurter: FrankfurterClient = new FrankfurterClient(),
+    private readonly clock: Clock = defaultClock,
   ) {}
 
   async ingest(output: ConnectorOutput, options: IngestOptions): Promise<IngestReport> {
     const now = options.now ?? new Date();
+    const journal = new PipelineJournal(this.clock);
     const report: IngestReport = {
       fetched: output.itemsFetched,
       inserted: 0,
@@ -74,210 +97,296 @@ export class MarketIngestionService {
       fxRatesStored: 0,
       criticScoresUpdated: 0,
       reference: null,
+      steps: [],
     };
-    const reject = (reason: RejectionReason, line?: number, detail?: string) => {
-      report.rejected += 1;
-      report.reasons[reason] = (report.reasons[reason] ?? 0) + 1;
-      if (line !== undefined) report.lineErrors.push({ line, reason: detail ?? reason });
+    const reject = (step: Parameters<PipelineJournal['reject']>[0], reason: RejectionReason, line?: number | null, detail?: string, count = 1) => {
+      report.rejected += count;
+      report.reasons[reason] = (report.reasons[reason] ?? 0) + count;
+      journal.reject(step, reason, count);
+      if (line !== undefined && line !== null) report.lineErrors.push({ line, reason: detail ?? reason });
     };
-    for (const item of output.rejected ?? []) reject(item.reason, item.line, item.detail);
 
-    if (output.fxRates?.length) report.fxRatesStored = await this.store.upsertFxRates(output.fxRates);
+    // ── 1. Import ────────────────────────────────────────────────────────────
+    const observations = output.observations ?? [];
+    journal.count('import', output.itemsFetched, observations.length);
+    journal.addDuration('import', options.importDurationMs ?? 0);
+    for (const item of output.rejected ?? []) reject('import', item.reason, item.line, item.detail);
+    journal.detail('import', 'taux_de_change', output.fxRates?.length ?? 0);
+    journal.detail('import', 'producteurs', output.producers?.length ?? 0);
+    journal.detail('import', 'vins', output.wines?.length ?? 0);
+    journal.detail('import', 'produits_code_barres', output.barcodeProducts?.length ?? 0);
+    journal.detail('import', 'notes_critiques', output.criticScores?.length ?? 0);
+
+    if (output.fxRates?.length) {
+      report.fxRatesStored = await journal.time('stockage', () => this.store.upsertFxRates(output.fxRates!));
+      journal.detail('stockage', 'taux_de_change', report.fxRatesStored);
+    }
 
     const needsIndex = Boolean(
-      output.producers?.length || output.wines?.length || output.barcodeProducts?.length || output.criticScores?.length || output.observations?.length,
+      output.producers?.length || output.wines?.length || output.barcodeProducts?.length || output.criticScores?.length || observations.length,
     );
-    if (!needsIndex) return report;
+    if (!needsIndex) return this.finish(report, journal, observations.length);
 
-    const index = await this.store.loadWineIndex();
-    const matcher = new WineMatcher(index, (query, limit) => this.store.searchWines(query, limit));
-    const writer = new ReferenceWriter(this.store, matcher, index.map((entry) => entry.slug));
+    // ── 4a. Rapprochement : index, référentiel, produits à code-barres ──────
+    const { matcher, writer } = await journal.time('rapprochement', async () => {
+      const index = await this.store.loadWineIndex();
+      const wineMatcher = new WineMatcher(index, (query, limit) => this.store.searchWines(query, limit));
+      return { matcher: wineMatcher, writer: new ReferenceWriter(this.store, wineMatcher, index.map((entry) => entry.slug)) };
+    });
     const ensureVintage = (wineId: string, vintage: string) => this.store.ensureVintage(wineId, vintage);
 
-    // ── Référentiel ──────────────────────────────────────────────────────────
     if (output.producers?.length || output.wines?.length) {
-      const create = output.createProducers ?? true;
-      if (output.producers?.length) await writer.upsertProducers(output.producers, create);
-      if (output.wines?.length) await writer.upsertWines(output.wines, create);
+      await journal.time('rapprochement', async () => {
+        const create = output.createProducers ?? true;
+        if (output.producers?.length) await writer.upsertProducers(output.producers, create);
+        if (output.wines?.length) await writer.upsertWines(output.wines, create);
+      });
       report.reference = writer.report;
+      const records = (output.producers?.length ?? 0) + (output.wines?.length ?? 0);
+      let skipped = 0;
       for (const [reason, count] of Object.entries(writer.report.skipped)) {
-        report.rejected += count;
-        report.reasons[reason] = (report.reasons[reason] ?? 0) + count;
+        reject('rapprochement', reason, undefined, undefined, count);
+        skipped += count;
       }
+      journal.count('rapprochement', records, Math.max(0, records - skipped));
+      journal.detail('rapprochement', 'fiches_referentiel', records);
     }
     // Produits à code-barres : les refus sont comptés sur les observations
     // qui les portent (motif précis plutôt que « vin_non_apparie »).
     let barcodeRefusals = new Map<string, string>();
     if (output.barcodeProducts?.length) {
-      barcodeRefusals = await writer.upsertBarcodeProducts(output.barcodeProducts);
+      barcodeRefusals = await journal.time('rapprochement', () => writer.upsertBarcodeProducts(output.barcodeProducts!));
       report.reference = writer.report;
     }
 
-    // ── Notes critiques ──────────────────────────────────────────────────────
+    // ── 4b. Notes critiques (rapprochement exact uniquement) ────────────────
     if (output.criticScores?.length) {
       const updates = new Map<string, { wineVintageId: string; score: number; source: string }>();
-      for (const score of output.criticScores) {
-        const vintage = parseVintage(score.vintage, now);
-        if (!vintage || !(score.score >= 0 && score.score <= 100)) {
-          reject('ligne_invalide');
-          continue;
+      let accepted = 0;
+      await journal.time('rapprochement', async () => {
+        for (const score of output.criticScores!) {
+          const vintage = parseVintage(score.vintage, now);
+          if (!vintage || !(score.score >= 0 && score.score <= 100)) {
+            reject('rapprochement', 'ligne_invalide');
+            continue;
+          }
+          // Exact uniquement : une note mal rattachée vaut moins que pas de note.
+          const match = await matcher.match(
+            { wineName: score.wineName, producer: score.producer, lwin: score.lwin11 ?? score.lwin7 },
+            { fuzzy: false },
+          );
+          if (!match) {
+            reject('rapprochement', 'vin_non_apparie');
+            continue;
+          }
+          const wineVintageId = match.wineVintageId ?? (await matcher.vintageId(match.wineId, vintage, ensureVintage));
+          updates.set(wineVintageId, { wineVintageId, score: round2(score.score), source: score.source });
+          accepted += 1;
         }
-        // Exact uniquement : une note mal rattachée vaut moins que pas de note.
-        const match = await matcher.match(
-          { wineName: score.wineName, producer: score.producer, lwin: score.lwin11 ?? score.lwin7 },
-          { fuzzy: false },
-        );
-        if (!match) {
-          reject('vin_non_apparie');
-          continue;
-        }
-        const wineVintageId = match.wineVintageId ?? (await matcher.vintageId(match.wineId, vintage, ensureVintage));
-        updates.set(wineVintageId, { wineVintageId, score: round2(score.score), source: score.source });
-      }
-      report.criticScoresUpdated = await this.store.updateCriticScores([...updates.values()]);
+      });
+      journal.count('rapprochement', output.criticScores.length, accepted);
+      journal.detail('rapprochement', 'notes_critiques', output.criticScores.length);
+      report.criticScoresUpdated = await journal.time('stockage', () => this.store.updateCriticScores([...updates.values()]));
+      journal.detail('stockage', 'notes_mises_a_jour', report.criticScoresUpdated);
     }
 
-    // ── Observations de prix ─────────────────────────────────────────────────
-    if (output.observations?.length) {
-      const fx = new FxService(this.store, this.frankfurter);
-      const rows = new Map<string, ObservationInsert>();
-      for (const observation of output.observations) {
-        const prepared = await this.prepare(observation, { ...options, now }, { fx, matcher, writer, ensureVintage, barcodeRefusals });
-        if ('reason' in prepared) {
-          reject(prepared.reason, observation.line);
+    if (!observations.length) return this.finish(report, journal, observations.length);
+
+    // ── 2. Nettoyage : schéma canonique puis contrôles ──────────────────────
+    let items = await journal.time('nettoyage', () => {
+      const kept: PipelineItem[] = [];
+      for (const raw of observations) {
+        const canonical = toCanonical(raw, options.sourceId, now);
+        const productRefusal = canonical.barcode ? barcodeRefusals.get(canonical.barcode) : undefined;
+        const reason = validateCanonical(canonical, now, productRefusal);
+        if (reason) reject('nettoyage', reason, raw.line);
+        else kept.push({ raw, canonical });
+      }
+      return kept;
+    });
+    journal.count('nettoyage', observations.length, items.length);
+
+    // ── 3. Normalisation : change, 75 cl, prix net comparable, seuil ────────
+    const fx = new FxService(this.store, this.frankfurter);
+    const normalizedIn = items.length;
+    items = await journal.time('normalisation', async () => {
+      const kept: PipelineItem[] = [];
+      for (const item of items) {
+        const quote = await fx.quoteFor(item.canonical.currency!, item.canonical.observedAt);
+        if (!quote) {
+          reject('normalisation', 'taux_change_indisponible', item.raw.line);
           continue;
         }
-        // Même clé deux fois dans le lot : la dernière version l'emporte.
-        rows.set(prepared.row.dedup_key, prepared.row);
+        const canonical = normalizeCanonical(item.canonical, quote);
+        const rejection = eligibilityRejection({ label: canonical.publishedLabel, priceEur75cl: canonical.priceEur75cl! });
+        if (rejection) {
+          reject('normalisation', rejection, item.raw.line);
+          continue;
+        }
+        journal.detail('normalisation', `format_${canonical.formatSource}`);
+        if (canonical.buyerPremium.status !== 'sans-objet') journal.detail('normalisation', `frais_acheteur_${canonical.buyerPremium.status}`);
+        kept.push({ ...item, canonical });
       }
-      const list = [...rows.values()];
-      if (list.length) {
-        const existing = await this.store.existingDedupKeys(list.map((row) => row.dedup_key));
-        await this.store.upsertObservations(list);
-        report.updated = list.filter((row) => existing.has(row.dedup_key)).length;
-        report.inserted = list.length - report.updated;
-        report.affectedVintageIds = [...new Set(list.map((row) => row.wine_vintage_id))];
+      return kept;
+    });
+    journal.count('normalisation', normalizedIn, items.length);
+
+    // ── 4c. Rapprochement des observations au référentiel ───────────────────
+    const matchIn = items.length;
+    items = await journal.time('rapprochement', async () => {
+      const kept: PipelineItem[] = [];
+      for (const item of items) {
+        const matched = await this.match(item, options, { matcher, writer, ensureVintage, barcodeRefusals });
+        if ('reason' in matched) {
+          reject('rapprochement', matched.reason, item.raw.line);
+          continue;
+        }
+        journal.detail('rapprochement', `methode_${matched.method}`);
+        kept.push({ ...item, ...matched });
       }
+      return kept;
+    });
+    journal.count('rapprochement', matchIn, items.length);
+    journal.detail('rapprochement', 'vins_crees', writer.report.winesCreated);
+    journal.detail('rapprochement', 'vins_completes', writer.report.winesUpdated);
+
+    // ── 5. Dédoublonnage ─────────────────────────────────────────────────────
+    const { list, existing } = await journal.time('dedoublonnage', async () => {
+      const rows = new Map<string, ObservationInsert>();
+      // Même clé deux fois dans le lot : la dernière version l'emporte.
+      for (const item of items) {
+        const row = this.toRow(item, options.sourceId, options.runId);
+        rows.set(row.dedup_key, row);
+      }
+      const unique = [...rows.values()];
+      return { list: unique, existing: unique.length ? await this.store.existingDedupKeys(unique.map((row) => row.dedup_key)) : new Set<string>() };
+    });
+    journal.count('dedoublonnage', items.length, list.length);
+    journal.detail('dedoublonnage', 'fusionnees_dans_le_lot', items.length - list.length);
+    journal.detail('dedoublonnage', 'deja_connues', existing.size);
+
+    // ── 6. Stockage ──────────────────────────────────────────────────────────
+    if (list.length) {
+      await journal.time('stockage', () => this.store.upsertObservations(list));
+      report.updated = list.filter((row) => existing.has(row.dedup_key)).length;
+      report.inserted = list.length - report.updated;
+      report.affectedVintageIds = [...new Set(list.map((row) => row.wine_vintage_id))];
     }
+    journal.count('stockage', list.length, list.length);
+    journal.detail('stockage', 'inserees', report.inserted);
+    journal.detail('stockage', 'mises_a_jour', report.updated);
+
+    return this.finish(report, journal, observations.length);
+  }
+
+  /** 7. Journalisation : chaque observation reçue a une issue (écrite, fusionnée ou refusée avec motif). */
+  private async finish(report: IngestReport, journal: PipelineJournal, observationsCount: number): Promise<IngestReport> {
+    await journal.time('journalisation', () => {
+      journal.count('journalisation', observationsCount, observationsCount);
+      journal.detail('journalisation', 'motifs_distincts', Object.keys(report.reasons).length);
+      journal.detail('journalisation', 'erreurs_de_ligne', report.lineErrors.length);
+    });
+    report.steps = journal.toJSON();
     return report;
   }
 
-  private async prepare(
-    observation: RawObservation,
-    options: IngestOptions & { now: Date },
+  private async match(
+    item: PipelineItem,
+    options: IngestOptions,
     tools: {
-      fx: FxService;
       matcher: WineMatcher;
       writer: ReferenceWriter;
       ensureVintage: (wineId: string, vintage: string) => Promise<string>;
-      barcodeRefusals?: Map<string, string>;
+      barcodeRefusals: Map<string, string>;
     },
-  ): Promise<{ row: ObservationInsert } | { reason: RejectionReason }> {
-    const wineName = observation.wineName?.trim();
-    if (!wineName || !Number.isFinite(observation.price)) return { reason: 'ligne_invalide' };
-    // Produit hors périmètre d'après ses catégories : jamais rattaché par son seul nom.
-    const productRefusal = observation.barcode ? tools.barcodeRefusals?.get(observation.barcode) : undefined;
-    if (productRefusal === 'spiritueux' || productRefusal === 'hors_perimetre') return { reason: productRefusal };
-
-    const vintage = parseVintage(observation.vintage, options.now);
-    if (!vintage) return { reason: 'millesime_invalide' };
-
-    const observedAt = new Date(observation.observedAt);
-    if (Number.isNaN(observedAt.getTime()) || observedAt.getTime() > options.now.getTime() + 86_400_000) {
-      return { reason: 'date_invalide' };
-    }
-
-    const label = [observation.producer, wineName, typeof observation.raw?.title === 'string' ? observation.raw.title : '']
-      .filter(Boolean)
-      .join(' ');
-
-    const currency = normalizeCurrency(observation.currency);
-    if (!currency) return { reason: 'devise_invalide' };
-    if (observation.price <= 0) return { reason: 'prix_invalide' };
-
-    // Format et volume : la contenance explicite prime (500 ml, 620 ml…).
-    const explicitVolume = observation.volumeMl && observation.volumeMl >= 187 && observation.volumeMl <= 30_000 ? Math.round(observation.volumeMl) : null;
-    const format: BottleFormatName = observation.format ?? (explicitVolume ? formatFromVolume(explicitVolume) : 'bouteille');
-    const volumeMl = explicitVolume ?? FORMAT_VOLUMES_ML[format];
-
-    const rate = await tools.fx.rateFor(currency, observedAt);
-    if (!rate) return { reason: 'taux_change_indisponible' };
-    const priceEur = round2(observation.price / rate);
-    const priceEur75cl = round2((priceEur * 750) / volumeMl);
-
-    const rejection = eligibilityRejection({ label, priceEur75cl });
-    if (rejection) return { reason: rejection };
-
-    // Appariement au référentiel.
-    let wineVintageId = observation.wineVintageId ?? null;
+  ): Promise<{ wineVintageId: string; confidence: number; method: string } | { reason: RejectionReason }> {
+    const observation = item.canonical;
+    const vintage = observation.vintage!;
+    let wineVintageId = observation.wineVintageId;
     let confidence = observation.matchConfidence ?? 1;
     let method = wineVintageId ? 'requete-par-vin' : '';
     if (!wineVintageId) {
-      const match = await tools.matcher.match({ wineName, producer: observation.producer, lwin: observation.lwin, barcode: observation.barcode });
+      const match = await tools.matcher.match({
+        wineName: observation.cuvee,
+        producer: item.raw.producer,
+        lwin: item.raw.lwin,
+        barcode: item.raw.barcode,
+      });
       let wineId = match?.wineId ?? null;
       if (match) {
         confidence = match.confidence;
         method = match.method;
         wineVintageId = match.wineVintageId ?? null;
-      } else if (options.allowCreateWines && observation.producer?.trim() && observation.wineType) {
+      } else if (options.allowCreateWines && observation.producer && observation.wineType) {
         wineId = await tools.writer.createFromObservation({
-          wineName,
-          producer: observation.producer.trim(),
+          wineName: observation.cuvee,
+          producer: observation.producer,
           wineType: observation.wineType,
           region: observation.region,
-          country: observation.country,
+          country: item.raw.country,
         });
         method = 'cree-depuis-import';
         confidence = 1;
       }
       if (!wineId) {
-        const refusal = observation.barcode ? tools.barcodeRefusals?.get(observation.barcode) : undefined;
+        const refusal = observation.barcode ? tools.barcodeRefusals.get(observation.barcode) : undefined;
         return { reason: refusal ?? 'vin_non_apparie' };
       }
       wineVintageId ??= await tools.matcher.vintageId(wineId, vintage, tools.ensureVintage);
     }
+    return { wineVintageId, confidence, method };
+  }
 
-    const isAuction = AUCTION_KINDS.has(observation.kind);
-    const includesBuyerPremium =
-      observation.includesBuyerPremium ?? (observation.kind === 'enchere_frais_inclus' ? true : observation.kind === 'enchere_marteau' ? false : null);
-    const premium = observation.buyerPremiumPct;
-    const url = observation.url && /^https:\/\/\S+$/.test(observation.url) ? observation.url.slice(0, 2000) : null;
-    const lotQuantity = Math.min(10_000, Math.max(1, Math.round(observation.lotQuantity ?? 1)));
-
+  /** Ligne `market_observations` depuis l'enregistrement canonique normalisé et rapproché. */
+  private toRow(item: PipelineItem, sourceId: string, runId: string | null): ObservationInsert {
+    const { raw, canonical: c } = item;
+    const isAuction = AUCTION_KINDS.has(c.kind);
+    const vintage = c.vintage!;
     return {
-      row: {
-        source_id: options.sourceId,
-        sync_run_id: options.runId,
-        wine_vintage_id: wineVintageId,
-        kind: observation.kind,
-        raw_name: (observation.producer && !wineName.toLowerCase().includes(observation.producer.toLowerCase())
-          ? `${observation.producer} — ${wineName} ${vintage}`
-          : `${wineName} ${vintage}`
-        ).slice(0, 500),
-        match_confidence: Math.min(1, Math.max(0, Math.round(confidence * 1000) / 1000)),
-        price: round2(observation.price),
-        currency,
-        fx_rate_per_eur: rate,
-        price_eur: priceEur,
-        price_eur_75cl: priceEur75cl,
-        includes_buyer_premium: isAuction ? includesBuyerPremium : (observation.includesBuyerPremium ?? null),
-        buyer_premium_pct: isAuction && typeof premium === 'number' && premium >= 0 && premium <= 60 ? premium : null,
-        includes_vat: observation.includesVat ?? null,
-        format,
-        volume_ml: volumeMl,
-        lot_quantity: lotQuantity,
-        observed_at: observedAt.toISOString(),
-        country: normalizeCountry(observation.country),
-        venue: observation.venue?.slice(0, 200) ?? null,
-        sale_name: observation.saleName?.slice(0, 300) ?? null,
-        lot_number: observation.lotNumber?.slice(0, 50) ?? null,
-        external_ref: observation.externalRef?.slice(0, 200) ?? null,
-        url,
-        provenance: observation.provenance?.slice(0, 500) ?? null,
-        license: observation.license.slice(0, 500),
-        raw: { ...(observation.raw ?? {}), match: method },
-        dedup_key: dedupKey(options.sourceId, { ...observation, vintage }),
+      source_id: sourceId,
+      sync_run_id: runId,
+      wine_vintage_id: item.wineVintageId!,
+      kind: c.kind,
+      raw_name: (c.producer && !c.cuvee.toLowerCase().includes(c.producer.toLowerCase())
+        ? `${c.producer} — ${c.cuvee} ${vintage}`
+        : `${c.cuvee} ${vintage}`
+      ).slice(0, 500),
+      match_confidence: Math.min(1, Math.max(0, Math.round((item.confidence ?? 1) * 1000) / 1000)),
+      price: round2(c.rawPrice),
+      currency: c.currency!,
+      fx_rate_per_eur: c.fx!.ratePerEur,
+      price_eur: c.priceEur!,
+      price_eur_75cl: c.priceEur75cl!,
+      includes_buyer_premium: isAuction ? c.buyerPremium.status === 'inclus' : (raw.includesBuyerPremium ?? null),
+      buyer_premium_pct: isAuction ? c.buyerPremium.pct : null,
+      includes_vat: raw.includesVat ?? null,
+      format: c.format!,
+      volume_ml: c.volumeMl!,
+      lot_quantity: c.lotQuantity,
+      observed_at: new Date(c.observedAt).toISOString(),
+      country: c.country,
+      venue: c.venue,
+      sale_name: c.saleName,
+      lot_number: c.lotNumber,
+      external_ref: c.externalRef,
+      url: c.url,
+      provenance: c.provenance,
+      license: c.license,
+      raw: {
+        ...(raw.raw ?? {}),
+        match: item.method ?? '',
+        // Convention de prix appliquée (audit) : voir canonical.ts.
+        canonique: {
+          nature: c.nature,
+          prixNetComparableEur75cl: c.netComparableEur75cl,
+          fraisAcheteur: c.buyerPremium.status,
+          tva: c.vat,
+          format: c.formatSource,
+          tauxBce: c.fx ? { taux: c.fx.ratePerEur, date: c.fx.date } : null,
+          etat: c.condition.status,
+        },
       },
+      dedup_key: dedupKey(sourceId, { ...raw, vintage }),
     };
   }
 }

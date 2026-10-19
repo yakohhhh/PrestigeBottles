@@ -37,7 +37,11 @@ export interface RawObservation {
   /** « 2015 » ou « NV » ; null si la source ne le précise pas (observation refusée). */
   vintage: string | null;
   region?: string | null;
+  /** Appellation publiée par la source (« Saint-Joseph »), si elle la précise. */
+  appellation?: string | null;
   wineType?: WineTypeCode | null;
+  /** État publié (niveau, étiquette, capsule) ; absent = non renseigné, jamais « parfait ». */
+  condition?: { ullage?: string | null; label?: string | null; capsule?: string | null } | null;
   kind: ObservationKind;
   /** Prix d'UNE bouteille du format indiqué, dans la devise de la source. */
   price: number;

@@ -375,6 +375,9 @@ par envoi. Réponse `ImportResult` : compteurs, statut (`succes`, `partiel`,
 
 ## Pipeline d'ingestion
 
+Schéma canonique, convention de prix, journal par étape (`sync_runs.steps`)
+et démonstration reproductible : voir [pipeline-donnees.md](pipeline-donnees.md).
+
 1. **Validation** : millésime (4 chiffres plausibles ou `NV`), date non future,
    devise ISO, prix positif.
 2. **Spiritueux** refusés sur le libellé (`looksLikeSpirit`).

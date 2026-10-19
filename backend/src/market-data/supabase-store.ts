@@ -131,22 +131,26 @@ export class SupabaseMarketStore extends MarketStore {
 
   async finishRun(runId: string, finish: RunFinish): Promise<{ finishedAt: string }> {
     const finishedAt = new Date().toISOString();
-    assertDb(
-      await this.db
-        .from('sync_runs')
-        .update({
-          status: finish.status,
-          finished_at: finishedAt,
-          items_fetched: finish.itemsFetched,
-          items_inserted: finish.itemsInserted,
-          items_updated: finish.itemsUpdated,
-          items_rejected: finish.itemsRejected,
-          rejection_reasons: finish.rejectionReasons,
-          error: finish.error,
-        })
-        .eq('id', runId),
-      'sync_runs (fin)',
-    );
+    const update: Row = {
+      status: finish.status,
+      finished_at: finishedAt,
+      items_fetched: finish.itemsFetched,
+      items_inserted: finish.itemsInserted,
+      items_updated: finish.itemsUpdated,
+      items_rejected: finish.itemsRejected,
+      rejection_reasons: finish.rejectionReasons,
+      error: finish.error,
+      steps: finish.steps ?? [],
+    };
+    let result = await this.db.from('sync_runs').update(update).eq('id', runId);
+    // Base antérieure à 20261019000300_journal_pipeline.sql (colonne `steps`
+    // absente, PGRST204) : le passage est clos sans journal par étape.
+    if (result.error && (result.error.code === 'PGRST204' || /\bsteps\b/.test(result.error.message))) {
+      const withoutSteps: Row = { ...update };
+      delete withoutSteps.steps;
+      result = await this.db.from('sync_runs').update(withoutSteps).eq('id', runId);
+    }
+    assertDb(result, 'sync_runs (fin)');
     return { finishedAt };
   }
 

@@ -131,6 +131,37 @@ export interface ValuationPoint {
   comparablesCount: number;
 }
 
+/**
+ * Base d'une estimation explicable : `ventes-conclues` (≥ 3 ventes),
+ * `prix-de-detail` (≥ 2 prix en magasin : jamais une valeur de revente) ou
+ * `donnees-insuffisantes` (aucun chiffre).
+ */
+export type ExplainableEstimateBasis = 'ventes-conclues' | 'prix-de-detail' | 'donnees-insuffisantes';
+export type EstimateConfidenceLevel = 'faible' | 'moyen' | 'eleve';
+
+/** Estimation simple et explicable d'un vin × millésime (backend/src/market/explainable-estimate.ts). */
+export interface ExplainableEstimate {
+  basis: ExplainableEstimateBasis;
+  /** P25 / médiane / P75 pondérés des prix nets comparables (€ TTC / 75 cl) ; null si données insuffisantes. */
+  low: number | null;
+  mid: number | null;
+  high: number | null;
+  /** Observations retenues pour la fourchette (de la base choisie). */
+  observationsCount: number;
+  sourcesCount: number;
+  /** Lieux de relevé ou de vente distincts parmi les observations retenues. */
+  venuesCount: number;
+  /** Première et dernière date d'observation retenue (AAAA-MM-JJ). */
+  dateRange: { from: string; to: string } | null;
+  /** Date de la dernière observation retenue (AAAA-MM-JJ). */
+  updatedAt: string | null;
+  computedAt: string;
+  confidence: { score: number; level: EstimateConfidenceLevel; reasons: string[] };
+  /** Étapes du calcul, en clair, avec les chiffres. */
+  explanation: string[];
+  methodVersion: string;
+}
+
 export interface MarketWineDetail {
   wine: MarketWine;
   valuationHistory: ValuationPoint[];
@@ -140,6 +171,8 @@ export interface MarketWineDetail {
   offers: MarketObservation[];
   /** Annonces actives sur d'autres plateformes. */
   listings: MarketObservation[];
+  /** Estimation explicable calculée à la lecture depuis ces observations. */
+  explainableEstimate: ExplainableEstimate;
 }
 
 export interface AuctionResult {
@@ -250,6 +283,31 @@ export interface ListAuctionsParams {
   from?: string;
 }
 
+/** Étapes du pipeline d'ingestion, dans l'ordre d'exécution (docs/pipeline-donnees.md). */
+export type PipelineStepName =
+  | 'import'
+  | 'nettoyage'
+  | 'normalisation'
+  | 'rapprochement'
+  | 'dedoublonnage'
+  | 'stockage'
+  | 'journalisation';
+
+/**
+ * Journal d'une étape : éléments entrants / sortants, refus par motif, durée.
+ * De `nettoyage` à `stockage` (observations de prix) : `inCount = outCount + Σ rejected`,
+ * plus `details.fusionnees_dans_le_lot` au dédoublonnage (doublons fusionnés, pas refusés).
+ */
+export interface PipelineStepSummary {
+  name: PipelineStepName;
+  inCount: number;
+  outCount: number;
+  rejected: Record<string, number>;
+  durationMs: number;
+  /** Compteurs complémentaires (méthodes d'appariement, vins créés, lignes fusionnées…). */
+  details?: Record<string, number>;
+}
+
 export interface SyncRunSummary {
   id: string | null;
   sourceId: string;
@@ -262,6 +320,8 @@ export interface SyncRunSummary {
   itemsRejected: number;
   rejectionReasons: Record<string, number>;
   error: string | null;
+  /** Journal par étape (`sync_runs.steps`) ; vide pour les passages antérieurs au journal. */
+  steps: PipelineStepSummary[];
 }
 
 /** Ligne du gabarit d'import (docs/templates/market-observations.csv). */
@@ -291,6 +351,12 @@ export interface ImportRow {
   /** LWIN-7 ou LWIN-11 : appariement prioritaire au référentiel. */
   lwin?: string;
   license: string;
+  /** Appellation publiée (schéma canonique). */
+  appellation?: string;
+  /** État publié : niveau, étiquette, capsule (absents = « non renseigné »). */
+  condition_ullage?: string;
+  condition_label?: string;
+  condition_capsule?: string;
 }
 
 export interface ImportRequest {

@@ -6,6 +6,7 @@ import { BudgetExceededError, defaultSleep, safeErrorMessage } from './http';
 import { parseTemplate } from './import-template';
 import type { IngestReport, MarketIngestionService } from './ingestion.service';
 import type { MarketSummaryService } from './market-summary.service';
+import { defaultClock, type Clock } from './pipeline-journal';
 import { importableSourceIds, sourceDefinition } from './registry';
 import type { MarketStore, SourceRow } from './store';
 import type { ConnectorPhase, FetchLike, MarketConnector, SyncContext, TrackedWine } from './types';
@@ -24,6 +25,8 @@ export interface SyncServiceOptions {
   sleep?: (ms: number) => Promise<void>;
   now?: () => Date;
   databaseConfigured?: () => boolean;
+  /** Horloge des durées d'étapes (ms) ; figée par les tests et la démonstration. */
+  clock?: Clock;
 }
 
 type Trigger = 'cron' | 'admin' | 'import' | 'webhook';
@@ -46,6 +49,7 @@ function summary(
     itemsRejected: options.itemsRejected ?? 0,
     rejectionReasons: options.rejectionReasons ?? {},
     error: options.error ?? null,
+    steps: options.steps ?? [],
   };
 }
 
@@ -60,6 +64,7 @@ export class MarketSyncService {
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly now: () => Date;
   private readonly dbConfigured: () => boolean;
+  private readonly clock: Clock;
 
   constructor(
     private readonly store: MarketStore,
@@ -72,6 +77,7 @@ export class MarketSyncService {
     this.sleep = options.sleep ?? defaultSleep;
     this.now = options.now ?? (() => new Date());
     this.dbConfigured = options.databaseConfigured ?? databaseConfigured;
+    this.clock = options.clock ?? defaultClock;
   }
 
   connector(id: string): MarketConnector | undefined {
@@ -146,7 +152,10 @@ export class MarketSyncService {
     if (!this.dbConfigured()) throw new ServiceUnavailableException('Base de données non configurée : import indisponible');
 
     const now = this.now();
+    // Étape « import » : lecture et contrôle de format du fichier.
+    const parseStart = this.clock();
     const parsed = parseTemplate(request.format, request.content, { allowedKinds: source.produces, now, defaultVenue: source.access === 'licence' ? source.name : undefined });
+    const importDurationMs = this.clock() - parseStart;
     const run = await this.store.startRun(source.id, 'import');
     let report: IngestReport | null = null;
     let error: string | null = null;
@@ -157,7 +166,7 @@ export class MarketSyncService {
           observations: parsed.observations,
           rejected: parsed.errors.map((e) => ({ reason: 'ligne_invalide', detail: e.reason, line: e.line })),
         },
-        { sourceId: source.id, runId: run.id, now, allowCreateWines: true },
+        { sourceId: source.id, runId: run.id, now, allowCreateWines: true, importDurationMs },
       );
     } catch (caught) {
       error = safeErrorMessage(caught);
@@ -172,6 +181,7 @@ export class MarketSyncService {
       itemsRejected: report?.rejected ?? parsed.errors.length,
       rejectionReasons: report?.reasons ?? { ligne_invalide: parsed.errors.length },
       error: error ?? (parsed.total === 0 && parsed.errors.length ? parsed.errors[0].reason : null),
+      steps: report?.steps ?? [],
     };
     const { finishedAt } = await this.store.finishRun(run.id, finish);
     if (source.id === 'import-manuel') {
@@ -228,6 +238,8 @@ export class MarketSyncService {
         // Ventes écrites par le déclencheur SQL : seules les synthèses sont à recalculer.
         affected = await this.store.vintagesWithObservationsSince(row.id, row.lastSyncAt);
       } else {
+        // Étape « import » : collecte par le connecteur (réseau compris).
+        const fetchStart = this.clock();
         const output = await connector.fetch({
           deadline,
           fetch: this.fetchImpl,
@@ -236,10 +248,12 @@ export class MarketSyncService {
           lastSyncAt: row.lastSyncAt,
           ...shared,
         });
+        const importDurationMs = this.clock() - fetchStart;
         report = await this.ingestion.ingest(output, {
           sourceId: row.id,
           runId: run.id,
           now,
+          importDurationMs,
           // Flux licenciés au format modèle : création producteur + vin autorisée.
           allowCreateWines: sourceDefinition(row.id)?.access === 'licence',
         });
@@ -260,6 +274,7 @@ export class MarketSyncService {
       itemsRejected: report?.rejected ?? 0,
       rejectionReasons: report?.reasons ?? {},
       error,
+      steps: report?.steps ?? [],
     };
     const { finishedAt } = await this.store.finishRun(run.id, finish);
     await this.store.updateSource(row.id, { lastSyncAt: now.toISOString(), lastStatus: status, lastError: error });

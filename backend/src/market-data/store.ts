@@ -1,4 +1,4 @@
-import type { ObservationKind, SyncStatus, ValuationBasis, WineTypeCode } from './contract';
+import type { ObservationKind, PipelineStepSummary, SyncStatus, ValuationBasis, WineTypeCode } from './contract';
 import type { FxRateRecord, ProducerKind, TrackedWine, WineRegionCode } from './types';
 
 /**
@@ -197,6 +197,8 @@ export interface RunFinish {
   itemsRejected: number;
   rejectionReasons: Record<string, number>;
   error: string | null;
+  /** Journal par étape (`sync_runs.steps`). */
+  steps?: PipelineStepSummary[];
 }
 
 export abstract class MarketStore {

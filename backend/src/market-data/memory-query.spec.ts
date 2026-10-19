@@ -212,7 +212,7 @@ describe('synchronisation automatique', () => {
     vi.stubEnv('VITEST', '');
     vi.stubEnv('NODE_ENV', 'development');
     vi.stubEnv('MARKET_AUTO_SYNC_MINUTES', '10');
-    const s = services([{ id: '1', sourceId: 'open-prices', status: 'succes', startedAt: '', finishedAt: '', itemsFetched: 3, itemsInserted: 2, itemsUpdated: 0, itemsRejected: 1, rejectionReasons: {}, error: null }]);
+    const s = services([{ id: '1', sourceId: 'open-prices', status: 'succes', startedAt: '', finishedAt: '', itemsFetched: 3, itemsInserted: 2, itemsUpdated: 0, itemsRejected: 1, rejectionReasons: {}, error: null, steps: [] }]);
     const log = vi.fn();
     expect(startMarketAutoSync(s, { origin: 'nest', delayMs: 1_000, log })).toBe(true);
     expect(startMarketAutoSync(s, { origin: 'next', log })).toBe(false);

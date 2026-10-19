@@ -21,6 +21,7 @@ import {
   triggerMarketSync,
   type ImportResult,
   type MarketSourceStatus,
+  type PipelineStepSummary,
   type SyncRunSummary,
   type SyncStatus,
 } from "@/lib/api";
@@ -104,6 +105,46 @@ function StatusBadge({ status }: { status: SyncStatus | null }) {
   if (!status) return <span className="text-xs text-slate">{PLACEHOLDER}</span>;
   const config = SYNC_STATUS[status];
   return <Badge className={cn("text-xs", config.className)}>{config.label}</Badge>;
+}
+
+const STEP_LABELS: Record<PipelineStepSummary["name"], string> = {
+  import: "Import",
+  nettoyage: "Nettoyage",
+  normalisation: "Normalisation",
+  rapprochement: "Rapprochement",
+  dedoublonnage: "Dédoublonnage",
+  stockage: "Stockage",
+  journalisation: "Journalisation",
+};
+
+function formatMs(ms: number): string {
+  return `${ms.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} ms`;
+}
+
+/** Journal par étape d'un passage : entrée → sortie, refus, durée (docs/pipeline-donnees.md). */
+function PipelineSteps({ steps }: { steps: PipelineStepSummary[] }) {
+  const total = steps.reduce((sum, step) => sum + step.durationMs, 0);
+  return (
+    <ol className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate" aria-label="Journal par étape">
+      {steps.map((step) => {
+        const rejected = Object.values(step.rejected).reduce((sum, count) => sum + count, 0);
+        const reasons = Object.entries(step.rejected)
+          .map(([reason, count]) => `${count} × ${reason}`)
+          .join(", ");
+        return (
+          <li key={step.name} title={reasons || undefined}>
+            <span className="font-medium text-charcoal">{STEP_LABELS[step.name] ?? step.name}</span>{" "}
+            <span className="font-mono">
+              {formatNumber(step.inCount)} → {formatNumber(step.outCount)}
+            </span>
+            {rejected > 0 && <span className="text-red-600"> (−{formatNumber(rejected)})</span>}
+            <span className="text-slate/80"> · {formatMs(step.durationMs)}</span>
+          </li>
+        );
+      })}
+      <li className="font-medium text-charcoal">Total {formatMs(total)}</li>
+    </ol>
+  );
 }
 
 function RejectionReasons({ reasons }: { reasons: Record<string, number> }) {
@@ -476,7 +517,8 @@ function SyncRunsCard({
             </thead>
             <tbody className="divide-y divide-surface-border">
               {runs.map((run, index) => (
-                <tr key={run.id ?? `${run.sourceId}-${run.startedAt}-${index}`} className="align-top">
+                <React.Fragment key={run.id ?? `${run.sourceId}-${run.startedAt}-${index}`}>
+                <tr className={cn("align-top", run.steps?.length ? "border-b-0" : undefined)}>
                   <th scope="row" className="p-3 text-left text-sm font-medium text-charcoal">
                     {sourceNames.get(run.sourceId) ?? run.sourceId}
                   </th>
@@ -509,6 +551,14 @@ function SyncRunsCard({
                     )}
                   </td>
                 </tr>
+                {run.steps?.length ? (
+                  <tr>
+                    <td colSpan={9} className="px-3 pb-3 pt-0">
+                      <PipelineSteps steps={run.steps} />
+                    </td>
+                  </tr>
+                ) : null}
+                </React.Fragment>
               ))}
             </tbody>
           </table>

@@ -23,7 +23,7 @@ export const OPEN_PRICES_PAGE_SIZE = 100;
  * 50 € les 75 cl. Le seuil réel (50 € / 75 cl) est appliqué après
  * conversion BCE et ramené à la contenance, ici puis à l'ingestion.
  */
-const DEFAULT_QUERY_MIN_PRICE = 20;
+export const DEFAULT_QUERY_MIN_PRICE = 20;
 
 interface OpenPricesProduct {
   code?: string | null;

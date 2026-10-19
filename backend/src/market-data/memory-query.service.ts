@@ -15,6 +15,7 @@ import {
 } from './contract';
 import {
   buildIndexSeries,
+  explainableEstimateOf,
   mapAuction,
   mapMarketWine,
   mapObservation,
@@ -55,7 +56,11 @@ function compareValues(a: unknown, b: unknown, ascending: boolean): number {
 export class MemoryMarketQueries implements MarketQueries {
   readonly storage = 'memoire' as const;
 
-  constructor(private readonly store: MemoryMarketStore) {}
+  constructor(
+    private readonly store: MemoryMarketStore,
+    /** Date de référence de l'estimation explicable (figée par la démonstration). */
+    private readonly now: () => Date = () => new Date(),
+  ) {}
 
   // ── Vues ──────────────────────────────────────────────────────────────────
 
@@ -232,12 +237,14 @@ export class MemoryMarketQueries implements MarketQueries {
       .sort((a, b) => b.observed_at.localeCompare(a.observed_at))
       .slice(0, 500)
       .map((o) => mapObservation({ ...o, market_sources: { name: sourceName(o.source_id) } }));
+    const wine = mapMarketWine(row);
     return {
-      wine: mapMarketWine(row),
+      wine,
       valuationHistory,
       sales: list.filter((o) => REALIZED.has(o.kind)),
       offers: list.filter((o) => OFFER_KINDS.has(o.kind)),
       listings: list.filter((o) => o.kind === 'annonce_marketplace'),
+      explainableEstimate: explainableEstimateOf(list, wine.vintage, this.now()),
     };
   }
 
@@ -271,6 +278,7 @@ export class MemoryMarketQueries implements MarketQueries {
           items_rejected: run.itemsRejected ?? 0,
           rejection_reasons: run.rejectionReasons ?? {},
           error: run.error ?? null,
+          steps: run.steps ?? [],
         }),
       );
   }

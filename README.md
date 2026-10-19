@@ -76,6 +76,7 @@ PrestigeBottles/
 - [Chaîne TypeScript](docs/typescript.md)
 - [Base de données Supabase](docs/database.md)
 - [Données de marché : connecteurs, synchronisation, imports](docs/market-data.md)
+- [Pipeline de données : sources, schéma canonique, journal, estimation explicable, démonstration](docs/pipeline-donnees.md)
 - [Business model et offres](docs/offres.md)
 
 ## CI/CD et GitHub Projects

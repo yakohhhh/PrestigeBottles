@@ -36,6 +36,11 @@ export const TEMPLATE_COLUMNS = [
   'external_ref',
   'lwin',
   'license',
+  // Colonnes facultatives du schéma canonique (docs/pipeline-donnees.md).
+  'appellation',
+  'condition_ullage',
+  'condition_label',
+  'condition_capsule',
 ] as const;
 
 export const REQUIRED_COLUMNS = ['wine_name', 'vintage', 'kind', 'price', 'observed_at', 'license'] as const;
@@ -161,12 +166,20 @@ export function parseTemplateRow(
   const license = text(row.license);
   if (!license) return { error: "license requis (référence du droit d'usage)" };
 
+  const condition = {
+    ullage: text(row.condition_ullage)?.slice(0, 100) ?? null,
+    label: text(row.condition_label)?.slice(0, 100) ?? null,
+    capsule: text(row.condition_capsule)?.slice(0, 100) ?? null,
+  };
+
   return {
     wineName,
     producer: text(row.producer) ?? null,
     vintage,
     region: text(row.region) ?? null,
+    appellation: text(row.appellation)?.slice(0, 200) ?? null,
     wineType: (wineType as ImportRow['wine_type']) ?? null,
+    condition: condition.ullage || condition.label || condition.capsule ? condition : null,
     kind,
     price,
     currency,
