@@ -8,7 +8,7 @@
 - **Requête** : catégories `en:wines`, `en:champagnes`, `en:sparkling-wines`, `en:red-wines`, `en:white-wines`, `en:rose-wines` ; paramètres price__gte : 20 ; order_by : -date ; size : 100 ; 10 pages max par catégorie
 - **Reçu** : 7 requêtes, 103 prix distincts ; devises EUR : 97 ; USD : 4 ; PLN : 1 ; TWD : 1 ; relevés du 2020-05-27 au 2026-09-24
 - **Taux BCE** : dernière publication 2026-10-16 (9 devises) ; série journalière 2024-05-17 → 2026-04-10 (PLN, USD, 485 jours) préchargée
-- **Référentiel de départ** : 131 cuvées (aucun prix) ; 139 après le passage
+- **Référentiel de départ** : 155 cuvées (aucun prix) ; 163 après le passage
 
 ## Journal par étape
 

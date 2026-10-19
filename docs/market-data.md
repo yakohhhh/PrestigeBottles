@@ -12,6 +12,11 @@ Contrat d'API : `backend/src/market-data/contract.ts`.
   droits d'usage sont établis. Les sites dont les conditions l'interdisent
   (iDealwine, Vivino, sites des maisons de ventes) ne sont jamais aspirés :
   leurs résultats n'entrent que par flux licencié ou import au format modèle.
+  Seule exception, encadrée : la source `faits-publics`, une liste relue en
+  revue de code de faits publiés (résultat annoncé par une maison ou la presse,
+  transaction publiée, prix public d'un monopole), relevés à la main, un par
+  ligne, avec l'URL de leur page ; aucun robot, aucun texte copié
+  ([donnees-faits-publics.md](donnees-faits-publics.md)).
 - **Aucune donnée inventée.** Sans source configurée, les réponses sont vides
   et l'état est explicite (`databaseConfigured: false`, `storage`, source
   `ignore`, `basis: donnees-insuffisantes`). Sans Supabase, seules des données
@@ -34,7 +39,8 @@ Contrat d'API : `backend/src/market-data/contract.ts`.
   market-sync ───────► │ Wine-Searcher       Liv-ex       │
   (Bearer CRON_SECRET) │ eBay                10 flux licenciés
   ou auto-sync.ts      │ Open Prices (ODbL)               │
-  (mémoire / dév.)     │ Import admin (CSV/JSON)          │
+  (mémoire / dév.)     │ Faits publics (jeu versionné)    │
+                       │ Import admin (CSV/JSON)          │
                        └──────────────┬───────────────────┘
                                       │ connecteurs (market-data/connectors/*)
                                       ▼
@@ -100,6 +106,7 @@ jamais appelée : son statut passe à `ignore` avec la liste des variables manqu
 | `idealwine` | licence | enchères | `IDEALWINE_FEED_URL`, `IDEALWINE_FEED_TOKEN` | Aucune API publique ; CGU interdisant la réutilisation : flux uniquement sur accord écrit. |
 | `sothebys`, `christies`, `acker`, `zachys`, `bonhams`, `baghera`, `drouot`, `winebid` | licence | enchères | `<PREFIX>_FEED_URL`, `<PREFIX>_FEED_TOKEN` (préfixe = id en majuscules) | Flux licencié ou import au format modèle. |
 | `hart-davis-hart` | licence | enchères | `HDH_FEED_URL`, `HDH_FEED_TOKEN` | Idem. |
+| `faits-publics` | public | `enchere_frais_inclus`, `enchere_marteau`, `transaction_bourse`, `prix_marchand` | aucune | Jeu versionné dans le code (`faits-publics.data.ts`) : faits publiés relevés à la main, URL de la page source par ligne, aucun texte copié ; retrait sur demande d'un ayant droit ([donnees-faits-publics.md](donnees-faits-publics.md)). |
 | `import-manuel` | import | toutes natures sauf `vente_plateforme` | aucune | Fichiers dont les droits sont établis (colonne `license` obligatoire). |
 | `prestige-bottles` | interne | `vente_plateforme` | aucune | Écrite par le déclencheur SQL `record_platform_sale` ; la synchronisation recalcule les synthèses des millésimes vendus. |
 
@@ -218,6 +225,21 @@ rattaché au millésime cité dans le nom (« Millésime 2011 ») sinon à une l
 source » : le prix en rayon concerne le produit, quel que soit le millésime en
 rayon ce jour-là.
 
+**Faits publics** — `backend/src/market-data/faits-publics.data.ts`, lu par
+`FaitsPublicsConnector` (aucun appel aux sites cités). Chaque ligne suit le
+gabarit d'import (`parseTemplateJson`, mêmes contrôles qu'un import
+administrateur) et nomme exactement un vin du référentiel ; `raw` garde le
+titre et la date de la page source, la note de conversion (lot, caisse) et la
+version du jeu (`jeu_de_donnees`). Les transactions de bourse publiées sont des
+prix « in bond » (`includes_vat: false`, TVA `ht` dans `raw.canonique`), les
+prix des monopoles sont TTC et restent du contexte (`prix_marchand`). Les taux
+BCE des dates observées sont demandés en une requête Frankfurter par année
+(`/{début}..{fin}`) et rendus dans `fxRates` ; en cas d'échec, avertissement
+et repli date par date à l'ingestion. Passage quotidien, en tête de la phase
+« prix » : rejeu idempotent (`faits-publics:<external_ref>`), une passe ratée
+est reprise le lendemain. Règles de collecte, couverture et retrait :
+[donnees-faits-publics.md](donnees-faits-publics.md).
+
 **grapeminds** — API Wine de grapeminds
 (<https://grapeminds.eu/developers/wine-api>), base
 `GRAPEMINDS_API_URL` (défaut `https://api.grapeminds.eu/public/v1`), en-têtes
@@ -238,7 +260,7 @@ masse et l'enrichissement de bases externes (ou l'entraînement d'IA). D'où :
   automatique, ni bouton « Synchroniser » (l'administration le désactive,
   `POST /market/sync` répond 400 « consultation à la demande uniquement
   (conditions grapeminds) ») ; la ligne `market_sources` (migration
-  `20261019000500_source_grapeminds.sql`) ne sert qu'à afficher l'état ;
+  `20261019000600_source_grapeminds.sql`) ne sert qu'à afficher l'état ;
 - rien n'est écrit dans Supabase ni dans le référentiel du marché ;
 - un appel n'a lieu que lorsqu'un membre connecté ouvre la fiche d'une
   bouteille (`GET /api/market/wine-profile`, session requise, 10 appels /
@@ -291,6 +313,7 @@ créer le vin absent du référentiel.
 | Liv-ex | Adhésion marchand Liv-ex, puis activation de la Price Data API. |
 | grapeminds | Compte développeur sur grapeminds.eu, clé API (plan gratuit : 250 appels / mois) ; usage soumis aux conditions de l'API publique (pas de stockage, attribution). |
 | Open Prices | Aucune démarche : API publique ; respecter l'ODbL (attribution, partage à l'identique des bases dérivées) et un User-Agent identifiant (`OPEN_PRICES_USER_AGENT`). |
+| Faits publics | Aucune démarche : relevé à la main selon les règles de [donnees-faits-publics.md](donnees-faits-publics.md), relu en revue de code. |
 | eBay | Compte développeur (developer.ebay.com), application de production ; demande spécifique pour Marketplace Insights. |
 | Maisons de ventes, iDealwine | Accord écrit de diffusion des résultats (flux ou fichiers), à archiver ; référence du contrat dans la colonne `license`. |
 
@@ -302,7 +325,8 @@ choisit `MemoryMarketStore` (même contrat que `SupabaseMarketStore`) :
 - le référentiel de départ (`referentiel.data.ts`) est chargé au démarrage ;
 - les sources publiques sans clé se synchronisent dans la mémoire du
   processus : Frankfurter (taux BCE), Wikidata (producteurs), Open Prices
-  (prix en rayon ≥ 50 € / 75 cl et cuvées à code-barres) ; les sources à clé
+  (prix en rayon ≥ 50 € / 75 cl et cuvées à code-barres), faits publics
+  (ventes et prix publiés, avec leur page source) ; les sources à clé
   restent `ignore` ; l'import administrateur fonctionne aussi ;
 - synthèses, éligibilité (`is_eligible`) et indices
   (`refresh_market_indices()`) sont recalculés en TypeScript ;
@@ -315,9 +339,12 @@ Les données sont perdues à chaque redémarrage (en développement, à chaque
 rechargement de `ts-node-dev`) puis recollectées par la synchronisation
 automatique. Sur Vercel sans Supabase, chaque instance de fonction a sa propre
 mémoire. `MARKET_MEMORY_STORE=0` désactive ce mode (réponses vides,
-`storage: 'aucun'`, synchronisations `ignore`). Sans vente conclue, les cotes
-restent `donnees-insuffisantes` (tendance et liquidité nulles) : seuls les
-prix marchands (min / moyenne / max) sont publiés.
+`storage: 'aucun'`, synchronisations `ignore`). Sans au moins 3 ventes
+conclues sur 36 mois, une cote reste `donnees-insuffisantes` (tendance et
+liquidité nulles) : seuls les prix marchands (min / moyenne / max) et la
+dernière vente connue sont publiés. Les ventes du jeu `faits-publics` suffisent
+pour quelques dizaines de millésimes seulement (liste dans
+[donnees-faits-publics.md](donnees-faits-publics.md)).
 
 ## Synchronisation automatique
 
@@ -405,9 +432,10 @@ select cron.schedule(
 ## Référentiel de départ
 
 Source unique : `backend/src/market-data/referentiel.data.ts` (idempotent,
-aucun prix) : 60 appellations, 101 producteurs et 131 cuvées notoires
+aucun prix) : 64 appellations, 119 producteurs et 155 cuvées notoires
 (Bordeaux, Bourgogne, Champagne dont non millésimés, Rhône, Loire, Alsace,
-grands vins étrangers), avec des alias usuels pour l'appariement. Les codes
+grands vins étrangers dont 26 espagnols : Ribera del Duero, Rioja, Priorat,
+Toro), avec des alias usuels pour l'appariement. Les codes
 LWIN et identifiants Wikidata sont ajoutés ensuite par leurs connecteurs.
 
 - `supabase/seed/referentiel.sql` est **généré** :
