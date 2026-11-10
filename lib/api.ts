@@ -19,6 +19,7 @@ import type {
   Paginated,
   SyncRunSummary,
   ValuationBasis,
+  WineProfile,
   WineTypeCode,
 } from '@/backend/src/market-data/contract';
 
@@ -47,6 +48,11 @@ export type {
   SyncStatus,
   ValuationBasis,
   ValuationPoint,
+  WineFlavorProfile,
+  WineProfile,
+  WineProfileCandidate,
+  WineProfileConfidence,
+  WineProfileStatus,
   WineTypeCode,
 } from '@/backend/src/market-data/contract';
 
@@ -784,6 +790,23 @@ export async function triggerMarketSync(sourceId?: string): Promise<SyncRunSumma
  */
 export function lookupBottleMarket(request: BottleMarketLookupRequest): Promise<BottleMarketLookup> {
   return requestJson<BottleMarketLookup>('/market/lookup', { method: 'POST', json: request });
+}
+
+export interface WineProfileParams {
+  name: string;
+  vintage: string;
+  appellation?: string;
+  producer?: string;
+  /** Vin grapeminds choisi parmi les candidats (pas de nouvelle recherche). */
+  id?: number;
+}
+
+/**
+ * Fiche du vin (grapeminds) d'une bouteille de cave : session requise, chaque
+ * consultation coûte du quota grapeminds (cache serveur de 24 h).
+ */
+export function fetchWineProfile(params: WineProfileParams): Promise<WineProfile> {
+  return requestJson<WineProfile>(`/market/wine-profile${queryString(params)}`);
 }
 
 /** Administration : import d'un fichier d'observations (gabarit CSV ou JSON). */

@@ -14,6 +14,7 @@ import { getMarketDataServices } from '@/backend/src/market-data/create-services
 import { BottleLookupDto } from '@/backend/src/market-data/dto/bottle-lookup.dto';
 import { ImportRequestDto, TriggerSyncDto } from '@/backend/src/market-data/dto/market-admin.dto';
 import { ListAuctionsQueryDto, ListMarketWinesQueryDto, ListSyncRunsQueryDto } from '@/backend/src/market-data/dto/market-query.dto';
+import { toWineProfileRequest, WineProfileQueryDto } from '@/backend/src/market-data/dto/wine-profile.dto';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -89,6 +90,12 @@ export async function handleMarketRoute(request: NextRequest, path: string, user
       if (route === 'auctions') {
         const query = await validateDto(ListAuctionsQueryDto, searchParams(request));
         return apiJson(await services.query.auctions(query));
+      }
+      if (route === 'wine-profile') {
+        // Fiche grapeminds : consomme du quota, réservée aux membres connectés.
+        if (!user) return apiJson({ statusCode: 401, message: 'Token manquant' }, 401);
+        const query = await validateDto(WineProfileQueryDto, searchParams(request));
+        return apiJson(await services.profile.profile(toWineProfileRequest(query)));
       }
       const barcodeMatch = route.match(/^barcode\/([^/]+)$/);
       if (barcodeMatch) return apiJson(await services.barcode.lookupBarcode(barcodeMatch[1]));

@@ -1,4 +1,5 @@
 import { Body, Controller, Get, HttpCode, Inject, Param, ParseUUIDPipe, Post, Query, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
@@ -13,11 +14,13 @@ import type {
   MarketWineDetail,
   Paginated,
   SyncRunSummary,
+  WineProfile,
 } from './contract';
 import type { MarketDataServices } from './create-services';
 import { BottleLookupDto } from './dto/bottle-lookup.dto';
 import { ImportRequestDto, TriggerSyncDto } from './dto/market-admin.dto';
 import { ListAuctionsQueryDto, ListMarketWinesQueryDto, ListSyncRunsQueryDto } from './dto/market-query.dto';
+import { toWineProfileRequest, WineProfileQueryDto } from './dto/wine-profile.dto';
 import { MARKET_DATA_SERVICES } from './market-data.tokens';
 
 /**
@@ -60,6 +63,17 @@ export class MarketController {
   @UseGuards(JwtAuthGuard)
   lookup(@Body() body: BottleLookupDto): Promise<BottleMarketLookup> {
     return this.services.lookup.lookup(body);
+  }
+
+  /**
+   * Fiche du vin (grapeminds) pour une bouteille de cave : session requise et
+   * 10 appels / minute, chaque consultation coûtant du quota grapeminds.
+   */
+  @Get('wine-profile')
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  wineProfile(@Query() query: WineProfileQueryDto): Promise<WineProfile> {
+    return this.services.profile.profile(toWineProfileRequest(query));
   }
 
   @Get('barcode/:code')
