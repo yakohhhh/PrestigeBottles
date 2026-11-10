@@ -27,9 +27,12 @@ reports/                       # rapports + contre-signature expert (#78)
   Liv-ex, ventes eBay Marketplace Insights, ventes de la plateforme) sur 36 mois.
   Prix marchands, annonces et cotations de bourse n'en font jamais partie.
   Appariement prudent (nom exact, ou similarité trigramme ≥ 0,6 avec marge sur le
-  second candidat), sinon aucun comparable. Le jeu local reste synthétique et
-  chargé uniquement dans les tests. Sans base ou sans au moins 3 ventes, le
-  moteur renvoie `donnees-insuffisantes` : aucun montant (low/mid/high à null).
+  second candidat), sinon aucun comparable. Sans Supabase, `MemoryObservationsSource`
+  applique les mêmes règles aux ventes du stockage mémoire des données de marché
+  (mode `memoire`, instance du processus partagée avec les pages Marché). Le jeu
+  local reste synthétique et chargé uniquement dans les tests. Sans au moins
+  3 ventes, le moteur renvoie `donnees-insuffisantes` : aucun montant
+  (low/mid/high à null).
 - **Synthèse par millésime** : la même fonction (`computeComparableStats`) calcule
   la cote publique `wine_market_summary` après chaque synchronisation ; là,
   moins de 3 ventes donne `donnees-insuffisantes` (aucune estimation publiée,

@@ -76,7 +76,7 @@ export interface FaitPublic {
 }
 
 /** Date du dernier relevé : aucune ligne n'est postérieure. */
-export const FAITS_PUBLICS_VERSION = '2026-10-19';
+export const FAITS_PUBLICS_VERSION = '2026-11-01';
 
 export const FAITS_PUBLICS: readonly FaitPublic[] = [
   {
@@ -4340,6 +4340,16 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
     notes: 'Disponibilité contradictoire sur la page (« 24 available in store now » / « This item is out of stock at your selected store and online »). Le slug de l\'URL cite 2017, le nom affiché 2023 (millésime retenu). Champ « By » : « Vintages Front Line Release ». Date de mise en vente indiquée : 05/02/2026.',
   },
   {
+    wine_name: 'Álvaro Palacios Finca Dofí', producer: 'Álvaro Palacios', vintage: '2024', wine_type: 'vin_rouge',
+    kind: 'prix_marchand', price: 879, currency: 'SEK', format: 'bouteille', lot_quantity: 1, includes_vat: true,
+    observed_at: '2026-11-01', country: 'SE', venue: 'Systembolaget',
+    url: 'https://www.systembolaget.se/produkt/vin/joh-jos-prum-wehlener-sonnenuhr-9459401/',
+    external_ref: 'systembolaget:2026-11-01:vente:alvaro-palacios-finca-dofi:2024:bouteille',
+    license: 'Fait public publié par Systembolaget (fiche produit), cité avec sa source',
+    source_title: 'Finca Dofí Álvaro Palacios, 2024',
+    notes: 'Prix TTC affiché 879 kr, 750 ml (le slug d\'URL est sans rapport, la fiche affiche bien Finca Dofí 2024). Disponibilité : « Begränsat antal online », « Drycken finns i begränsad mängd ».',
+  },
+  {
     wine_name: 'Álvaro Palacios L\'Ermita', producer: 'Álvaro Palacios', vintage: '2019', wine_type: 'vin_rouge',
     kind: 'prix_marchand', price: 8999, currency: 'SEK', format: 'bouteille', lot_quantity: 1, includes_vat: true,
     observed_at: '2026-10-19', country: 'SE', venue: 'Systembolaget',
@@ -4380,6 +4390,26 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
     notes: 'Prix d\'un magnum (1,5 L). Disponibilité au 2026-10-19 : quantité limitée (« Drycken finns i begränsad mängd »).',
   },
   {
+    wine_name: 'Aalto PS', producer: 'Bodegas Aalto', vintage: '2023', wine_type: 'vin_rouge',
+    kind: 'prix_marchand', price: 1199.9, currency: 'NOK', format: 'bouteille', lot_quantity: 1, includes_vat: true,
+    observed_at: '2026-11-01', country: 'NO', venue: 'Vinmonopolet',
+    url: 'https://www.vinmonopolet.no/Land/Spania/Castilla-y-Le%C3%B3n/Ribera-del-Duero/Bod-Aalto-PS-2022/p/9433201',
+    external_ref: 'vinmonopolet:2026-11-01:vente:aalto-ps:2023:bouteille',
+    license: 'Fait public publié par Vinmonopolet (fiche produit), cité avec sa source',
+    source_title: 'Bod. Aalto PS 2023 - Vinmonopolet',
+    notes: 'Fiche affichant « Bod. Aalto PS 2023 », årgang 2023 (slug d\'URL 2022 ignoré), 75 cl ; réserve de millésime affichée par Vinmonopolet. Disponibilité : « Post/Levering: Kan bestilles », « Kan bestilles til alle butikker ».',
+  },
+  {
+    wine_name: 'Mauro Terreus', producer: 'Bodegas Mauro', vintage: '2022', wine_type: 'vin_rouge',
+    kind: 'prix_marchand', price: 1189.9, currency: 'NOK', format: 'bouteille', lot_quantity: 1, includes_vat: true,
+    observed_at: '2026-11-01', country: 'NO', venue: 'Vinmonopolet',
+    url: 'https://www.vinmonopolet.no/Land/Spania/Castilla-y-Le%C3%B3n/Terreus-2021/p/5834201',
+    external_ref: 'vinmonopolet:2026-11-01:vente:mauro-terreus:2022:bouteille',
+    license: 'Fait public publié par Vinmonopolet (fiche produit), cité avec sa source',
+    source_title: 'Terreus 2022 - Vinmonopolet',
+    notes: 'Fiche affichant « Terreus 2022 », producteur « Bod. Mauro », årgang 2022 (slug d\'URL 2021 ignoré), 75 cl. Disponibilité : « Post/Levering: Kan bestilles », « Kan bestilles til alle butikker ».',
+  },
+  {
     wine_name: 'Muga Prado Enea Gran Reserva', producer: 'Bodegas Muga', vintage: '2016', wine_type: 'vin_rouge',
     kind: 'prix_marchand', price: 799, currency: 'SEK', format: 'bouteille', lot_quantity: 1, includes_vat: true,
     observed_at: '2026-10-19', country: 'SE', venue: 'Systembolaget',
@@ -4398,6 +4428,16 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
     license: 'Prix public de Vinmonopolet (site officiel), relevé ponctuel cité avec sa source',
     source_title: 'Prado Enea Gran Reserva 2016',
     notes: 'Disponibilité au 2026-10-19 : sur commande dans tous les magasins (« Kan bestilles til alle butikker »). Producteur affiché : Bod. Muga. Prix au litre affiché : 1173,20 kr/l.',
+  },
+  {
+    wine_name: 'Muga Prado Enea Gran Reserva', producer: 'Bodegas Muga', vintage: '2019', wine_type: 'vin_rouge',
+    kind: 'prix_marchand', price: 1799.9, currency: 'NOK', format: 'magnum', lot_quantity: 1, includes_vat: true,
+    observed_at: '2026-11-01', country: 'NO', venue: 'Vinmonopolet',
+    url: 'https://www.vinmonopolet.no/Land/Spania/Rioja/Prado-Enea-Gran-Reserva-2019/p/9587205',
+    external_ref: 'vinmonopolet:2026-11-01:vente:muga-prado-enea-gran-reserva:2019:magnum',
+    license: 'Fait public publié par Vinmonopolet (fiche produit), cité avec sa source',
+    source_title: 'Prado Enea Gran Reserva 2019 - Vinmonopolet',
+    notes: 'Magnum 150 cl, årgang 2019, producteur « Bod. Muga ». Disponibilité : « Post/Levering: Kan bestilles », « Kan bestilles til alle butikker », « Ikke på lager i noen butikker ».',
   },
   {
     wine_name: 'Alión', producer: 'Bodegas y Viñedos Alión', vintage: '2021', wine_type: 'vin_rouge',
@@ -4960,6 +5000,16 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
     notes: 'Disponibilité au 2026-10-19 : quantité limitée (« Drycken finns i begränsad mängd »).',
   },
   {
+    wine_name: 'La Rioja Alta Gran Reserva 890', producer: 'La Rioja Alta', vintage: '2011', wine_type: 'vin_rouge',
+    kind: 'prix_marchand', price: 2199.9, currency: 'NOK', format: 'bouteille', lot_quantity: 1, includes_vat: true,
+    observed_at: '2026-11-01', country: 'NO', venue: 'Vinmonopolet',
+    url: 'https://www.vinmonopolet.no/Land/Spania/Rioja/La-Rioja-Alta-Gran-Reserva-890-2011/p/5030101',
+    external_ref: 'vinmonopolet:2026-11-01:vente:la-rioja-alta-gran-reserva-890:2011:bouteille',
+    license: 'Fait public publié par Vinmonopolet (fiche produit), cité avec sa source',
+    source_title: 'La Rioja Alta Gran Reserva 890 2011 - Vinmonopolet',
+    notes: '75 cl, årgang 2011. Disponibilité : « Post/Levering: Kan bestilles », « Kan bestilles til alle butikker ».',
+  },
+  {
     wine_name: 'La Rioja Alta Gran Reserva 904', producer: 'La Rioja Alta', vintage: '2016', wine_type: 'vin_rouge',
     kind: 'prix_marchand', price: 173, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_vat: true,
     observed_at: '2026-10-19', country: 'CA', venue: 'LCBO',
@@ -4988,6 +5038,16 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
     license: 'Prix public de Vinmonopolet (site officiel), relevé ponctuel cité avec sa source',
     source_title: 'Rioja Alta Gran Reserva 904 2016',
     notes: 'Disponibilité au 2026-10-19 : sur commande dans tous les magasins (« Kan bestilles til alle butikker », bestillingsutvalget). Prix au litre affiché : 1186,67 kr/l.',
+  },
+  {
+    wine_name: 'La Rioja Alta Gran Reserva 904', producer: 'La Rioja Alta', vintage: '2016', wine_type: 'vin_rouge',
+    kind: 'prix_marchand', price: 1849.9, currency: 'NOK', format: 'magnum', lot_quantity: 1, includes_vat: true,
+    observed_at: '2026-11-01', country: 'NO', venue: 'Vinmonopolet',
+    url: 'https://www.vinmonopolet.no/Land/Spania/Rioja/La-Rioja-Alta-Gran-Reserva-904-2016/p/4317805',
+    external_ref: 'vinmonopolet:2026-11-01:vente:la-rioja-alta-gran-reserva-904:2016:magnum',
+    license: 'Fait public publié par Vinmonopolet (fiche produit), cité avec sa source',
+    source_title: 'La Rioja Alta Gran Reserva 904 2016 - Vinmonopolet',
+    notes: 'Magnum 150 cl, årgang 2016. Disponibilité : « Post/Levering: Kan bestilles », « Kan bestilles til alle butikker ».',
   },
   {
     wine_name: 'Laurent-Perrier Grand Siècle', producer: 'Laurent-Perrier', vintage: 'NV', wine_type: 'champagne',
@@ -5088,6 +5148,16 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
     license: 'Prix public de Vinmonopolet (site officiel), relevé ponctuel cité avec sa source',
     source_title: 'Castillo Ygay Gran Reserva Especial 2012',
     notes: 'Rødvin. Disponibilité au 2026-10-19 : bouton « Kjøp » affiché, aucune mention de rupture (bestillingsutvalget). Prix au litre affiché : 3999,87 kr/l.',
+  },
+  {
+    wine_name: 'Marqués de Murrieta Castillo Ygay Gran Reserva Especial', producer: 'Marqués de Murrieta', vintage: '2012', wine_type: 'vin_rouge',
+    kind: 'prix_marchand', price: 6999.9, currency: 'NOK', format: 'magnum', lot_quantity: 1, includes_vat: true,
+    observed_at: '2026-11-01', country: 'NO', venue: 'Vinmonopolet',
+    url: 'https://vinmonopolet.no/Land/Spania/Castillo-Ygay-Gran-Reserva-Especial-2010/p/773105',
+    external_ref: 'vinmonopolet:2026-11-01:vente:marques-de-murrieta-castillo-ygay-gran-reserva-especial:2012:magnum',
+    license: 'Fait public publié par Vinmonopolet (fiche produit), cité avec sa source',
+    source_title: 'Castillo Ygay Gran Reserva Especial 2012 - Vinmonopolet',
+    notes: 'Fiche affichant « Castillo Ygay Gran Reserva Especial 2012 », årgang 2012 (slug d\'URL 2010 ignoré), magnum 150 cl. Disponibilité : « Post/Levering: Kan bestilles », « Kan bestilles til alle butikker ».',
   },
   {
     wine_name: 'Dom Pérignon', producer: 'Moët & Chandon', vintage: '2013', wine_type: 'champagne',
