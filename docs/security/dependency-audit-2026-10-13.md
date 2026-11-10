@@ -1,5 +1,7 @@
 # Audit des dépendances — 13 octobre 2026 (#61)
 
+Résultat historique : les exceptions décrites ici ont été retirées le 10 novembre. Voir l'[audit du 10 novembre](dependency-audit-2026-11-10.md) (#192).
+
 Depuis le 5 octobre, l'audit npm bloquant échoue sur `main` (workflow *Dependency audit* planifié) et dans les jobs **Test** et **Mobile** de toutes les PR, sans modification du lockfile : de nouveaux avis de sécurité visent des versions déjà installées. Le job Test s'arrête à l'audit, donc les tests unitaires ne tournent plus, et les PR Dependabot ne peuvent pas passer non plus.
 
 Commande : `npm audit --package-lock-only --audit-level=high --json`, à la racine puis dans `mobile/`. Les annotations ajoutées à `scripts/github/audit.mjs` listent désormais chaque paquet vulnérable dans la PR.

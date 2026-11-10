@@ -1,29 +1,4 @@
 {
-  "$comment": "Exceptions à l'audit npm bloquant (#61), lues par scripts/github/audit.mjs et décidées le 2026-10-14 (PR #157). Chaque entrée est justifiée, rattachée à un ticket et expire au plus tard 92 jours après sa création : passé sa date, l'avis redevient bloquant. Tout autre avis high/critical reste bloquant. Voir docs/security/dependency-audit-2026-10-13.md.",
-  "advisories": [
-    {
-      "id": "GHSA-vfj7-8cjw-p6xm",
-      "package": "braces",
-      "scopes": ["web-backend", "mobile"],
-      "expires": "2026-11-14",
-      "ticket": "#61",
-      "reason": "Aucune version corrigée : l'avis vise braces jusqu'à 3.0.3, dernière version publiée. Côté web, braces n'est installé que pour le développement (ESLint via eslint-config-next → fast-glob → micromatch, ts-node-dev → chokidar, lint-staged). Côté mobile, il sert à l'outillage de build (Metro, Jest, Expo CLI) et n'est pas embarqué dans l'application. Ces outils n'étendent que des motifs de fichiers écrits dans le dépôt : aucune donnée utilisateur n'atteint l'expansion d'accolades."
-    },
-    {
-      "id": "GHSA-86w9-cpqp-85rv",
-      "package": "node-forge",
-      "scopes": ["mobile"],
-      "expires": "2026-11-14",
-      "ticket": "#61",
-      "reason": "Aucune version corrigée : l'avis vise node-forge jusqu'à 1.4.0, la version installée. node-forge n'est utilisé que par Expo CLI (@expo/code-signing-certificates) pour signer les mises à jour EAS. L'application n'utilise ni expo-updates ni la signature de code : la vérification de signature RSA concernée n'est jamais exécutée."
-    },
-    {
-      "id": "GHSA-68fv-2mgg-jv7q",
-      "package": "source-map-js",
-      "scopes": ["web-backend", "mobile"],
-      "expires": "2026-10-28",
-      "ticket": "#61",
-      "reason": "Correctif publié mais pas encore appliqué : lancer `npm update source-map-js` à la racine et dans mobile/, puis supprimer cette entrée. source-map-js sert à PostCSS et à l'outillage CSS pendant la compilation ; aucune source map fournie par un utilisateur n'est traitée à l'exécution."
-    }
-  ]
+  "$comment": "Exceptions à l'audit npm bloquant, lues par scripts/github/audit.mjs. Chaque entrée est justifiée, rattachée à un ticket ouvert et expire au plus tard 92 jours après sa création : passé sa date, l'avis redevient bloquant. Tout autre avis high/critical reste bloquant. Aucune exception en cours depuis le 2026-11-10 (#192) : voir docs/security/dependency-audit-2026-11-10.md.",
+  "advisories": []
 }
