@@ -4720,16 +4720,6 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
     notes: 'Disponibilité au 2026-10-19 : quantité limitée (« Drycken finns i begränsad mängd »).',
   },
   {
-    wine_name: 'Pingus', producer: 'Dominio de Pingus', vintage: '2022', wine_type: 'vin_rouge',
-    kind: 'prix_marchand', price: 10759, currency: 'SEK', format: 'bouteille', lot_quantity: 1, includes_vat: true,
-    observed_at: '2026-11-01', country: 'SE', venue: 'Systembolaget',
-    url: 'https://www.systembolaget.se/produkt/vin/pingus-9038501/',
-    external_ref: 'systembolaget:2026-11-01:vente:pingus:2022:bouteille',
-    license: 'Fait public publié par Systembolaget (fiche produit), cité avec sa source',
-    source_title: 'Pingus 2022',
-    notes: 'Prix TTC affiché 10 759 kr, 750 ml. Disponibilité affichée : « Begränsat antal online », « Drycken finns i begränsad mängd ».',
-  },
-  {
     wine_name: 'Guigal Côte-Rôtie La Landonne', producer: 'E. Guigal', vintage: '2017', wine_type: 'vin_rouge',
     kind: 'prix_marchand', price: 550, currency: 'CAD', format: 'bouteille', lot_quantity: 1, includes_vat: true,
     observed_at: '2026-10-19', country: 'CA', venue: 'LCBO',
@@ -5518,16 +5508,6 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
     license: 'Prix public de Vinmonopolet (site officiel), relevé ponctuel cité avec sa source',
     source_title: 'Vega Sicilia Valbuena 5° 2021',
     notes: 'Disponibilité au 2026-10-19 : achetable en magasin là où l\'article est en stock ; vente à distance : « Utsolgt » (bestillingsutvalget). Prix au litre affiché : 2266,53 kr/l.',
-  },
-  {
-    wine_name: 'Vega Sicilia Valbuena 5º', producer: 'Vega Sicilia', vintage: '2021', wine_type: 'vin_rouge',
-    kind: 'prix_marchand', price: 1699.9, currency: 'NOK', format: 'bouteille', lot_quantity: 1, includes_vat: true,
-    observed_at: '2026-11-01', country: 'NO', venue: 'Vinmonopolet',
-    url: 'https://www.vinmonopolet.no/Land/Spania/Castilla-y-Le%C3%B3n/Ribera-del-Duero/Vega-Sicilia-Valbuena-5%C2%B0-2020/p/4348701',
-    external_ref: 'vinmonopolet:2026-11-01:vente:vega-sicilia-valbuena-5:2021:bouteille',
-    license: 'Fait public publié par Vinmonopolet (fiche produit), cité avec sa source',
-    source_title: 'Vega Sicilia Valbuena 5° 2021 - Vinmonopolet',
-    notes: 'Fiche affichant « Vega Sicilia Valbuena 5° 2021 », årgang 2021 (slug d\'URL 2020 ignoré), 75 cl. Mention « Vi tar forbehold om at varen som leveres kan ha en annen årgang/etikett enn oppgitt ». Disponibilité : « Post/Levering: Kan bestilles », « Kan bestilles til alle butikker ».',
   },
   {
     wine_name: 'Veuve Clicquot La Grande Dame', producer: 'Veuve Clicquot Ponsardin', vintage: '2018', wine_type: 'champagne',

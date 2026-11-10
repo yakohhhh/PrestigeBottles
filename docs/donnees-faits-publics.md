@@ -24,16 +24,16 @@ migration `supabase/migrations/20261019000500_source_faits_publics.sql`.
 | Nature | Lignes | Dont 36 derniers mois |
 | --- | ---: | ---: |
 | Enchère, frais acheteur inclus (`enchere_frais_inclus`) | 324 | 249 |
-| Prix public de monopole (TTC) (`prix_marchand`) | 125 | 125 |
+| Prix public de monopole (TTC) (`prix_marchand`) | 123 | 123 |
 | Enchère, prix marteau (+ taux de frais publié) (`enchere_marteau`) | 83 | 83 |
 | Transaction de bourse (in bond) (`transaction_bourse`) | 16 | 16 |
-| **Total** | **548** | **473** |
+| **Total** | **546** | **471** |
 
-Répartition par année : 2010 (1), 2020 (14), 2021 (36), 2022 (9), 2023 (40), 2024 (99), 2025 (119), 2026 (230).
+Répartition par année : 2010 (1), 2020 (14), 2021 (36), 2022 (9), 2023 (40), 2024 (99), 2025 (119), 2026 (228).
 
-Maisons de ventes, bourse et monopoles (20) : Waddington's (90), Acker (73), Systembolaget (62), Sotheby's (48), Vinmonopolet (47), Millon (45), Strauss & Co (30), Baghera/wines (26), Christie's (22), Zachys (17), Hôtel des Ventes de Lyon (16), Liv-ex (16), Bonhams (14), Hôtel des Ventes Bordeaux Quinconces (12), LCBO (11), Hôtel des ventes d'Avignon (10), SAQ (5), Hart Davis Hart (2), Finarte (1), Langton's (1).
+Maisons de ventes, bourse et monopoles (20) : Waddington's (90), Acker (73), Systembolaget (61), Sotheby's (48), Vinmonopolet (46), Millon (45), Strauss & Co (30), Baghera/wines (26), Christie's (22), Zachys (17), Hôtel des Ventes de Lyon (16), Liv-ex (16), Bonhams (14), Hôtel des Ventes Bordeaux Quinconces (12), LCBO (11), Hôtel des ventes d'Avignon (10), SAQ (5), Hart Davis Hart (2), Finarte (1), Langton's (1).
 
-Pages sources par site (24 sites, 338 pages) : wineindustryadvisor.com (81), waddingtons.ca (78), systembolaget.se (62), vinmonopolet.no (47), millon.com (45), decanter.com (42), straussart.co.za (30), auction.zachys.com (17), wineinvestment.com (17), liv-ex.com (16), lyon-encheres.fr (16), thedrinksbusiness.com (16), bonhams.com (12), hdv-quinconces.com (12), macaubusiness.com (12), wine.waddingtons.ca (12), lcbo.com (11), avignon-encheres.com (10), saq.com (5), sothebys.com (2), winespectator.com (2), businesswire.com (1), endeavourgroup.com.au (1), winenews.it (1).
+Pages sources par site (24 sites, 336 pages) : wineindustryadvisor.com (81), waddingtons.ca (78), systembolaget.se (61), vinmonopolet.no (46), millon.com (45), decanter.com (42), straussart.co.za (30), auction.zachys.com (17), wineinvestment.com (17), liv-ex.com (16), lyon-encheres.fr (16), thedrinksbusiness.com (16), bonhams.com (12), hdv-quinconces.com (12), macaubusiness.com (12), wine.waddingtons.ca (12), lcbo.com (11), avignon-encheres.com (10), saq.com (5), sothebys.com (2), winespectator.com (2), businesswire.com (1), endeavourgroup.com.au (1), winenews.it (1).
 
 93 vins du référentiel, 370 couples vin × millésime.
 
@@ -71,7 +71,11 @@ Relevé du 2026-11-01 (vins d'Espagne, prix de monopoles) : les 10 nouvelles
 lignes ont été relues sur leur fiche par un vérificateur qui n'avait pas
 collecté, sans connaître le prix attendu : 9 confirmées (prix identique au
 centime), 1 non vérifiable (SAQ, Clos Mogador 2022, vendu par loterie avec
-une disponibilité contradictoire), retirée.
+une disponibilité contradictoire), retirée. En revue, 2 des lignes confirmées
+ont aussi été retirées : Pingus 2022 (Systembolaget, 9038501) et Valbuena 5º
+2021 (Vinmonopolet, 4348701) reprenaient la fiche et le prix du relevé du
+2026-10-19 sous une autre forme d'URL. Comme les 12 autres prix inchangés, un
+prix de monopole déjà relevé sur la même fiche n'est pas une nouvelle ligne.
 
 ## Ce qui entre, ce qui n'entre pas
 
