@@ -52,17 +52,17 @@ Source : `docs/demo/rapport-pipeline.md`.
 - Calcul : médiane et quartiles pondérés par l'ancienneté (demi-vie d'un an), explication pas à pas.
 - Une **cote** exige au moins 3 ventes conclues ; un prix de magasin n'est **jamais** présenté comme une valeur de revente.
 
-Source : `backend/src/market/explainable-estimate.ts`, 848 tests verts.
+Source : `backend/src/market/explainable-estimate.ts`, 910 tests verts.
 
 ---
 
-## Constat clé — le verrou n'est plus technique
+## Constat clé — le verrou, c'est la couverture
 
 - **1,8 %** des prix de vin en euros de la base ouverte Open Prices atteignent 50 € (13 sur 720, mesure du 19/10/2026).
-- **0** vente conclue dans les sources ouvertes, donc **aucune cote publiable** aujourd'hui.
+- **29** cotes publiables seulement, issues de 539 faits publics relevés à la main avec leur source (contrôle indépendant : 44 sur 45 confirmés). Aucune API ouverte ne fournit de vente conclue.
 - Le marché existe pourtant : iDealwine a adjugé **309 924 bouteilles (équivalent 75 cl)** en 2025, à **137 €** en moyenne ([baromètre iDealwine 2026](https://www.idealwine.info/?p=21242)).
 
-→ La prochaine étape est **contractuelle** : obtenir un échantillon de ventes sous licence (Liv-ex, maisons de ventes) ou des ventes eBay via son API officielle.
+→ La prochaine étape est **contractuelle** : élargir la couverture avec des ventes sous licence (maisons de ventes, Liv-ex) ou les ventes eBay via son API officielle.
 
 ---
 

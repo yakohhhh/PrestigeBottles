@@ -1,6 +1,7 @@
 import { databaseConfigured } from '../database/supabase-admin';
 import { createConnectors } from './connectors';
 import { FrankfurterClient } from './connectors/frankfurter.connector';
+import { GrapemindsClient } from './connectors/grapeminds';
 import { OpenFoodFactsClient } from './connectors/open-food-facts';
 import type { MarketStorage } from './contract';
 import { envValue } from './env';
@@ -14,6 +15,7 @@ import { MarketSyncService } from './market-sync.service';
 import type { MarketStore } from './store';
 import { SupabaseMarketStore } from './supabase-store';
 import type { FetchLike, MarketConnector } from './types';
+import { WineProfileService } from './wine-profile.service';
 
 export interface MarketDataServices {
   /** `supabase` (persistant), `memoire` (Supabase non configuré, perdu au redémarrage) ou `aucun`. */
@@ -28,6 +30,11 @@ export interface MarketDataServices {
   barcode: OpenFoodFactsClient;
   /** Ventes et prix connus pour une bouteille de cave. */
   lookup: BottleMarketLookupService;
+  /**
+   * Fiche du vin (grapeminds) consultée à la demande : jamais synchronisée ni
+   * stockée en base, cache mémoire de courte durée (conditions grapeminds).
+   */
+  profile: WineProfileService;
 }
 
 export interface MarketDataServicesOptions {
@@ -88,6 +95,7 @@ export function createMarketDataServices(options: MarketDataServicesOptions = {}
     sync,
     barcode: new OpenFoodFactsClient({ fetch: options.fetch, sleep: options.sleep }),
     lookup: new BottleMarketLookupService(query, { fetch: options.fetch }),
+    profile: new WineProfileService(new GrapemindsClient({ fetch: options.fetch, sleep: options.sleep }), { now: options.now }),
   };
 }
 

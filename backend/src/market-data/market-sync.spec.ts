@@ -144,6 +144,8 @@ describe('MarketSyncService', () => {
     const { sync } = setup([connector]);
     expect((await sync.run('winebid'))[0]).toMatchObject({ sourceId: 'winebid', status: 'succes', itemsInserted: 1 });
     await expect(sync.run('open-food-facts')).rejects.toThrow(/ne se synchronise pas/);
+    // grapeminds : conditions d'utilisation, jamais de collecte (même déclenchée par un administrateur).
+    await expect(sync.run('grapeminds')).rejects.toThrow(/consultation à la demande uniquement \(conditions grapeminds\)/);
     await expect(sync.run('inconnue')).rejects.toThrow(/Source inconnue/);
   });
 
