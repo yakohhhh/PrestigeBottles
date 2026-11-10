@@ -1,7 +1,7 @@
 import { Inject, Module, type OnApplicationBootstrap, type OnApplicationShutdown } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
 import { startMarketAutoSync, stopMarketAutoSync } from './auto-sync';
-import { createMarketDataServices, type MarketDataServices } from './create-services';
+import { getMarketDataServices, type MarketDataServices } from './create-services';
 import { MARKET_DATA_SERVICES } from './market-data.tokens';
 import { MarketController } from './market.controller';
 
@@ -14,7 +14,8 @@ import { MarketController } from './market.controller';
 @Module({
   imports: [AuthModule],
   controllers: [MarketController],
-  providers: [{ provide: MARKET_DATA_SERVICES, useFactory: () => createMarketDataServices() }],
+  // Instance du processus : la valorisation des caves (`market/sources`) lit le même stockage mémoire.
+  providers: [{ provide: MARKET_DATA_SERVICES, useFactory: () => getMarketDataServices() }],
   exports: [MARKET_DATA_SERVICES],
 })
 export class MarketDataModule implements OnApplicationBootstrap, OnApplicationShutdown {

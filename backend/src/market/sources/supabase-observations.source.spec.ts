@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { MarketValuationService } from '../market-valuation.service';
 import { createMarketSources } from '.';
 import { LocalSnapshotSource } from './local-snapshot.source';
+import { MemoryObservationsSource } from './memory-observations.source';
 import { SupabaseObservationsSource } from './supabase-observations.source';
 
 function client(tables: Record<string, unknown[]>, searchHits: unknown[]) {
@@ -62,9 +63,14 @@ describe('SupabaseObservationsSource', () => {
     expect(await new SupabaseObservationsSource(() => db, () => false).findComparables({ nom: 'Pichon', millesime: '2010' })).toEqual([]);
   });
 
-  it('n\'ajoute la source base qu\'avec Supabase configuré', () => {
+  it('lit les ventes en base avec Supabase configuré, sinon dans le stockage mémoire des données de marché', () => {
     const local = new LocalSnapshotSource();
-    expect(createMarketSources(local, () => false)).toEqual([local]);
-    expect(createMarketSources(local, () => true)[1]).toBeInstanceOf(SupabaseObservationsSource);
+    const withoutDatabase = createMarketSources(local, () => false);
+    expect(withoutDatabase).toHaveLength(2);
+    expect(withoutDatabase[0]).toBe(local);
+    expect(withoutDatabase[1]).toBeInstanceOf(MemoryObservationsSource);
+    const withDatabase = createMarketSources(local, () => true);
+    expect(withDatabase).toHaveLength(2);
+    expect(withDatabase[1]).toBeInstanceOf(SupabaseObservationsSource);
   });
 });

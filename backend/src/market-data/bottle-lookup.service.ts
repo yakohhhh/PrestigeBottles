@@ -8,7 +8,7 @@ import type {
 import { envUrl, envValue } from './env';
 import { requestJson, safeErrorMessage } from './http';
 import type { MarketQueryService } from './market-query.service';
-import { normalizeWineName } from '../market/wine-name';
+import { pickMarketWine } from '../market/wine-name';
 import { MIN_BOTTLE_PRICE_EUR } from '../shared/eligibility';
 import type { FetchLike } from './types';
 
@@ -116,15 +116,10 @@ export class BottleMarketLookupService {
     return parts.join(' ');
   }
 
-  /** Même vin et même millésime dans le référentiel (y compris sous le seuil d'éligibilité). */
+  /** Même vin et même millésime dans le référentiel, y compris sous le seuil d'éligibilité (`pickMarketWine`). */
   private async findMarketWine(request: BottleMarketLookupRequest): Promise<MarketWineDetail | null> {
     const page = await this.query.listWines({ search: request.name, eligibleOnly: false, pageSize: 20 });
-    const wanted = normalizeWineName(request.name);
-    const candidates = page.items.filter((wine) => wine.vintage === request.vintage);
-    const best =
-      candidates.find((wine) => normalizeWineName(wine.wineName) === wanted) ??
-      candidates.find((wine) => normalizeWineName(wine.wineName).includes(wanted) || wanted.includes(normalizeWineName(wine.wineName))) ??
-      null;
+    const best = pickMarketWine(page.items, request.name, request.vintage);
     return best ? this.query.wineDetail(best.wineVintageId) : null;
   }
 

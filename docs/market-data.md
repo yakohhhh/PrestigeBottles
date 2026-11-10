@@ -63,6 +63,7 @@ Contrat d'API : `backend/src/market-data/contract.ts`.
   MarketQueryService → /api/market/* (NestJS ou backend embarqué)
     └ sans Supabase : MemoryMarketQueries sur MemoryMarketStore (storage: memoire)
   SupabaseObservationsSource → moteur de valorisation des caves (insights, OCR)
+    └ sans Supabase : MemoryObservationsSource sur le même MemoryMarketStore
 ```
 
 Fichiers principaux (`backend/src/market-data/`) :
@@ -522,8 +523,10 @@ la valorisation des caves (`computeComparableStats`) :
   conclue n'est connue).
 
 La valorisation des caves (`MarketValuationService`) lit les mêmes ventes via
-`SupabaseObservationsSource` ; sans base ou sans assez de ventes, son repli
-heuristique documenté (`basis: repli-heuristique`) reste inchangé.
+`SupabaseObservationsSource`, ou sans Supabase via `MemoryObservationsSource`
+(stockage mémoire du processus, celui des pages Marché) : la fiche d'une
+bouteille de cave affiche la même cote que la page Marché. Avec moins de 3
+ventes conclues, elle renvoie `donnees-insuffisantes`, sans aucun montant.
 
 ## API de lecture
 
