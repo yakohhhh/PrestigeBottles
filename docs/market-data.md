@@ -98,6 +98,7 @@ jamais appelée : son statut passe à `ignore` avec la liste des variables manqu
 | `wikidata` | public | `producers` (nom, `wikidata_id`, pays, région déduite, site) | aucune | CC0. Référentiel uniquement, jamais de prix. User-Agent descriptif obligatoire. |
 | `lwin` | import | `producers`, `appellations`, `wines.lwin7` | `LWIN_CSV_URL` | Licence Creative Commons de Liv-ex ; fichier officiel téléchargé depuis liv-ex.com/lwin. Vins et fortifiés seulement. |
 | `open-food-facts` | public | identification par code-barres (`GET /api/market/barcode/:code`) | aucune | ODbL ; jamais de prix ; pas de synchronisation. |
+| `grapeminds` | clé API | rien en base : fiche du vin à la demande (`GET /api/market/wine-profile`) | `GRAPEMINDS_API_KEY` | Conditions grapeminds : ni stockage ni archivage, ni aspiration, ni enrichissement de bases externes ; attribution « Données grapeminds ». Jamais synchronisée (voir plus bas). |
 | `global-wine-score` | clé API | `wine_vintages.critic_score` | `GLOBAL_WINE_SCORE_TOKEN` | Plan d'API GlobalWineScore (10 requêtes / minute respectées). |
 | `wine-searcher` | clé API | `prix_marchand` (moyenne, min, max) | `WINE_SEARCHER_API_KEY` | Contrat commercial « Trade API ». Contexte, jamais une vente. |
 | `open-prices` | public | `prix_marchand` (prix relevés en rayon / sur ticket), cuvées à code-barres | aucune | Open Prices d'Open Food Facts, base ODbL, API sans clé (attribution « Open Prices (Open Food Facts) », User-Agent identifiant l'application). Contexte, jamais une vente. |
@@ -240,6 +241,63 @@ et repli date par date à l'ingestion. Passage quotidien, en tête de la phase
 est reprise le lendemain. Règles de collecte, couverture et retrait :
 [donnees-faits-publics.md](donnees-faits-publics.md).
 
+**grapeminds** — API Wine de grapeminds
+(<https://grapeminds.eu/developers/wine-api>), base
+`GRAPEMINDS_API_URL` (défaut `https://api.grapeminds.eu/public/v1`), en-têtes
+`Authorization: Bearer <GRAPEMINDS_API_KEY>`, `Accept: application/json`,
+`Accept-Language: fr`. Elle décrit un vin : producteur, région, couleur et
+type, cépages, description, notes de dégustation, accords mets-vins, profil
+gustatif (sucrosité, acidité, tanins, alcool, corps, longueur, entiers de 1 à
+10) et fenêtre de dégustation (`/drinking-periods/{id}?lang=fr`, `from` / `to`
+en années **après le millésime**, converties en années civiles ; un vin non
+millésimé n'a pas de fenêtre). Aucun prix.
+
+*Consultation à la demande uniquement.* Les conditions
+(<https://grapeminds.eu/terms-publicapi>) réservent les données à l'usage
+interne de l'intégration et interdisent, sans accord écrit, leur stockage ou
+archivage permanent, leur réutilisation hors de cet usage, l'aspiration en
+masse et l'enrichissement de bases externes (ou l'entraînement d'IA). D'où :
+- aucun connecteur dans `createConnectors()` : ni cron, ni synchronisation
+  automatique, ni bouton « Synchroniser » (l'administration le désactive,
+  `POST /market/sync` répond 400 « consultation à la demande uniquement
+  (conditions grapeminds) ») ; la ligne `market_sources` (migration
+  `20261019000600_source_grapeminds.sql`) ne sert qu'à afficher l'état ;
+- rien n'est écrit dans Supabase ni dans le référentiel du marché ;
+- un appel n'a lieu que lorsqu'un membre connecté ouvre la fiche d'une
+  bouteille (`GET /api/market/wine-profile`, session requise, 10 appels /
+  minute) : recherche, fiche, fenêtre, soit 3 appels au plus ;
+- cache **en mémoire** du processus, par chemin et langue
+  (`GRAPEMINDS_CACHE_TTL_MS`, défaut 24 h ; 500 entrées au plus,
+  `GRAPEMINDS_CACHE_MAX_ENTRIES`), perdu au redémarrage ; les erreurs et le
+  « contenu en cours de génération » ne sont pas mis en cache ; une fiche
+  reçue sans texte français (grapeminds génère ses traductions à la demande,
+  `contentLanguage: 'en'`) n'est gardée que 15 minutes ;
+- attribution « Données grapeminds » avec lien sur la carte « Fiche du vin ».
+
+*Quota.* Plan gratuit : 250 appels par **mois** partagés par toutes les clés du
+compte (60 / minute, 5 / seconde, rafale de 10) ; chaque appel compte, `/ping`
+compris. Le client lit `X-Monthly-Limit` / `X-Monthly-Remaining` et refuse
+d'appeler dès qu'il reste `GRAPEMINDS_MIN_REMAINING` appels (défaut 5) :
+statut `quota-epuise`. Un 429 n'est réessayé qu'une fois, et seulement si
+`Retry-After` ≤ 2 s ; 401 / 403 → `non-autorise` ; erreur réseau ou délai
+(`GRAPEMINDS_TIMEOUT_MS`, défaut 8 s) → `indisponible`. Un 404
+`{ generating: true }` sur la fenêtre signifie qu'elle est en cours de
+génération : la carte propose de réessayer (~30 s), sans relance automatique.
+La clé n'apparaît jamais dans une URL, un message d'erreur ou un journal.
+
+*Rapprochement.* La recherche (`/wines/search?q=`) ne trie pas comme on
+l'attend : « Chateau Margaux » renvoie d'abord « Pavillon Rouge du Château
+Margaux », puis « Pavillon Blanc » et « Château Rauzan-Gassies » rangé sous le
+producteur « Chateau Margaux ». `pickGrapemindsMatch`
+(`connectors/grapeminds-match.ts`) note chaque candidat : rappel des mots du
+nom demandé, précision sur la partie cuvée du libellé (après la virgule),
+bonus si le producteur du candidat figure dans la demande, pénalités pour les
+mots forts absents de la demande (davantage pour « pavillon », « second »,
+« blanc »…). « Rapprochement probable » au-dessus de 0,8 avec 0,05 d'avance sur
+le vin suivant, « incertain » sinon (la carte demande de vérifier), aucun vin
+retenu sous 0,5. Le membre peut choisir un autre candidat (`id=` : pas de
+nouvelle recherche, confiance « choisi »).
+
 **Flux licenciés** — `GET <PREFIX>_FEED_URL` avec
 `Authorization: Bearer <PREFIX>_FEED_TOKEN`, réponse JSON (tableau d'`ImportRow`
 ou `{ "rows": [...] }`) ou CSV aux en-têtes du gabarit. Seules les natures
@@ -254,6 +312,7 @@ créer le vin absent du référentiel.
 | GlobalWineScore | Demande d'accès API sur globalwinescore.com (plans payants). |
 | Wine-Searcher | Offre « Trade / API » sur wine-searcher.com/trade (contrat commercial). |
 | Liv-ex | Adhésion marchand Liv-ex, puis activation de la Price Data API. |
+| grapeminds | Compte développeur sur grapeminds.eu, clé API (plan gratuit : 250 appels / mois) ; usage soumis aux conditions de l'API publique (pas de stockage, attribution). |
 | Open Prices | Aucune démarche : API publique ; respecter l'ODbL (attribution, partage à l'identique des bases dérivées) et un User-Agent identifiant (`OPEN_PRICES_USER_AGENT`). |
 | Faits publics | Aucune démarche : relevé à la main selon les règles de [donnees-faits-publics.md](donnees-faits-publics.md), relu en revue de code. |
 | eBay | Compte développeur (developer.ebay.com), application de production ; demande spécifique pour Marketplace Insights. |
@@ -479,6 +538,7 @@ ventes conclues, elle renvoie `donnees-insuffisantes`, sans aucun montant.
 | `GET /api/market/auctions` | public | `auction_results` paginé (`region`, `wineType`, `sourceId`, `from`) |
 | `GET /api/market/sources` | public | statut des sources (`configured` calculé depuis l'environnement) |
 | `GET /api/market/barcode/:code` | public | identification Open Food Facts, sans prix |
+| `GET /api/market/wine-profile?name=&vintage=&appellation=&producer=&id=` | session, 10 / min | fiche du vin grapeminds (`WineProfile`) : `status` (`ok`, `non-configure`, `introuvable`, `quota-epuise`, `non-autorise`, `indisponible`), vin rapproché et confiance, candidats, cépages, description, accords, profil gustatif, fenêtre en années civiles, quota, attribution ; jamais stockée |
 | `GET /api/market/sync-runs` | admin | journal |
 | `POST /api/market/sync`, `POST /api/market/import` | admin | voir plus haut |
 
