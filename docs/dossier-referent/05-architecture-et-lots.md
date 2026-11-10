@@ -56,7 +56,7 @@ Responsables **pressentis**, à confirmer en réunion d'équipe. Ils sont propos
 | | |
 | --- | --- |
 | Périmètre | Sources, schéma canonique, pipeline d'ingestion, référentiel des vins, journal. |
-| Existant (preuve) | `backend/src/market-data/` (10 connecteurs, schéma canonique, pipeline en 7 étapes journalisées), `supabase/migrations/` (8 migrations), `supabase/seed/referentiel.sql` (131 vins), démo `npm run demo:pipeline`. |
+| Existant (preuve) | `backend/src/market-data/` (10 connecteurs + client grapeminds à la demande, schéma canonique, pipeline en 7 étapes journalisées), `supabase/migrations/` (9 migrations), `supabase/seed/referentiel.sql` (131 vins), démo `npm run demo:pipeline`. |
 | Difficultés techniques | Rapprocher des libellés hétérogènes (« Ch. Margaux », code-barres, LWIN) sans faux positifs ; millésime absent des données de détail ; conversion des devises datée ; dédoublonnage entre sources qui republient la même vente. |
 | Dépendances | Licences des sources de transactions (Lot Conformité) ; Supabase configuré pour la persistance. |
 | Risques | **Couverture** : 1,8 % seulement des prix de vin ouverts dépassent 50 € (voir [04](04-hypotheses-a-verifier.md)). **Droits** : aucune réutilisation sans accord écrit. |

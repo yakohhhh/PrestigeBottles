@@ -7,7 +7,7 @@ import { parseTemplate } from './import-template';
 import type { IngestReport, MarketIngestionService } from './ingestion.service';
 import type { MarketSummaryService } from './market-summary.service';
 import { defaultClock, type Clock } from './pipeline-journal';
-import { importableSourceIds, sourceDefinition } from './registry';
+import { importableSourceIds, ON_DEMAND_SOURCE_IDS, sourceDefinition } from './registry';
 import type { MarketStore, SourceRow } from './store';
 import type { ConnectorPhase, FetchLike, MarketConnector, SyncContext, TrackedWine } from './types';
 
@@ -130,7 +130,13 @@ export class MarketSyncService {
   async run(sourceId: string, triggeredBy: Trigger = 'admin'): Promise<SyncRunSummary[]> {
     const connector = this.connector(sourceId);
     if (!connector) {
-      if (sourceDefinition(sourceId)) throw new BadRequestException(`La source ${sourceId} ne se synchronise pas (import ou recherche à la demande)`);
+      if (sourceId === 'grapeminds') {
+        throw new BadRequestException('La source grapeminds ne se synchronise pas : consultation à la demande uniquement (conditions grapeminds)');
+      }
+      if (sourceDefinition(sourceId)) {
+        const reason = ON_DEMAND_SOURCE_IDS.includes(sourceId) ? 'recherche à la demande' : 'import ou recherche à la demande';
+        throw new BadRequestException(`La source ${sourceId} ne se synchronise pas (${reason})`);
+      }
       throw new NotFoundException(`Source inconnue : ${sourceId}`);
     }
     if (!this.dbConfigured()) return [summary(sourceId, 'ignore', this.now().toISOString(), { error: 'Base de données non configurée' })];

@@ -165,7 +165,7 @@ il redevient bloquant. Un paquet n'est accepté que si tous les avis
 high/critical qui l'atteignent sont couverts ; il reste visible en
 avertissement dans la PR.
 Les rapports, les exceptions en cours et les alertes modérées restantes sont
-documentés dans `docs/security/dependency-audit-2026-10-13.md`. Aucune mise à
+documentés dans `docs/security/dependency-audit-2026-11-10.md`. Aucune mise à
 jour automatique n'est fusionnée sans CI.
 
 ## Références
