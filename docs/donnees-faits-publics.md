@@ -23,21 +23,22 @@ migration `supabase/migrations/20261019000500_source_faits_publics.sql`.
 
 | Nature | Lignes | Dont 36 derniers mois |
 | --- | ---: | ---: |
-| Enchère, frais acheteur inclus (`enchere_frais_inclus`) | 324 | 249 |
-| Prix public de monopole (TTC) (`prix_marchand`) | 123 | 123 |
-| Enchère, prix marteau (+ taux de frais publié) (`enchere_marteau`) | 83 | 83 |
-| Transaction de bourse (in bond) (`transaction_bourse`) | 16 | 16 |
-| **Total** | **546** | **471** |
+| Enchère, frais acheteur inclus (`enchere_frais_inclus`) | 185 | 134 |
+| Prix public de monopole (TTC) (`prix_marchand`) | 46 | 46 |
+| Enchère, prix marteau (+ taux de frais publié) (`enchere_marteau`) | 26 | 26 |
+| **Total** | **257** | **206** |
 
-Répartition par année : 2010 (1), 2020 (14), 2021 (36), 2022 (9), 2023 (40), 2024 (99), 2025 (119), 2026 (228).
+Répartition par année : 2020 (12), 2021 (35), 2022 (1), 2023 (27), 2024 (47), 2025 (59), 2026 (76).
 
-Maisons de ventes, bourse et monopoles (20) : Waddington's (90), Acker (73), Systembolaget (61), Sotheby's (48), Vinmonopolet (46), Millon (45), Strauss & Co (30), Baghera/wines (26), Christie's (22), Zachys (17), Hôtel des Ventes de Lyon (16), Liv-ex (16), Bonhams (14), Hôtel des Ventes Bordeaux Quinconces (12), LCBO (11), Hôtel des ventes d'Avignon (10), SAQ (5), Hart Davis Hart (2), Finarte (1), Langton's (1).
+Maisons de ventes, bourse et monopoles (10) : Waddington's (90), Vinmonopolet (46), Acker (45), Baghera/wines (26), Hôtel des Ventes de Lyon (16), Bonhams (12), Christie's (10), Hôtel des ventes d'Avignon (10), Finarte (1), Langton's (1).
 
-Pages sources par site (24 sites, 336 pages) : wineindustryadvisor.com (81), waddingtons.ca (78), systembolaget.se (61), vinmonopolet.no (46), millon.com (45), decanter.com (42), straussart.co.za (30), auction.zachys.com (17), wineinvestment.com (17), liv-ex.com (16), lyon-encheres.fr (16), thedrinksbusiness.com (16), bonhams.com (12), hdv-quinconces.com (12), macaubusiness.com (12), wine.waddingtons.ca (12), lcbo.com (11), avignon-encheres.com (10), saq.com (5), sothebys.com (2), winespectator.com (2), businesswire.com (1), endeavourgroup.com.au (1), winenews.it (1).
+Pages sources par site (9 sites, 171 pages) : wineindustryadvisor.com (81), waddingtons.ca (78), vinmonopolet.no (46), lyon-encheres.fr (16), bonhams.com (12), wine.waddingtons.ca (12), avignon-encheres.com (10), endeavourgroup.com.au (1), winenews.it (1).
 
-93 vins du référentiel, 370 couples vin × millésime.
+63 vins du référentiel, 174 couples vin × millésime.
 
-Couples vin × millésime avec au moins 3 ventes conclues sur 36 mois (donc une cote publiée) : Antinori Tignanello 2016 (6), Dominus 2013 (6), Louis Roederer Cristal Rosé 2012 (6), Sassicaia 2017 (6), Château Lafite Rothschild 1870 (5), Château Margaux 2005 (5), Krug Grande Cuvée NV (5), Louis Roederer Cristal 2012 (5), Sassicaia 2015 (5), Sassicaia 2016 (5), Domaine de la Romanée-Conti La Tâche 1999 (4), Domaine de la Romanée-Conti Romanée-Conti 1999 (4), Louis Roederer Cristal 2008 (4), Sassicaia 2018 (4), Sassicaia 2019 (4), Château Lafite Rothschild 1869 (3), Château Latour 1900 (3), Château Latour 1961 (3), Dom Pérignon 1996 (3), Dom Pérignon P2 2002 (3), Domaine de la Romanée-Conti La Tâche 1971 (3), Domaine de la Romanée-Conti La Tâche 1990 (3), La Rioja Alta Gran Reserva 904 2010 (3), Louis Roederer Cristal 2009 (3), Petrus 1990 (3), Salon Blanc de Blancs Le Mesnil 1996 (3), Sassicaia 2014 (3), Sassicaia 2020 (3), Sassicaia 2021 (3).
+Couples vin × millésime avec au moins 3 ventes conclues sur 36 mois (donc une cote publiée) : Dominus 2013 (6), Louis Roederer Cristal Rosé 2012 (6), Sassicaia 2017 (6), Antinori Tignanello 2016 (5), Krug Grande Cuvée NV (5), Louis Roederer Cristal 2012 (5), Sassicaia 2015 (5), Sassicaia 2016 (5), Château Margaux 2005 (4), Sassicaia 2018 (4), Sassicaia 2019 (4), Dom Pérignon P2 2002 (3), Louis Roederer Cristal 2009 (3), Sassicaia 2014 (3), Sassicaia 2020 (3), Sassicaia 2021 (3).
+
+Vins d'Espagne (26 cuvées au référentiel, 6 ventes conclues sur 36 mois) avec au moins 3 ventes distinctes (maison + date + vacation) sur 36 mois : 0 cuvée (aucun) ; 0 couple vin × millésime (aucun).
 
 <!-- couverture:fin -->
 
@@ -45,6 +46,10 @@ Ces chiffres décrivent la version du jeu ; à chaque modification, les tests
 (`faits-publics.spec.ts`) vérifient que chaque ligne traverse le pipeline sans
 refus et que les cotes publiées correspondent exactement aux millésimes ayant
 au moins 3 ventes conclues sur 36 mois.
+
+Les contrôles ci-dessous portent sur le jeu **avant** les retraits de
+légalité du 2026-11-12 (« Sources et légalité ») : une partie des lignes
+contrôlées a depuis été retirée avec leur site.
 
 **Contrôle indépendant** (2026-10-19) : 45 lignes tirées au hasard, réparties
 par source et par nature, ont été relues sur leur page par un vérificateur qui
@@ -83,8 +88,7 @@ Entre, une ligne par fait, avec l'URL de la page lue :
 
 1. **Résultats d'enchères** annoncés par la maison de ventes elle-même
    (communiqué, page de résultats) ou rapportés par un média identifié
-   (Decanter, Wine Spectator, The Drinks Business, articles de Wine-Searcher,
-   Gazette Drouot, presse économique) : prix réellement payé pour un lot
+   (articles de presse, communiqués relayés) : prix réellement payé pour un lot
    identifié, ramené à une bouteille du format (prix du lot ÷ nombre de
    bouteilles). Nature `enchere_frais_inclus` quand le prix inclut la
    commission acheteur, sinon `enchere_marteau`. L'origine de cette
@@ -96,9 +100,14 @@ Entre, une ligne par fait, avec l'URL de la page lue :
 2. **Transactions de bourse** explicitement publiées (« a traité à … ») par
    Liv-ex dans ses articles publics ou par la presse : prix de la caisse
    ramené à la bouteille, `transaction_bourse`.
-3. **Prix publics des monopoles d'État** (Systembolaget, Vinmonopolet, Alko,
-   SAQ, LCBO…) relevés sur la fiche produit, millésime affiché :
-   `prix_marchand`, contexte de marché, jamais une vente.
+3. **Prix publics des monopoles d'État** relevés sur la fiche produit,
+   millésime affiché : `prix_marchand`, contexte de marché, jamais une vente.
+
+Dans tous les cas, **seulement depuis un site dont la fiche de légalité est
+« autorisé »** et revue depuis moins de 12 mois (« Sources et légalité ») ;
+l'outil de collecte refuse les autres lignes. Au 2026-11-12, aucun média
+spécialisé (Decanter, Wine Spectator, The Drinks Business) ni aucune bourse
+(Liv-ex) n'est autorisé, et parmi les monopoles seul Vinmonopolet l'est.
 
 N'entrent pas : estimations avant-vente, lots invendus, lots mixtes (plusieurs
 vins ou millésimes) sans prix unitaire publié, prix « autour de » ou en
@@ -107,8 +116,14 @@ de charité (prix sans rapport avec le marché), prix des barriques des Hospices
 de Beaune, et toute donnée venant de Vivino, CellarTracker, des pages de prix
 de Wine-Searcher, d'une page derrière connexion ou abonnement, ou d'une page
 que l'éditeur réserve à ses membres (« Premium content » de Liv-ex, même
-servie sans connexion). Aucun robot : chaque page est lue une fois, comme le
-ferait une personne.
+servie sans connexion).
+
+**Collecte** : depuis les relevés de 2026-10, les pages sont lues par des
+agents de recherche (logiciels), une lecture par page, sans balayage de
+catalogue ; un vérificateur humain relit ensuite un échantillon. Ce n'est pas
+une lecture « comme le ferait une personne » : les fiches de légalité tiennent
+compte des clauses qui visent les robots, la collecte automatisée et la fouille
+de textes et de données.
 
 Règles de tri appliquées à la collecte (version 2026-10-19) :
 
@@ -137,27 +152,121 @@ Règles de tri appliquées à la collecte (version 2026-10-19) :
 - **Prix publics** : seulement des prix TTC d'un jour connu (la liste
   mensuelle de BC Liquor, hors taxes, est écartée).
 
-## Fondement (à faire valider par un juriste avant la mise en production)
+## Sources et légalité (#69)
 
-Ce n'est pas un avis juridique ; voici le raisonnement retenu.
+Chaque site d'où vient une ligne a une **fiche de légalité**
+(`backend/src/market-data/legalite/fiches.data.ts`, contrôles dans
+`legalite.ts`) : éditeur, pays, conditions d'utilisation (URL, date de
+lecture, clause citée dans sa langue), robots.txt, réserve de fouille de
+textes et de données (`/.well-known/tdmrep.json`, en-tête et balise
+`tdm-reservation`, clause des conditions), volume, mode de collecte, données
+personnelles, réaffichage, décision, relecteur et date de revue. Lectures du
+2026-11-12 par un agent (texte des pages extrait puis recherché mot pour mot) ;
+**relecture humaine à faire** et décisions **à valider par un juriste**.
 
-- **Un prix est un fait.** Le prix d'un lot, sa date, son numéro et le nom de
-  la maison ne sont pas des œuvres : le droit d'auteur ne les protège pas. Le
-  jeu ne reproduit aucun texte, aucune image, aucune description de lot ;
-  seuls le titre de la page et son URL sont gardés, comme référence.
-- **Droit des bases de données** (code de la propriété intellectuelle,
-  art. L341-1 et L342-1 à L342-3) : le producteur d'une base peut interdire
-  l'extraction d'une partie substantielle de son contenu, ou l'extraction
-  répétée et systématique de parties qui excède l'usage normal. Ici, quelques
-  lots par vente, choisis à la main dans des pages destinées à la diffusion
-  (communiqués de presse, articles), sans robot ni balayage d'un catalogue :
-  ni partie substantielle, ni extraction systématique.
-- **Conditions d'utilisation** : aucune API ni aucun site dont les conditions
-  interdisent la réutilisation des prix n'est utilisé (Vivino, cote
-  iDealwine…).
-- **Traçabilité** : chaque observation garde son URL, sa licence
-  (`license`) et, dans `raw`, le titre et la date de la page source. N'importe
-  quel chiffre affiché peut être rapproché de sa publication d'origine.
+Règle de décision (`legalite.ts`) : `autorisé` si les conditions ont été lues
+(ou leur absence constatée) sans clause interdisant la collecte automatisée,
+l'extraction ou l'usage commercial des données, si robots.txt n'interdit pas
+les pages lues et s'il n'y a pas de réserve TDM ; `à demander` si les
+conditions sont illisibles, si ces usages sont soumis à autorisation, ou en
+cas de réserve TDM ; `refusé` si une clause les interdit sans voie
+d'autorisation ; `exclu` par choix du projet. Une fiche `autorisé` vaut
+12 mois ; ensuite, `mettre-a-jour.mjs` refuse le site jusqu'à une nouvelle
+revue. Le test `legalite.spec.ts` échoue si une ligne du jeu vient d'un site
+sans fiche `autorisé` valide.
+
+Les 24 sites du relevé du 2026-11-01 (546 lignes) :
+
+| Décision | Sites (lignes au 2026-11-01) |
+| --- | --- |
+| `autorisé` (9 sites, 257 lignes) | waddingtons.ca et wine.waddingtons.ca (90), wineindustryadvisor.com (81), vinmonopolet.no (46), lyon-encheres.fr (16), bonhams.com (12), avignon-encheres.com (10), endeavourgroup.com.au (1), winenews.it (1) |
+| `à demander` (11 sites, 182 lignes) | millon.com (45 ; conditions en 403, autorisation requise), decanter.com (42 ; réserve TDM art. 4, par. 3, scraping interdit), auction.zachys.com (17), wineinvestment.com (17), liv-ex.com (16 ; données non communicables à des tiers sans autorisation, art. 11.4), thedrinksbusiness.com (16 ; conditions en 403), hdv-quinconces.com (12 ; droit des bases revendiqué, liens profonds interdits), macaubusiness.com (12 ; réserve TDM dans robots.txt), sothebys.com (2), winespectator.com (2), businesswire.com (1 ; 403) |
+| `refusé` (4 sites, 107 lignes) | systembolaget.se (61 ; agents interdits pour informer sur l'alcool, art. 1.7), straussart.co.za (30 ; collecte même manuelle interdite, art. 7.6.1.3), lcbo.com (11 ; extraction même manuelle interdite), saq.com (5 ; usage commercial des données interdit) |
+
+**Impact** (lignes retirées par l'outil, `--ecrire`) : 546 → 257 lignes ;
+29 → 16 couples vin × millésime cotés (perdus : Château Lafite Rothschild 1869
+et 1870, Château Latour 1900 et 1961, DRC La Tâche 1971, 1990 et 1999, DRC
+Romanée-Conti 1999, Dom Pérignon 1996, Louis Roederer Cristal 2008, Petrus
+1990, Salon 1996, La Rioja Alta Gran Reserva 904 2010). Vins d'Espagne :
+67 → 23 lignes (24 → 6 ventes conclues, 43 → 17 prix de détail) ; la seule
+cote espagnole (La Rioja Alta 904 2010) disparaît. Avec la règle « maison +
+date + vacation » (#194), elle ne comptait pas 3 ventes distinctes : aucune
+cuvée espagnole n'en avait 3, avant comme après les retraits.
+
+### Sources espagnoles
+
+Aucune source espagnole de ventes conclues n'est à la fois ouverte et
+autorisée ; les demandes d'accès sont suivies dans #195.
+
+| Source | Ce qu'elle publie | Décision | Prochaine étape |
+| --- | --- | --- | --- |
+| Setdart (Barcelone) | lots adjugés publics, vins | `à demander` : autorisation écrite préalable pour tout usage (aviso legal) | licence des adjudications sur 36 mois (#195) |
+| iDealwine (FR, España) | enchères, cotations | `refusé` : base de prix et outil de valorisation interdits sans accord (CGU XVI bis), réserve TDM (tdmrep.json, en-tête) | accord écrit (#195) |
+| Catawiki | enchères | `à demander` : conditions en 403 | lecture dans un navigateur (#195) |
+| Ansorena (Madrid) | enchères (vin non vérifié) | `à demander` : aucun droit d'exploitation cédé | vérifier les ventes de vin, puis demander |
+| Subastas Durán (Madrid) | enchères | `à demander` : usage commercial sur autorisation expresse | vérifier les ventes de vin, puis demander |
+| Lavinia | prix d'offre | `à demander` : conditions en 403, réserve TDM dans robots.txt | flux Awin Lavinia_ES (#195) |
+| Decántalo | prix d'offre | `à demander` : conditions en 403 | flux Daisycon (#195) |
+| Vinissimus (Barcelone) | prix d'offre | `à demander` : clause sur les bases illisible | contact direct (#195) |
+| Bodeboca | non vérifié | `à demander` : 403 | lecture dans un navigateur |
+| Uvinum | plus une source de vin | `exclu` | aucune |
+| INE | statistiques | `autorisé` : CC BY 4.0, source citée | contexte de marché seulement |
+| eAmbrosia (UE) | registre des AOP / IGP | `à demander` : avis propre non lu (l'avis général de la Commission est CC BY 4.0) | lire l'avis, référentiel des DO (#196) |
+
+Autres fiches : **eBay** `exclu` des cotes (licence API, section 9 :
+« Use eBay Content, either alone or in combination with third-party
+information, to suggest or model prices for items listed on eBay Site » ;
+`exclueDesCotes` dans le registre, l'exclusion dans le moteur est traitée à
+part) ; **LWIN** `autorisé`, CC BY 4.0 (la page de licence de Liv-ex renvoie
+au texte creativecommons.org/licenses/by/4.0).
+
+Chaque collecte publie dans son rapport, et dans le bloc de couverture
+ci-dessus, le nombre de cuvées et de couples vin × millésime espagnols avec
+au moins 3 ventes distinctes sur 36 mois
+(`scripts/faits-publics/ventes-distinctes.mjs`, règle « maison + date +
+vacation » reprise de #194, à aligner sur le moteur si sa définition change).
+
+## Fondement (à valider par un juriste)
+
+Ce n'est pas un avis juridique : c'est le raisonnement retenu, **à faire
+valider par un juriste** avant la mise en production. Les textes espagnols
+ont été lus sur le BOE le 2026-11-12 ; les directives n'ont pas pu être
+relues sur EUR-Lex (requêtes automatisées refusées) et sont citées par leur
+numéro.
+
+- **Faits et droit d'auteur.** Un prix, une date, un numéro de lot ou le nom
+  d'une maison ne sont pas des œuvres. Le jeu ne reproduit ni texte, ni image,
+  ni description de lot ; il garde le titre et l'URL de la page comme
+  référence.
+- **Droit « sui generis » des bases de données** (directive 96/9/CE, art. 7
+  et 8 ; en Espagne, texte refondu de la loi sur la propriété intellectuelle,
+  TRLPI, art. 133 et 134, BOE-A-1996-8930). Le fabricant d'une base qui a
+  consenti un investissement substantiel « puede prohibir la extracción y/o
+  reutilización de la totalidad o de una parte sustancial del contenido »
+  (art. 133.1) ; ne sont pas permises non plus « la extracción y/o
+  reutilización repetidas o sistemáticas de partes no sustanciales » contraires
+  à une exploitation normale (art. 133.2). L'utilisateur légitime peut extraire
+  des parties non substantielles (art. 134.1). Le jeu reprend au plus 12 lots
+  par vente ; que ce soit une partie non substantielle de chaque base, et que
+  des relevés mensuels ne forment pas une extraction « répétée et
+  systématique », reste **à apprécier par un juriste**, base par base.
+- **Fouille de textes et de données** (directive 2019/790, art. 4 ; en
+  Espagne, Real Decreto-ley 24/2021, art. 67, BOE-A-2021-17910). Les
+  reproductions et extractions à des fins de fouille sont permises sans
+  autorisation, sauf si les titulaires « hayan reservado expresamente el uso
+  de las obras a medios de lectura mecánica u otros medios que resulten
+  adecuados » (art. 67.3). La collecte passant par des agents, une réserve
+  lisible par machine (tdmrep.json, en-tête, robots.txt, conditions) mène à
+  `à demander`. Que la reprise de quelques prix relève de cette exception est
+  **à valider par un juriste**.
+- **Conditions d'utilisation.** Elles peuvent restreindre par contrat l'usage
+  d'un site, y compris de données qu'aucun droit exclusif ne protège ; leur
+  opposabilité (simple navigation, acceptation) dépend du droit applicable,
+  **à valider**. Le projet s'y conforme sans trancher : une clause contraire
+  écarte le site (fiche `à demander` ou `refusé`).
+- **Traçabilité et retrait.** Chaque observation garde son URL, sa licence
+  (`license`) et, dans `raw`, le titre et la date de la page source ; un
+  ayant droit peut demander le retrait (procédure en fin de page).
 
 ## Conventions de prix
 
@@ -233,15 +342,16 @@ ne correspondent plus) :
 
 <!-- fausses-alertes:debut (vérifié par authenticity-corpus.spec.ts) -->
 
-- couples vin × millésime du jeu `faits-publics` (370), lus à la date de leur première observation : 0 incohérence (0,0 %) ; 8 recommandations d'expertise (millésime antérieur à 1900, avertissement `millesime-improbable`), soit 2,2 % de signaux au total ;
+- couples vin × millésime du jeu `faits-publics` (174), lus à la date de leur première observation : 0 incohérence (0,0 %) ; 2 recommandations d'expertise (millésime antérieur à 1900, avertissement `millesime-improbable`), soit 1,1 % de signaux au total ;
 - vins du référentiel sous leur nom et chacun de leurs alias, en 2015 et en NV quand il est autorisé (327 cas) : 0 alerte (0,0 %).
 
 <!-- fausses-alertes:fin -->
 
-Avant ces règles, la même mesure donnait 1 incohérence sur les couples du
-jeu (Vega Sicilia Único Reserva Especial NV, « NV hors Champagne ») et
-3 alertes sur 327 cas du référentiel (la Reserva Especial NV sous ses trois
-libellés). Ce taux ne dit rien des saisies réelles des membres (appellation
+Sur le jeu du 2026-11-01, avant les retraits de légalité (546 lignes,
+370 couples), les nouvelles règles donnaient aussi 0 incohérence (8
+recommandations d'expertise) ; les anciennes, 1 incohérence (Vega Sicilia
+Único Reserva Especial NV, « NV hors Champagne ») et 3 alertes sur 327 cas
+du référentiel (la Reserva Especial NV sous ses trois libellés). Ce taux ne dit rien des saisies réelles des membres (appellation
 libre, fautes de frappe) : il sera remesuré sur le corpus de #86.
 
 ## Mise à jour mensuelle
@@ -314,7 +424,9 @@ Les exemples des valeurs illustrent le format, ce ne sont pas des faits.
 
 ## Ajouter ou corriger des lignes
 
-1. Lire la page, vérifier que le fait entre dans les règles ci-dessus.
+1. Lire la page, vérifier que le fait entre dans les règles ci-dessus et que
+   le site a une fiche de légalité `autorisé` de moins de 12 mois (sinon,
+   d'abord créer ou revoir la fiche, « Sources et légalité »).
 2. Ajouter un objet au tableau `FAITS_PUBLICS` : nom exact du vin et du
    producteur dans `referentiel.data.ts` (sinon ajouter d'abord le vin au
    référentiel), prix d'une bouteille du format, date de la vente, URL de la

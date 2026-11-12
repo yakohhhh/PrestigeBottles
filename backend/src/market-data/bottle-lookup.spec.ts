@@ -57,10 +57,11 @@ describe('BottleMarketLookupService (mode mémoire, faits publics synchronisés)
     });
     await services.sync.runDue();
 
-    const rioja = await services.lookup.lookup({ name: 'La Rioja Alta Gran Reserva 904', vintage: '2010' });
-    expect(rioja.match?.wine.wineName).toBe('La Rioja Alta Gran Reserva 904');
-    expect(rioja.salesCount).toBe(3);
-    expect(rioja.summary).toContain('3 vente(s) conclue(s)');
+    // Dom Pérignon P2, pas Dom Pérignon (vin voisin).
+    const p2 = await services.lookup.lookup({ name: 'Dom Pérignon P2', vintage: '2002' });
+    expect(p2.match?.wine.wineName).toBe('Dom Pérignon P2');
+    expect(p2.salesCount).toBe(3);
+    expect(p2.summary).toContain('3 vente(s) conclue(s)');
 
     // Le premier résultat de la recherche est Valbuena 5º : la fiche doit rester celle d'Único.
     const unico = await services.lookup.lookup({ name: 'Vega Sicilia Único', vintage: '2009' });

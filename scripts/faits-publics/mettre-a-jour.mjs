@@ -12,12 +12,18 @@
  * Les lignes déjà dans le jeu restent telles quelles ; les nouvelles passent les
  * règles de `regles.mjs`, puis sont dédoublonnées contre le jeu existant.
  *
+ * Légalité (#69) : une ligne n'entre que si l'hôte de sa page a une fiche
+ * `autorisé` de moins de 12 mois (`backend/src/market-data/legalite/`) ; les
+ * lignes existantes dont la fiche ne l'est pas (ou plus) sont retirées à
+ * l'écriture et listées dans le rapport (`retireesLegalite`).
+ *
  * Sorties dans <dossier> : `rapport.json` (retenues, écartées avec motif),
  * `audit.json` (citation et prix approché de chaque nouvelle ligne, jamais versionnés),
  * `echantillon-verification.json` (--echantillon N : lignes à faire relire par un
  * vérificateur indépendant). --retirer : fichier de références (`external_ref`) ou d'URL
  * à écarter après cette relecture. --ecrire : réécrit `faits-publics.data.ts` et le bloc
  * de couverture de la doc. --version AAAA-MM-JJ : date du relevé (défaut : aujourd'hui).
+ * --jour AAAA-MM-JJ : date du contrôle des fiches de légalité (défaut : aujourd'hui).
  */
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -35,11 +41,14 @@ import {
   saleKey,
   sameFact,
 } from './regles.mjs';
+import { couvertureEspagne } from './ventes-distinctes.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const DATA = resolve(root, 'backend/src/market-data/faits-publics.data.ts');
 const REFERENTIEL = resolve(root, 'backend/src/market-data/referentiel.data.ts');
 const DOC = resolve(root, 'docs/donnees-faits-publics.md');
+const LEGALITE = resolve(root, 'backend/src/market-data/legalite/legalite.ts');
+const FICHES = resolve(root, 'backend/src/market-data/legalite/fiches.data.ts');
 /** Fichiers produits par l'outil ou par le contrôle, jamais lus comme collecte. */
 const OUTPUT = /^(rapport|audit|echantillon|verification)[^/]*\.json$/;
 
@@ -48,12 +57,14 @@ function args(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--ecrire') out.ecrire = true;
-    else if (['--collecte', '--version', '--echantillon', '--retirer'].includes(arg)) out[arg.slice(2)] = argv[++i];
+    else if (['--collecte', '--version', '--echantillon', '--retirer', '--jour'].includes(arg)) out[arg.slice(2)] = argv[++i];
     else throw new Error(`Argument inconnu : ${arg}`);
   }
   if (!out.collecte) throw new Error('--collecte <dossier> est requis');
   out.version ??= new Date().toISOString().slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(out.version)) throw new Error('--version attend AAAA-MM-JJ');
+  out.jour ??= new Date().toISOString().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(out.jour)) throw new Error('--jour attend AAAA-MM-JJ');
   return out;
 }
 
@@ -100,8 +111,34 @@ const KIND_LABEL = {
 };
 const HOUSES = /^(Millon|Acker|Sotheby's|Christie's|Bonhams|Baghera\/wines|Zachys|Waddington's|Hart Davis Hart|Strauss & Co|K&L Wine Merchants|Langton's|Finarte|Liv-ex|Systembolaget|Vinmonopolet|Alko|SAQ|LCBO|[^,(–]+)/;
 
+/**
+ * Lignes autorisées par leur fiche de légalité à la date `jour` ; les autres,
+ * avec le motif. `verifier(url, jour)` : `verifierSource` du module de légalité.
+ */
+export function appliquerLegalite(rows, jour, verifier) {
+  const kept = [];
+  const removed = [];
+  for (const row of rows) {
+    const verdict = verifier(row.url, jour);
+    if (verdict.ok) kept.push(row);
+    else removed.push({ row, motif: verdict.motif });
+  }
+  return { kept, removed };
+}
+
+/** Phrase de couverture espagnole (ventes distinctes : maison + date + vacation). */
+export function renderSpanishCoverage(rows, referentiel, version) {
+  const es = couvertureEspagne(rows, referentiel, version);
+  const list = (items) => (items.length ? items.map(([key, n]) => `${key} (${n})`).join(', ') : 'aucun');
+  return (
+    `Vins d'Espagne (${es.cuveesReferentiel} cuvées au référentiel, ${es.lignesVentes} ventes conclues sur 36 mois) avec au moins 3 ventes distinctes ` +
+    `(maison + date + vacation) sur 36 mois : ${es.cuvees.length} cuvée${es.cuvees.length > 1 ? 's' : ''} (${list(es.cuvees)}) ; ` +
+    `${es.couples.length} couple${es.couples.length > 1 ? 's' : ''} vin × millésime (${list(es.couples)}).`
+  );
+}
+
 /** Tableaux de couverture du jeu (bloc généré de la doc). */
-export function renderCoverage(rows, version) {
+export function renderCoverage(rows, version, referentiel = []) {
   const now = Date.parse(`${version}T12:00:00Z`);
   const recent = (row) => now - Date.parse(row.observed_at) <= 3 * 365 * 86_400_000;
   const count = (list, key) => {
@@ -121,6 +158,7 @@ export function renderCoverage(rows, version) {
   out.push(`${new Set(rows.map((row) => row.wine_name)).size} vins du référentiel, ${new Set(rows.map((row) => `${row.wine_name}|${row.vintage}`)).size} couples vin × millésime.`, '');
   const quoted = quotedVintages(rows, version);
   out.push(`Couples vin × millésime avec au moins 3 ventes conclues sur 36 mois (donc une cote publiée) : ${quoted.length ? quoted.map(([key, n]) => `${key} (${n})`).join(', ') : 'aucun'}.`);
+  if (referentiel.length) out.push('', renderSpanishCoverage(rows, referentiel, version));
   return out.join('\n');
 }
 
@@ -161,7 +199,11 @@ async function main() {
   const dir = resolve(options.collecte);
   const { REFERENTIEL_WINES } = await import(pathToFileURL(REFERENTIEL).href);
   const { FAITS_PUBLICS } = await import(pathToFileURL(DATA).href);
-  const existing = FAITS_PUBLICS.map((row) => ({ ...row }));
+  const { verifierSource } = await import(pathToFileURL(LEGALITE).href);
+  const { FICHES_LEGALITE } = await import(pathToFileURL(FICHES).href);
+  const verifier = (url, jour) => verifierSource(url, jour, FICHES_LEGALITE);
+  const legal = appliquerLegalite(FAITS_PUBLICS.map((row) => ({ ...row })), options.jour, verifier);
+  const existing = legal.kept;
   const retire = options.retirer ? new Set(readFileSync(options.retirer, 'utf8').split('\n').map((line) => line.trim()).filter(Boolean)) : new Set();
 
   const dropped = [];
@@ -174,7 +216,12 @@ async function main() {
     read += list.length;
     list.forEach((raw, index) => {
       const result = normalizeCandidate(raw, { referentiel: REFERENTIEL_WINES, version: options.version });
-      if ('drop' in result) dropped.push({ file, line: index + 1, reason: result.drop, wine: raw?.wine_name, vintage: raw?.vintage, url: raw?.url });
+      if ('drop' in result) {
+        dropped.push({ file, line: index + 1, reason: result.drop, wine: raw?.wine_name, vintage: raw?.vintage, url: raw?.url });
+        return;
+      }
+      const verdict = verifier(result.row.url, options.jour);
+      if (!verdict.ok) dropped.push({ file, line: index + 1, reason: `source sans fiche de légalité valide : ${verdict.motif}`, wine: raw?.wine_name, vintage: raw?.vintage, url: raw?.url });
       else candidates.push({ ...result.row, _file: file, _evidence: result.evidence });
     });
   }
@@ -233,6 +280,8 @@ async function main() {
     version,
     fichiers: files,
     lignesLues: read,
+    existantesAvant: FAITS_PUBLICS.length,
+    retireesLegalite: legal.removed.length,
     existantes: existing.length,
     ajoutees: added.length,
     total: finalRows.length,
@@ -240,16 +289,22 @@ async function main() {
     motifs: reasons,
     cotes: quotedVintages(finalRows, version).length,
     nouvellesCotes: quotedVintages(finalRows, version).filter(([key]) => !quotedVintages(existing, version).some(([old]) => old === key)),
+    cotesPerduesLegalite: quotedVintages(FAITS_PUBLICS, version).filter(([key]) => !quotedVintages(finalRows, version).some(([kept]) => kept === key)).map(([key]) => key),
+    espagne: couvertureEspagne(finalRows, REFERENTIEL_WINES, version),
+    motifsLegalite: Object.fromEntries(
+      [...legal.removed.reduce((map, { motif }) => map.set(motif, (map.get(motif) ?? 0) + 1), new Map())].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
+    ),
   };
 
-  writeFileSync(join(dir, 'rapport.json'), `${JSON.stringify({ ...report, ajouts: added.map(cleanRow), ecarts: dropped }, null, 2)}\n`);
+  const retraits = legal.removed.map(({ row, motif }) => ({ external_ref: row.external_ref, url: row.url, wine: `${row.wine_name} ${row.vintage}`, motif }));
+  writeFileSync(join(dir, 'rapport.json'), `${JSON.stringify({ ...report, ajouts: added.map(cleanRow), ecarts: dropped, retraitsLegalite: retraits }, null, 2)}\n`);
   writeFileSync(join(dir, 'audit.json'), `${JSON.stringify([...audit.values()], null, 2)}\n`);
   if (options.echantillon) {
     writeFileSync(join(dir, 'echantillon-verification.json'), `${JSON.stringify(sample(added, audit, Number(options.echantillon)), null, 2)}\n`);
   }
   if (options.ecrire) {
     writeFileSync(DATA, renderDataModule(readFileSync(DATA, 'utf8'), finalRows, version));
-    if (existsSync(DOC)) writeFileSync(DOC, injectCoverage(readFileSync(DOC, 'utf8'), renderCoverage(finalRows, version)));
+    if (existsSync(DOC)) writeFileSync(DOC, injectCoverage(readFileSync(DOC, 'utf8'), renderCoverage(finalRows, version, REFERENTIEL_WINES)));
   }
   console.log(JSON.stringify(report, null, 2));
 }

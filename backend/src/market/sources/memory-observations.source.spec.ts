@@ -56,7 +56,7 @@ describe('MemoryObservationsSource (valorisation des caves sans Supabase)', () =
     const { source, marketWine } = await setup();
     const engine = new MarketValuationService([source]);
 
-    const sales = await source.findComparables({ nom: 'La Rioja Alta Gran Reserva 904', millesime: '2010' });
+    const sales = await source.findComparables({ nom: 'Dom Pérignon P2', millesime: '2002' });
     expect(sales).toHaveLength(3);
     for (const sale of sales) {
       expect(sale.source).toBe(sourceName('faits-publics'));
@@ -65,7 +65,7 @@ describe('MemoryObservationsSource (valorisation des caves sans Supabase)', () =
     }
 
     for (const [nom, millesime] of [
-      ['La Rioja Alta Gran Reserva 904', '2010'],
+      ['Dom Pérignon P2', '2002'],
       ['Louis Roederer Cristal', '2012'],
       ['Sassicaia', '2016'],
     ] as const) {
@@ -95,13 +95,13 @@ describe('MemoryObservationsSource (valorisation des caves sans Supabase)', () =
     expect(twoSales.comparablesUsed).toHaveLength(2);
 
     // Une vente exclue par un administrateur sort des comparables.
-    const rioja = await marketWine('La Rioja Alta Gran Reserva 904', '2010');
+    const p2 = await marketWine('Dom Pérignon P2', '2002');
     const store = services.store as MemoryMarketStore;
-    const sale = store.observations.find((o) => o.wine_vintage_id === rioja.wineVintageId && o.kind !== 'prix_marchand');
-    if (!sale) throw new Error('vente La Rioja Alta 904 2010 introuvable');
+    const sale = store.observations.find((o) => o.wine_vintage_id === p2.wineVintageId && o.kind !== 'prix_marchand');
+    if (!sale) throw new Error('vente Dom Pérignon P2 2002 introuvable');
     sale.excluded = true;
-    expect(await source.findComparables({ nom: 'La Rioja Alta Gran Reserva 904', millesime: '2010' })).toHaveLength(2);
-    expect((await engine.estimate({ nom: 'La Rioja Alta Gran Reserva 904', millesime: '2010' })).basis).toBe('donnees-insuffisantes');
+    expect(await source.findComparables({ nom: 'Dom Pérignon P2', millesime: '2002' })).toHaveLength(2);
+    expect((await engine.estimate({ nom: 'Dom Pérignon P2', millesime: '2002' })).basis).toBe('donnees-insuffisantes');
 
     // Fenêtre de 36 mois : quatre ans plus tard, les ventes de 2024 ne comptent plus.
     const later = new MemoryObservationsSource(() => services, () => NOW.getTime() + 4 * 365 * DAY);
