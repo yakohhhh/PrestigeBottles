@@ -20,6 +20,43 @@ export function isValidGtin(code: string): boolean {
   return (10 - (sum % 10)) % 10 === check;
 }
 
+/** Exceptions « normales » de zxing : aucun code, clé ou format invalide dans la variante. */
+const READER_EXCEPTIONS = new Set(['NotFoundException', 'ChecksumException', 'FormatException']);
+
+/**
+ * Avertissement émis par @zxing/library 0.23 (`MultiFormatReader.decodeInternal`)
+ * à chaque variante sans code-barres : « non-ReaderException from reader » suivi
+ * d'une NotFoundException et de sa pile. Seul ce message précis est reconnu ;
+ * une vraie erreur du lecteur (TypeError…) reste journalisée.
+ */
+export function isZxingNotFoundWarning(args: unknown[]): boolean {
+  const [message, error] = args;
+  return (
+    typeof message === 'string' &&
+    message.startsWith('MultiFormatReader: non-ReaderException from reader') &&
+    error instanceof Error &&
+    READER_EXCEPTIONS.has(error.name)
+  );
+}
+
+/**
+ * Exécute un décodage zxing (synchrone) en écartant ses avertissements
+ * « aucun code trouvé ». `console.warn` est remplacé pendant l'appel seulement
+ * et toujours restauré : l'appel étant synchrone, aucun autre code ne peut
+ * journaliser entre-temps, et les autres avertissements passent tels quels.
+ */
+export function withoutZxingNotFoundWarnings<T>(decode: () => T): T {
+  const original = console.warn;
+  console.warn = (...args: unknown[]) => {
+    if (!isZxingNotFoundWarning(args)) original.apply(console, args);
+  };
+  try {
+    return decode();
+  } finally {
+    console.warn = original;
+  }
+}
+
 async function decodeVariant(image: ReturnType<typeof sharp>): Promise<string | null> {
   const { data, info } = await image.grayscale().raw().toBuffer({ resolveWithObject: true });
   const source = new RGBLuminanceSource(new Uint8ClampedArray(data.buffer, data.byteOffset, data.length), info.width, info.height);
@@ -31,7 +68,9 @@ async function decodeVariant(image: ReturnType<typeof sharp>): Promise<string | 
   try {
     // decodeWithState conserve les réglages : decode() les réinitialise et
     // essaierait tous les formats (QR, MaxiCode…), plus lent et bruyant.
-    const text = reader.decodeWithState(new BinaryBitmap(new HybridBinarizer(source))).getText();
+    const text = withoutZxingNotFoundWarnings(() =>
+      reader.decodeWithState(new BinaryBitmap(new HybridBinarizer(source))).getText(),
+    );
     return isValidGtin(text) ? text : null;
   } catch {
     return null; // NotFoundException : aucun code lisible dans cette variante.
