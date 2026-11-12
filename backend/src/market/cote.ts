@@ -105,6 +105,8 @@ export interface CoteLot {
   provenance?: string | null;
   /** Prix marteau sans taux de frais acheteur connu (borne basse). */
   buyerPremiumUnknown?: boolean;
+  /** Base fiscale du prix (#199) ; absente = déduite de la nature (`priceTaxBasisOf`). */
+  priceTaxBasis?: PriceTaxBasis | null;
 }
 
 /** Un lot retenu, avec sa vente et son poids. */
@@ -141,6 +143,8 @@ export interface CoteExclusions {
   notRealized: number;
   /** Sources dont la licence interdit la modélisation de prix (eBay, #69). */
   licence: number;
+  /** Prix hors taxes ou in bond (#199), non comparables à un prix TTC payé. */
+  untaxed: number;
   withoutPrice: number;
   tooOld: number;
   future: number;
@@ -193,6 +197,11 @@ export interface CoteOptions {
    * `lot` : chaque lot pèse 1 (règle antérieure à #194, pour le backtest).
    */
   weighting?: 'vente' | 'lot';
+  /**
+   * Admettre les prix hors taxes ou in bond (#199). Défaut : non — la cote est
+   * en € TTC payés, un prix HT ou in bond (hors droits et TVA) n'y est pas comparable.
+   */
+  includeUntaxed?: boolean;
 }
 
 // ─── Utilitaires ─────────────────────────────────────────────────────────────
@@ -365,6 +374,115 @@ export function licenceExclusion(lot: Pick<CoteLot, 'sourceId' | 'venue'>): stri
   const bySource = COTE_EXCLUDED_SOURCES[lot.sourceId];
   if (bySource) return bySource;
   return lot.venue && COTE_EXCLUDED_HOUSES.has(houseOf(lot.venue, lot.sourceId)) ? COTE_EXCLUDED_SOURCES.ebay : null;
+}
+
+// ─── Base fiscale et repères de détail (#199) ────────────────────────────────
+
+/**
+ * Base fiscale d'un prix : `ttc` (taxes comprises), `ht` (hors TVA), `in_bond`
+ * (en entrepôt sous douane, hors droits et TVA), `inconnu` (non déclarée).
+ */
+export type PriceTaxBasis = 'ttc' | 'ht' | 'in_bond' | 'inconnu';
+export const PRICE_TAX_BASES: readonly PriceTaxBasis[] = ['ttc', 'ht', 'in_bond', 'inconnu'];
+/** Bases écartées des cotes : pas comparables à un prix TTC payé. */
+export const UNTAXED_BASES: ReadonlySet<string> = new Set<PriceTaxBasis>(['ht', 'in_bond']);
+/**
+ * Marché de référence des repères : Prestige Bottles vend en France (ventes
+ * de la plateforme `FR`, euros, TTC). Un repère d'un autre pays est « étranger » :
+ * son prix porte la fiscalité et les marges de ce pays (TVA, accises, monopole).
+ */
+export const REFERENCE_TAX_COUNTRY = 'FR';
+
+/**
+ * Base fiscale d'une observation : la valeur déclarée prime ; sinon la TVA
+ * publiée (`includesVat`) : vrai → `ttc`, faux → `in_bond` pour une bourse
+ * (Liv-ex : hors droits et TVA), `ht` sinon ; non publiée → `ttc` pour un prix
+ * de détail (affichage TTC obligatoire au consommateur), `inconnu` sinon.
+ */
+export function priceTaxBasisOf(input: { kind: string | null; includesVat?: boolean | null; priceTaxBasis?: string | null }): PriceTaxBasis {
+  if (input.priceTaxBasis && (PRICE_TAX_BASES as readonly string[]).includes(input.priceTaxBasis) && input.priceTaxBasis !== 'inconnu') {
+    return input.priceTaxBasis as PriceTaxBasis;
+  }
+  if (input.includesVat === true) return 'ttc';
+  if (input.includesVat === false) return input.kind === 'transaction_bourse' ? 'in_bond' : 'ht';
+  return input.kind === 'prix_marchand' ? 'ttc' : 'inconnu';
+}
+
+/**
+ * Régime fiscal d'une observation (#199) : pays dont la fiscalité s'applique
+ * (pays du lieu de vente ; aucun pour un prix in bond, sous douane) et
+ * accises comprises (vrai pour un prix de détail TTC, faux in bond, inconnu
+ * sinon).
+ */
+export function taxRegimeOf(input: { kind: string | null; includesVat?: boolean | null; priceTaxBasis?: string | null; country?: string | null }): {
+  taxCountry: string | null;
+  priceTaxBasis: PriceTaxBasis;
+  includesExcise: boolean | null;
+} {
+  const priceTaxBasis = priceTaxBasisOf(input);
+  const country = typeof input.country === 'string' && /^[A-Za-z]{2}$/.test(input.country.trim()) ? input.country.trim().toUpperCase() : null;
+  return {
+    taxCountry: priceTaxBasis === 'in_bond' ? null : country,
+    priceTaxBasis,
+    includesExcise: priceTaxBasis === 'in_bond' ? false : priceTaxBasis === 'ttc' && input.kind === 'prix_marchand' ? true : null,
+  };
+}
+
+const TAX_BASIS_LABELS: Readonly<Record<PriceTaxBasis, string>> = { ttc: 'TTC', ht: 'HT', in_bond: 'in bond (hors droits et TVA)', inconnu: 'base fiscale inconnue' };
+
+/** « SE, TTC, accises incluses » : pays et régime d'un prix, lisibles. */
+export function taxRegimeLabel(regime: { taxCountry: string | null; priceTaxBasis: PriceTaxBasis; includesExcise: boolean | null }): string {
+  const excise = regime.includesExcise === true ? ', accises incluses' : regime.includesExcise === false ? ', hors accises' : '';
+  return `${regime.taxCountry ?? 'pays inconnu'}, ${TAX_BASIS_LABELS[regime.priceTaxBasis]}${excise}`;
+}
+
+/** Monopoles d'État : une fiche produit par article, identifiée par son numéro. */
+export const MONOPOLY_HOUSES: ReadonlySet<string> = new Set(['Systembolaget', 'Vinmonopolet', 'Alko', 'SAQ', 'LCBO']);
+
+/**
+ * Numéro d'article d'une fiche de monopole lu dans son adresse : derniers
+ * chiffres du chemin (`/9038501`, `/produkt/vin/pingus-9038501/`, `/p/4348701`,
+ * `/en/unico-47069`). Null sans numéro.
+ */
+export function productIdOf(url: string | null | undefined): string | null {
+  if (!url) return null;
+  let path: string;
+  try {
+    path = new URL(url).pathname;
+  } catch {
+    return null;
+  }
+  const match = path.match(/(?:^|[/-])(\d{4,})\/?$/);
+  return match ? match[1] : null;
+}
+
+/**
+ * Identité d'un prix de détail (#199) : une fiche de monopole = lieu +
+ * numéro d'article, quelle que soit la forme de son adresse (deux relevés de
+ * la même fiche ne font qu'un repère, le plus récent). Les autres prix
+ * (relevés en magasin, statistiques d'agrégateur) restent chacun le leur.
+ */
+export function retailSheetKey(observation: { id: string; sourceId: string; venue: string | null; url: string | null }): string {
+  const house = houseOf(observation.venue, observation.sourceId);
+  const product = MONOPOLY_HOUSES.has(house) ? productIdOf(observation.url) : null;
+  return product ? `fiche:${slug(house)}:${product}` : `prix:${observation.sourceId}:${observation.id}`;
+}
+
+/**
+ * Un repère par fiche (#199) : garde, pour chaque fiche, l'observation la
+ * plus récente (à date égale, le plus grand identifiant). Ordre conservé.
+ */
+export function latestPerSheet<T extends { id: string; sourceId: string; venue: string | null; url: string | null; observedAt: string }>(observations: readonly T[]): T[] {
+  const best = new Map<string, T>();
+  for (const observation of observations) {
+    const key = retailSheetKey(observation);
+    const current = best.get(key);
+    if (!current || observation.observedAt > current.observedAt || (observation.observedAt === current.observedAt && observation.id > current.id)) {
+      best.set(key, observation);
+    }
+  }
+  const kept = new Set(best.values());
+  return observations.filter((observation) => kept.has(observation));
 }
 
 /** Nature admise dans une cote (vente conclue). Null : vente de nature non précisée (jeu local). */
@@ -554,7 +672,7 @@ export function computeCote(lots: readonly CoteLot[], options: CoteOptions): Cot
   const tolerance = (options.futureToleranceDays ?? FUTURE_TOLERANCE_DAYS) * DAY;
   const bySale = (options.weighting ?? 'vente') === 'vente';
 
-  const excluded: CoteExclusions = { notRealized: 0, licence: 0, withoutPrice: 0, tooOld: 0, future: 0 };
+  const excluded: CoteExclusions = { notRealized: 0, licence: 0, untaxed: 0, withoutPrice: 0, tooOld: 0, future: 0 };
   const kept: { lot: CoteLot; price: number; time: number; day: string }[] = [];
   for (const lot of lots) {
     if (licenceExclusion(lot)) {
@@ -563,6 +681,10 @@ export function computeCote(lots: readonly CoteLot[], options: CoteOptions): Cot
     }
     if (!isCoteKind(lot.kind)) {
       excluded.notRealized += 1;
+      continue;
+    }
+    if (!options.includeUntaxed && UNTAXED_BASES.has(priceTaxBasisOf({ kind: lot.kind, priceTaxBasis: lot.priceTaxBasis }))) {
+      excluded.untaxed += 1;
       continue;
     }
     const price = lot.priceEur75cl;
@@ -638,6 +760,7 @@ export function computeCote(lots: readonly CoteLot[], options: CoteOptions): Cot
   const dropped = [
     excluded.notRealized ? `${excluded.notRealized} qui ne sont pas des ventes conclues` : '',
     excluded.licence ? `${excluded.licence} eBay (licence de l'API : pas de modélisation de prix)` : '',
+    excluded.untaxed ? `${excluded.untaxed} hors taxes ou in bond (prix hors droits et TVA, non comparable à un prix TTC)` : '',
     excluded.withoutPrice ? `${excluded.withoutPrice} sans prix comparable` : '',
     excluded.tooOld ? `${excluded.tooOld} de plus de ${decimal(lookbackDays / 365, 0)} ans` : '',
     excluded.future ? `${excluded.future} postérieure(s) à la date d'estimation` : '',

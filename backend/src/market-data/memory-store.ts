@@ -471,6 +471,11 @@ export class MemoryMarketStore extends MarketStore {
         saleName: o.sale_name,
         country: o.country,
         currency: o.currency,
+        url: o.url,
+        includesVat: o.includes_vat,
+        taxCountry: o.tax_country ?? null,
+        priceTaxBasis: o.price_tax_basis ?? null,
+        includesExcise: o.includes_excise ?? null,
       }));
   }
   async vintagesWithObservationsSince(sourceId: string, sinceIso: string | null): Promise<string[]> {

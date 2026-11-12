@@ -152,6 +152,14 @@ test('liste des cotes retirées (#194) : déterministe, avant/après, ventes dé
   assert.match(first, /## Cotes conservées \(0\)/);
 });
 
+test('cotes sans prix in bond (#199) : une transaction Liv-ex hors droits et TVA ne compte pas', () => {
+  const a = keep(sale());
+  const auctions = [a, { ...a, venue: "Christie's Hong Kong", observed_at: '2025-06-01' }];
+  const bond = { ...a, kind: 'transaction_bourse', venue: 'Liv-ex', observed_at: '2025-03-01', includes_vat: false, lot_number: undefined };
+  assert.deepEqual(quotedVintages([...auctions, bond], '2026-10-19'), []);
+  assert.deepEqual(quotedVintages([...auctions, bond], '2026-10-19', 3, { includeUntaxed: true }), [['Petrus 2015', 3, 3]]);
+});
+
 test('le module de données et la couverture sont régénérés à l’identique de leur format', () => {
   const current = "/** En-tête */\nexport interface FaitPublic { wine_name: string }\n\n/** Date du dernier relevé : aucune ligne n'est postérieure. */\nexport const FAITS_PUBLICS_VERSION = '2026-01-01';\n\nexport const FAITS_PUBLICS: readonly FaitPublic[] = [];\n";
   const row = { ...keep(sale()), external_ref: 'r1' };

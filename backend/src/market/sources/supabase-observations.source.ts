@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { assertDb, databaseConfigured, supabaseAdmin } from '../../database/supabase-admin';
 import { REALIZED_KINDS, type ObservationKind } from '../../market-data/contract';
 import { FUZZY_MATCH_MARGIN, FUZZY_MATCH_THRESHOLD } from '../../market-data/matcher';
+import type { SummaryObservation } from '../../market-data/store';
 import { REALIZED_LOOKBACK_DAYS } from '../../market-data/summary';
 import type { ComparableQuery, ComparableSale, MarketSource } from '../market-source.interface';
 import { normalizeWineName } from '../wine-name';
@@ -76,7 +77,7 @@ export class SupabaseObservationsSource implements MarketSource {
         await db
           .from('market_observations')
           .select(
-            'id, source_id, kind, price_eur, price_eur_75cl, format, observed_at, venue, sale_name, country, currency, provenance, external_ref, includes_buyer_premium, buyer_premium_pct',
+            'id, source_id, kind, price_eur, price_eur_75cl, format, observed_at, venue, sale_name, country, currency, url, provenance, external_ref, includes_buyer_premium, buyer_premium_pct, includes_vat, tax_country, price_tax_basis, includes_excise',
           )
           .eq('wine_vintage_id', vintageId)
           .eq('excluded', false)
@@ -112,6 +113,11 @@ export class SupabaseObservationsSource implements MarketSource {
           saleName: text(row.sale_name),
           country: text(row.country),
           currency: text(row.currency),
+          url: text(row.url),
+          includesVat: typeof row.includes_vat === 'boolean' ? row.includes_vat : null,
+          taxCountry: text(row.tax_country),
+          priceTaxBasis: text(row.price_tax_basis) as SummaryObservation['priceTaxBasis'],
+          includesExcise: typeof row.includes_excise === 'boolean' ? row.includes_excise : null,
         },
         wanted,
         millesime,

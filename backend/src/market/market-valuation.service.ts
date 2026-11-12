@@ -131,6 +131,7 @@ export function lotFromComparable(sale: ComparableSale, id: string): CoteLot {
     currency: sale.currency ?? null,
     reference: sale.reference ?? null,
     provenance: sale.provenance ?? null,
+    priceTaxBasis: sale.priceTaxBasis ?? null,
   };
 }
 

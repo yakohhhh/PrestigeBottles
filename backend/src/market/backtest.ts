@@ -5,7 +5,9 @@ import {
   decimal,
   distinctSales,
   median,
+  priceTaxBasisOf,
   RECENCY_HALF_LIFE_DAYS,
+  UNTAXED_BASES,
   type CoteDecision,
   type CoteLot,
   type CoteOptions,
@@ -127,10 +129,10 @@ export interface BacktestReport {
 
 /** Variantes mesurées : la première est la règle de production. */
 export const DEFAULT_VARIANTS: readonly BacktestVariant[] = [
-  { id: 'production', label: 'Production : 3 lots et 3 ventes distinctes, poids par vente, demi-vie 365 j' },
-  { id: 'avant-194', label: 'Règle d’avant #194 : 3 lots, un lot = un poids', options: { minDistinctSales: 1, weighting: 'lot' } },
+  { id: 'production', label: 'Production : 3 lots et 3 ventes distinctes, poids par vente, demi-vie 365 j, sans prix HT ni in bond' },
+  { id: 'avant-194', label: 'Règle d’avant #194 : 3 lots, un lot = un poids, prix in bond compris', options: { minDistinctSales: 1, weighting: 'lot', includeUntaxed: true } },
   { id: 'ventes-2', label: '3 lots et 2 ventes distinctes', options: { minDistinctSales: 2 } },
-  { id: 'sans-bourse', label: 'Sans transactions de bourse (prix in bond, hors droits et TVA)', keep: (lot) => lot.kind !== 'transaction_bourse' },
+  { id: 'avec-in-bond', label: 'Prix in bond admis (transactions de bourse hors droits et TVA, règle d’avant #199)', options: { includeUntaxed: true } },
   { id: 'demi-vie-180', label: 'Demi-vie 180 j', options: { halfLifeDays: 180 } },
   { id: 'demi-vie-730', label: 'Demi-vie 730 j', options: { halfLifeDays: 730 } },
 ];
@@ -143,7 +145,6 @@ export const DEFAULT_SEGMENTS: readonly BacktestSegment[] = [
   { id: 'etats-unis', label: 'Vins des États-Unis', test: (t) => t.wineCountry === 'US' },
   { id: 'champagne', label: 'Champagnes', test: (t) => t.wineType === 'champagne' },
   { id: 'encheres', label: 'Ventes aux enchères', test: (t) => t.kind === 'enchere_frais_inclus' || t.kind === 'enchere_marteau' },
-  { id: 'bourse', label: 'Transactions de bourse', test: (t) => t.kind === 'transaction_bourse' },
 ];
 
 const LEVELS = ['faible', 'moyen', 'eleve'] as const;
@@ -160,7 +161,10 @@ export function backtestTargets(lots: readonly BacktestLot[]): BacktestTarget[] 
   const targets: BacktestTarget[] = [];
   for (const [vintageKey, list] of [...byVintage].sort((a, b) => a[0].localeCompare(b[0]))) {
     // Même résolution des ventes que la cote : estimation et cibles parlent des mêmes ventes.
-    const valid = list.filter((lot) => typeof lot.priceEur75cl === 'number' && lot.priceEur75cl > 0);
+    // Cibles en € TTC payés (#199) : une transaction HT ou in bond n'est pas un prix que la cote prédit.
+    const valid = list.filter(
+      (lot) => typeof lot.priceEur75cl === 'number' && lot.priceEur75cl > 0 && !UNTAXED_BASES.has(priceTaxBasisOf({ kind: lot.kind, priceTaxBasis: lot.priceTaxBasis })),
+    );
     for (const sale of distinctSales(valid)) {
       const first = sale.lots[0];
       targets.push({
@@ -313,11 +317,13 @@ export function backtestNotes(report: BacktestReport): string[] {
           : `Erreur non comparable au seuil de ${n} (avant : ${before.measurable ? pct(before.medianAbsPctError) : 'non mesurable'}, après : ${prod.measurable ? pct(prod.medianAbsPctError) : 'non mesurable'}) : la règle est retenue pour sa définition (3 ventes = 3 ventes), pas pour un gain mesuré.`),
     );
   }
-  const inBond = all(variant('sans-bourse'));
+  const inBond = all(variant('avec-in-bond'));
   if (inBond && prod) {
     notes.push(
-      `Prix in bond (transactions de bourse, hors droits et TVA) : sans eux, ${inBond.estimated} ventes estimables contre ${prod.estimated}` +
-        (inBond.measurable && prod.measurable ? `, erreur médiane ${pct(inBond.medianAbsPctError)} contre ${pct(prod.medianAbsPctError)}.` : ` ; écart d'erreur non mesurable au seuil de ${n}.`),
+      `Prix in bond (transactions de bourse, hors droits et TVA, #199) : écartés de la cote, ${prod.estimated} ventes estimables contre ${inBond.estimated} en les admettant` +
+        (inBond.measurable && prod.measurable
+          ? `, erreur médiane ${pct(prod.medianAbsPctError)} contre ${pct(inBond.medianAbsPctError)}.`
+          : ` ; écart d'erreur non mesurable au seuil de ${n}. Écartés par définition (la cote est en € TTC payés), pas pour un gain mesuré.`),
     );
   }
   const halfLives = report.variants.filter((v) => v.id.startsWith('demi-vie-')).map((v) => `${v.label.toLowerCase()} : ${all(v)!.estimated} estimées, ${all(v)!.measurable ? pct(all(v)!.medianAbsPctError) : 'non mesurable'}`);
@@ -341,7 +347,7 @@ export function renderBacktestMarkdown(report: BacktestReport, notes: string[] =
     '',
     '## Méthode',
     '',
-    '- **Cible** : chaque vente distincte d’un vin × millésime (maison + date + vacation ; bourse : place + jour), prix réalisé = médiane des prix nets (€ / 75 cl, frais acheteur inclus) de ses lots.',
+    '- **Cible** : chaque vente distincte d’un vin × millésime (maison + date + vacation), prix réalisé = médiane des prix nets (€ / 75 cl, frais acheteur inclus) de ses lots. Les transactions HT ou in bond ne sont pas des cibles : la cote prédit un prix TTC payé (#199).',
     '- **Sans fuite** : la cote est recalculée par `computeCote` avec `asOf` = jour de la vente à 00:00 UTC et aucune tolérance : seules les ventes des jours précédents (36 mois au plus) servent ; la vente cible et ses lots n’entrent pas.',
     `- **Mesures** : erreur absolue médiane |médiane estimée − réalisé| / réalisé ; couverture = part des ventes dont le prix réalisé tombe dans [P25 ; P75] ; abstention = part des ventes sans cote (« données insuffisantes »). Sous ${report.minMeasurable} estimations, erreur et couverture sont « non mesurables » (seuil : \`--n-min\`).`,
     '- **Décision** : table codée `coteDecision` (`backend/src/market/cote.ts`), appliquée à la confiance mesurée de chaque estimation.',

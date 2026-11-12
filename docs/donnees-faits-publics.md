@@ -37,7 +37,7 @@ Pages sources par site (24 sites, 336 pages) : wineindustryadvisor.com (81), wad
 
 93 vins du référentiel, 370 couples vin × millésime.
 
-Couples vin × millésime avec au moins 3 ventes conclues sur 36 mois (donc une cote publiée) : Antinori Tignanello 2016 (5), Sassicaia 2017 (5), Dominus 2013 (4), Château Margaux 2005 (4), Sassicaia 2015 (4), Sassicaia 2016 (4), Sassicaia 2019 (4), Louis Roederer Cristal Rosé 2012 (3), Domaine de la Romanée-Conti Romanée-Conti 1999 (3), Sassicaia 2018 (3), Château Latour 1961 (3), Dom Pérignon 1996 (3), Domaine de la Romanée-Conti La Tâche 1971 (3), Domaine de la Romanée-Conti La Tâche 1990 (3), Louis Roederer Cristal 2009 (3), Petrus 1990 (3), Salon Blanc de Blancs Le Mesnil 1996 (3), Sassicaia 2014 (3), Sassicaia 2020 (3).
+Couples vin × millésime avec au moins 3 ventes conclues sur 36 mois (donc une cote publiée) : Sassicaia 2017 (5), Dominus 2013 (4), Antinori Tignanello 2016 (4), Sassicaia 2015 (4), Sassicaia 2016 (4), Sassicaia 2019 (4), Louis Roederer Cristal Rosé 2012 (3), Château Margaux 2005 (3), Domaine de la Romanée-Conti Romanée-Conti 1999 (3), Sassicaia 2018 (3), Château Latour 1961 (3), Dom Pérignon 1996 (3), Domaine de la Romanée-Conti La Tâche 1971 (3), Domaine de la Romanée-Conti La Tâche 1990 (3), Louis Roederer Cristal 2009 (3), Petrus 1990 (3), Salon Blanc de Blancs Le Mesnil 1996 (3), Sassicaia 2014 (3), Sassicaia 2020 (3).
 
 <!-- couverture:fin -->
 
@@ -192,11 +192,21 @@ Le pipeline commun s'applique (voir [pipeline-donnees.md](pipeline-donnees.md),
   par bouteille, `lot_quantity: 12` ; un lot de magnums reste en `magnum` et
   le pipeline le ramène à 75 cl ;
 - transactions Liv-ex : prix **in bond** (hors droits et TVA, `includes_vat:
-  false`). Ils restent des ventes conclues, comme pour le connecteur Liv-ex
-  sous licence, mais sont plus bas qu'un prix TTC : la cote mêlant enchères et
-  bourse est légèrement tirée vers le bas ;
-- prix des monopoles : TTC (`includes_vat: true`), prix du jour du relevé ;
-  au-delà de 90 jours ils sortent du contexte « prix de détail ».
+  false`, `price_tax_basis: in_bond`). Ce sont des ventes conclues, affichées
+  comme telles, mais elles n'entrent plus dans la cote (#199) : un prix hors
+  droits et TVA n'est pas comparable aux prix TTC payés aux enchères. Sur la
+  version 2026-11-01, cela ne retire aucune cote (19 avant et après) ;
+- prix des monopoles : TTC (`includes_vat: true`), prix du jour du relevé,
+  avec le pays du monopole (`tax_country` : SE, NO, CA) ; ce sont des repères
+  **étrangers**, signalés comme tels (fiscalité, accises et marges de ce
+  pays). Au-delà de 90 jours ils sortent du contexte « prix de détail »,
+  dans la synthèse comme dans l'estimation explicable. Une fiche de monopole
+  est identifiée par son lieu et son numéro d'article (`retailSheetKey`,
+  `backend/src/market/cote.ts`) : deux relevés ou deux adresses de la même
+  fiche ne font qu'un repère, le plus récent. Le jeu n'en contient aucune en
+  double (123 prix de monopoles = 123 fiches, vérifié par
+  `backend/src/market/base-fiscale.spec.ts`) ; les deux doublons du relevé du
+  2026-11-01 avaient été retirés à la relecture.
 
 ## Limites
 

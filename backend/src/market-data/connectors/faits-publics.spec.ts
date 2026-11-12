@@ -283,7 +283,9 @@ describe('synchronisation complète (stockage en mémoire, référentiel de dép
     for (const observation of store.observations) {
       const entry = byVintage.get(observation.wine_vintage_id) ?? { lots: 0, sales: new Set<string>(), retail: 0 };
       const age = NOW.getTime() - Date.parse(observation.observed_at);
-      if (realized.has(observation.kind) && age <= 3 * 365 * DAY) {
+      // Prix in bond (bourse, hors droits et TVA) : pas dans la cote (#199).
+      const inBond = observation.kind === 'transaction_bourse' && observation.includes_vat === false;
+      if (realized.has(observation.kind) && !inBond && age <= 3 * 365 * DAY) {
         entry.lots += 1;
         // Vente distincte, recomptée ici sans le code de production : maison (début du lieu publié),
         // jour, vacation sans parenthèses ; une bourse = place + jour.

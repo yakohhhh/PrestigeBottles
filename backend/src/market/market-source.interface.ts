@@ -1,4 +1,4 @@
-import type { ObservationKind } from '../market-data/contract';
+import type { ObservationKind, PriceTaxBasis } from '../market-data/contract';
 
 /**
  * Formats de bouteille gérés, avec leur équivalent 75 cl pour normalisation.
@@ -50,6 +50,8 @@ export interface ComparableSale {
   country?: string;
   /** Devise publiée. */
   currency?: string;
+  /** Base fiscale du prix (#199) : les prix `ht` et `in_bond` n'entrent pas dans la cote. */
+  priceTaxBasis?: PriceTaxBasis;
 }
 
 export interface ComparableQuery {

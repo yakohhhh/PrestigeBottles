@@ -8,306 +8,18 @@
   "minMeasurable": 20,
   "lots": 423,
   "vintages": 282,
-  "targets": 374,
+  "targets": 359,
   "variants": [
     {
       "id": "production",
-      "label": "Production : 3 lots et 3 ventes distinctes, poids par vente, demi-vie 365 j",
+      "label": "Production : 3 lots et 3 ventes distinctes, poids par vente, demi-vie 365 j, sans prix HT ni in bond",
       "segments": [
         {
           "id": "tous",
           "label": "Tous les vins",
-          "targets": 374,
-          "estimated": 12,
-          "abstentionRate": 0.9679,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "espagne",
-          "label": "Vins espagnols",
-          "targets": 22,
-          "estimated": 0,
-          "abstentionRate": 1,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "france",
-          "label": "Vins français",
-          "targets": 299,
-          "estimated": 3,
-          "abstentionRate": 0.99,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "italie",
-          "label": "Vins italiens",
-          "targets": 33,
-          "estimated": 8,
-          "abstentionRate": 0.7576,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "etats-unis",
-          "label": "Vins des États-Unis",
-          "targets": 13,
-          "estimated": 1,
-          "abstentionRate": 0.9231,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "champagne",
-          "label": "Champagnes",
-          "targets": 38,
-          "estimated": 0,
-          "abstentionRate": 1,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "encheres",
-          "label": "Ventes aux enchères",
           "targets": 359,
-          "estimated": 12,
-          "abstentionRate": 0.9666,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "bourse",
-          "label": "Transactions de bourse",
-          "targets": 15,
-          "estimated": 0,
-          "abstentionRate": 1,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        }
-      ],
-      "byConfidence": [
-        {
-          "level": "faible",
-          "targets": 8,
-          "estimated": 8,
-          "abstentionRate": 0,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "level": "moyen",
-          "targets": 4,
-          "estimated": 4,
-          "abstentionRate": 0,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "level": "eleve",
-          "targets": 0,
-          "estimated": 0,
-          "abstentionRate": null,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        }
-      ],
-      "byDecision": [
-        {
-          "decision": "abstention",
-          "targets": 362,
-          "estimated": 0,
-          "abstentionRate": 1,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "decision": "indicatif",
-          "targets": 12,
-          "estimated": 12,
-          "abstentionRate": 0,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "decision": "confirmee",
-          "targets": 0,
-          "estimated": 0,
-          "abstentionRate": null,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        }
-      ]
-    },
-    {
-      "id": "avant-194",
-      "label": "Règle d’avant #194 : 3 lots, un lot = un poids",
-      "segments": [
-        {
-          "id": "tous",
-          "label": "Tous les vins",
-          "targets": 374,
-          "estimated": 21,
-          "abstentionRate": 0.9439,
-          "measurable": true,
-          "medianAbsPctError": 0.2147,
-          "p25p75Coverage": 0.4286
-        },
-        {
-          "id": "espagne",
-          "label": "Vins espagnols",
-          "targets": 22,
-          "estimated": 0,
-          "abstentionRate": 1,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "france",
-          "label": "Vins français",
-          "targets": 299,
-          "estimated": 9,
-          "abstentionRate": 0.9699,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "italie",
-          "label": "Vins italiens",
-          "targets": 33,
           "estimated": 10,
-          "abstentionRate": 0.697,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "etats-unis",
-          "label": "Vins des États-Unis",
-          "targets": 13,
-          "estimated": 2,
-          "abstentionRate": 0.8462,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "champagne",
-          "label": "Champagnes",
-          "targets": 38,
-          "estimated": 1,
-          "abstentionRate": 0.9737,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "encheres",
-          "label": "Ventes aux enchères",
-          "targets": 359,
-          "estimated": 20,
-          "abstentionRate": 0.9443,
-          "measurable": true,
-          "medianAbsPctError": 0.1716,
-          "p25p75Coverage": 0.45
-        },
-        {
-          "id": "bourse",
-          "label": "Transactions de bourse",
-          "targets": 15,
-          "estimated": 1,
-          "abstentionRate": 0.9333,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        }
-      ],
-      "byConfidence": [
-        {
-          "level": "faible",
-          "targets": 18,
-          "estimated": 18,
-          "abstentionRate": 0,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "level": "moyen",
-          "targets": 3,
-          "estimated": 3,
-          "abstentionRate": 0,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "level": "eleve",
-          "targets": 0,
-          "estimated": 0,
-          "abstentionRate": null,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        }
-      ],
-      "byDecision": [
-        {
-          "decision": "abstention",
-          "targets": 353,
-          "estimated": 0,
-          "abstentionRate": 1,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "decision": "indicatif",
-          "targets": 21,
-          "estimated": 21,
-          "abstentionRate": 0,
-          "measurable": true,
-          "medianAbsPctError": 0.2147,
-          "p25p75Coverage": 0.4286
-        },
-        {
-          "decision": "confirmee",
-          "targets": 0,
-          "estimated": 0,
-          "abstentionRate": null,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        }
-      ]
-    },
-    {
-      "id": "ventes-2",
-      "label": "3 lots et 2 ventes distinctes",
-      "segments": [
-        {
-          "id": "tous",
-          "label": "Tous les vins",
-          "targets": 374,
-          "estimated": 19,
-          "abstentionRate": 0.9492,
+          "abstentionRate": 0.9721,
           "measurable": false,
           "medianAbsPctError": null,
           "p25p75Coverage": null
@@ -325,19 +37,19 @@
         {
           "id": "france",
           "label": "Vins français",
-          "targets": 299,
+          "targets": 287,
+          "estimated": 2,
+          "abstentionRate": 0.993,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "id": "italie",
+          "label": "Vins italiens",
+          "targets": 32,
           "estimated": 7,
-          "abstentionRate": 0.9766,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "italie",
-          "label": "Vins italiens",
-          "targets": 33,
-          "estimated": 10,
-          "abstentionRate": 0.697,
+          "abstentionRate": 0.7813,
           "measurable": false,
           "medianAbsPctError": null,
           "p25p75Coverage": null
@@ -345,9 +57,9 @@
         {
           "id": "etats-unis",
           "label": "Vins des États-Unis",
-          "targets": 13,
-          "estimated": 2,
-          "abstentionRate": 0.8462,
+          "targets": 11,
+          "estimated": 1,
+          "abstentionRate": 0.9091,
           "measurable": false,
           "medianAbsPctError": null,
           "p25p75Coverage": null
@@ -355,151 +67,7 @@
         {
           "id": "champagne",
           "label": "Champagnes",
-          "targets": 38,
-          "estimated": 1,
-          "abstentionRate": 0.9737,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "encheres",
-          "label": "Ventes aux enchères",
-          "targets": 359,
-          "estimated": 18,
-          "abstentionRate": 0.9499,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "bourse",
-          "label": "Transactions de bourse",
-          "targets": 15,
-          "estimated": 1,
-          "abstentionRate": 0.9333,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        }
-      ],
-      "byConfidence": [
-        {
-          "level": "faible",
-          "targets": 15,
-          "estimated": 15,
-          "abstentionRate": 0,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "level": "moyen",
-          "targets": 4,
-          "estimated": 4,
-          "abstentionRate": 0,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "level": "eleve",
-          "targets": 0,
-          "estimated": 0,
-          "abstentionRate": null,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        }
-      ],
-      "byDecision": [
-        {
-          "decision": "abstention",
-          "targets": 355,
-          "estimated": 0,
-          "abstentionRate": 1,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "decision": "indicatif",
-          "targets": 19,
-          "estimated": 19,
-          "abstentionRate": 0,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "decision": "confirmee",
-          "targets": 0,
-          "estimated": 0,
-          "abstentionRate": null,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        }
-      ]
-    },
-    {
-      "id": "sans-bourse",
-      "label": "Sans transactions de bourse (prix in bond, hors droits et TVA)",
-      "segments": [
-        {
-          "id": "tous",
-          "label": "Tous les vins",
-          "targets": 374,
-          "estimated": 10,
-          "abstentionRate": 0.9733,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "espagne",
-          "label": "Vins espagnols",
-          "targets": 22,
-          "estimated": 0,
-          "abstentionRate": 1,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "france",
-          "label": "Vins français",
-          "targets": 299,
-          "estimated": 2,
-          "abstentionRate": 0.9933,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "italie",
-          "label": "Vins italiens",
-          "targets": 33,
-          "estimated": 7,
-          "abstentionRate": 0.7879,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "etats-unis",
-          "label": "Vins des États-Unis",
-          "targets": 13,
-          "estimated": 1,
-          "abstentionRate": 0.9231,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "champagne",
-          "label": "Champagnes",
-          "targets": 38,
+          "targets": 37,
           "estimated": 0,
           "abstentionRate": 1,
           "measurable": false,
@@ -512,16 +80,6 @@
           "targets": 359,
           "estimated": 10,
           "abstentionRate": 0.9721,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "bourse",
-          "label": "Transactions de bourse",
-          "targets": 15,
-          "estimated": 0,
-          "abstentionRate": 1,
           "measurable": false,
           "medianAbsPctError": null,
           "p25p75Coverage": null
@@ -559,7 +117,7 @@
       "byDecision": [
         {
           "decision": "abstention",
-          "targets": 364,
+          "targets": 349,
           "estimated": 0,
           "abstentionRate": 1,
           "measurable": false,
@@ -587,18 +145,18 @@
       ]
     },
     {
-      "id": "demi-vie-180",
-      "label": "Demi-vie 180 j",
+      "id": "avant-194",
+      "label": "Règle d’avant #194 : 3 lots, un lot = un poids, prix in bond compris",
       "segments": [
         {
           "id": "tous",
           "label": "Tous les vins",
-          "targets": 374,
-          "estimated": 12,
-          "abstentionRate": 0.9679,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
+          "targets": 359,
+          "estimated": 20,
+          "abstentionRate": 0.9443,
+          "measurable": true,
+          "medianAbsPctError": 0.1716,
+          "p25p75Coverage": 0.45
         },
         {
           "id": "espagne",
@@ -613,9 +171,9 @@
         {
           "id": "france",
           "label": "Vins français",
-          "targets": 299,
-          "estimated": 3,
-          "abstentionRate": 0.99,
+          "targets": 287,
+          "estimated": 8,
+          "abstentionRate": 0.9721,
           "measurable": false,
           "medianAbsPctError": null,
           "p25p75Coverage": null
@@ -623,9 +181,9 @@
         {
           "id": "italie",
           "label": "Vins italiens",
-          "targets": 33,
-          "estimated": 8,
-          "abstentionRate": 0.7576,
+          "targets": 32,
+          "estimated": 10,
+          "abstentionRate": 0.6875,
           "measurable": false,
           "medianAbsPctError": null,
           "p25p75Coverage": null
@@ -633,9 +191,9 @@
         {
           "id": "etats-unis",
           "label": "Vins des États-Unis",
-          "targets": 13,
-          "estimated": 1,
-          "abstentionRate": 0.9231,
+          "targets": 11,
+          "estimated": 2,
+          "abstentionRate": 0.8182,
           "measurable": false,
           "medianAbsPctError": null,
           "p25p75Coverage": null
@@ -643,9 +201,9 @@
         {
           "id": "champagne",
           "label": "Champagnes",
-          "targets": 38,
-          "estimated": 0,
-          "abstentionRate": 1,
+          "targets": 37,
+          "estimated": 1,
+          "abstentionRate": 0.973,
           "measurable": false,
           "medianAbsPctError": null,
           "p25p75Coverage": null
@@ -654,172 +212,18 @@
           "id": "encheres",
           "label": "Ventes aux enchères",
           "targets": 359,
-          "estimated": 12,
-          "abstentionRate": 0.9666,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "bourse",
-          "label": "Transactions de bourse",
-          "targets": 15,
-          "estimated": 0,
-          "abstentionRate": 1,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
+          "estimated": 20,
+          "abstentionRate": 0.9443,
+          "measurable": true,
+          "medianAbsPctError": 0.1716,
+          "p25p75Coverage": 0.45
         }
       ],
       "byConfidence": [
         {
           "level": "faible",
-          "targets": 7,
-          "estimated": 7,
-          "abstentionRate": 0,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "level": "moyen",
-          "targets": 5,
-          "estimated": 5,
-          "abstentionRate": 0,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "level": "eleve",
-          "targets": 0,
-          "estimated": 0,
-          "abstentionRate": null,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        }
-      ],
-      "byDecision": [
-        {
-          "decision": "abstention",
-          "targets": 362,
-          "estimated": 0,
-          "abstentionRate": 1,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "decision": "indicatif",
-          "targets": 12,
-          "estimated": 12,
-          "abstentionRate": 0,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "decision": "confirmee",
-          "targets": 0,
-          "estimated": 0,
-          "abstentionRate": null,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        }
-      ]
-    },
-    {
-      "id": "demi-vie-730",
-      "label": "Demi-vie 730 j",
-      "segments": [
-        {
-          "id": "tous",
-          "label": "Tous les vins",
-          "targets": 374,
-          "estimated": 12,
-          "abstentionRate": 0.9679,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "espagne",
-          "label": "Vins espagnols",
-          "targets": 22,
-          "estimated": 0,
-          "abstentionRate": 1,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "france",
-          "label": "Vins français",
-          "targets": 299,
-          "estimated": 3,
-          "abstentionRate": 0.99,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "italie",
-          "label": "Vins italiens",
-          "targets": 33,
-          "estimated": 8,
-          "abstentionRate": 0.7576,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "etats-unis",
-          "label": "Vins des États-Unis",
-          "targets": 13,
-          "estimated": 1,
-          "abstentionRate": 0.9231,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "champagne",
-          "label": "Champagnes",
-          "targets": 38,
-          "estimated": 0,
-          "abstentionRate": 1,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "encheres",
-          "label": "Ventes aux enchères",
-          "targets": 359,
-          "estimated": 12,
-          "abstentionRate": 0.9666,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        },
-        {
-          "id": "bourse",
-          "label": "Transactions de bourse",
-          "targets": 15,
-          "estimated": 0,
-          "abstentionRate": 1,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
-        }
-      ],
-      "byConfidence": [
-        {
-          "level": "faible",
-          "targets": 9,
-          "estimated": 9,
+          "targets": 17,
+          "estimated": 17,
           "abstentionRate": 0,
           "measurable": false,
           "medianAbsPctError": null,
@@ -847,7 +251,275 @@
       "byDecision": [
         {
           "decision": "abstention",
-          "targets": 362,
+          "targets": 339,
+          "estimated": 0,
+          "abstentionRate": 1,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "decision": "indicatif",
+          "targets": 20,
+          "estimated": 20,
+          "abstentionRate": 0,
+          "measurable": true,
+          "medianAbsPctError": 0.1716,
+          "p25p75Coverage": 0.45
+        },
+        {
+          "decision": "confirmee",
+          "targets": 0,
+          "estimated": 0,
+          "abstentionRate": null,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        }
+      ]
+    },
+    {
+      "id": "ventes-2",
+      "label": "3 lots et 2 ventes distinctes",
+      "segments": [
+        {
+          "id": "tous",
+          "label": "Tous les vins",
+          "targets": 359,
+          "estimated": 17,
+          "abstentionRate": 0.9526,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "id": "espagne",
+          "label": "Vins espagnols",
+          "targets": 22,
+          "estimated": 0,
+          "abstentionRate": 1,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "id": "france",
+          "label": "Vins français",
+          "targets": 287,
+          "estimated": 6,
+          "abstentionRate": 0.9791,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "id": "italie",
+          "label": "Vins italiens",
+          "targets": 32,
+          "estimated": 9,
+          "abstentionRate": 0.7188,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "id": "etats-unis",
+          "label": "Vins des États-Unis",
+          "targets": 11,
+          "estimated": 2,
+          "abstentionRate": 0.8182,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "id": "champagne",
+          "label": "Champagnes",
+          "targets": 37,
+          "estimated": 1,
+          "abstentionRate": 0.973,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "id": "encheres",
+          "label": "Ventes aux enchères",
+          "targets": 359,
+          "estimated": 17,
+          "abstentionRate": 0.9526,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        }
+      ],
+      "byConfidence": [
+        {
+          "level": "faible",
+          "targets": 15,
+          "estimated": 15,
+          "abstentionRate": 0,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "level": "moyen",
+          "targets": 2,
+          "estimated": 2,
+          "abstentionRate": 0,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "level": "eleve",
+          "targets": 0,
+          "estimated": 0,
+          "abstentionRate": null,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        }
+      ],
+      "byDecision": [
+        {
+          "decision": "abstention",
+          "targets": 342,
+          "estimated": 0,
+          "abstentionRate": 1,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "decision": "indicatif",
+          "targets": 17,
+          "estimated": 17,
+          "abstentionRate": 0,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "decision": "confirmee",
+          "targets": 0,
+          "estimated": 0,
+          "abstentionRate": null,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        }
+      ]
+    },
+    {
+      "id": "avec-in-bond",
+      "label": "Prix in bond admis (transactions de bourse hors droits et TVA, règle d’avant #199)",
+      "segments": [
+        {
+          "id": "tous",
+          "label": "Tous les vins",
+          "targets": 359,
+          "estimated": 12,
+          "abstentionRate": 0.9666,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "id": "espagne",
+          "label": "Vins espagnols",
+          "targets": 22,
+          "estimated": 0,
+          "abstentionRate": 1,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "id": "france",
+          "label": "Vins français",
+          "targets": 287,
+          "estimated": 3,
+          "abstentionRate": 0.9895,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "id": "italie",
+          "label": "Vins italiens",
+          "targets": 32,
+          "estimated": 8,
+          "abstentionRate": 0.75,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "id": "etats-unis",
+          "label": "Vins des États-Unis",
+          "targets": 11,
+          "estimated": 1,
+          "abstentionRate": 0.9091,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "id": "champagne",
+          "label": "Champagnes",
+          "targets": 37,
+          "estimated": 0,
+          "abstentionRate": 1,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "id": "encheres",
+          "label": "Ventes aux enchères",
+          "targets": 359,
+          "estimated": 12,
+          "abstentionRate": 0.9666,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        }
+      ],
+      "byConfidence": [
+        {
+          "level": "faible",
+          "targets": 8,
+          "estimated": 8,
+          "abstentionRate": 0,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "level": "moyen",
+          "targets": 4,
+          "estimated": 4,
+          "abstentionRate": 0,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "level": "eleve",
+          "targets": 0,
+          "estimated": 0,
+          "abstentionRate": null,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        }
+      ],
+      "byDecision": [
+        {
+          "decision": "abstention",
+          "targets": 347,
           "estimated": 0,
           "abstentionRate": 1,
           "measurable": false,
@@ -858,6 +530,274 @@
           "decision": "indicatif",
           "targets": 12,
           "estimated": 12,
+          "abstentionRate": 0,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "decision": "confirmee",
+          "targets": 0,
+          "estimated": 0,
+          "abstentionRate": null,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        }
+      ]
+    },
+    {
+      "id": "demi-vie-180",
+      "label": "Demi-vie 180 j",
+      "segments": [
+        {
+          "id": "tous",
+          "label": "Tous les vins",
+          "targets": 359,
+          "estimated": 10,
+          "abstentionRate": 0.9721,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "id": "espagne",
+          "label": "Vins espagnols",
+          "targets": 22,
+          "estimated": 0,
+          "abstentionRate": 1,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "id": "france",
+          "label": "Vins français",
+          "targets": 287,
+          "estimated": 2,
+          "abstentionRate": 0.993,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "id": "italie",
+          "label": "Vins italiens",
+          "targets": 32,
+          "estimated": 7,
+          "abstentionRate": 0.7813,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "id": "etats-unis",
+          "label": "Vins des États-Unis",
+          "targets": 11,
+          "estimated": 1,
+          "abstentionRate": 0.9091,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "id": "champagne",
+          "label": "Champagnes",
+          "targets": 37,
+          "estimated": 0,
+          "abstentionRate": 1,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "id": "encheres",
+          "label": "Ventes aux enchères",
+          "targets": 359,
+          "estimated": 10,
+          "abstentionRate": 0.9721,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        }
+      ],
+      "byConfidence": [
+        {
+          "level": "faible",
+          "targets": 8,
+          "estimated": 8,
+          "abstentionRate": 0,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "level": "moyen",
+          "targets": 2,
+          "estimated": 2,
+          "abstentionRate": 0,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "level": "eleve",
+          "targets": 0,
+          "estimated": 0,
+          "abstentionRate": null,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        }
+      ],
+      "byDecision": [
+        {
+          "decision": "abstention",
+          "targets": 349,
+          "estimated": 0,
+          "abstentionRate": 1,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "decision": "indicatif",
+          "targets": 10,
+          "estimated": 10,
+          "abstentionRate": 0,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "decision": "confirmee",
+          "targets": 0,
+          "estimated": 0,
+          "abstentionRate": null,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        }
+      ]
+    },
+    {
+      "id": "demi-vie-730",
+      "label": "Demi-vie 730 j",
+      "segments": [
+        {
+          "id": "tous",
+          "label": "Tous les vins",
+          "targets": 359,
+          "estimated": 10,
+          "abstentionRate": 0.9721,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "id": "espagne",
+          "label": "Vins espagnols",
+          "targets": 22,
+          "estimated": 0,
+          "abstentionRate": 1,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "id": "france",
+          "label": "Vins français",
+          "targets": 287,
+          "estimated": 2,
+          "abstentionRate": 0.993,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "id": "italie",
+          "label": "Vins italiens",
+          "targets": 32,
+          "estimated": 7,
+          "abstentionRate": 0.7813,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "id": "etats-unis",
+          "label": "Vins des États-Unis",
+          "targets": 11,
+          "estimated": 1,
+          "abstentionRate": 0.9091,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "id": "champagne",
+          "label": "Champagnes",
+          "targets": 37,
+          "estimated": 0,
+          "abstentionRate": 1,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "id": "encheres",
+          "label": "Ventes aux enchères",
+          "targets": 359,
+          "estimated": 10,
+          "abstentionRate": 0.9721,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        }
+      ],
+      "byConfidence": [
+        {
+          "level": "faible",
+          "targets": 8,
+          "estimated": 8,
+          "abstentionRate": 0,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "level": "moyen",
+          "targets": 2,
+          "estimated": 2,
+          "abstentionRate": 0,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "level": "eleve",
+          "targets": 0,
+          "estimated": 0,
+          "abstentionRate": null,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        }
+      ],
+      "byDecision": [
+        {
+          "decision": "abstention",
+          "targets": 349,
+          "estimated": 0,
+          "abstentionRate": 1,
+          "measurable": false,
+          "medianAbsPctError": null,
+          "p25p75Coverage": null
+        },
+        {
+          "decision": "indicatif",
+          "targets": 10,
+          "estimated": 10,
           "abstentionRate": 0,
           "measurable": false,
           "medianAbsPctError": null,
@@ -953,25 +893,6 @@
       "covered": null
     },
     {
-      "saleKey": "bourse:liv-ex:2024-06-19",
-      "vintageKey": "Antinori Tignanello 2016",
-      "label": "Antinori Tignanello 2016",
-      "day": "2024-06-19",
-      "house": "Liv-ex",
-      "actual": 156.89,
-      "basis": "donnees-insuffisantes",
-      "low": null,
-      "mid": null,
-      "high": null,
-      "priorLots": 0,
-      "priorSales": 0,
-      "confidenceScore": 0,
-      "confidenceLevel": "faible",
-      "decision": "abstention",
-      "absPctError": null,
-      "covered": null
-    },
-    {
       "saleKey": "enchere:waddington-s:2025-09-16:fine-wine",
       "vintageKey": "Antinori Tignanello 2016",
       "label": "Antinori Tignanello 2016",
@@ -982,9 +903,9 @@
       "low": null,
       "mid": null,
       "high": null,
-      "priorLots": 1,
-      "priorSales": 1,
-      "confidenceScore": 13,
+      "priorLots": 0,
+      "priorSales": 0,
+      "confidenceScore": 0,
       "confidenceLevel": "faible",
       "decision": "abstention",
       "absPctError": null,
@@ -1001,8 +922,8 @@
       "low": null,
       "mid": null,
       "high": null,
-      "priorLots": 2,
-      "priorSales": 2,
+      "priorLots": 1,
+      "priorSales": 1,
       "confidenceScore": 20,
       "confidenceLevel": "faible",
       "decision": "abstention",
@@ -1016,17 +937,17 @@
       "day": "2026-06-02",
       "house": "Waddington's",
       "actual": 212.8,
-      "basis": "ventes-conclues",
-      "low": 239.25,
-      "mid": 239.25,
-      "high": 310.48,
-      "priorLots": 3,
-      "priorSales": 3,
-      "confidenceScore": 48,
-      "confidenceLevel": "moyen",
-      "decision": "indicatif",
-      "absPctError": 0.1243,
-      "covered": false
+      "basis": "donnees-insuffisantes",
+      "low": null,
+      "mid": null,
+      "high": null,
+      "priorLots": 2,
+      "priorSales": 2,
+      "confidenceScore": 20,
+      "confidenceLevel": "faible",
+      "decision": "abstention",
+      "absPctError": null,
+      "covered": null
     },
     {
       "saleKey": "enchere:waddington-s:2026-09-15:fine-wine",
@@ -1036,16 +957,16 @@
       "house": "Waddington's",
       "actual": 239.07,
       "basis": "ventes-conclues",
-      "low": 176.19,
+      "low": 239.25,
       "mid": 239.25,
-      "high": 249.4,
-      "priorLots": 5,
-      "priorSales": 4,
-      "confidenceScore": 48,
-      "confidenceLevel": "moyen",
+      "high": 310.48,
+      "priorLots": 4,
+      "priorSales": 3,
+      "confidenceScore": 40,
+      "confidenceLevel": "faible",
       "decision": "indicatif",
       "absPctError": 0.0008,
-      "covered": true
+      "covered": false
     },
     {
       "saleKey": "enchere:waddington-s:2026-09-15:fine-wine",
@@ -2017,63 +1938,6 @@
       "covered": null
     },
     {
-      "saleKey": "bourse:liv-ex:2024-07-12",
-      "vintageKey": "Château Lafite Rothschild 2019",
-      "label": "Château Lafite Rothschild 2019",
-      "day": "2024-07-12",
-      "house": "Liv-ex",
-      "actual": 507.86,
-      "basis": "donnees-insuffisantes",
-      "low": null,
-      "mid": null,
-      "high": null,
-      "priorLots": 0,
-      "priorSales": 0,
-      "confidenceScore": 0,
-      "confidenceLevel": "faible",
-      "decision": "abstention",
-      "absPctError": null,
-      "covered": null
-    },
-    {
-      "saleKey": "bourse:liv-ex:2025-01-15",
-      "vintageKey": "Château Lafite Rothschild 2021",
-      "label": "Château Lafite Rothschild 2021",
-      "day": "2025-01-15",
-      "house": "Liv-ex",
-      "actual": 376.57,
-      "basis": "donnees-insuffisantes",
-      "low": null,
-      "mid": null,
-      "high": null,
-      "priorLots": 0,
-      "priorSales": 0,
-      "confidenceScore": 0,
-      "confidenceLevel": "faible",
-      "decision": "abstention",
-      "absPctError": null,
-      "covered": null
-    },
-    {
-      "saleKey": "bourse:liv-ex:2026-03-20",
-      "vintageKey": "Château Lafite Rothschild 2023",
-      "label": "Château Lafite Rothschild 2023",
-      "day": "2026-03-20",
-      "house": "Liv-ex",
-      "actual": 366.93,
-      "basis": "donnees-insuffisantes",
-      "low": null,
-      "mid": null,
-      "high": null,
-      "priorLots": 0,
-      "priorSales": 0,
-      "confidenceScore": 0,
-      "confidenceLevel": "faible",
-      "decision": "abstention",
-      "absPctError": null,
-      "covered": null
-    },
-    {
       "saleKey": "enchere:millon:2025-01-14:grands-vins-spiritueux-baijiu-whisky",
       "vintageKey": "Château Lafleur 1989",
       "label": "Château Lafleur 1989",
@@ -2302,25 +2166,6 @@
       "covered": null
     },
     {
-      "saleKey": "bourse:liv-ex:2024-07-05",
-      "vintageKey": "Château Latour 2010",
-      "label": "Château Latour 2010",
-      "day": "2024-07-05",
-      "house": "Liv-ex",
-      "actual": 828.09,
-      "basis": "donnees-insuffisantes",
-      "low": null,
-      "mid": null,
-      "high": null,
-      "priorLots": 0,
-      "priorSales": 0,
-      "confidenceScore": 0,
-      "confidenceLevel": "faible",
-      "decision": "abstention",
-      "absPctError": null,
-      "covered": null
-    },
-    {
       "saleKey": "enchere:hotel-des-ventes-bordeaux-quinconces:2024-09-19:vins-spiritueux",
       "vintageKey": "Château Léoville Las Cases 1975",
       "label": "Château Léoville Las Cases 1975",
@@ -2511,12 +2356,12 @@
       "covered": null
     },
     {
-      "saleKey": "bourse:liv-ex:2026-07-31",
+      "saleKey": "enchere:waddington-s:2026-09-15:fine-wine",
       "vintageKey": "Château Margaux 2005",
       "label": "Château Margaux 2005",
-      "day": "2026-07-31",
-      "house": "Liv-ex",
-      "actual": 579.42,
+      "day": "2026-09-15",
+      "house": "Waddington's",
+      "actual": 644.38,
       "basis": "donnees-insuffisantes",
       "low": null,
       "mid": null,
@@ -2524,44 +2369,6 @@
       "priorLots": 3,
       "priorSales": 2,
       "confidenceScore": 12,
-      "confidenceLevel": "faible",
-      "decision": "abstention",
-      "absPctError": null,
-      "covered": null
-    },
-    {
-      "saleKey": "enchere:waddington-s:2026-09-15:fine-wine",
-      "vintageKey": "Château Margaux 2005",
-      "label": "Château Margaux 2005",
-      "day": "2026-09-15",
-      "house": "Waddington's",
-      "actual": 644.38,
-      "basis": "ventes-conclues",
-      "low": 579.42,
-      "mid": 579.42,
-      "high": 976.07,
-      "priorLots": 4,
-      "priorSales": 3,
-      "confidenceScore": 38,
-      "confidenceLevel": "faible",
-      "decision": "indicatif",
-      "absPctError": 0.1008,
-      "covered": true
-    },
-    {
-      "saleKey": "bourse:liv-ex:2024-02-23",
-      "vintageKey": "Château Margaux 2017",
-      "label": "Château Margaux 2017",
-      "day": "2024-02-23",
-      "house": "Liv-ex",
-      "actual": 341.77,
-      "basis": "donnees-insuffisantes",
-      "low": null,
-      "mid": null,
-      "high": null,
-      "priorLots": 0,
-      "priorSales": 0,
-      "confidenceScore": 0,
       "confidenceLevel": "faible",
       "decision": "abstention",
       "absPctError": null,
@@ -2980,25 +2787,6 @@
       "priorLots": 1,
       "priorSales": 1,
       "confidenceScore": 20,
-      "confidenceLevel": "faible",
-      "decision": "abstention",
-      "absPctError": null,
-      "covered": null
-    },
-    {
-      "saleKey": "bourse:liv-ex:2024-10-04",
-      "vintageKey": "Dom Pérignon 2015",
-      "label": "Dom Pérignon 2015",
-      "day": "2024-10-04",
-      "house": "Liv-ex",
-      "actual": 141.72,
-      "basis": "donnees-insuffisantes",
-      "low": null,
-      "mid": null,
-      "high": null,
-      "priorLots": 0,
-      "priorSales": 0,
-      "confidenceScore": 0,
       "confidenceLevel": "faible",
       "decision": "abstention",
       "absPctError": null,
@@ -5836,25 +5624,6 @@
       "covered": null
     },
     {
-      "saleKey": "bourse:liv-ex:2026-05-08",
-      "vintageKey": "Le Pin 2023",
-      "label": "Le Pin 2023",
-      "day": "2026-05-08",
-      "house": "Liv-ex",
-      "actual": 1920.3,
-      "basis": "donnees-insuffisantes",
-      "low": null,
-      "mid": null,
-      "high": null,
-      "priorLots": 0,
-      "priorSales": 0,
-      "confidenceScore": 0,
-      "confidenceLevel": "faible",
-      "decision": "abstention",
-      "absPctError": null,
-      "covered": null
-    },
-    {
       "saleKey": "enchere:sotheby-s:2024-06-20:the-ultimate-champagnes",
       "vintageKey": "Louis Roederer Cristal 1961",
       "label": "Louis Roederer Cristal 1961",
@@ -6273,25 +6042,6 @@
       "covered": null
     },
     {
-      "saleKey": "bourse:liv-ex:2025-12-05",
-      "vintageKey": "Opus One 2021",
-      "label": "Opus One 2021",
-      "day": "2025-12-05",
-      "house": "Liv-ex",
-      "actual": 261.64,
-      "basis": "donnees-insuffisantes",
-      "low": null,
-      "mid": null,
-      "high": null,
-      "priorLots": 0,
-      "priorSales": 0,
-      "confidenceScore": 0,
-      "confidenceLevel": "faible",
-      "decision": "abstention",
-      "absPctError": null,
-      "covered": null
-    },
-    {
       "saleKey": "enchere:acker:2021-03-27:the-brilliant-collection-of-the-golden-bull",
       "vintageKey": "Paul Jaboulet Aîné Hermitage La Chapelle 1961",
       "label": "Paul Jaboulet Aîné Hermitage La Chapelle 1961",
@@ -6520,25 +6270,6 @@
       "covered": null
     },
     {
-      "saleKey": "bourse:liv-ex:2026-03-13",
-      "vintageKey": "Petrus 1970",
-      "label": "Petrus 1970",
-      "day": "2026-03-13",
-      "house": "Liv-ex",
-      "actual": 1965.25,
-      "basis": "donnees-insuffisantes",
-      "low": null,
-      "mid": null,
-      "high": null,
-      "priorLots": 0,
-      "priorSales": 0,
-      "confidenceScore": 0,
-      "confidenceLevel": "faible",
-      "decision": "abstention",
-      "absPctError": null,
-      "covered": null
-    },
-    {
       "saleKey": "enchere:hotel-des-ventes-de-lyon:2025-06-18:arts-de-la-table-vins",
       "vintageKey": "Petrus 1982",
       "label": "Petrus 1982",
@@ -6748,25 +6479,6 @@
       "covered": false
     },
     {
-      "saleKey": "bourse:liv-ex:2024-07-05",
-      "vintageKey": "Petrus 1995",
-      "label": "Petrus 1995",
-      "day": "2024-07-05",
-      "house": "Liv-ex",
-      "actual": 3387.97,
-      "basis": "donnees-insuffisantes",
-      "low": null,
-      "mid": null,
-      "high": null,
-      "priorLots": 0,
-      "priorSales": 0,
-      "confidenceScore": 0,
-      "confidenceLevel": "faible",
-      "decision": "abstention",
-      "absPctError": null,
-      "covered": null
-    },
-    {
       "saleKey": "enchere:millon:2026-01-29:grands-vins-collections",
       "vintageKey": "Petrus 1995",
       "label": "Petrus 1995",
@@ -6777,9 +6489,9 @@
       "low": null,
       "mid": null,
       "high": null,
-      "priorLots": 1,
-      "priorSales": 1,
-      "confidenceScore": 13,
+      "priorLots": 0,
+      "priorSales": 0,
+      "confidenceScore": 0,
       "confidenceLevel": "faible",
       "decision": "abstention",
       "absPctError": null,
@@ -6963,44 +6675,6 @@
       "day": "2026-03-03",
       "house": "Waddington's",
       "actual": 3210.98,
-      "basis": "donnees-insuffisantes",
-      "low": null,
-      "mid": null,
-      "high": null,
-      "priorLots": 0,
-      "priorSales": 0,
-      "confidenceScore": 0,
-      "confidenceLevel": "faible",
-      "decision": "abstention",
-      "absPctError": null,
-      "covered": null
-    },
-    {
-      "saleKey": "bourse:liv-ex:2026-04-17",
-      "vintageKey": "Petrus 2016",
-      "label": "Petrus 2016",
-      "day": "2026-04-17",
-      "house": "Liv-ex",
-      "actual": 3020.98,
-      "basis": "donnees-insuffisantes",
-      "low": null,
-      "mid": null,
-      "high": null,
-      "priorLots": 1,
-      "priorSales": 1,
-      "confidenceScore": 20,
-      "confidenceLevel": "faible",
-      "decision": "abstention",
-      "absPctError": null,
-      "covered": null
-    },
-    {
-      "saleKey": "bourse:liv-ex:2025-11-28",
-      "vintageKey": "Petrus 2022",
-      "label": "Petrus 2022",
-      "day": "2025-11-28",
-      "house": "Liv-ex",
-      "actual": 4371.57,
       "basis": "donnees-insuffisantes",
       "low": null,
       "mid": null,
@@ -7799,25 +7473,6 @@
       "day": "2024-12-03",
       "house": "Waddington's",
       "actual": 3456.92,
-      "basis": "donnees-insuffisantes",
-      "low": null,
-      "mid": null,
-      "high": null,
-      "priorLots": 0,
-      "priorSales": 0,
-      "confidenceScore": 0,
-      "confidenceLevel": "faible",
-      "decision": "abstention",
-      "absPctError": null,
-      "covered": null
-    },
-    {
-      "saleKey": "bourse:liv-ex:2026-03-06",
-      "vintageKey": "Screaming Eagle Cabernet Sauvignon 2022",
-      "label": "Screaming Eagle Cabernet Sauvignon 2022",
-      "day": "2026-03-06",
-      "house": "Liv-ex",
-      "actual": 1614.89,
       "basis": "donnees-insuffisantes",
       "low": null,
       "mid": null,

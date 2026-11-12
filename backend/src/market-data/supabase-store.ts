@@ -478,7 +478,7 @@ export class SupabaseMarketStore extends MarketStore {
           this.db
             .from('market_observations')
             .select(
-              'id, wine_vintage_id, source_id, kind, price_eur, price_eur_75cl, format, observed_at, venue, sale_name, country, currency, provenance, external_ref, includes_buyer_premium, buyer_premium_pct, raw',
+              'id, wine_vintage_id, source_id, kind, price_eur, price_eur_75cl, format, observed_at, venue, sale_name, country, currency, url, provenance, external_ref, includes_buyer_premium, buyer_premium_pct, includes_vat, tax_country, price_tax_basis, includes_excise, raw',
             )
             .in('wine_vintage_id', batch)
             .eq('excluded', false)
@@ -506,6 +506,11 @@ export class SupabaseMarketStore extends MarketStore {
           saleName: str(row.sale_name),
           country: str(row.country)?.trim() ?? null,
           currency: str(row.currency)?.trim() ?? null,
+          url: str(row.url),
+          includesVat: typeof row.includes_vat === 'boolean' ? row.includes_vat : null,
+          taxCountry: str(row.tax_country)?.trim() ?? null,
+          priceTaxBasis: (str(row.price_tax_basis) as SummaryObservation['priceTaxBasis']) ?? null,
+          includesExcise: typeof row.includes_excise === 'boolean' ? row.includes_excise : null,
         });
       }
     }

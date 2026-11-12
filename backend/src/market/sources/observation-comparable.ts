@@ -1,6 +1,6 @@
 import { sourceName } from '../../market-data/registry';
 import type { SummaryObservation } from '../../market-data/store';
-import { netEur75cl, realizedPriceEur } from '../../market-data/summary';
+import { coteLotOf, netEur75cl, realizedPriceEur } from '../../market-data/summary';
 import { BOTTLE_FORMATS, type BottleFormat, type ComparableSale } from '../market-source.interface';
 
 /**
@@ -28,5 +28,6 @@ export function comparableFromObservation(observation: SummaryObservation, wine:
     ...(observation.saleName ? { saleName: observation.saleName } : {}),
     ...(observation.country ? { country: observation.country } : {}),
     ...(observation.currency ? { currency: observation.currency } : {}),
+    priceTaxBasis: coteLotOf(observation).priceTaxBasis ?? 'inconnu',
   };
 }

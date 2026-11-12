@@ -83,6 +83,9 @@ function marketObservation(row: Row): MarketObservation {
     lotNumber: null,
     url: null,
     provenance: null,
+    taxCountry: null,
+    priceTaxBasis: 'inconnu',
+    includesExcise: null,
   };
 }
 

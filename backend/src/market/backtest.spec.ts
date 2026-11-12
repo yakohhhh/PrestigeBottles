@@ -97,7 +97,7 @@ describe('backtest — mesures', () => {
     const second = runCoteBacktest([...lots].reverse(), { minMeasurable: 1 });
     expect(JSON.stringify(second)).toBe(JSON.stringify(first));
     expect(renderBacktestMarkdown(second)).toBe(renderBacktestMarkdown(first));
-    expect(first.variants.map((v) => v.id)).toEqual(['production', 'avant-194', 'ventes-2', 'sans-bourse', 'demi-vie-180', 'demi-vie-730']);
+    expect(first.variants.map((v) => v.id)).toEqual(['production', 'avant-194', 'ventes-2', 'avec-in-bond', 'demi-vie-180', 'demi-vie-730']);
     expect(first.variants[0].segments.find((s) => s.id === 'espagne')).toMatchObject({ targets: 0, measurable: false });
   });
 });

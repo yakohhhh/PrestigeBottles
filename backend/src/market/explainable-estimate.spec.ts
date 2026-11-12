@@ -79,7 +79,7 @@ describe('estimation explicable — base', () => {
     );
     expect(estimate).toMatchObject({ basis: 'prix-de-detail', observationsCount: 2, high: 85 });
     const text = estimate.explanation.join('\n');
-    expect(text).toContain('Prix de détail écartés : 1 sans prix comparable, 1 de plus de 3 ans.');
+    expect(text).toContain('Prix de détail écartés : 1 sans prix comparable, 1 de plus de 90 jours, 365 pour open-prices.');
     expect(text).toContain('2 offres ou annonces ignorées');
   });
 
@@ -116,7 +116,7 @@ describe('estimation explicable — confiance', () => {
   });
 
   it('faible : prix répétés d’un seul magasin ; plafond de 60 pour le prix de détail', () => {
-    const sameShop = [0, 10, 20].map((age) => o('prix-de-detail', 65.42, 700 + age, { venue: 'Super U Lyon' }));
+    const sameShop = [0, 10, 20].map((age) => o('prix-de-detail', 65.42, 200 + age, { venue: 'Super U Lyon' }));
     const weak = computeExplainableEstimate(sameShop, { now: NOW });
     expect(weak.confidence.level).toBe('faible');
     expect(weak.confidence.reasons.join('\n')).toContain('non significative, un seul lieu de relevé');

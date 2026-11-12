@@ -7,7 +7,7 @@
  * Chaque règle écarte une ligne avec un motif lisible, ou la normalise.
  */
 
-import { COTE_LOOKBACK_DAYS, COTE_MIN_DISTINCT_SALES, countDistinctSales, distinctSales, isCoteKind, meetsCoteRule } from '../../backend/src/market/cote.ts';
+import { COTE_LOOKBACK_DAYS, COTE_MIN_DISTINCT_SALES, countDistinctSales, distinctSales, isCoteKind, meetsCoteRule, priceTaxBasisOf, UNTAXED_BASES } from '../../backend/src/market/cote.ts';
 
 /** Premier jour des taux de référence de la BCE. */
 export const FIRST_ECB_DAY = '1999-01-04';
@@ -282,19 +282,22 @@ export function cleanRow(row) {
  * du plus grand nombre de ventes au plus petit (`mettre-a-jour.mjs` affiche
  * `clé (ventes)` dans la couverture).
  */
-export function quotedVintages(rows, version, minSales = COTE_MIN_DISTINCT_SALES) {
-  return [...recentLotsByVintage(rows, version)]
+export function quotedVintages(rows, version, minSales = COTE_MIN_DISTINCT_SALES, { includeUntaxed = false } = {}) {
+  return [...recentLotsByVintage(rows, version, { includeUntaxed })]
     .map(([key, lots]) => [key, countDistinctSales(lots), lots.length])
     .filter(([, sales, lots]) => meetsCoteRule(lots, sales, { minDistinctSales: minSales }))
     .sort((a, b) => b[1] - a[1] || b[2] - a[2] || a[0].localeCompare(b[0], 'fr'));
 }
 
 /** Lots vendus des 36 mois précédant `version`, par couple vin × millésime (forme attendue par `cote.ts`). */
-function recentLotsByVintage(rows, version) {
+function recentLotsByVintage(rows, version, { includeUntaxed = false } = {}) {
   const now = Date.parse(`${version}T12:00:00Z`);
   const groups = new Map();
   for (const row of rows) {
     if (!isCoteKind(row.kind) || now - Date.parse(row.observed_at) > COTE_LOOKBACK_DAYS * 86_400_000) continue;
+    // Base fiscale (#199) : une transaction in bond (hors droits et TVA) n'entre pas dans la cote.
+    const priceTaxBasis = priceTaxBasisOf({ kind: row.kind, includesVat: row.includes_vat ?? null });
+    if (!includeUntaxed && UNTAXED_BASES.has(priceTaxBasis)) continue;
     const key = `${row.wine_name} ${row.vintage}`;
     const lots = groups.get(key) ?? [];
     lots.push({
@@ -305,6 +308,7 @@ function recentLotsByVintage(rows, version) {
       saleName: row.sale_name ?? null,
       observedAt: row.observed_at,
       reference: row.external_ref ?? null,
+      priceTaxBasis,
     });
     groups.set(key, lots);
   }
@@ -318,12 +322,14 @@ function recentLotsByVintage(rows, version) {
  * Règle d'avant : au moins 3 lots sur 36 mois (une seule vente suffisait).
  */
 export function renderRemovedCotes(rows, version, minSales = COTE_MIN_DISTINCT_SALES) {
-  const before = quotedVintages(rows, version, 1);
-  const after = new Set(quotedVintages(rows, version, minSales).map(([key]) => key));
-  const lots = recentLotsByVintage(rows, version);
+  // Règle d'avant #194 : 3 lots, prix in bond compris (#199 les écarte ensuite).
+  const before = quotedVintages(rows, version, 1, { includeUntaxed: true });
+  const afterRows = quotedVintages(rows, version, minSales);
+  const after = new Set(afterRows.map(([key]) => key));
+  const lots = recentLotsByVintage(rows, version, { includeUntaxed: true });
   const byName = (a, b) => a[0].localeCompare(b[0], 'fr');
   const removed = before.filter(([key]) => !after.has(key)).sort(byName);
-  const kept = before.filter(([key]) => after.has(key)).sort(byName);
+  const kept = [...afterRows].sort(byName);
   const label = (n) => `${n}${n === 1 ? " (règle d'avant : 3 lots suffisaient)" : ''}${n === minSales ? ' (retenu)' : ''}`;
   const out = [
     '# Cotes retirées par la règle des ventes distinctes (#194)',
@@ -332,13 +338,15 @@ export function renderRemovedCotes(rows, version, minSales = COTE_MIN_DISTINCT_S
     '',
     "Avant #194, une cote était publiée dès 3 **lots** vendus sur 36 mois, même tous adjugés dans la même vacation. Désormais il faut au moins 3 lots ET au moins N **ventes distinctes** (enchère : maison + date + vacation ; bourse : place + jour ; plateforme : annonce), calcul unique `backend/src/market/cote.ts`, et chaque vente pèse 1 dans la médiane.",
     '',
-    '| Ventes distinctes minimales (N) | Cotes publiées |',
-    '| --- | ---: |',
-    ...[1, 2, 3].map((n) => `| ${label(n)} | ${quotedVintages(rows, version, n).length} |`),
+    'Depuis #199, les prix hors taxes ou in bond (transactions de bourse Liv-ex, hors droits et TVA) n’entrent plus dans la cote ; la colonne « in bond compris » donne la mesure de #194 seule.',
+    '',
+    '| Ventes distinctes minimales (N) | Cotes (in bond compris) | Cotes (in bond exclus, #199) |',
+    '| --- | ---: | ---: |',
+    ...[1, 2, 3].map((n) => `| ${label(n)} | ${quotedVintages(rows, version, n, { includeUntaxed: true }).length} | ${quotedVintages(rows, version, n).length} |`),
     '',
     `## Cotes retirées (${removed.length})`,
     '',
-    '| Vin × millésime | Lots | Ventes distinctes | Ventes (maison, date, vacation : lots) |',
+    '| Vin × millésime | Lots (in bond compris) | Ventes distinctes | Ventes (maison, date, vacation : lots) |',
     '| --- | ---: | ---: | --- |',
     ...removed.map(([key, sales, count]) => {
       const detail = distinctSales(lots.get(key))
@@ -349,7 +357,7 @@ export function renderRemovedCotes(rows, version, minSales = COTE_MIN_DISTINCT_S
     '',
     `## Cotes conservées (${kept.length})`,
     '',
-    `${kept.map(([key, sales, count]) => `${key} (${count} lots, ${sales} ventes)`).join(', ')}.`,
+    `Lots et ventes retenus par la règle de production (in bond exclus) : ${kept.map(([key, sales, count]) => `${key} (${count} lots, ${sales} ventes)`).join(', ')}.`,
     '',
   ];
   return out.join('\n');

@@ -1,4 +1,16 @@
-import { COTE_LOOKBACK_DAYS, computeCote, countDistinctSales, licenceExclusion, licenceNote, median, netPriceEur75cl, saleKeyOf, type CoteLot } from '../market/cote';
+import {
+  COTE_LOOKBACK_DAYS,
+  computeCote,
+  countDistinctSales,
+  latestPerSheet,
+  licenceExclusion,
+  licenceNote,
+  median,
+  netPriceEur75cl,
+  priceTaxBasisOf,
+  saleKeyOf,
+  type CoteLot,
+} from '../market/cote';
 import { MIN_BOTTLE_PRICE_EUR } from '../shared/eligibility';
 import { REALIZED_KINDS } from './contract';
 import { sha256Hex } from './dedup';
@@ -19,6 +31,11 @@ export const RETAIL_WINDOW_DAYS = 90;
  * par an), 12 mois restent représentatifs d'un prix en rayon.
  */
 export const RETAIL_WINDOW_DAYS_BY_SOURCE: Readonly<Record<string, number>> = { 'open-prices': 365 };
+
+/** Fenêtre d'un prix de détail selon sa source (90 jours, sauf exception documentée) : même règle partout (#199). */
+export function retailWindowDays(sourceId: string): number {
+  return RETAIL_WINDOW_DAYS_BY_SOURCE[sourceId] ?? RETAIL_WINDOW_DAYS;
+}
 export const LISTING_WINDOW_DAYS = 14;
 export const EXCHANGE_WINDOW_DAYS = 30;
 /** Ventes distinctes minimales dans chaque période de 12 mois pour publier une tendance. */
@@ -71,6 +88,7 @@ export function coteLotOf(observation: SummaryObservation): CoteLot {
     currency: observation.currency ?? null,
     reference: observation.externalRef,
     provenance: observation.provenance,
+    priceTaxBasis: priceTaxBasisOf({ kind: observation.kind, includesVat: observation.includesVat, priceTaxBasis: observation.priceTaxBasis }),
   };
 }
 
@@ -175,8 +193,11 @@ export function computeSummary(wineVintageId: string, observations: SummaryObser
       : cote.insufficientReason;
 
   const lastSale = realizedAll[0];
-  const retail = valid.filter(
-    (o) => o.kind === 'prix_marchand' && ageDays(o.observedAt, now) <= (RETAIL_WINDOW_DAYS_BY_SOURCE[o.sourceId] ?? RETAIL_WINDOW_DAYS),
+  // Prix de détail récents, un par fiche (#199) : une fiche de monopole relevée deux fois, ou sous deux adresses, compte une fois.
+  const retail = latestPerSheet(
+    valid
+      .filter((o) => o.kind === 'prix_marchand' && ageDays(o.observedAt, now) <= retailWindowDays(o.sourceId))
+      .map((o) => ({ ...o, url: o.url ?? null })),
   );
   // Moyenne : prix individuels, ou à défaut moyennes publiées par l'agrégateur.
   const retailForAvg = retail.filter((o) => o.stat === null || o.stat === 'avg');

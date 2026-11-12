@@ -48,6 +48,13 @@ export const REALIZED_KINDS: readonly ObservationKind[] = [
 ];
 
 export type SyncStatus = 'en_cours' | 'succes' | 'partiel' | 'echec' | 'ignore';
+
+/**
+ * Base fiscale d'un prix (#199) : `ttc` (taxes comprises), `ht` (hors TVA),
+ * `in_bond` (en entrepôt sous douane, hors droits et TVA), `inconnu`.
+ * Les prix `ht` et `in_bond` n'entrent dans aucune cote.
+ */
+export type PriceTaxBasis = 'ttc' | 'ht' | 'in_bond' | 'inconnu';
 export type ValuationBasis = 'ventes-comparables' | 'donnees-insuffisantes';
 
 export interface Paginated<T> {
@@ -120,6 +127,11 @@ export interface MarketObservation {
   lotNumber: string | null;
   url: string | null;
   provenance: string | null;
+  /** Pays dont la fiscalité s'applique au prix (ISO alpha-2) ; null in bond ou inconnu (#199). */
+  taxCountry: string | null;
+  priceTaxBasis: PriceTaxBasis;
+  /** Accises comprises : vrai, faux (in bond) ou null si inconnu. */
+  includesExcise: boolean | null;
 }
 
 export interface ValuationPoint {
@@ -169,9 +181,33 @@ export interface ExplainableEstimate {
   confidence: { score: number; level: EstimateConfidenceLevel; reasons: string[] };
   /** Décision sur la cote (#70) ; `abstention` pour un repère de détail ou sans données. */
   decision?: EstimateDecision;
+  /**
+   * Repères « prix de détail » retenus (#199), un par fiche : lieu, pays et
+   * régime fiscal ; `foreign` vrai hors de France (fiscalité et marges d'un
+   * autre pays : jamais un prix français). Vide pour une cote.
+   */
+  benchmarks?: RetailBenchmark[];
   /** Étapes du calcul, en clair, avec les chiffres. */
   explanation: string[];
   methodVersion: string;
+}
+
+/** Un repère « prix de détail » de l'estimation explicable (#199). */
+export interface RetailBenchmark {
+  sourceId: string;
+  venue: string | null;
+  /** Pays dont la fiscalité s'applique (ISO alpha-2), null si inconnu. */
+  taxCountry: string | null;
+  priceTaxBasis: PriceTaxBasis;
+  includesExcise: boolean | null;
+  /** Hors de France : fiscalité, accises et marges d'un autre pays. */
+  foreign: boolean;
+  /** « SE, TTC, accises incluses ». */
+  regimeLabel: string;
+  priceEur75cl: number;
+  /** Jour du relevé (AAAA-MM-JJ). */
+  observedAt: string;
+  url: string | null;
 }
 
 export interface MarketWineDetail {

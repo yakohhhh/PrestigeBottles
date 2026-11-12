@@ -106,6 +106,31 @@ reports/                       # rapports + contre-signature expert (#78)
 - Niveaux : `eleve` ≥ 70, `moyen` ≥ 45, sinon `faible` ; raisons lisibles.
   Peu ou pas de ventes ⇒ score bas explicite.
 
+## Base fiscale et repères de détail (#199)
+
+- **Champs** : chaque observation porte `tax_country` (pays dont la fiscalité
+  s'applique, lieu de vente ; null in bond), `price_tax_basis` (`ttc`, `ht`,
+  `in_bond` — hors droits et TVA —, `inconnu`) et `includes_excise`
+  (migration `20261112000100_observations_base_fiscale.sql`, reprise des
+  lignes existantes depuis `includes_vat`). Règle unique `taxRegimeOf`
+  (`cote.ts`), appliquée au schéma canonique, à l'API (`MarketObservation`)
+  et aux lignes antérieures à la migration.
+- **Cote** : les prix `ht` et `in_bond` n'y entrent pas (la cote est en € TTC
+  payés) ; option `includeUntaxed` réservée au backtest. Mesure
+  (docs/demo/backtest-cotes.md, variante « prix in bond admis ») : 2 ventes
+  estimables de moins, écart d'erreur non mesurable (n < 20). Aucune cote du
+  jeu « faits publics » n'est retirée.
+- **Prix de détail** : 90 jours partout (`retailWindowDays`, avec l'exception
+  documentée d'Open Prices, 365 jours) : synthèse et estimation explicable
+  appliquent la même fenêtre. Une fiche de monopole = lieu + numéro d'article
+  (`retailSheetKey`) : le même article relevé deux fois, ou sous deux formes
+  d'adresse (Systembolaget 9038501), compte une fois, au prix le plus récent.
+- **Repères** : `explainableEstimate.benchmarks` donne, pour chaque prix de
+  détail retenu, le lieu, le pays, la base fiscale, les accises et un
+  drapeau `foreign` (hors de France, marché de référence de la plateforme) ;
+  l'explication les cite et avertit qu'un repère étranger n'est pas un prix
+  français. Affichage : `components/dashboard/retail-benchmarks.tsx`.
+
 ## Rejeu à date, backtest et décision (#70)
 
 - **`asOf`** : `computeCote(lots, { asOf })` ne lit aucune horloge ; les ventes
@@ -123,8 +148,8 @@ reports/                       # rapports + contre-signature expert (#78)
   et comparée au prix payé : erreur absolue médiane, couverture P25–P75,
   abstention, erreur par niveau de confiance et par décision, segments (dont
   « vins espagnols »), « non mesurable » sous 20 estimations (`--n-min`).
-  Sensibilité : règle d'avant #194, N = 2, sans prix in bond, demi-vie 180 /
-  730 j. Rapport : [demo/backtest-cotes.md](demo/backtest-cotes.md) (+ `.json`),
+  Sensibilité : règle d'avant #194, N = 2, prix in bond admis, demi-vie
+  180 / 730 j. Les transactions HT ou in bond ne sont pas des cibles. Rapport : [demo/backtest-cotes.md](demo/backtest-cotes.md) (+ `.json`),
   vérifié par `market/backtest.spec.ts`. Toute PR qui modifie le moteur joint
   le diff de ce rapport.
 - **Déflateur IPC « Vino de uva » (INE)** : non appliqué. Aucune vente
