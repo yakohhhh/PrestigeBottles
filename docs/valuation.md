@@ -106,6 +106,38 @@ reports/                       # rapports + contre-signature expert (#78)
 - Niveaux : `eleve` ≥ 70, `moyen` ≥ 45, sinon `faible` ; raisons lisibles.
   Peu ou pas de ventes ⇒ score bas explicite.
 
+## Rejeu à date, backtest et décision (#70)
+
+- **`asOf`** : `computeCote(lots, { asOf })` ne lit aucune horloge ; les ventes
+  postérieures à `asOf` sont écartées (tolérance d'un jour en production pour
+  les fuseaux des sources, `futureToleranceDays: 0` pour un rejeu sans fuite).
+  `MarketValuationService.estimate(query, { asOf })`, `computeSummary(id, obs, now)`
+  et `computeExplainableEstimate(obs, { now })` transmettent leur date ; seul
+  le service lit l'horloge quand aucune date n'est donnée.
+- **Backtest** : `npm run backtest:cotes` (`scripts/backtest-cotes.mjs`,
+  cœur `market/backtest.ts`) rejoue le pipeline réel en mémoire sur le jeu
+  « faits publics » avec les taux BCE d'un instantané versionné
+  (`docs/demo/donnees/taux-bce-backtest-*.json`, aucun appel réseau ;
+  `-- --capturer` en enregistre un nouveau). Pour chaque vente distincte, la
+  cote est recalculée au jour de la vente avec les seules ventes antérieures
+  et comparée au prix payé : erreur absolue médiane, couverture P25–P75,
+  abstention, erreur par niveau de confiance et par décision, segments (dont
+  « vins espagnols »), « non mesurable » sous 20 estimations (`--n-min`).
+  Sensibilité : règle d'avant #194, N = 2, sans prix in bond, demi-vie 180 /
+  730 j. Rapport : [demo/backtest-cotes.md](demo/backtest-cotes.md) (+ `.json`),
+  vérifié par `market/backtest.spec.ts`. Toute PR qui modifie le moteur joint
+  le diff de ce rapport.
+- **Déflateur IPC « Vino de uva » (INE)** : non appliqué. Aucune vente
+  espagnole n'est estimable sans fuite, un gain d'erreur ne serait pas
+  mesurable ; la série n'est pas versionnée.
+- **Table de décision** (`coteDecision`, `cote.ts`) : `abstention` sans cote
+  (données insuffisantes, ou simple repère de prix de détail) ; `confirmee` si
+  la confiance de la cote atteint 70 ; `indicatif` en dessous. Exposée dans
+  `MarketValuation.decision`, `explainableEstimate.decision` et la dernière
+  ligne de l'explication. Les seuils 70 / 45 ne sont pas recalibrés : le
+  backtest compte moins de 20 estimations par niveau de confiance (aucun
+  niveau « élevée »), aucun écart d'erreur entre niveaux n'est mesurable.
+
 ## Détection de contrefaçon (#73)
 
 `checkAuthenticity()` : millésime futur/impossible, domaine connu dans la

@@ -120,6 +120,7 @@ export function computeExplainableEstimate(observations: EstimateInput[], option
       updatedAt: cote.dateRange?.to ?? null,
       computedAt,
       confidence: cote.confidence,
+      decision: cote.decision,
       explanation: [`${plural(observations.length, 'observation reçue', 'observations reçues')} pour ce vin × millésime.`, ...ignoredLine, ...cote.explanation],
       methodVersion: EXPLAINABLE_METHOD_VERSION,
     };
@@ -238,6 +239,8 @@ export function computeExplainableEstimate(observations: EstimateInput[], option
     updatedAt: days.length ? days[days.length - 1] : null,
     computedAt,
     confidence,
+    // Un repère de détail n'est pas une cote : aucune cote n'est publiée.
+    decision: 'abstention',
     explanation,
     methodVersion: EXPLAINABLE_METHOD_VERSION,
   };

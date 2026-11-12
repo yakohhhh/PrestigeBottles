@@ -168,6 +168,8 @@ export interface CoteResult {
   comparables: CoteComparable[];
   excluded: CoteExclusions;
   confidence: CoteConfidence;
+  /** Décision codée (#70) : abstention, indicative ou confirmée. */
+  decision: CoteDecision;
   /** Présent si données insuffisantes : pourquoi aucune cote n'est publiée. */
   insufficientReason: string | null;
   /** Étapes du calcul, en clair, avec les chiffres. */
@@ -484,6 +486,38 @@ export function marketConfidence(input: MarketConfidenceInputs): CoteConfidence 
 
 export const CONFIDENCE_LABELS: Readonly<Record<CoteConfidenceLevel, string>> = { faible: 'faible', moyen: 'moyenne', eleve: 'élevée' };
 
+// ─── Décision (#70) ──────────────────────────────────────────────────────────
+
+/** Ce que l'on fait d'une cote : ne rien publier, la publier comme indicative, ou confirmée. */
+export type CoteDecision = 'abstention' | 'indicatif' | 'confirmee';
+
+/** Seuils de la table de décision (score de confiance 0-100), mêmes bornes que les niveaux. */
+export const DECISION_THRESHOLDS = { confirmee: 70, indicatif: 45 } as const;
+
+export const DECISION_LABELS: Readonly<Record<CoteDecision, string>> = {
+  abstention: 'Abstention : aucune cote publiée',
+  indicatif: 'Cote indicative : à confirmer par une expertise',
+  confirmee: 'Cote confirmée',
+};
+
+/**
+ * Table de décision codée (#70), appliquée à la confiance mesurée :
+ *
+ * | Base                  | Confiance            | Décision    |
+ * | --------------------- | -------------------- | ----------- |
+ * | données insuffisantes | —                    | abstention  |
+ * | ventes conclues       | score ≥ 70 (élevée)  | confirmée   |
+ * | ventes conclues       | score < 70           | indicative  |
+ *
+ * Le seuil de 45 (moyenne / faible) ne change pas la décision : le backtest
+ * (docs/demo/backtest-cotes.md) ne mesure pas d'écart d'erreur entre ces
+ * niveaux (n trop petit) ; une cote faible reste indicative et le dit.
+ */
+export function coteDecision(basis: CoteBasis | 'prix-de-detail', confidence: Pick<CoteConfidence, 'score'>): { decision: CoteDecision; label: string } {
+  const decision: CoteDecision = basis !== 'ventes-conclues' ? 'abstention' : confidence.score >= DECISION_THRESHOLDS.confirmee ? 'confirmee' : 'indicatif';
+  return { decision, label: DECISION_LABELS[decision] };
+}
+
 // ─── Calcul ──────────────────────────────────────────────────────────────────
 
 function ruleText(minLots: number, minSales: number, lookbackDays: number): string {
@@ -660,6 +694,8 @@ export function computeCote(lots: readonly CoteLot[], options: CoteOptions): Cot
     unknownPremiums,
   });
   explanation.push(`Confiance ${confidence.score}/100 (${CONFIDENCE_LABELS[confidence.level]}).`);
+  const decision = coteDecision(basis, confidence);
+  explanation.push(`Décision : ${decision.label}.`);
 
   return {
     basis,
@@ -678,6 +714,7 @@ export function computeCote(lots: readonly CoteLot[], options: CoteOptions): Cot
     comparables,
     excluded,
     confidence,
+    decision: decision.decision,
     insufficientReason,
     explanation,
     asOf,

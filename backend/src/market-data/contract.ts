@@ -138,6 +138,11 @@ export interface ValuationPoint {
  */
 export type ExplainableEstimateBasis = 'ventes-conclues' | 'prix-de-detail' | 'donnees-insuffisantes';
 export type EstimateConfidenceLevel = 'faible' | 'moyen' | 'eleve';
+/**
+ * Décision codée sur la cote (#70, `coteDecision` de backend/src/market/cote.ts) :
+ * `abstention` (aucune cote), `indicatif` (confiance < 70) ou `confirmee` (≥ 70).
+ */
+export type EstimateDecision = 'abstention' | 'indicatif' | 'confirmee';
 
 /** Estimation simple et explicable d'un vin × millésime (backend/src/market/explainable-estimate.ts). */
 export interface ExplainableEstimate {
@@ -162,6 +167,8 @@ export interface ExplainableEstimate {
   updatedAt: string | null;
   computedAt: string;
   confidence: { score: number; level: EstimateConfidenceLevel; reasons: string[] };
+  /** Décision sur la cote (#70) ; `abstention` pour un repère de détail ou sans données. */
+  decision?: EstimateDecision;
   /** Étapes du calcul, en clair, avec les chiffres. */
   explanation: string[];
   methodVersion: string;

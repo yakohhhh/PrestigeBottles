@@ -8,6 +8,7 @@ import {
   RECENCY_HALF_LIFE_DAYS,
   weightedQuantile,
   type CoteConfidence,
+  type CoteDecision,
   type CoteLot,
 } from './cote';
 import {
@@ -85,6 +86,8 @@ export interface MarketValuation {
   stats: MarketStats;
   /** Confiance de la cote (barème unique de `cote.ts`, avant l'état de la bouteille). */
   marketConfidence: CoteConfidence;
+  /** Décision codée (#70) : abstention, indicative (confiance < 70) ou confirmée. */
+  decision: CoteDecision;
   /** Étapes du calcul de la cote, en clair. */
   explanation: string[];
   methodVersion: string;
@@ -189,6 +192,7 @@ export function valuationFromComparables(collected: ComparableSale[], options: {
       medianAgeDays: cote.medianAgeDays,
     },
     marketConfidence: cote.confidence,
+    decision: quoted ? cote.decision : 'abstention',
     explanation: cote.explanation,
     methodVersion: cote.methodVersion,
     ...(cote.insufficientReason ? { insufficientReason: cote.insufficientReason } : {}),
@@ -208,6 +212,7 @@ export class MarketValuationService {
    * date `asOf` donnent le même résultat ; sans `asOf`, la date du jour.
    */
   async estimate(query: ValuationQuery, options: { asOf?: Date } = {}): Promise<MarketValuation> {
+    // Seule lecture de l'horloge du moteur : le calcul (`computeCote`) reçoit `asOf`.
     const asOf = options.asOf ?? new Date();
     const collected: ComparableSale[] = [];
     for (const source of this.sources) {

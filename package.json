@@ -23,6 +23,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "build:backend": "npm run build --workspace backend",
     "demo:pipeline": "node scripts/demo-pipeline.mjs",
+    "backtest:cotes": "node scripts/backtest-cotes.mjs",
     "test:automation": "node --test scripts/github/*.node-test.mjs scripts/faits-publics/*.node-test.mjs",
     "test:smoke": "node scripts/smoke.mjs",
     "test:security": "playwright test",
