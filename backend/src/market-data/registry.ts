@@ -23,6 +23,13 @@ export interface SourceDefinition {
   produces: ObservationKind[];
   licenseNote: string;
   syncIntervalMinutes: number;
+  /** Fiche de légalité (`legalite/fiches.data.ts`) : conditions lues, décision, date de revue. */
+  ficheLegalite?: string;
+  /**
+   * Observations exclues de toute cote (licence de la source, #69) : elles
+   * restent affichables comme contexte, jamais comptées comme ventes comparables.
+   */
+  exclueDesCotes?: boolean;
 }
 
 /** Conditions grapeminds (https://grapeminds.eu/terms-publicapi), résumées. */
@@ -87,8 +94,10 @@ export const SOURCE_REGISTRY: readonly SourceDefinition[] = [
     homepage: 'https://www.liv-ex.com/lwin/',
     requiredEnv: ['LWIN_CSV_URL'],
     produces: [],
-    licenseNote: 'Base LWIN sous licence Creative Commons ; import du fichier CSV officiel.',
+    licenseNote:
+      'Base LWIN sous licence CC BY 4.0 (page de licence Liv-ex, lien vers creativecommons.org/licenses/by/4.0, lue le 2026-11-12) ; import du fichier CSV officiel, attribution à Liv-ex.',
     syncIntervalMinutes: 10080,
+    ficheLegalite: 'lwin',
   },
   {
     id: 'open-food-facts',
@@ -167,16 +176,22 @@ export const SOURCE_REGISTRY: readonly SourceDefinition[] = [
     homepage: 'https://developer.ebay.com',
     requiredEnv: ['EBAY_CLIENT_ID', 'EBAY_CLIENT_SECRET'],
     produces: ['annonce_marketplace', 'vente_marketplace'],
-    licenseNote: 'Browse API (annonces actives) ; Marketplace Insights (ventes conclues) sur accès accordé par eBay.',
+    licenseNote:
+      "Browse API (annonces actives) ; Marketplace Insights (ventes conclues) sur accès accordé par eBay. Exclu des cotes : la licence API interdit d'« use eBay Content, either alone or in combination with third-party information, to suggest or model prices for items listed on eBay Site » (API License Agreement, section 9, lue le 2026-11-12).",
     syncIntervalMinutes: 360,
+    ficheLegalite: 'ebay',
+    exclueDesCotes: true,
   },
-  auctionHouse(
-    'idealwine',
-    'iDealwine',
-    'https://www.idealwine.com',
-    'IDEALWINE',
-    'Aucune API publique ; flux uniquement sur accord écrit (CGU : réutilisation interdite sans autorisation).',
-  ),
+  {
+    ...auctionHouse(
+      'idealwine',
+      'iDealwine',
+      'https://www.idealwine.com',
+      'IDEALWINE',
+      'Aucune API publique ; flux uniquement sur accord écrit (CGU, art. XVI bis : base de prix ou outil de valorisation interdits sans accord ; réserve TDM).',
+    ),
+    ficheLegalite: 'idealwine',
+  },
   auctionHouse('sothebys', "Sotheby's Wine", 'https://www.sothebys.com/en/departments/wine', 'SOTHEBYS'),
   auctionHouse('christies', "Christie's Wine & Spirits", 'https://www.christies.com/en/departments/wine-and-spirits', 'CHRISTIES'),
   auctionHouse('acker', 'Acker Wines', 'https://www.ackerwines.com', 'ACKER'),
@@ -207,7 +222,7 @@ export const SOURCE_REGISTRY: readonly SourceDefinition[] = [
     requiredEnv: [],
     produces: ['enchere_frais_inclus', 'enchere_marteau', 'transaction_bourse', 'prix_marchand'],
     licenseNote:
-      "Faits publiés relevés à la main, chacun avec sa page source : résultats annoncés par les maisons de ventes ou la presse, transactions publiées par une bourse, prix publics des monopoles d'État. Aucun texte ni image reproduits, aucune extraction en masse ; retrait sur demande d'un ayant droit.",
+      "Faits publiés relevés par des agents de recherche puis relus, chacun avec sa page source : résultats annoncés par les maisons de ventes ou la presse, prix publics des monopoles d'État. Seulement depuis les sites dont la fiche de légalité est « autorisé » (legalite/fiches.data.ts) ; aucun texte ni image reproduits, quelques lots par vente ; retrait sur demande d'un ayant droit.",
     syncIntervalMinutes: 1440,
   },
   {

@@ -64,10 +64,11 @@ describe('BottleMarketLookupService (mode mémoire, faits publics synchronisés)
     });
     await services.sync.runDue();
 
-    const rioja = await services.lookup.lookup({ name: 'La Rioja Alta Gran Reserva 904', vintage: '2010' });
-    expect(rioja.match?.wine.wineName).toBe('La Rioja Alta Gran Reserva 904');
-    expect(rioja.salesCount).toBe(3);
-    expect(rioja.summary).toContain('3 vente(s) conclue(s)');
+    // Dom Pérignon P2, pas Dom Pérignon (vin voisin).
+    const p2 = await services.lookup.lookup({ name: 'Dom Pérignon P2', vintage: '2002' });
+    expect(p2.match?.wine.wineName).toBe('Dom Pérignon P2');
+    expect(p2.salesCount).toBe(3);
+    expect(p2.summary).toContain('3 vente(s) conclue(s)');
 
     // Le premier résultat de la recherche est Valbuena 5º : la fiche doit rester celle d'Único.
     const unico = await services.lookup.lookup({ name: 'Vega Sicilia Único', vintage: '2009' });
@@ -96,32 +97,32 @@ describe('BottleMarketLookupService (mode mémoire, faits publics synchronisés)
     expect(result.sources.find((source) => source.id === 'referentiel')?.note).toMatch(/Aucune référence correspondante/);
   });
 
-  it('« La Rioja Alta 904 2010 » (alias du référentiel) : ses ventes, celles de la Gran Reserva 904', async () => {
+  it('« Krug Grande Cuvee NV » (alias du référentiel) : ses ventes, celles de Krug Grande Cuvée', async () => {
     const services = await syncedServices();
-    const result = await services.lookup.lookup({ name: 'La Rioja Alta 904', vintage: '2010' });
-    expect(result.match?.wine.wineName).toBe('La Rioja Alta Gran Reserva 904');
-    expect(result.salesCount).toBe(3);
+    const result = await services.lookup.lookup({ name: 'Krug Grande Cuvee', vintage: 'NV' });
+    expect(result.match?.wine.wineName).toBe('Krug Grande Cuvée');
+    expect(result.salesCount).toBe(5);
   });
 
   it('millésime transmis par la fiche (moteur) : ce vin-là, sans second rapprochement par nom', async () => {
     const services = await syncedServices();
-    const page = await services.query.listWines({ search: 'La Rioja Alta Gran Reserva 904', vintage: '2010', eligibleOnly: false });
-    const rioja = page.items.find((wine) => wine.wineName === 'La Rioja Alta Gran Reserva 904')!;
+    const page = await services.query.listWines({ search: 'Louis Roederer Cristal', vintage: '2012', eligibleOnly: false });
+    const rioja = page.items.find((wine) => wine.wineName === 'Louis Roederer Cristal')!;
 
     // Même avec un libellé qui seul ne rapprocherait rien, la référence du moteur est suivie.
-    const linked = await services.lookup.lookup({ name: 'Rioja 904 (cave du sous-sol)', vintage: '2010', wineVintageId: rioja.wineVintageId });
+    const linked = await services.lookup.lookup({ name: 'Cristal (cave du sous-sol)', vintage: '2012', wineVintageId: rioja.wineVintageId });
     expect(linked.match?.wine.wineVintageId).toBe(rioja.wineVintageId);
-    expect(linked.salesCount).toBe(3);
+    expect(linked.salesCount).toBe(5);
 
     // Le moteur n'a rien retenu de sûr (null) : aucun second rapprochement par nom, même évident.
-    const none = await services.lookup.lookup({ name: 'La Rioja Alta Gran Reserva 904', vintage: '2010', wineVintageId: null });
+    const none = await services.lookup.lookup({ name: 'Louis Roederer Cristal', vintage: '2012', wineVintageId: null });
     expect(none.match).toBeNull();
     expect(none.sources.find((source) => source.id === 'referentiel')?.note).toMatch(/à confirmer sur la fiche/);
 
     // Millésime incohérent ou identifiant inconnu : aucune référence plutôt qu'un autre vin.
-    expect((await services.lookup.lookup({ name: 'La Rioja Alta 904', vintage: '2004', wineVintageId: rioja.wineVintageId })).match).toBeNull();
+    expect((await services.lookup.lookup({ name: 'Roederer Cristal', vintage: '2004', wineVintageId: rioja.wineVintageId })).match).toBeNull();
     expect(
-      (await services.lookup.lookup({ name: 'La Rioja Alta 904', vintage: '2010', wineVintageId: '00000000-0000-4000-8000-000000000000' })).match,
+      (await services.lookup.lookup({ name: 'Roederer Cristal', vintage: '2012', wineVintageId: '00000000-0000-4000-8000-000000000000' })).match,
     ).toBeNull();
   });
 });

@@ -89,17 +89,17 @@ describe('MemoryObservationsSource (valorisation des caves sans Supabase)', () =
     }
   });
 
-  it('trois lots d\'une seule vente (La Rioja Alta 904 2010, Strauss & Co du 20/07/2026) : « données insuffisantes » en cave comme sur la page Marché', async () => {
+  it('plusieurs lots d\'une seule vente (Louis Roederer Cristal 2012, 5 lots chez Waddington\'s) : « données insuffisantes » en cave comme sur la page Marché', async () => {
     const { source, marketWine } = await setup();
-    const sales = await source.findComparables({ nom: 'La Rioja Alta Gran Reserva 904', millesime: '2010' });
-    expect(sales).toHaveLength(3);
+    const sales = await source.findComparables({ nom: 'Louis Roederer Cristal', millesime: '2012' });
+    expect(sales).toHaveLength(5);
     expect(new Set(sales.map((sale) => `${sale.venue}|${sale.saleDate}`)).size).toBe(1);
-    const valuation = await new MarketValuationService([source]).estimate({ nom: 'La Rioja Alta Gran Reserva 904', millesime: '2010' }, { asOf: NOW });
+    const valuation = await new MarketValuationService([source]).estimate({ nom: 'Louis Roederer Cristal', millesime: '2012' }, { asOf: NOW });
     expect(valuation).toMatchObject({ basis: 'donnees-insuffisantes', estimatedMid: null, estimatedLow: null, estimatedHigh: null });
-    expect(valuation.stats).toMatchObject({ comparablesCount: 1, lotsCount: 3, housesCount: 1 });
-    expect(valuation.insufficientReason).toContain("3 lots vendus d'une seule vente");
-    expect(valuation.comparablesUsed.map((used) => used.lotsInSale)).toEqual([3, 3, 3]);
-    expect(await marketWine('La Rioja Alta Gran Reserva 904', '2010')).toMatchObject({ basis: 'donnees-insuffisantes', estimateMid: null, comparablesCount: 1 });
+    expect(valuation.stats).toMatchObject({ comparablesCount: 1, lotsCount: 5, housesCount: 1 });
+    expect(valuation.insufficientReason).toContain("5 lots vendus d'une seule vente");
+    expect(valuation.comparablesUsed.map((used) => used.lotsInSale)).toEqual([5, 5, 5, 5, 5]);
+    expect(await marketWine('Louis Roederer Cristal', '2012')).toMatchObject({ basis: 'donnees-insuffisantes', estimateMid: null, comparablesCount: 1 });
   });
 
   it('ne compte que les ventes conclues récentes et non exclues : jamais un prix marchand', async () => {
@@ -115,17 +115,17 @@ describe('MemoryObservationsSource (valorisation des caves sans Supabase)', () =
     expect(twoSales).toMatchObject({ basis: 'donnees-insuffisantes', estimatedMid: null });
     expect(twoSales.comparablesUsed).toHaveLength(2);
 
-    // Une vente exclue par un administrateur sort des comparables : Petrus 1990 (3 ventes) perd sa cote.
-    const petrus = await marketWine('Petrus', '1990');
-    expect((await engine.estimate({ nom: 'Petrus', millesime: '1990' }, { asOf: NOW })).basis).toBe('ventes-comparables');
+    // Une vente exclue par un administrateur sort des comparables : Sassicaia 2020 (3 lots, 3 ventes) perd sa cote.
+    const petrus = await marketWine('Sassicaia', '2020');
+    expect((await engine.estimate({ nom: 'Sassicaia', millesime: '2020' }, { asOf: NOW })).basis).toBe('ventes-comparables');
     const store = services.store as MemoryMarketStore;
     const sale = store.observations
       .filter((o) => o.wine_vintage_id === petrus.wineVintageId && o.kind !== 'prix_marchand')
       .sort((x, y) => y.observed_at.localeCompare(x.observed_at))[0];
-    if (!sale) throw new Error('vente Petrus 1990 introuvable');
+    if (!sale) throw new Error('vente Sassicaia 2020 introuvable');
     sale.excluded = true;
-    expect(await source.findComparables({ nom: 'Petrus', millesime: '1990' })).toHaveLength(2);
-    expect((await engine.estimate({ nom: 'Petrus', millesime: '1990' }, { asOf: NOW })).basis).toBe('donnees-insuffisantes');
+    expect(await source.findComparables({ nom: 'Sassicaia', millesime: '2020' })).toHaveLength(2);
+    expect((await engine.estimate({ nom: 'Sassicaia', millesime: '2020' }, { asOf: NOW })).basis).toBe('donnees-insuffisantes');
 
     // Fenêtre de 36 mois : quatre ans plus tard, les ventes de 2024 ne comptent plus.
     const later = new MemoryObservationsSource(() => services, () => NOW.getTime() + 4 * 365 * DAY);

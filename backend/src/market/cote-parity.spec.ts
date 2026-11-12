@@ -84,31 +84,32 @@ describe('cote unique : parité cave / synthèse / fiche marché / script de tri
       }
     }
     expect(mismatches).toEqual([]);
-    expect(checked).toBeGreaterThan(300);
+    // Tous les couples vin × millésime du jeu sont comparés (257 faits après le registre de légalité, #69).
+    expect(checked).toBeGreaterThan(150);
 
     // Le script de tri (`regles.mjs`) compte les mêmes cotes que la synthèse.
     const byScript = (quotedVintages(FAITS_PUBLICS, FAITS_PUBLICS_VERSION) as [string, number, number][]).map(([key]) => key);
     expect([...byScript].sort()).toEqual([...quotedBySummary].sort());
-    expect(byScript).toHaveLength(19);
+    expect(byScript).toHaveLength(12);
   });
 
-  it('3 lots d’une seule vente : « données insuffisantes » partout (La Rioja Alta 904 2010)', async () => {
+  it('plusieurs lots d’une seule vente : « données insuffisantes » partout (Louis Roederer Cristal 2012, 5 lots Waddington’s)', async () => {
     const services = await setup();
     const store = services.store as MemoryMarketStore;
-    const wine = store.wines.find((w) => w.name === 'La Rioja Alta Gran Reserva 904')!;
-    const vintage = wine.vintages.find((v) => v.vintage === '2010')!;
-    expect(store.observations.filter((o) => o.wine_vintage_id === vintage.id && o.kind !== 'prix_marchand')).toHaveLength(3);
+    const wine = store.wines.find((w) => w.name === 'Louis Roederer Cristal')!;
+    const vintage = wine.vintages.find((v) => v.vintage === '2012')!;
+    expect(store.observations.filter((o) => o.wine_vintage_id === vintage.id && o.kind !== 'prix_marchand')).toHaveLength(5);
     expect(store.summaries.get(vintage.id)).toMatchObject({ basis: 'donnees-insuffisantes', estimate_mid: null, comparables_count: 1 });
-    expect(store.summaries.get(vintage.id)!.insufficient_reason).toContain("3 lots vendus d'une seule vente");
+    expect(store.summaries.get(vintage.id)!.insufficient_reason).toContain("5 lots vendus d'une seule vente");
     const sheet = (await services.query.wineDetail(vintage.id)).explainableEstimate;
     expect(sheet).toMatchObject({ salesCount: 1, mid: null });
     expect(sheet.basis).not.toBe('ventes-conclues');
     const cellar = await new MarketValuationService([new MemoryObservationsSource(() => services, () => NOW.getTime())]).estimate(
-      { nom: 'La Rioja Alta Gran Reserva 904', millesime: '2010' },
+      { nom: 'Louis Roederer Cristal', millesime: '2012' },
       { asOf: NOW },
     );
     expect(cellar).toMatchObject({ basis: 'donnees-insuffisantes', estimatedMid: null });
-    expect((quotedVintages(FAITS_PUBLICS, FAITS_PUBLICS_VERSION) as [string][]).map(([key]) => key)).not.toContain('La Rioja Alta Gran Reserva 904 2010');
+    expect((quotedVintages(FAITS_PUBLICS, FAITS_PUBLICS_VERSION) as [string][]).map(([key]) => key)).not.toContain('Louis Roederer Cristal 2012');
   });
 
   it('la liste versionnée des cotes retirées (docs/demo/cotes-retirees-194.md) correspond au jeu et à la règle', () => {

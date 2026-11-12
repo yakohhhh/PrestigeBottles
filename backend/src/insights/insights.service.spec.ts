@@ -192,8 +192,7 @@ describe('InsightsService : un seul appariement pour la cote et le marché (#220
   }
 
   it.each([
-    ['La Rioja Alta 904', '2010'],
-    ['La Rioja Alta Gran Reserva 904', '2010'],
+    ['Krug Grande Cuvee', 'NV'],
     ['Louis Roederer Cristal', '2012'],
     ['Louis Roederer Cristal Rosé', '2012'],
     ['Roederer Cristal Rose', '2012'],
@@ -233,11 +232,14 @@ describe('InsightsService : un seul appariement pour la cote et le marché (#220
       expect(insight.valuation.estimatedMid).toBeNull();
     }
 
-    const rioja = await insightFor('La Rioja Alta 904', '2010');
-    expect(rioja.marketMatch).toMatchObject({ wineName: 'La Rioja Alta Gran Reserva 904', vintage: '2010', method: 'alias', status: 'certain' });
-    // Le bon vin est retenu, mais ses 3 lots viennent d'une seule vente (Strauss, 20/07/2026) :
-    // depuis #194, une cote exige 3 ventes distinctes → données insuffisantes.
-    expect(rioja.valuation.basis).toBe('donnees-insuffisantes');
+    // Alias du référentiel (« Grand Siècle » → Laurent-Perrier Grand Siècle) : reconnu comme tel.
+    const alias = await insightFor('Grand Siècle', 'NV');
+    expect(alias.marketMatch).toMatchObject({ wineName: 'Laurent-Perrier Grand Siècle', vintage: 'NV', method: 'alias', status: 'certain' });
+    // Nom exact sans accents : « Krug Grande Cuvee » est Krug Grande Cuvée, mais ses 5 lots ne viennent
+    // que de 2 ventes (Waddington's) : depuis #194, une cote exige 3 ventes distinctes.
+    const krug = await insightFor('Krug Grande Cuvee', 'NV');
+    expect(krug.marketMatch).toMatchObject({ wineName: 'Krug Grande Cuvée', vintage: 'NV', status: 'certain' });
+    expect(krug.valuation.basis).toBe('donnees-insuffisantes');
 
     const approx = await insightFor('Roederer Cristal Rose', '2012');
     expect(approx.marketMatch).toMatchObject({ wineName: 'Louis Roederer Cristal Rosé', method: 'trigram', status: 'a-confirmer' });
