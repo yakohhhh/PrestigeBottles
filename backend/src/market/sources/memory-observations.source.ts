@@ -2,13 +2,14 @@ import { REALIZED_KINDS } from '../../market-data/contract';
 import { getMarketDataServices, type MarketDataServices } from '../../market-data/create-services';
 import { FUZZY_MATCH_MARGIN, FUZZY_MATCH_THRESHOLD } from '../../market-data/matcher';
 import { MemoryMarketStore } from '../../market-data/memory-store';
-import { sourceName } from '../../market-data/registry';
-import { realizedPriceEur, REALIZED_LOOKBACK_DAYS } from '../../market-data/summary';
-import { BOTTLE_FORMATS, type BottleFormat, type ComparableQuery, type ComparableSale, type MarketSource } from '../market-source.interface';
+import { REALIZED_LOOKBACK_DAYS } from '../../market-data/summary';
+import type { ComparableQuery, ComparableSale, MarketSource } from '../market-source.interface';
 import { normalizeWineName } from '../wine-name';
+import { comparableFromObservation } from './observation-comparable';
 
-const MAX_COMPARABLES = 100;
 const REALIZED = new Set<string>(REALIZED_KINDS);
+/** Marge sur la fenêtre de 36 mois : le calcul de la cote applique la fenêtre exacte, au jour près. */
+const WINDOW_MARGIN_DAYS = 2;
 
 /**
  * Source « observations en mémoire » : sans Supabase, les ventes conclues
@@ -18,7 +19,9 @@ const REALIZED = new Set<string>(REALIZED_KINDS);
  * la base. Mêmes règles : natures `REALIZED_KINDS` sur 36 mois, observations
  * exclues ignorées, appariement prudent (nom exact, ou similarité trigramme
  * au-dessus du seuil avec une marge sur le second candidat). Prix marchands
- * et annonces n'en font jamais partie.
+ * et annonces n'en font jamais partie. Aucun plafond de nombre de ventes :
+ * la cote d'une cave est celle de la synthèse de marché (#194), qui lit
+ * toutes les observations du millésime.
  */
 export class MemoryObservationsSource implements MarketSource {
   readonly name = 'observations-memoire';
@@ -47,24 +50,10 @@ export class MemoryObservationsSource implements MarketSource {
     const vintage = store.wines.find((wine) => wine.wineId === chosen.wineId)?.vintages.find((v) => v.vintage === query.millesime);
     if (!vintage) return [];
 
-    const since = new Date(this.now() - REALIZED_LOOKBACK_DAYS * 86_400_000).toISOString();
-    const observations = (await store.loadObservations([vintage.id]))
+    const since = new Date(this.now() - (REALIZED_LOOKBACK_DAYS + WINDOW_MARGIN_DAYS) * 86_400_000).toISOString();
+    return (await store.loadObservations([vintage.id]))
       .filter((o) => REALIZED.has(o.kind) && String(o.observedAt) >= since)
-      .sort((a, b) => String(b.observedAt).localeCompare(String(a.observedAt)))
-      .slice(0, MAX_COMPARABLES);
-
-    return observations.map((o) => {
-      const format = o.format in BOTTLE_FORMATS ? (o.format as BottleFormat) : 'bouteille';
-      return {
-        source: sourceName(o.sourceId),
-        wine: wanted,
-        millesime: query.millesime,
-        priceEur: realizedPriceEur(o),
-        saleDate: String(o.observedAt).slice(0, 10),
-        format,
-        ...(o.provenance ? { provenance: o.provenance } : {}),
-        reference: o.externalRef ?? o.id,
-      };
-    });
+      .sort((a, b) => String(b.observedAt).localeCompare(String(a.observedAt)) || a.id.localeCompare(b.id))
+      .map((o) => comparableFromObservation(o, wanted, query.millesime));
   }
 }

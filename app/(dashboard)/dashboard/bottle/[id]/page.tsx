@@ -34,6 +34,7 @@ import { AlcoholLegalNotice } from "@/components/alcohol-legal-notice";
 import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
 import { ChartPlaceholder, DataNotice, EmptyState } from "@/components/dashboard/template-state";
 import { WineProfileCard } from "@/components/dashboard/wine-profile-card";
+import { RetailBenchmarks } from "@/components/dashboard/retail-benchmarks";
 import {
   OBSERVATION_KIND_LABELS,
   PLACEHOLDER,
@@ -323,6 +324,8 @@ function ExplainableEstimateCard({ estimate }: { estimate: ExplainableEstimate }
           </dd>
         </div>
       </dl>
+
+      <RetailBenchmarks benchmarks={estimate.benchmarks} />
 
       {estimate.confidence.reasons.length > 0 && (
         <ul className="mt-4 list-disc space-y-1 pl-4 text-xs leading-relaxed text-slate">

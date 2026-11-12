@@ -4,10 +4,12 @@
 
 ```
 market/
+  cote.ts                      # calcul unique de la cote : ventes distinctes, estimation, confiance, explication (#194)
   market-source.interface.ts   # contrat des sources de comparables du moteur
   sources/local-snapshot.*     # fixtures synthétiques réservées aux tests
   sources/supabase-observations.source.ts  # ventes conclues ingérées (market_observations)
-  market-valuation.service.ts  # médiane pondérée + fourchette P25/P75, sinon « données insuffisantes » (#69)
+  market-valuation.service.ts  # valorisation des caves : sources → computeCote, puis état (#69)
+  explainable-estimate.ts      # fiche marché : computeCote, sinon repère « prix de détail »
   condition-factors.ts         # pondération état/provenance : ullage, OWC, étiquette… (#71)
   confidence.ts                # score de confiance basé données (#70)
   authenticity.ts              # règles de cohérence & signaux contrefaçon (#73)
@@ -24,25 +26,53 @@ reports/                       # rapports + contre-signature expert (#78)
   `createMarketSources()`). Quand Supabase est configuré, `SupabaseObservationsSource`
   fournit les **ventes conclues** réellement ingérées par les connecteurs de
   `backend/src/market-data/` (enchères sous licence ou importées, transactions
-  Liv-ex, ventes eBay Marketplace Insights, ventes de la plateforme) sur 36 mois.
+  Liv-ex, ventes de la plateforme) sur 36 mois.
   Prix marchands, annonces et cotations de bourse n'en font jamais partie.
+- **eBay exclu des cotes** (#69) : la licence de l'API eBay interdit de
+  modéliser des prix. `COTE_EXCLUDED_SOURCES` (`cote.ts`) écarte toute
+  observation de la source `ebay` (annonces comme ventes Marketplace
+  Insights), et tout lieu ramené à la maison « eBay », de la cote, de la
+  tendance et de la liquidité, dans la cave, la synthèse et la fiche marché
+  (`market/ebay-exclusion.spec.ts`). Elles restent affichées comme contexte
+  (annonces, dernière vente). Les ventes de la plateforme (`vente_plateforme`)
+  restent admises.
   Appariement prudent (nom exact, ou similarité trigramme ≥ 0,6 avec marge sur le
   second candidat), sinon aucun comparable. Sans Supabase, `MemoryObservationsSource`
   applique les mêmes règles aux ventes du stockage mémoire des données de marché
   (mode `memoire`, instance du processus partagée avec les pages Marché). Le jeu
-  local reste synthétique et chargé uniquement dans les tests. Sans au moins
-  3 ventes, le moteur renvoie `donnees-insuffisantes` : aucun montant
-  (low/mid/high à null).
-- **Synthèse par millésime** : la même fonction (`computeComparableStats`) calcule
-  la cote publique `wine_market_summary` après chaque synchronisation ; là,
-  moins de 3 ventes donne `donnees-insuffisantes` (aucune estimation publiée,
-  pas de repli). Détails : [données de marché](market-data.md).
-- **Algo** : prix normalisés à l'équivalent 75 cl, pondérés par récence
-  (demi-vie 12 mois) et format ; `mid` = médiane pondérée, `low/high` = P25/P75
-  pondérés ; l'état s'applique en dernier.
-- **Traçabilité** : chaque estimation expose `comparablesUsed` (source, prix,
-  date, pondération, référence), `sources`, `asOf`.
-- **Données insuffisantes** (< 3 comparables) : `basis: donnees-insuffisantes`,
+  local reste synthétique et chargé uniquement dans les tests. Aucun plafond
+  de nombre de ventes (lecture par pages en base) : la cave lit les mêmes
+  ventes que la synthèse. Sans au moins 3 lots de 3 ventes distinctes, le
+  moteur renvoie `donnees-insuffisantes` : aucun montant (low/mid/high à null).
+- **Un seul calcul** (#194) : `computeCote()` (`market/cote.ts`, fonction pure,
+  `asOf` fourni par l'appelant) sert la cave (`MarketValuationService`), la
+  synthèse publique `wine_market_summary` (`market-data/summary.ts`), la fiche
+  marché (`explainable-estimate.ts`) et le décompte du jeu « faits publics »
+  (`scripts/faits-publics/regles.mjs`, qui importe `cote.ts` tel quel). Test
+  de parité sur les données réelles : `market/cote-parity.spec.ts`.
+- **Vente distincte** (`saleKeyOf`) : enchère = maison + jour + vacation ;
+  bourse = place + jour ; plateforme (marketplace, ventes Prestige Bottles) =
+  annonce. Maison : table libellé → maison (`HOUSE_TABLE`), à défaut le
+  libellé jusqu'à la première virgule ou parenthèse. Vacation : nom de la
+  vente sans parenthèses ni ponctuation ; des lots sans vacation rejoignent la
+  vacation nommée de la même maison le même jour (règle prudente).
+- **Règle** : au moins 3 lots ET au moins 3 ventes distinctes sur 36 mois
+  (`COTE_MIN_LOTS`, `COTE_MIN_DISTINCT_SALES`). N = 3 plutôt que 2 : « 3 ventes »
+  veut dire trois ventes, comme la règle publiée ; mesuré sur le jeu du
+  2026-11-01 : 29 cotes avec 3 lots, 24 avec N = 2, 19 avec N = 3. Cotes
+  retirées : [demo/cotes-retirees-194.md](demo/cotes-retirees-194.md).
+- **Algo** : prix nets comparables (frais acheteur inclus) à l'équivalent
+  75 cl ; chaque vente pèse 0,5^(âge / 365 j) × format (0,7 hors 75 cl), poids
+  partagé entre ses lots ; `mid` = médiane pondérée, `low/high` = P25/P75
+  pondérés ; l'état s'applique en dernier (cave). Synthèse et fiche gardent
+  les centimes, la cave arrondit à l'euro.
+- **Comptes** : `stats.comparablesCount` et `wine_market_summary.comparables_count`
+  comptent des **ventes distinctes** ; `stats.lotsCount` les lots ;
+  `liquidity_score` et la tendance 12 mois comptent aussi des ventes.
+- **Traçabilité** : chaque estimation expose `comparablesUsed` (source, maison,
+  vente distincte, pays, devise, prix, date, pondération, référence),
+  `sources`, `asOf`, `explanation` et `marketConfidence`.
+- **Données insuffisantes** (< 3 lots ou < 3 ventes distinctes) : `basis: donnees-insuffisantes`,
   `estimatedLow/Mid/High: null` + `insufficientReason`. Les rares ventes
   trouvées restent listées dans `comparablesUsed`/`stats`. Il n'existe plus de
   barème de repli : aucune estimation n'est inventée (scan, cave, alertes,
@@ -62,11 +92,76 @@ reports/                       # rapports + contre-signature expert (#78)
 
 ## Score de confiance (#70)
 
-`computeConfidence()` est une fonction pure de : nombre de comparables,
-concordance inter-sources, fraîcheur, dispersion des prix, confiance OCR,
-saisie de l'état, signaux d'incohérence. Sortie : score 0-100 + niveau
-(`eleve` ≥ 70, `moyen` ≥ 45, sinon `faible`) + raisons lisibles. Peu ou pas de
-comparables ⇒ score bas explicite.
+- **Confiance de la cote** : barème unique `marketConfidence()` (`cote.ts`),
+  calculé par `computeCote()` et repris tel quel par la synthèse, la fiche
+  marché (`explainableEstimate.confidence`) et la cave
+  (`MarketValuation.marketConfidence`) : volume en ventes distinctes,
+  indépendance (sources et maisons), fraîcheur, dispersion, nature, frais
+  acheteur inconnus ; 60 au plus pour un repère « prix de détail », 20 sans
+  données suffisantes.
+- **Confiance d'une bouteille** : `computeConfidence()` (`confidence.ts`)
+  ajoute à la cote ce qui relève de la bouteille : confiance OCR, saisie de
+  l'état, signaux d'incohérence. Son entrée `comparablesCount` compte des
+  ventes distinctes (#194).
+- Niveaux : `eleve` ≥ 70, `moyen` ≥ 45, sinon `faible` ; raisons lisibles.
+  Peu ou pas de ventes ⇒ score bas explicite.
+
+## Base fiscale et repères de détail (#199)
+
+- **Champs** : chaque observation porte `tax_country` (pays dont la fiscalité
+  s'applique, lieu de vente ; null in bond), `price_tax_basis` (`ttc`, `ht`,
+  `in_bond` — hors droits et TVA —, `inconnu`) et `includes_excise`
+  (migration `20261112000100_observations_base_fiscale.sql`, reprise des
+  lignes existantes depuis `includes_vat`). Règle unique `taxRegimeOf`
+  (`cote.ts`), appliquée au schéma canonique, à l'API (`MarketObservation`)
+  et aux lignes antérieures à la migration.
+- **Cote** : les prix `ht` et `in_bond` n'y entrent pas (la cote est en € TTC
+  payés) ; option `includeUntaxed` réservée au backtest. Mesure
+  (docs/demo/backtest-cotes.md, variante « prix in bond admis ») : 2 ventes
+  estimables de moins, écart d'erreur non mesurable (n < 20). Aucune cote du
+  jeu « faits publics » n'est retirée.
+- **Prix de détail** : 90 jours partout (`retailWindowDays`, avec l'exception
+  documentée d'Open Prices, 365 jours) : synthèse et estimation explicable
+  appliquent la même fenêtre. Une fiche de monopole = lieu + numéro d'article
+  (`retailSheetKey`) : le même article relevé deux fois, ou sous deux formes
+  d'adresse (Systembolaget 9038501), compte une fois, au prix le plus récent.
+- **Repères** : `explainableEstimate.benchmarks` donne, pour chaque prix de
+  détail retenu, le lieu, le pays, la base fiscale, les accises et un
+  drapeau `foreign` (hors de France, marché de référence de la plateforme) ;
+  l'explication les cite et avertit qu'un repère étranger n'est pas un prix
+  français. Affichage : `components/dashboard/retail-benchmarks.tsx`.
+
+## Rejeu à date, backtest et décision (#70)
+
+- **`asOf`** : `computeCote(lots, { asOf })` ne lit aucune horloge ; les ventes
+  postérieures à `asOf` sont écartées (tolérance d'un jour en production pour
+  les fuseaux des sources, `futureToleranceDays: 0` pour un rejeu sans fuite).
+  `MarketValuationService.estimate(query, { asOf })`, `computeSummary(id, obs, now)`
+  et `computeExplainableEstimate(obs, { now })` transmettent leur date ; seul
+  le service lit l'horloge quand aucune date n'est donnée.
+- **Backtest** : `npm run backtest:cotes` (`scripts/backtest-cotes.mjs`,
+  cœur `market/backtest.ts`) rejoue le pipeline réel en mémoire sur le jeu
+  « faits publics » avec les taux BCE d'un instantané versionné
+  (`docs/demo/donnees/taux-bce-backtest-*.json`, aucun appel réseau ;
+  `-- --capturer` en enregistre un nouveau). Pour chaque vente distincte, la
+  cote est recalculée au jour de la vente avec les seules ventes antérieures
+  et comparée au prix payé : erreur absolue médiane, couverture P25–P75,
+  abstention, erreur par niveau de confiance et par décision, segments (dont
+  « vins espagnols »), « non mesurable » sous 20 estimations (`--n-min`).
+  Sensibilité : règle d'avant #194, N = 2, prix in bond admis, demi-vie
+  180 / 730 j. Les transactions HT ou in bond ne sont pas des cibles. Rapport : [demo/backtest-cotes.md](demo/backtest-cotes.md) (+ `.json`),
+  vérifié par `market/backtest.spec.ts`. Toute PR qui modifie le moteur joint
+  le diff de ce rapport.
+- **Déflateur IPC « Vino de uva » (INE)** : non appliqué. Aucune vente
+  espagnole n'est estimable sans fuite, un gain d'erreur ne serait pas
+  mesurable ; la série n'est pas versionnée.
+- **Table de décision** (`coteDecision`, `cote.ts`) : `abstention` sans cote
+  (données insuffisantes, ou simple repère de prix de détail) ; `confirmee` si
+  la confiance de la cote atteint 70 ; `indicatif` en dessous. Exposée dans
+  `MarketValuation.decision`, `explainableEstimate.decision` et la dernière
+  ligne de l'explication. Les seuils 70 / 45 ne sont pas recalibrés : le
+  backtest compte moins de 20 estimations par niveau de confiance (aucun
+  niveau « élevée »), aucun écart d'erreur entre niveaux n'est mesurable.
 
 ## Détection de contrefaçon (#73)
 

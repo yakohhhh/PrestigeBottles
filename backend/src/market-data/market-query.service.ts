@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { assertDb, databaseConfigured, supabaseAdmin } from '../database/supabase-admin';
+import { taxRegimeOf } from '../market/cote';
 import { computeExplainableEstimate } from '../market/explainable-estimate';
 import { canonicalFromMarketObservation } from './canonical';
 import {
@@ -167,6 +168,14 @@ export function mapObservation(row: Row): MarketObservation {
     lotNumber: str(row.lot_number),
     url: str(row.url),
     provenance: str(row.provenance),
+    // Base fiscale (#199) : colonnes de la migration 20261112000100, sinon déduite (lignes antérieures).
+    ...taxRegimeOf({
+      kind: String(row.kind),
+      includesVat: typeof row.includes_vat === 'boolean' ? row.includes_vat : null,
+      priceTaxBasis: str(row.price_tax_basis),
+      country: str(row.tax_country) ?? (str(row.price_tax_basis) ? null : str(row.country)),
+    }),
+    ...(typeof row.includes_excise === 'boolean' ? { includesExcise: row.includes_excise } : {}),
   };
 }
 
@@ -176,7 +185,7 @@ export function mapObservation(row: Row): MarketObservation {
  */
 export function explainableEstimateOf(observations: MarketObservation[], vintage: string | null, now: Date = new Date()): ExplainableEstimate {
   return computeExplainableEstimate(
-    observations.map((observation) => canonicalFromMarketObservation(observation, vintage)),
+    observations.map((observation) => ({ ...canonicalFromMarketObservation(observation, vintage), id: observation.id })),
     { now },
   );
 }

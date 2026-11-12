@@ -56,29 +56,50 @@ describe('MemoryObservationsSource (valorisation des caves sans Supabase)', () =
     const { source, marketWine } = await setup();
     const engine = new MarketValuationService([source]);
 
-    const sales = await source.findComparables({ nom: 'La Rioja Alta Gran Reserva 904', millesime: '2010' });
-    expect(sales).toHaveLength(3);
+    const sales = await source.findComparables({ nom: 'Louis Roederer Cristal Rosé', millesime: '2012' });
+    expect(sales).toHaveLength(6);
     for (const sale of sales) {
       expect(sale.source).toBe(sourceName('faits-publics'));
+      expect(sale.sourceId).toBe('faits-publics');
       expect(sale.priceEur).toBeGreaterThanOrEqual(50);
       expect(sale.reference).toBeTruthy();
+      // Maison, pays et devise gardés jusqu'au comparable (#194).
+      expect(sale.venue).toBeTruthy();
+      expect(sale.currency).toMatch(/^[A-Z]{3}$/);
     }
 
     for (const [nom, millesime] of [
-      ['La Rioja Alta Gran Reserva 904', '2010'],
-      ['Louis Roederer Cristal', '2012'],
+      ['Louis Roederer Cristal Rosé', '2012'],
+      ['Dominus', '2013'],
       ['Sassicaia', '2016'],
     ] as const) {
       const wine = await marketWine(nom, millesime);
       expect(wine.basis).toBe('ventes-comparables');
       // Casse et accents indifférents, comme pour une bouteille saisie à la main.
-      const valuation = await engine.estimate({ nom: nom.toLowerCase(), millesime });
+      const valuation = await engine.estimate({ nom: nom.toLowerCase(), millesime }, { asOf: NOW });
       expect(valuation.basis).toBe('ventes-comparables');
       expect(valuation.stats.comparablesCount).toBe(wine.comparablesCount);
-      expect(valuation.estimatedMid).toBe(wine.estimateMid);
-      expect(valuation.estimatedLow).toBe(wine.estimateLow);
-      expect(valuation.estimatedHigh).toBe(wine.estimateHigh);
+      expect(valuation.estimatedMid).toBe(Math.round(wine.estimateMid!));
+      expect(valuation.estimatedLow).toBe(Math.round(wine.estimateLow!));
+      expect(valuation.estimatedHigh).toBe(Math.round(wine.estimateHigh!));
+      for (const used of valuation.comparablesUsed) {
+        expect(used.house).toBeTruthy();
+        expect(used.saleKey).toMatch(/^(enchere|bourse|plateforme):/);
+      }
     }
+  });
+
+  it('trois lots d\'une seule vente (La Rioja Alta 904 2010, Strauss & Co du 20/07/2026) : « données insuffisantes » en cave comme sur la page Marché', async () => {
+    const { source, marketWine } = await setup();
+    const sales = await source.findComparables({ nom: 'La Rioja Alta Gran Reserva 904', millesime: '2010' });
+    expect(sales).toHaveLength(3);
+    expect(new Set(sales.map((sale) => `${sale.venue}|${sale.saleDate}`)).size).toBe(1);
+    const valuation = await new MarketValuationService([source]).estimate({ nom: 'La Rioja Alta Gran Reserva 904', millesime: '2010' }, { asOf: NOW });
+    expect(valuation).toMatchObject({ basis: 'donnees-insuffisantes', estimatedMid: null, estimatedLow: null, estimatedHigh: null });
+    expect(valuation.stats).toMatchObject({ comparablesCount: 1, lotsCount: 3, housesCount: 1 });
+    expect(valuation.insufficientReason).toContain("3 lots vendus d'une seule vente");
+    expect(valuation.comparablesUsed.map((used) => used.lotsInSale)).toEqual([3, 3, 3]);
+    expect(await marketWine('La Rioja Alta Gran Reserva 904', '2010')).toMatchObject({ basis: 'donnees-insuffisantes', estimateMid: null, comparablesCount: 1 });
   });
 
   it('ne compte que les ventes conclues récentes et non exclues : jamais un prix marchand', async () => {
@@ -94,14 +115,17 @@ describe('MemoryObservationsSource (valorisation des caves sans Supabase)', () =
     expect(twoSales).toMatchObject({ basis: 'donnees-insuffisantes', estimatedMid: null });
     expect(twoSales.comparablesUsed).toHaveLength(2);
 
-    // Une vente exclue par un administrateur sort des comparables.
-    const rioja = await marketWine('La Rioja Alta Gran Reserva 904', '2010');
+    // Une vente exclue par un administrateur sort des comparables : Petrus 1990 (3 ventes) perd sa cote.
+    const petrus = await marketWine('Petrus', '1990');
+    expect((await engine.estimate({ nom: 'Petrus', millesime: '1990' }, { asOf: NOW })).basis).toBe('ventes-comparables');
     const store = services.store as MemoryMarketStore;
-    const sale = store.observations.find((o) => o.wine_vintage_id === rioja.wineVintageId && o.kind !== 'prix_marchand');
-    if (!sale) throw new Error('vente La Rioja Alta 904 2010 introuvable');
+    const sale = store.observations
+      .filter((o) => o.wine_vintage_id === petrus.wineVintageId && o.kind !== 'prix_marchand')
+      .sort((x, y) => y.observed_at.localeCompare(x.observed_at))[0];
+    if (!sale) throw new Error('vente Petrus 1990 introuvable');
     sale.excluded = true;
-    expect(await source.findComparables({ nom: 'La Rioja Alta Gran Reserva 904', millesime: '2010' })).toHaveLength(2);
-    expect((await engine.estimate({ nom: 'La Rioja Alta Gran Reserva 904', millesime: '2010' })).basis).toBe('donnees-insuffisantes');
+    expect(await source.findComparables({ nom: 'Petrus', millesime: '1990' })).toHaveLength(2);
+    expect((await engine.estimate({ nom: 'Petrus', millesime: '1990' }, { asOf: NOW })).basis).toBe('donnees-insuffisantes');
 
     // Fenêtre de 36 mois : quatre ans plus tard, les ventes de 2024 ne comptent plus.
     const later = new MemoryObservationsSource(() => services, () => NOW.getTime() + 4 * 365 * DAY);

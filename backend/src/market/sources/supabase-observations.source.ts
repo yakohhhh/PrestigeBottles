@@ -3,15 +3,17 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { assertDb, databaseConfigured, supabaseAdmin } from '../../database/supabase-admin';
 import { REALIZED_KINDS, type ObservationKind } from '../../market-data/contract';
 import { FUZZY_MATCH_MARGIN, FUZZY_MATCH_THRESHOLD } from '../../market-data/matcher';
-import { sourceName } from '../../market-data/registry';
-import { realizedPriceEur, REALIZED_LOOKBACK_DAYS } from '../../market-data/summary';
-import { BOTTLE_FORMATS, type BottleFormat, type ComparableQuery, type ComparableSale, type MarketSource } from '../market-source.interface';
+import type { SummaryObservation } from '../../market-data/store';
+import { REALIZED_LOOKBACK_DAYS } from '../../market-data/summary';
+import type { ComparableQuery, ComparableSale, MarketSource } from '../market-source.interface';
 import { normalizeWineName } from '../wine-name';
+import { comparableFromObservation } from './observation-comparable';
 
 type Row = Record<string, unknown>;
 
 const CACHE_TTL_MS = 5 * 60_000;
-const MAX_COMPARABLES = 100;
+/** Taille de page de lecture des ventes (pas un plafond : toutes les pages sont lues). */
+const PAGE = 1000;
 
 /**
  * Source « observations Supabase » : ventes conclues réellement ingérées
@@ -65,47 +67,61 @@ export class SupabaseObservationsSource implements MarketSource {
     ) ?? []) as Row[];
     if (!vintages[0]) return [];
 
-    const since = new Date(Date.now() - REALIZED_LOOKBACK_DAYS * 86_400_000).toISOString();
-    const rows = (assertDb(
-      await db
-        .from('market_observations')
-        .select('id, source_id, kind, price_eur, price_eur_75cl, format, observed_at, venue, provenance, external_ref, includes_buyer_premium, buyer_premium_pct')
-        .eq('wine_vintage_id', String(vintages[0].id))
-        .eq('excluded', false)
-        .in('kind', [...REALIZED_KINDS])
-        .gte('observed_at', since)
-        .order('observed_at', { ascending: false })
-        .limit(MAX_COMPARABLES),
-      'market_observations (comparables)',
-    ) ?? []) as Row[];
+    // Fenêtre large de 36 mois + 2 jours : le calcul de la cote applique la fenêtre exacte, au jour près.
+    const since = new Date(Date.now() - (REALIZED_LOOKBACK_DAYS + 2) * 86_400_000).toISOString();
+    const vintageId = String(vintages[0].id);
+    // Toutes les ventes de la fenêtre, par pages (aucun plafond) : même jeu que la synthèse de marché (#194).
+    const rows: Row[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const page = (assertDb(
+        await db
+          .from('market_observations')
+          .select(
+            'id, source_id, kind, price_eur, price_eur_75cl, format, observed_at, venue, sale_name, country, currency, url, provenance, external_ref, includes_buyer_premium, buyer_premium_pct, includes_vat, tax_country, price_tax_basis, includes_excise',
+          )
+          .eq('wine_vintage_id', vintageId)
+          .eq('excluded', false)
+          .in('kind', [...REALIZED_KINDS])
+          .gte('observed_at', since)
+          .order('observed_at', { ascending: false })
+          .order('id')
+          .range(from, from + PAGE - 1),
+        'market_observations (comparables)',
+      ) ?? []) as Row[];
+      rows.push(...page);
+      if (page.length < PAGE) break;
+    }
 
-    return rows.map((row) => {
-      const format = String(row.format) in BOTTLE_FORMATS ? (String(row.format) as BottleFormat) : 'bouteille';
-      return {
-        source: sourceName(String(row.source_id)),
-        wine: wanted,
-        millesime,
-        priceEur: realizedPriceEur({
+    const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : null);
+    return rows.map((row) =>
+      comparableFromObservation(
+        {
           id: String(row.id),
-          wineVintageId: String(vintages[0].id),
+          wineVintageId: vintageId,
           sourceId: String(row.source_id),
           kind: row.kind as ObservationKind,
           priceEur: Number(row.price_eur),
           priceEur75cl: Number(row.price_eur_75cl),
-          format,
+          format: String(row.format),
           observedAt: String(row.observed_at),
-          venue: null,
-          provenance: null,
-          externalRef: null,
+          venue: text(row.venue),
+          provenance: text(row.provenance),
+          externalRef: text(row.external_ref),
           includesBuyerPremium: typeof row.includes_buyer_premium === 'boolean' ? row.includes_buyer_premium : null,
           buyerPremiumPct: row.buyer_premium_pct === null || row.buyer_premium_pct === undefined ? null : Number(row.buyer_premium_pct),
           stat: null,
-        }),
-        saleDate: String(row.observed_at).slice(0, 10),
-        format,
-        provenance: typeof row.provenance === 'string' ? row.provenance : undefined,
-        reference: typeof row.external_ref === 'string' ? row.external_ref : String(row.id),
-      };
-    });
+          saleName: text(row.sale_name),
+          country: text(row.country),
+          currency: text(row.currency),
+          url: text(row.url),
+          includesVat: typeof row.includes_vat === 'boolean' ? row.includes_vat : null,
+          taxCountry: text(row.tax_country),
+          priceTaxBasis: text(row.price_tax_basis) as SummaryObservation['priceTaxBasis'],
+          includesExcise: typeof row.includes_excise === 'boolean' ? row.includes_excise : null,
+        },
+        wanted,
+        millesime,
+      ),
+    );
   }
 }

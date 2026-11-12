@@ -37,14 +37,34 @@ Pages sources par site (24 sites, 336 pages) : wineindustryadvisor.com (81), wad
 
 93 vins du référentiel, 370 couples vin × millésime.
 
-Couples vin × millésime avec au moins 3 ventes conclues sur 36 mois (donc une cote publiée) : Antinori Tignanello 2016 (6), Dominus 2013 (6), Louis Roederer Cristal Rosé 2012 (6), Sassicaia 2017 (6), Château Lafite Rothschild 1870 (5), Château Margaux 2005 (5), Krug Grande Cuvée NV (5), Louis Roederer Cristal 2012 (5), Sassicaia 2015 (5), Sassicaia 2016 (5), Domaine de la Romanée-Conti La Tâche 1999 (4), Domaine de la Romanée-Conti Romanée-Conti 1999 (4), Louis Roederer Cristal 2008 (4), Sassicaia 2018 (4), Sassicaia 2019 (4), Château Lafite Rothschild 1869 (3), Château Latour 1900 (3), Château Latour 1961 (3), Dom Pérignon 1996 (3), Dom Pérignon P2 2002 (3), Domaine de la Romanée-Conti La Tâche 1971 (3), Domaine de la Romanée-Conti La Tâche 1990 (3), La Rioja Alta Gran Reserva 904 2010 (3), Louis Roederer Cristal 2009 (3), Petrus 1990 (3), Salon Blanc de Blancs Le Mesnil 1996 (3), Sassicaia 2014 (3), Sassicaia 2020 (3), Sassicaia 2021 (3).
+Couples vin × millésime avec au moins 3 ventes conclues sur 36 mois (donc une cote publiée) : Sassicaia 2017 (5), Dominus 2013 (4), Antinori Tignanello 2016 (4), Sassicaia 2015 (4), Sassicaia 2016 (4), Sassicaia 2019 (4), Louis Roederer Cristal Rosé 2012 (3), Château Margaux 2005 (3), Domaine de la Romanée-Conti Romanée-Conti 1999 (3), Sassicaia 2018 (3), Château Latour 1961 (3), Dom Pérignon 1996 (3), Domaine de la Romanée-Conti La Tâche 1971 (3), Domaine de la Romanée-Conti La Tâche 1990 (3), Louis Roederer Cristal 2009 (3), Petrus 1990 (3), Salon Blanc de Blancs Le Mesnil 1996 (3), Sassicaia 2014 (3), Sassicaia 2020 (3).
 
 <!-- couverture:fin -->
 
 Ces chiffres décrivent la version du jeu ; à chaque modification, les tests
 (`faits-publics.spec.ts`) vérifient que chaque ligne traverse le pipeline sans
 refus et que les cotes publiées correspondent exactement aux millésimes ayant
-au moins 3 ventes conclues sur 36 mois.
+au moins 3 lots vendus issus d'au moins 3 **ventes distinctes** sur 36 mois
+(#194) ; le nombre entre parenthèses est celui des ventes distinctes, pas des
+lots.
+
+**Compter des ventes, pas des lots** (#194). Une vente distincte est une
+enchère d'une maison un jour donné dans une vacation (maison + date + nom de
+la vente), une journée de cotation d'une bourse (place + jour) ou une annonce
+vendue sur une plateforme. Le libellé du lieu est ramené à la maison par une
+table (`HOUSE_TABLE` de `backend/src/market/cote.ts` : « Millon – Salle VV… »
+et « Millon – Les Salons du Trocadéro… » sont Millon) ; le nom de la vacation
+est comparé sans ses parenthèses (dates, modalités) ni ponctuation ; des lots
+sans nom de vacation rejoignent la vacation nommée de la même maison le même
+jour. Le même calcul (`computeCote`) sert la cave, la page Marché, la fiche
+marché et le décompte de ce jeu (`quotedVintages` de
+`scripts/faits-publics/regles.mjs` importe `cote.ts`) ; un test de parité
+(`backend/src/market/cote-parity.spec.ts`) le vérifie sur chaque millésime du
+jeu. Mesuré sur la version 2026-11-01 : 29 cotes avec la règle des 3 lots,
+24 avec 2 ventes distinctes, 19 avec 3 ventes distinctes (règle retenue). Les
+10 cotes retirées et leurs ventes sont listées dans
+[demo/cotes-retirees-194.md](demo/cotes-retirees-194.md) (généré, vérifié par
+le test).
 
 **Contrôle indépendant** (2026-10-19) : 45 lignes tirées au hasard, réparties
 par source et par nature, ont été relues sur leur page par un vérificateur qui
@@ -125,8 +145,10 @@ Règles de tri appliquées à la collecte (version 2026-10-19) :
   5 L ou de contenance non publiée est écarté.
 - **Une vente n'est pas un échantillon** : au plus 12 lots par vente, et les
   lots identiques adjugés au même prix le même jour forment une seule
-  observation (quantités additionnées) : une seule vacation ne peut pas, à
-  elle seule, fournir les 3 ventes d'une cote.
+  observation (quantités additionnées). Une seule vacation ne fournit jamais
+  à elle seule les 3 ventes d'une cote : la règle compte des ventes
+  distinctes (maison + date + vacation), et les lots d'une même vente se
+  partagent son poids dans la médiane (#194).
 - **Prix marteau** (ventes françaises, « adjugé ») : retenus seulement avec
   le taux de frais acheteur publié pour la vente, que le pipeline ajoute
   (`buyer_premium_pct`) ; sans taux, un prix marteau serait d'environ 25 %
@@ -170,16 +192,26 @@ Le pipeline commun s'applique (voir [pipeline-donnees.md](pipeline-donnees.md),
   par bouteille, `lot_quantity: 12` ; un lot de magnums reste en `magnum` et
   le pipeline le ramène à 75 cl ;
 - transactions Liv-ex : prix **in bond** (hors droits et TVA, `includes_vat:
-  false`). Ils restent des ventes conclues, comme pour le connecteur Liv-ex
-  sous licence, mais sont plus bas qu'un prix TTC : la cote mêlant enchères et
-  bourse est légèrement tirée vers le bas ;
-- prix des monopoles : TTC (`includes_vat: true`), prix du jour du relevé ;
-  au-delà de 90 jours ils sortent du contexte « prix de détail ».
+  false`, `price_tax_basis: in_bond`). Ce sont des ventes conclues, affichées
+  comme telles, mais elles n'entrent plus dans la cote (#199) : un prix hors
+  droits et TVA n'est pas comparable aux prix TTC payés aux enchères. Sur la
+  version 2026-11-01, cela ne retire aucune cote (19 avant et après) ;
+- prix des monopoles : TTC (`includes_vat: true`), prix du jour du relevé,
+  avec le pays du monopole (`tax_country` : SE, NO, CA) ; ce sont des repères
+  **étrangers**, signalés comme tels (fiscalité, accises et marges de ce
+  pays). Au-delà de 90 jours ils sortent du contexte « prix de détail »,
+  dans la synthèse comme dans l'estimation explicable. Une fiche de monopole
+  est identifiée par son lieu et son numéro d'article (`retailSheetKey`,
+  `backend/src/market/cote.ts`) : deux relevés ou deux adresses de la même
+  fiche ne font qu'un repère, le plus récent. Le jeu n'en contient aucune en
+  double (123 prix de monopoles = 123 fiches, vérifié par
+  `backend/src/market/base-fiscale.spec.ts`) ; les deux doublons du relevé du
+  2026-11-01 avaient été retirés à la relecture.
 
 ## Limites
 
 - **Volume** : quelques centaines de faits. La plupart des couples
-  vin × millésime ont moins de 3 ventes sur 36 mois : leur estimation reste
+  vin × millésime ont moins de 3 ventes distinctes sur 36 mois : leur estimation reste
   `donnees-insuffisantes`, avec la dernière vente connue affichée. C'est voulu :
   aucune cote n'est extrapolée.
 - **Biais de sélection** : la presse et les communiqués mettent en avant les

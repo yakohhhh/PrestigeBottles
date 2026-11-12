@@ -109,6 +109,10 @@ export interface ObservationInsert {
   includes_buyer_premium: boolean | null;
   buyer_premium_pct: number | null;
   includes_vat: boolean | null;
+  /** Base fiscale (#199) ; absente = valeur par défaut de la colonne (`inconnu`). */
+  tax_country?: string | null;
+  price_tax_basis?: 'ttc' | 'ht' | 'in_bond' | 'inconnu';
+  includes_excise?: boolean | null;
   format: string;
   volume_ml: number;
   lot_quantity: number;
@@ -142,6 +146,16 @@ export interface SummaryObservation {
   buyerPremiumPct: number | null;
   /** Statistique publiée par un agrégateur (`avg`, `min`, `max`), sinon null. */
   stat: string | null;
+  // ── Vente distincte (#194) : nom de la vacation, pays et devise publiés ──
+  saleName?: string | null;
+  country?: string | null;
+  currency?: string | null;
+  // ── Base fiscale et fiche (#199) ──
+  url?: string | null;
+  includesVat?: boolean | null;
+  taxCountry?: string | null;
+  priceTaxBasis?: 'ttc' | 'ht' | 'in_bond' | 'inconnu' | null;
+  includesExcise?: boolean | null;
 }
 
 /** Ligne de `wine_market_summary` (hors colonne générée `is_eligible`). */

@@ -94,30 +94,24 @@ Aucun.
 
 | Cuvée | Millésime | Base | Fourchette (P25 – médiane – P75, € / 75 cl) | n | Sources | Lieux | Période | Confiance |
 | --- | --- | --- | --- | ---: | ---: | ---: | --- | --- |
-| Deutz Rosé Brut | NV | Prix de détail (pas une valeur de revente) | 65,42 € – 65,42 € – 65,42 € | 3 | 1 | 1 | 2024-10-01 → 2024-11-26 | 25/100 (faible) |
-| Ruinart Brut Rosé | NV | Prix de détail (pas une valeur de revente) | 90,00 € – 90,00 € – 99,90 € | 2 | 1 | 2 | 2025-02-01 → 2026-02-10 | 20/100 (faible) |
+| Deutz Rosé Brut | NV | Données insuffisantes | — | 0 | 0 | 0 | — → — | 0/100 (faible) |
+| Ruinart Brut Rosé | NV | Données insuffisantes | — | 1 | 1 | 1 | 2026-02-10 → 2026-02-10 | 18/100 (faible) |
 
 <details><summary>Explication pas à pas de chaque estimation</summary>
 
 **Deutz Rosé Brut NV**
 
-1. 3 observations reçues pour ce vin × millésime ; 3 exploitables (prix net comparable connu, moins de 3 ans).
-1. Base : 0 vente conclue (minimum 3), donc pas de cote ; 3 prix de détail relevés en magasin servent de repère. Un prix de détail n'est pas une valeur de revente.
-1. Prix nets comparables (€ TTC / 75 cl, hors transport) : de 65,42 € à 65,42 €.
-1. Pondération : poids = 0,5^(âge en jours / 365) × (1 en 75 cl, 0,7 pour un autre format) ; plus récente le 2024-11-26 (poids 0,269), plus ancienne le 2024-10-01 (poids 0,241).
-1. Fourchette = quantiles pondérés P25 / médiane / P75 : 65,42 € / 65,42 € / 65,42 €.
-1. Dispersion (P75 − P25) / médiane : 0 %.
-1. Confiance 25/100 (faible).
+1. 3 observations reçues pour ce vin × millésime ; 0 lot vendu retenu de 0 vente distincte, 0 prix de détail exploitable (moins de 90 jours, 365 pour open-prices ; un par fiche).
+1. Prix de détail écartés : 3 de plus de 90 jours, 365 pour open-prices.
+1. Données insuffisantes : 0 vente distincte (0 lot, minimum 3 ventes distinctes) et 0 prix de détail (minimum 2) : aucun chiffre n'est publié.
+1. Confiance 0/100 (faible).
 
 **Ruinart Brut Rosé NV**
 
-1. 2 observations reçues pour ce vin × millésime ; 2 exploitables (prix net comparable connu, moins de 3 ans).
-1. Base : 0 vente conclue (minimum 3), donc pas de cote ; 2 prix de détail relevés en magasin servent de repère. Un prix de détail n'est pas une valeur de revente.
-1. Prix nets comparables (€ TTC / 75 cl, hors transport) : de 90,00 € à 99,90 €.
-1. Pondération : poids = 0,5^(âge en jours / 365) × (1 en 75 cl, 0,7 pour un autre format) ; plus récente le 2026-02-10 (poids 0,620), plus ancienne le 2025-02-01 (poids 0,305).
-1. Fourchette = quantiles pondérés P25 / médiane / P75 : 90,00 € / 90,00 € / 99,90 €.
-1. Dispersion (P75 − P25) / médiane : 11 %.
-1. Confiance 20/100 (faible).
+1. 2 observations reçues pour ce vin × millésime ; 0 lot vendu retenu de 0 vente distincte, 1 prix de détail exploitable (moins de 90 jours, 365 pour open-prices ; un par fiche).
+1. Prix de détail écartés : 1 de plus de 90 jours, 365 pour open-prices.
+1. Données insuffisantes : 0 vente distincte (0 lot, minimum 3 ventes distinctes) et 1 prix de détail (minimum 2) : aucun chiffre n'est publié.
+1. Confiance 18/100 (faible).
 
 </details>
 
