@@ -17,7 +17,18 @@ export function marketValuation(mid: number | null, comparables = 4): MarketValu
     sources: insufficient ? [] : ['Source-A', 'Source-B'],
     asOf: '2026-11-12T00:00:00.000Z',
     conditionImpact: { multiplier: 1, adjustments: [] },
-    stats: { comparablesCount: insufficient ? 0 : comparables, sourcesCount: insufficient ? 0 : 2, dispersionRatio: null, medianAgeDays: null },
+    stats: {
+      comparablesCount: insufficient ? 0 : comparables,
+      lotsCount: insufficient ? 0 : comparables,
+      housesCount: insufficient ? 0 : 2,
+      sourcesCount: insufficient ? 0 : 2,
+      dispersionRatio: null,
+      medianAgeDays: null,
+    },
+    marketConfidence: { score: insufficient ? 0 : 72, level: insufficient ? 'faible' : 'eleve', reasons: [] },
+    decision: insufficient ? 'abstention' : 'confirmee',
+    explanation: [],
+    methodVersion: 'test',
     ...(insufficient ? { insufficientReason: 'Données insuffisantes : aucune vente comparable conclue trouvée (minimum 3).' } : {}),
   };
 }

@@ -19,18 +19,20 @@ export function formatFactor(format: string | null | undefined): number | null {
  * inventé. Format non lu : cote d'une 75 cl, signalée par `formatAssumed`.
  */
 export function toScanValuation(market: MarketValuation, scanFormat?: Pick<ScanFormat, 'format' | 'volumeMl'> | null): ScanValuation {
-  const base: Pick<ScanValuation, 'basis' | 'currency' | 'comparablesCount' | 'sources' | 'asOf'> = {
+  const base: Pick<ScanValuation, 'basis' | 'currency' | 'comparablesCount' | 'sources' | 'asOf' | 'decision'> = {
     basis: market.basis,
     currency: market.currency,
     comparablesCount: market.stats.comparablesCount,
     sources: [...market.sources],
     asOf: market.asOf,
+    decision: market.decision,
   };
 
   if (scanFormat && !scanFormat.format) {
     return {
       ...base,
       basis: 'donnees-insuffisantes',
+      decision: 'abstention',
       estimatedLow: null,
       estimatedMid: null,
       estimatedHigh: null,
@@ -60,6 +62,7 @@ export function pendingScanValuation(reason: string, scanFormat?: ScanFormat | n
     pending: true,
     ...(wineId ? { wineId } : {}),
     basis: 'donnees-insuffisantes',
+    decision: 'abstention',
     currency: 'EUR',
     estimatedLow: null,
     estimatedMid: null,

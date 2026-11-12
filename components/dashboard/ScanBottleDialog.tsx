@@ -684,6 +684,11 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                       ? " Cote d'une bouteille de 75 cl (contenance non lue sur l'étiquette)."
                       : ""}
                   </p>
+                  {displayedValuation.decision === "indicatif" && (
+                    <p className="text-[11px] font-medium text-charcoal">
+                      Cote indicative : à confirmer par une expertise (confiance inférieure à 70/100).
+                    </p>
+                  )}
                 </section>
               ) : displayedValuation ? (
                 <div

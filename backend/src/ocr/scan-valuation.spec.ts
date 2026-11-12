@@ -33,6 +33,16 @@ describe('toScanValuation (cote jointe au scan)', () => {
     expect(valuation.sources.length).toBeGreaterThan(0);
     expect(valuation).not.toHaveProperty('insufficientReason');
   });
+
+  it('transmet la décision de la cote (#70) : même lecture que la cave et la fiche marché', async () => {
+    const estimate = await market.estimate({ nom: 'Petrus', millesime: '2010' });
+    expect(toScanValuation(estimate).decision).toBe(estimate.decision);
+    expect(['indicatif', 'confirmee']).toContain(toScanValuation(estimate).decision);
+    const none = await market.estimate({ nom: 'Terres de Schistes', millesime: '2018', appellation: 'Saint-Joseph' });
+    expect(toScanValuation(none).decision).toBe('abstention');
+    // Contenance non standard : aucune cote, donc abstention même si le 75 cl est coté.
+    expect(toScanValuation(estimate, { format: null, volumeMl: 500 }).decision).toBe('abstention');
+  });
 });
 
 describe('toScanValuation — format lu (#208)', () => {

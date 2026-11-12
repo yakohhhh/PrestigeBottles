@@ -220,6 +220,8 @@ export interface ScanValuation {
   /** Cote non calculée tant que la cuvée n'est pas choisie ou le millésime saisi. */
   pending?: boolean;
   wineId?: string;
+  /** Décision de la cote (#70) : `indicatif` = à confirmer par une expertise. */
+  decision?: "abstention" | "indicatif" | "confirmee";
 }
 
 export interface ScanResult {

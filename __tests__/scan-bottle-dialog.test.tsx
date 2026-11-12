@@ -120,6 +120,18 @@ describe("ScanBottleDialog — décision du scan (#209)", () => {
     expect(screen.getByDisplayValue("Vega Sicilia Valbuena 5º")).toBeInTheDocument();
   });
 
+  it("cote indicative (#70) : signalée « à confirmer par une expertise », jamais pour une cote confirmée", async () => {
+    fetchScanQuote.mockResolvedValueOnce({ ...quoted(420, "vega-sicilia-valbuena-5"), decision: "indicatif" });
+    await scan(VEGA_SICILIA);
+    fireEvent.click(screen.getByRole("radio", { name: /Valbuena/ }));
+    expect(await screen.findByLabelText("Cote de marché")).toHaveTextContent("Cote indicative : à confirmer par une expertise");
+
+    fetchScanQuote.mockResolvedValueOnce({ ...quoted(430, "vega-sicilia-unico"), decision: "confirmee" });
+    fireEvent.click(screen.getAllByRole("radio")[0]);
+    await waitFor(() => expect(screen.getByLabelText("Cote de marché")).toHaveTextContent("430"));
+    expect(screen.getByLabelText("Cote de marché")).not.toHaveTextContent("Cote indicative");
+  });
+
   it("enregistre la décision, sa raison et la cuvée choisie avec la bouteille", async () => {
     fetchScanQuote.mockResolvedValueOnce(quoted(420, "vega-sicilia-valbuena-5"));
     const { onBottleAdded } = await scan(VEGA_SICILIA);

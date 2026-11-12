@@ -208,6 +208,11 @@ export interface ScanValuation {
   pending?: boolean;
   /** Vin du référentiel auquel la cote se rapporte. */
   wineId?: string;
+  /**
+   * Décision de la cote (#70), même table que la cave et la fiche marché :
+   * `indicatif` (confiance < 70) se lit « à confirmer par une expertise ».
+   */
+  decision?: 'abstention' | 'indicatif' | 'confirmee';
 }
 
 export interface ScanResult {
