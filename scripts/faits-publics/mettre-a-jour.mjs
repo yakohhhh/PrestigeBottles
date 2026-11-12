@@ -3,31 +3,42 @@
  * Ajoute au jeu `faits-publics` les lignes d'une collecte (docs/donnees-faits-publics.md,
  * « Mise à jour mensuelle »). Node ≥ 22.18 lit directement les modules TypeScript.
  *
- *   node scripts/faits-publics/mettre-a-jour.mjs --collecte <dossier>            # essai : rapport seulement
- *   node scripts/faits-publics/mettre-a-jour.mjs --collecte <dossier> --echantillon 20
- *   node scripts/faits-publics/mettre-a-jour.mjs --collecte <dossier> --retirer <refs.txt> --ecrire
+ *   node scripts/faits-publics/mettre-a-jour.mjs                                  # bilan du jeu, sans collecte
+ *   node scripts/faits-publics/mettre-a-jour.mjs --collecte <dossier>             # essai : artefacts seulement
+ *   node scripts/faits-publics/mettre-a-jour.mjs --collecte <dossier> --ecrire    # après la vérification signée
  *
  * <dossier> : fichiers JSON de la collecte (tableaux de lignes au format de collecte :
- * gabarit d'import + source_title, source_published_at, evidence ≤ 15 mots, notes).
- * Les lignes déjà dans le jeu restent telles quelles ; les nouvelles passent les
- * règles de `regles.mjs`, puis sont dédoublonnées contre le jeu existant.
+ * gabarit d'import + source_title, source_published_at, evidence ≤ 15 mots, notes),
+ * hors du dépôt. Les lignes déjà dans le jeu restent telles quelles ; les nouvelles
+ * passent les règles de `regles.mjs`, puis sont dédoublonnées contre le jeu existant.
  *
  * Légalité (#69) : une ligne n'entre que si l'hôte de sa page a une fiche
  * `autorisé` de moins de 12 mois (`backend/src/market-data/legalite/`) ; les
  * lignes existantes dont la fiche ne l'est pas (ou plus) sont retirées à
- * l'écriture et listées dans le rapport (`retireesLegalite`).
+ * l'écriture et listées dans les rejets.
  *
- * Sorties dans <dossier> : `rapport.json` (retenues, écartées avec motif),
- * `audit.json` (citation et prix approché de chaque nouvelle ligne, jamais versionnés),
- * `echantillon-verification.json` (--echantillon N : lignes à faire relire par un
- * vérificateur indépendant). --retirer : fichier de références (`external_ref`) ou d'URL
- * à écarter après cette relecture. --ecrire : réécrit `faits-publics.data.ts` et le bloc
- * de couverture de la doc. --version AAAA-MM-JJ : date du relevé (défaut : aujourd'hui).
- * --jour AAAA-MM-JJ : date du contrôle des fiches de légalité (défaut : aujourd'hui).
+ * Artefacts versionnés (#200) dans `donnees/collectes/AAAA-MM/` (mois du relevé,
+ * ou --sortie) : `rapport.json` (volumes, motifs, cotes, couverture espagnole),
+ * `rejets.json` (lignes écartées ou retirées, avec motif), `echantillon.json`
+ * (lignes à relire, sans citation), `verification.json` (gabarit « à signer » par
+ * un vérificateur qui n'a pas collecté), `durees.json` (durée de chaque étape).
+ * `audit.json` (citations ≤ 15 mots, jamais versionnées) reste dans <dossier>.
+ *
+ * Seuil d'arrêt : une vérification signée où plus de 25 % de l'échantillon n'est
+ * pas confirmé arrête l'outil (code 3), rien n'est écrit. Les lignes infirmées ou
+ * non vérifiables sont retirées ; --ecrire exige une vérification signée dès
+ * qu'une ligne est ajoutée (code 2 sinon).
+ *
+ * Options : --echantillon N (défaut 20), --retirer <refs.txt> (références ou URL à
+ * écarter), --verification <fichier> (défaut : <sortie>/verification.json),
+ * --version AAAA-MM-JJ (date du relevé, défaut : aujourd'hui), --jour AAAA-MM-JJ
+ * (contrôle des fiches de légalité, défaut : aujourd'hui), --sortie <dossier>,
+ * --jeu <fichier> (module de données, défaut : faits-publics.data.ts).
  */
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { performance } from 'node:perf_hooks';
 import {
   MAX_PER_SALE,
   approxEur75,
@@ -49,22 +60,30 @@ const REFERENTIEL = resolve(root, 'backend/src/market-data/referentiel.data.ts')
 const DOC = resolve(root, 'docs/donnees-faits-publics.md');
 const LEGALITE = resolve(root, 'backend/src/market-data/legalite/legalite.ts');
 const FICHES = resolve(root, 'backend/src/market-data/legalite/fiches.data.ts');
+const COLLECTES = resolve(root, 'donnees/collectes');
 /** Fichiers produits par l'outil ou par le contrôle, jamais lus comme collecte. */
-const OUTPUT = /^(rapport|audit|echantillon|verification)[^/]*\.json$/;
+const OUTPUT = /^(rapport|audit|echantillon|verification|rejets|durees)[^/]*\.json$/;
+/** Part maximale de l'échantillon non confirmée par le vérificateur (#200). */
+export const SEUIL_ARRET = 0.25;
+export const CODE_ARRET = 3;
+export const CODE_NON_SIGNE = 2;
 
 function args(argv) {
   const out = { ecrire: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--ecrire') out.ecrire = true;
-    else if (['--collecte', '--version', '--echantillon', '--retirer', '--jour'].includes(arg)) out[arg.slice(2)] = argv[++i];
+    else if (['--collecte', '--version', '--echantillon', '--retirer', '--jour', '--sortie', '--verification', '--jeu'].includes(arg)) out[arg.slice(2)] = argv[++i];
     else throw new Error(`Argument inconnu : ${arg}`);
   }
-  if (!out.collecte) throw new Error('--collecte <dossier> est requis');
   out.version ??= new Date().toISOString().slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(out.version)) throw new Error('--version attend AAAA-MM-JJ');
   out.jour ??= new Date().toISOString().slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(out.jour)) throw new Error('--jour attend AAAA-MM-JJ');
+  out.echantillon = Number(out.echantillon ?? 20);
+  if (!(Number.isInteger(out.echantillon) && out.echantillon >= 0)) throw new Error('--echantillon attend un entier');
+  out.sortie = resolve(out.sortie ?? join(COLLECTES, out.version.slice(0, 7)));
+  out.verification = resolve(out.verification ?? join(out.sortie, 'verification.json'));
   return out;
 }
 
@@ -190,30 +209,108 @@ function sample(rows, audit, n, seed = 20261019) {
     wine: `${row.wine_name} ${row.vintage}`,
     claim: `${row.kind} ${row.price} ${row.currency} par ${row.format} (lot de ${row.lot_quantity} au total) le ${row.observed_at}, ${row.venue}${row.lot_number ? `, lot ${row.lot_number}` : ''}${row.buyer_premium_pct ? `, frais acheteur ${row.buyer_premium_pct} %` : ''}`,
     notes: row.notes ?? null,
-    evidence_seen_by_collector: audit.get(row.external_ref)?.evidence ?? null,
   }));
+}
+
+const VERDICTS = new Set(['confirmé', 'infirmé', 'non vérifiable']);
+
+/**
+ * Gabarit de vérification « à signer » pour un échantillon ; les verdicts déjà
+ * saisis pour une ligne toujours tirée sont gardés. Une vérification signée
+ * n'est jamais remplacée.
+ */
+export function gabaritVerification(echantillon, precedent = null, version) {
+  if (precedent && verificationSignee(precedent)) return precedent;
+  const deja = new Map((precedent?.lignes ?? []).map((ligne) => [ligne.external_ref, ligne]));
+  return {
+    statut: 'à signer',
+    releve: version,
+    consigne:
+      "À remplir par un vérificateur qui n'a pas collecté : relire chaque ligne sur sa page (vin, millésime, prix ramené à la bouteille, devise, format, date, vente conclue), verdict « confirmé », « infirmé » ou « non vérifiable », puis statut « signé », nom et date.",
+    verificateur: null,
+    date: null,
+    lignes: echantillon.map((ligne) => ({
+      external_ref: ligne.external_ref,
+      url: ligne.url,
+      verdict: deja.get(ligne.external_ref)?.verdict ?? null,
+      note: deja.get(ligne.external_ref)?.note ?? null,
+    })),
+  };
+}
+
+/** Signée : statut « signé », vérificateur nommé, date AAAA-MM-JJ. */
+export function verificationSignee(verification) {
+  return Boolean(
+    verification && verification.statut === 'signé' && typeof verification.verificateur === 'string' && verification.verificateur.trim() && /^\d{4}-\d{2}-\d{2}$/.test(verification.date ?? ''),
+  );
+}
+
+/**
+ * Bilan d'une vérification sur l'échantillon : une ligne absente, sans verdict ou
+ * au verdict inconnu compte comme non confirmée. `depasse` : plus de 25 % non
+ * confirmé (seuil d'arrêt) ; `aRetirer` : lignes infirmées ou non vérifiables.
+ */
+export function evaluerVerification(echantillon, verification) {
+  const verdicts = new Map((verification?.lignes ?? []).map((ligne) => [ligne.external_ref, ligne.verdict]));
+  const nonConfirmees = echantillon.filter((ligne) => verdicts.get(ligne.external_ref) !== 'confirmé').map((ligne) => ligne.external_ref);
+  const aRetirer = echantillon.filter((ligne) => ['infirmé', 'non vérifiable'].includes(verdicts.get(ligne.external_ref))).map((ligne) => ligne.external_ref);
+  const invalides = [...verdicts.values()].filter((verdict) => verdict !== null && !VERDICTS.has(verdict)).length;
+  const taux = echantillon.length ? nonConfirmees.length / echantillon.length : 0;
+  return {
+    signee: verificationSignee(verification),
+    total: echantillon.length,
+    confirmees: echantillon.length - nonConfirmees.length,
+    nonConfirmees,
+    aRetirer,
+    invalides,
+    taux: Math.round(taux * 1000) / 1000,
+    depasse: taux > SEUIL_ARRET,
+  };
+}
+
+const readJson = (path) => (existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : null);
+const writeJson = (path, value) => writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
+
+/** Erreur avec code de sortie (seuil d'arrêt, vérification non signée). */
+class ArretCollecte extends Error {
+  constructor(message, code) {
+    super(message);
+    this.code = code;
+  }
 }
 
 async function main() {
   const options = args(process.argv.slice(2));
-  const dir = resolve(options.collecte);
+  const started = performance.now();
+  const durees = [];
+  let mark = started;
+  const etape = (nom, details = {}) => {
+    const now = performance.now();
+    durees.push({ etape: nom, ms: Math.round((now - mark) * 10) / 10, ...details });
+    mark = now;
+  };
+
+  const dataPath = options.jeu ? resolve(options.jeu) : DATA;
   const { REFERENTIEL_WINES } = await import(pathToFileURL(REFERENTIEL).href);
-  const { FAITS_PUBLICS } = await import(pathToFileURL(DATA).href);
+  const { FAITS_PUBLICS } = await import(pathToFileURL(dataPath).href);
   const { verifierSource } = await import(pathToFileURL(LEGALITE).href);
   const { FICHES_LEGALITE } = await import(pathToFileURL(FICHES).href);
   const verifier = (url, jour) => verifierSource(url, jour, FICHES_LEGALITE);
+  const retire = options.retirer ? new Set(readFileSync(options.retirer, 'utf8').split('\n').map((line) => line.trim()).filter(Boolean)) : new Set();
+  const dir = options.collecte ? resolve(options.collecte) : null;
+  const files = dir ? readdirSync(dir).filter((name) => name.endsWith('.json') && !OUTPUT.test(name)).sort() : [];
+  const lus = files.map((file) => {
+    const data = JSON.parse(readFileSync(join(dir, file), 'utf8'));
+    return { file, list: Array.isArray(data) ? data : (data.rows ?? []) };
+  });
+  const read = lus.reduce((sum, { list }) => sum + list.length, 0);
+  etape('lecture', { fichiers: files.length, lignes: read });
+
   const legal = appliquerLegalite(FAITS_PUBLICS.map((row) => ({ ...row })), options.jour, verifier);
   const existing = legal.kept;
-  const retire = options.retirer ? new Set(readFileSync(options.retirer, 'utf8').split('\n').map((line) => line.trim()).filter(Boolean)) : new Set();
-
   const dropped = [];
   let candidates = [];
-  let read = 0;
-  const files = readdirSync(dir).filter((name) => name.endsWith('.json') && !OUTPUT.test(name)).sort();
-  for (const file of files) {
-    const data = JSON.parse(readFileSync(join(dir, file), 'utf8'));
-    const list = Array.isArray(data) ? data : (data.rows ?? []);
-    read += list.length;
+  for (const { file, list } of lus) {
     list.forEach((raw, index) => {
       const result = normalizeCandidate(raw, { referentiel: REFERENTIEL_WINES, version: options.version });
       if ('drop' in result) {
@@ -225,6 +322,7 @@ async function main() {
       else candidates.push({ ...result.row, _file: file, _evidence: result.evidence });
     });
   }
+  etape('regles-et-legalite', { retenues: candidates.length, ecartees: dropped.length, retireesDuJeu: legal.removed.length });
 
   const merged = mergeIdenticalLots(candidates);
   for (const row of merged.removed) dropped.push({ file: row._file, reason: 'lot identique fusionné', wine: row.wine_name, vintage: row.vintage, url: row.url });
@@ -258,7 +356,7 @@ async function main() {
   }
 
   const taken = new Set(existing.map((row) => row.external_ref));
-  const added = [];
+  let added = [];
   for (const row of kept.sort(compareRows)) {
     row.external_ref = externalRef(row, taken);
     if (retire.has(row.external_ref) || retire.has(row.url)) {
@@ -267,8 +365,22 @@ async function main() {
     }
     added.push(row);
   }
+  etape('dedoublonnage', { ajoutees: added.length });
 
+  // Échantillon tiré sur les lignes ajoutées (graine fixe : même tirage d'une exécution à l'autre).
   const audit = new Map(added.map((row) => [row.external_ref, { external_ref: row.external_ref, url: row.url, evidence: row._evidence ?? null, eur75: approxEur75(row), file: row._file }]));
+  const echantillon = options.echantillon > 0 && added.length ? sample(added, audit, options.echantillon) : [];
+  const verification = readJson(options.verification);
+  const bilan = evaluerVerification(echantillon, verification);
+  if (bilan.signee) {
+    const aRetirer = new Set(bilan.aRetirer);
+    for (const row of added.filter((r) => aRetirer.has(r.external_ref))) {
+      dropped.push({ file: row._file, reason: 'retiré après relecture', wine: row.wine_name, vintage: row.vintage, url: row.url });
+    }
+    added = added.filter((row) => !aRetirer.has(row.external_ref));
+  }
+  etape('verification', { echantillon: echantillon.length, signee: bilan.signee, nonConfirmees: bilan.nonConfirmees.length });
+
   const finalRows = [...existing, ...added.map(cleanRow)].sort(compareRows);
   const version = [options.version, ...finalRows.map((row) => row.observed_at)].sort().at(-1);
   const reasons = {};
@@ -276,8 +388,10 @@ async function main() {
     const key = item.reason.replace(/ \(.*$/, '').replace(/ : .*$/, '').replace(/ https?:\/\/\S+/, '');
     reasons[key] = (reasons[key] ?? 0) + 1;
   }
+  const arret = bilan.signee && bilan.depasse;
   const report = {
     version,
+    mode: dir ? 'collecte' : 'bilan',
     fichiers: files,
     lignesLues: read,
     existantesAvant: FAITS_PUBLICS.length,
@@ -287,31 +401,88 @@ async function main() {
     total: finalRows.length,
     ecartees: dropped.length,
     motifs: reasons,
-    cotes: quotedVintages(finalRows, version).length,
-    nouvellesCotes: quotedVintages(finalRows, version).filter(([key]) => !quotedVintages(existing, version).some(([old]) => old === key)),
-    cotesPerduesLegalite: quotedVintages(FAITS_PUBLICS, version).filter(([key]) => !quotedVintages(finalRows, version).some(([kept]) => kept === key)).map(([key]) => key),
-    espagne: couvertureEspagne(finalRows, REFERENTIEL_WINES, version),
     motifsLegalite: Object.fromEntries(
       [...legal.removed.reduce((map, { motif }) => map.set(motif, (map.get(motif) ?? 0) + 1), new Map())].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
     ),
+    ventesConclues: finalRows.filter((row) => row.kind !== 'prix_marchand').length,
+    prixDeDetail: finalRows.filter((row) => row.kind === 'prix_marchand').length,
+    cotes: quotedVintages(finalRows, version).length,
+    nouvellesCotes: quotedVintages(finalRows, version).filter(([key]) => !quotedVintages(existing, version).some(([old]) => old === key)),
+    cotesPerduesLegalite: quotedVintages(FAITS_PUBLICS, version).filter(([key]) => !quotedVintages(finalRows, version).some(([k]) => k === key)).map(([key]) => key),
+    espagne: couvertureEspagne(finalRows, REFERENTIEL_WINES, version),
+    verification: {
+      fichier: options.verification,
+      signee: bilan.signee,
+      echantillon: bilan.total,
+      confirmees: bilan.confirmees,
+      nonConfirmees: bilan.nonConfirmees.length,
+      taux: bilan.taux,
+      seuil: SEUIL_ARRET,
+      arret,
+    },
+    ajouts: added.map(cleanRow),
+  };
+  const rejets = {
+    collecte: dropped,
+    retraitsLegalite: legal.removed.map(({ row, motif }) => ({ external_ref: row.external_ref, url: row.url, wine: `${row.wine_name} ${row.vintage}`, motif })),
   };
 
-  const retraits = legal.removed.map(({ row, motif }) => ({ external_ref: row.external_ref, url: row.url, wine: `${row.wine_name} ${row.vintage}`, motif }));
-  writeFileSync(join(dir, 'rapport.json'), `${JSON.stringify({ ...report, ajouts: added.map(cleanRow), ecarts: dropped, retraitsLegalite: retraits }, null, 2)}\n`);
-  writeFileSync(join(dir, 'audit.json'), `${JSON.stringify([...audit.values()], null, 2)}\n`);
-  if (options.echantillon) {
-    writeFileSync(join(dir, 'echantillon-verification.json'), `${JSON.stringify(sample(added, audit, Number(options.echantillon)), null, 2)}\n`);
+  const out = options.sortie;
+  mkdirSync(out, { recursive: true });
+  const relative = (path) => path.replace(`${root}/`, '');
+  report.verification.fichier = relative(report.verification.fichier);
+  writeJson(join(out, 'rapport.json'), report);
+  writeJson(join(out, 'rejets.json'), rejets);
+  writeJson(join(out, 'echantillon.json'), echantillon);
+  const template = join(out, 'verification.json');
+  // Une vérification signée ailleurs est versionnée avec la collecte ; sinon, gabarit « à signer ».
+  if (bilan.signee) {
+    if (options.verification !== template) writeJson(template, verification);
+  } else {
+    writeJson(template, gabaritVerification(echantillon, readJson(template), version));
+  }
+  if (dir) writeJson(join(dir, 'audit.json'), [...audit.values()]);
+  const ecrireDurees = () => {
+    const previous = readJson(join(out, 'durees.json'));
+    writeJson(join(out, 'durees.json'), {
+      releve: version,
+      totalMs: Math.round((performance.now() - started) * 10) / 10,
+      outil: durees,
+      humain: previous?.humain ?? {
+        collecteMinutes: null,
+        verificationMinutes: null,
+        consigne: 'Temps passé à collecter et à vérifier (minutes), saisi par le collecteur et le vérificateur.',
+      },
+    });
+  };
+
+  if (arret) {
+    etape('arret');
+    ecrireDurees();
+    throw new ArretCollecte(
+      `Seuil d'arrêt : ${bilan.nonConfirmees.length}/${bilan.total} lignes de l'échantillon non confirmées (${Math.round(bilan.taux * 100)} % > ${SEUIL_ARRET * 100} %) : rien n'est écrit, collecte à reprendre.`,
+      CODE_ARRET,
+    );
+  }
+  if (options.ecrire && added.length > 0 && !bilan.signee) {
+    etape('arret');
+    ecrireDurees();
+    throw new ArretCollecte(`--ecrire : ${added.length} ligne(s) à ajouter, mais ${relative(options.verification)} n'est pas signée.`, CODE_NON_SIGNE);
   }
   if (options.ecrire) {
-    writeFileSync(DATA, renderDataModule(readFileSync(DATA, 'utf8'), finalRows, version));
-    if (existsSync(DOC)) writeFileSync(DOC, injectCoverage(readFileSync(DOC, 'utf8'), renderCoverage(finalRows, version, REFERENTIEL_WINES)));
+    writeFileSync(dataPath, renderDataModule(readFileSync(dataPath, 'utf8'), finalRows, version));
+    if (!options.jeu && existsSync(DOC)) writeFileSync(DOC, injectCoverage(readFileSync(DOC, 'utf8'), renderCoverage(finalRows, version, REFERENTIEL_WINES)));
   }
-  console.log(JSON.stringify(report, null, 2));
+  etape('ecriture', { ecrit: options.ecrire });
+
+  ecrireDurees();
+  const { ajouts, ...resume } = report;
+  console.log(JSON.stringify({ ...resume, ajouts: ajouts.length, sortie: relative(out) }, null, 2));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((error) => {
     console.error(error instanceof Error ? error.message : error);
-    process.exit(1);
+    process.exit(error instanceof ArretCollecte ? error.code : 1);
   });
 }

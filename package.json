@@ -24,6 +24,8 @@
     "build:backend": "npm run build --workspace backend",
     "demo:pipeline": "node scripts/demo-pipeline.mjs",
     "test:automation": "node --test scripts/github/*.node-test.mjs scripts/faits-publics/*.node-test.mjs",
+    "export:cotes": "node scripts/export-cotes.mjs",
+    "donnees:dictionnaire": "node scripts/generer-dictionnaire.mjs",
     "test:smoke": "node scripts/smoke.mjs",
     "test:security": "playwright test",
     "test:supabase": "node scripts/test-supabase.mjs",

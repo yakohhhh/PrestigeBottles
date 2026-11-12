@@ -357,32 +357,76 @@ libre, fautes de frappe) : il sera remesuré sur le corpus de #86.
 ## Mise à jour mensuelle
 
 Le jeu ne se met pas à jour tout seul : chaque nouveau fait doit être relevé,
-contrôlé puis relu, comme la première fois. Une tâche planifiée le fait chaque
-mois (début de mois) et ouvre une PR ; rien n'entre en base avant sa fusion.
+contrôlé puis relu, comme la première fois. Le workflow
+`.github/workflows/collecte-mensuelle.yml` (le 1er de chaque mois, ou à la
+demande avec un mois `AAAA-MM`) ouvre un **ticket** de collecte et une
+**branche** `donnees/faits-publics-AAAA-MM` portant le bilan du jeu et les
+gabarits du mois ; il ne fusionne rien et ne touche pas à `main`. Rien
+n'entre en base avant la fusion de la PR, qui exige l'approbation d'un
+responsable des données (`.github/CODEOWNERS` : `donnees/`, jeu, référentiel,
+fiches de légalité, scripts). Pour que cette approbation bloque réellement la
+fusion, la protection de la branche `main` doit exiger la revue des code
+owners (« Require review from Code Owners ») : réglage du dépôt sur GitHub,
+**à activer par un administrateur**, hors du code.
 Priorité actuelle : **vins d'Espagne** (26 cuvées du référentiel : Vega Sicilia,
 Pingus, Alión, Priorat, Rioja, Toro…), les autres régions ensuite.
 
-1. **Collecte** : des agents de recherche relèvent les ventes publiées depuis
+1. **Fiches de légalité** : revoir toute fiche de plus de 11 mois ; un site
+   sans fiche `autorisé` valide est refusé par l'outil.
+2. **Collecte** : des agents de recherche relèvent les ventes publiées depuis
    la version précédente, avec les règles de cette page, au format de collecte
    (gabarit d'import + `source_title`, `source_published_at`, `evidence`
    — citation de 15 mots au plus, jamais versionnée —, `notes`), dans un
-   dossier hors du dépôt.
-2. **Tri** : `node scripts/faits-publics/mettre-a-jour.mjs --collecte <dossier> --echantillon 20`
-   applique les règles (`scripts/faits-publics/regles.mjs`, testées par
-   `npm run test:automation`), écarte les doublons du jeu existant et
-   produit `rapport.json` (retenues, écartées avec motif), `audit.json` et un
-   échantillon à relire.
-3. **Contrôle indépendant** : un vérificateur qui n'a pas collecté relit
-   l'échantillon sur les pages sources ; les lignes fausses ou invérifiables
-   sont listées dans un fichier (`external_ref` ou URL).
-4. **Écriture** : `… --retirer <fichier> --ecrire` réécrit
-   `faits-publics.data.ts` (les lignes existantes restent telles quelles) et
-   la couverture de cette page ; puis `npm test -- faits-publics`.
-5. **PR** sur une branche `donnees/faits-publics-AAAA-MM`, avec le rapport du
-   tri et du contrôle ; fusion après relecture, comme le reste du code.
+   dossier **hors du dépôt**. Le collecteur note le temps passé.
+3. **Tri** : `node scripts/faits-publics/mettre-a-jour.mjs --collecte <dossier> --version AAAA-MM-JJ`
+   applique les règles (`scripts/faits-publics/regles.mjs`) et les fiches de
+   légalité, écarte les doublons du jeu existant et écrit, dans
+   `donnees/collectes/AAAA-MM/` (versionné) :
+   - `rapport.json` : volumes (lues, ajoutées, existantes, retirées pour
+     légalité), ventes conclues et prix de détail **comptés à part**, motifs
+     de rejet, cotes, couverture espagnole (cuvées et couples à 3 ventes
+     distinctes sur 36 mois), état de la vérification ;
+   - `rejets.json` : chaque ligne écartée ou retirée, avec son motif ;
+   - `echantillon.json` : 20 lignes tirées (graine fixe), sans citation ;
+   - `verification.json` : gabarit « à signer » (jamais remplacé une fois
+     signé) ;
+   - `durees.json` : durée de chaque étape de l'outil (lecture, règles et
+     légalité, dédoublonnage, vérification, écriture) et, à compléter à la
+     main, les minutes de collecte et de vérification.
+
+   `audit.json` (citations ≤ 15 mots) reste dans le dossier de collecte,
+   hors du dépôt.
+4. **Vérification signée** : une personne qui n'a pas collecté relit chaque
+   ligne de l'échantillon sur sa page et remplit `verification.json`
+   (`confirmé`, `infirmé`, `non vérifiable`), puis le signe (`statut:
+   "signé"`, nom, date). **Seuil d'arrêt** : si plus de 25 % de
+   l'échantillon n'est pas confirmé (ligne absente ou sans verdict comprise),
+   l'outil s'arrête (code 3) et n'écrit rien : la collecte est à reprendre.
+   En dessous, les lignes infirmées ou non vérifiables sont retirées.
+5. **Écriture** : `… --ecrire` réécrit `faits-publics.data.ts` (les lignes
+   existantes restent telles quelles, sauf retrait de légalité) et la
+   couverture de cette page ; il refuse (code 2) tant que la vérification
+   n'est pas signée, dès qu'une ligne est ajoutée. Puis
+   `npm test -- faits-publics` et `npm run test:automation`.
+6. **PR** depuis la branche du mois, avec le rapport ; fusion après
+   l'approbation d'un responsable des données.
 
 Les prix de monopoles relevés une fois sortent du contexte « prix de détail »
 après 90 jours : la collecte mensuelle les relève de nouveau.
+
+**2026-11** : `donnees/collectes/2026-11/` a été régénéré le 2026-11-12 par
+l'outil à partir du relevé du 2026-11-01 (#187 : 7 prix de monopoles, rejoués
+sur le jeu qui le précédait) avec les règles et les fiches du 2026-11-12 :
+6 lignes retenues (Vinmonopolet), 1 refusée (Systembolaget), 288 lignes
+existantes retirées pour légalité, 257 au total. La vérification de ce relevé
+avait été faite par un agent, jamais relue : `verification.json` est laissé
+**à signer**, et les durées humaines sont inconnues (`null`).
+
+**Export** : `npm run export:cotes` produit, de façon déterministe (même jeu,
+même date : même fichier), les cotes et les ventes qui les fondent, avec les
+prix de détail à part (`--csv <dossier>` : `cotes-ventes.csv` et
+`prix-detail.csv`). Description des colonnes de la base :
+[dictionnaire-donnees.md](dictionnaire-donnees.md).
 
 ### Format de collecte
 
