@@ -478,7 +478,7 @@ export class SupabaseMarketStore extends MarketStore {
           this.db
             .from('market_observations')
             .select(
-              'id, wine_vintage_id, source_id, kind, price_eur, price_eur_75cl, format, observed_at, venue, provenance, external_ref, includes_buyer_premium, buyer_premium_pct, raw',
+              'id, wine_vintage_id, source_id, kind, price_eur, price_eur_75cl, format, observed_at, venue, sale_name, country, currency, provenance, external_ref, includes_buyer_premium, buyer_premium_pct, raw',
             )
             .in('wine_vintage_id', batch)
             .eq('excluded', false)
@@ -503,6 +503,9 @@ export class SupabaseMarketStore extends MarketStore {
           includesBuyerPremium: typeof row.includes_buyer_premium === 'boolean' ? row.includes_buyer_premium : null,
           buyerPremiumPct: numOrNull(row.buyer_premium_pct),
           stat: typeof raw.stat === 'string' ? raw.stat : null,
+          saleName: str(row.sale_name),
+          country: str(row.country)?.trim() ?? null,
+          currency: str(row.currency)?.trim() ?? null,
         });
       }
     }

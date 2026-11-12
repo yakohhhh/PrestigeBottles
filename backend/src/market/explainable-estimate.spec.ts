@@ -43,10 +43,11 @@ describe('estimation explicable — base', () => {
       dateRange: { from: daysAgo(30).slice(0, 10), to: daysAgo(10).slice(0, 10) },
       updatedAt: daysAgo(10).slice(0, 10),
       computedAt: NOW.toISOString(),
-      methodVersion: 'explicable-v1',
+      salesCount: 3,
+      methodVersion: 'explicable-v2',
     });
     // Le prix de détail n'entre pas dans une cote.
-    expect(estimate.explanation.join('\n')).toContain('Base : 3 ventes conclues (minimum 3)');
+    expect(estimate.explanation.join('\n')).toContain('Base : 3 ventes distinctes (minimum 3) et 3 lots (minimum 3)');
     expect(estimate.explanation.join('\n')).toContain('Fourchette = quantiles pondérés P25 / médiane / P75 : 900,00 € / 1 000,00 € / 1 100,00 €');
   });
 
@@ -59,7 +60,7 @@ describe('estimation explicable — base', () => {
   it('sinon données insuffisantes : aucun chiffre, motif explicite', () => {
     const estimate = computeExplainableEstimate([o('vente-conclue', 900, 10), o('prix-de-detail', 80, 30)], { now: NOW });
     expect(estimate).toMatchObject({ basis: 'donnees-insuffisantes', low: null, mid: null, high: null, observationsCount: 2 });
-    expect(estimate.explanation.join('\n')).toContain('Données insuffisantes : 1 vente conclue (minimum 3) et 1 prix de détail (minimum 2)');
+    expect(estimate.explanation.join('\n')).toContain('Données insuffisantes : 1 vente distincte (1 lot, minimum 3 ventes distinctes) et 1 prix de détail (minimum 2)');
     expect(estimate.confidence.score).toBeLessThanOrEqual(20);
     expect(computeExplainableEstimate([], { now: NOW })).toMatchObject({ basis: 'donnees-insuffisantes', dateRange: null, updatedAt: null, observationsCount: 0 });
   });
@@ -78,7 +79,7 @@ describe('estimation explicable — base', () => {
     );
     expect(estimate).toMatchObject({ basis: 'prix-de-detail', observationsCount: 2, high: 85 });
     const text = estimate.explanation.join('\n');
-    expect(text).toContain('Écartées : 1 sans prix comparable, 1 de plus de 3 ans.');
+    expect(text).toContain('Prix de détail écartés : 1 sans prix comparable, 1 de plus de 3 ans.');
     expect(text).toContain('2 offres ou annonces ignorées');
   });
 

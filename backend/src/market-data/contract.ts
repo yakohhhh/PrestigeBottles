@@ -146,10 +146,15 @@ export interface ExplainableEstimate {
   low: number | null;
   mid: number | null;
   high: number | null;
-  /** Observations retenues pour la fourchette (de la base choisie). */
+  /** Observations retenues pour la fourchette (de la base choisie) : lots vendus pour une cote. */
   observationsCount: number;
+  /**
+   * Ventes distinctes (maison + date + vacation) parmi les lots vendus retenus (#194) :
+   * une cote en exige au moins 3, plusieurs lots d'une même vente comptent pour une.
+   */
+  salesCount?: number;
   sourcesCount: number;
-  /** Lieux de relevé ou de vente distincts parmi les observations retenues. */
+  /** Lieux distincts : maisons de ventes pour une cote, lieux de relevé pour un prix de détail. */
   venuesCount: number;
   /** Première et dernière date d'observation retenue (AAAA-MM-JJ). */
   dateRange: { from: string; to: string } | null;

@@ -275,15 +275,22 @@ describe('synchronisation complète (stockage en mémoire, référentiel de dép
     expect(store.observations.filter((o) => o.source_id === 'faits-publics')).toHaveLength(FAITS_PUBLICS.length);
   });
 
-  it('une cote n\'est publiée qu\'avec au moins 3 ventes conclues en 36 mois ; les prix publics restent un contexte', async () => {
+  it('une cote n\'est publiée qu\'avec au moins 3 lots de 3 ventes distinctes en 36 mois ; les prix publics restent un contexte', async () => {
     const { store, sync } = setup();
     await sync.runDue();
     const realized = new Set<string>(REALIZED_KINDS);
-    const byVintage = new Map<string, { recentSales: number; retail: number }>();
+    const byVintage = new Map<string, { lots: number; sales: Set<string>; retail: number }>();
     for (const observation of store.observations) {
-      const entry = byVintage.get(observation.wine_vintage_id) ?? { recentSales: 0, retail: 0 };
+      const entry = byVintage.get(observation.wine_vintage_id) ?? { lots: 0, sales: new Set<string>(), retail: 0 };
       const age = NOW.getTime() - Date.parse(observation.observed_at);
-      if (realized.has(observation.kind) && age <= 3 * 365 * DAY) entry.recentSales += 1;
+      if (realized.has(observation.kind) && age <= 3 * 365 * DAY) {
+        entry.lots += 1;
+        // Vente distincte, recomptée ici sans le code de production : maison (début du lieu publié),
+        // jour, vacation sans parenthèses ; une bourse = place + jour.
+        const house = (observation.venue ?? '').split(/,|\(| – /)[0].replace(/ (Hong Kong|New York|London|Londres|Paris|Los Angeles)$/, '').trim().toLowerCase();
+        const vacation = observation.kind === 'transaction_bourse' ? '' : (observation.sale_name ?? '').replace(/\([^)]*\)/g, '').trim().toLowerCase();
+        entry.sales.add(`${house}|${observation.observed_at.slice(0, 10)}|${vacation}`);
+      }
       if (observation.kind === 'prix_marchand' && age <= 90 * DAY) entry.retail += 1;
       byVintage.set(observation.wine_vintage_id, entry);
     }
@@ -291,8 +298,9 @@ describe('synchronisation complète (stockage en mémoire, référentiel de dép
     for (const [vintageId, counts] of byVintage) {
       const summary = store.summaries.get(vintageId);
       expect(summary).toBeDefined();
-      expect([vintageId, summary!.basis]).toEqual([vintageId, counts.recentSales >= 3 ? 'ventes-comparables' : 'donnees-insuffisantes']);
-      expect(summary!.comparables_count).toBe(counts.recentSales);
+      const quoted = counts.lots >= 3 && counts.sales.size >= 3;
+      expect([vintageId, summary!.basis]).toEqual([vintageId, quoted ? 'ventes-comparables' : 'donnees-insuffisantes']);
+      expect([vintageId, summary!.comparables_count]).toEqual([vintageId, counts.sales.size]);
       expect(summary!.retail_offers_count).toBe(counts.retail);
     }
   });

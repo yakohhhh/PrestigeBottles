@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { renderCoverage, renderDataModule } from './mettre-a-jour.mjs';
-import { externalRef, isWithdrawnShelfPrice, mergeIdenticalLots, normalizeCandidate, premiumBasis, quotedVintages, sameFact } from './regles.mjs';
+import { externalRef, isWithdrawnShelfPrice, mergeIdenticalLots, normalizeCandidate, premiumBasis, quotedVintages, renderRemovedCotes, sameFact } from './regles.mjs';
 
 const referentiel = [
   { name: 'Petrus', producer: 'Petrus', wineType: 'vin_rouge' },
@@ -120,8 +120,36 @@ test('même fait sur deux pages reconnu ; références uniques et stables ; cote
   assert.equal(first, 'sotheby-s-hong-kong:2025-11-14:lot-12:petrus:2015:bouteille');
   assert.equal(externalRef(a, taken), `${first}:2`);
   const recent = (date) => ({ ...a, observed_at: date });
-  assert.deepEqual(quotedVintages([recent('2025-01-01'), recent('2024-01-01'), recent('2023-12-01')], '2026-10-19'), [['Petrus 2015', 3]]);
+  assert.deepEqual(quotedVintages([recent('2025-01-01'), recent('2024-01-01'), recent('2023-12-01')], '2026-10-19'), [['Petrus 2015', 3, 3]]);
   assert.deepEqual(quotedVintages([recent('2025-01-01'), recent('2024-01-01'), recent('2022-01-01')], '2026-10-19'), []);
+});
+
+test('cotes à 3 ventes DISTINCTES (#194) : 3 lots d’une seule vacation ne font pas une cote', () => {
+  const a = keep(sale());
+  const lot = (overrides) => ({ ...a, ...overrides });
+  // Trois lots de la même vente Sotheby's (même maison, même jour, même vacation) : une seule vente.
+  const oneSale = [lot({ lot_number: '1' }), lot({ lot_number: '2' }), lot({ lot_number: '3', venue: "Sotheby's Hong Kong (Mandarin Oriental)" })];
+  assert.deepEqual(quotedVintages(oneSale, '2026-10-19'), []);
+  assert.deepEqual(quotedVintages(oneSale, '2026-10-19', 1), [['Petrus 2015', 1, 3]]);
+  // Vacation écrite de deux façons (parenthèses) : toujours la même vente.
+  const spelled = [lot({ sale_name: 'Fine Wine (Online Auction, closing June 03, 2025)' }), lot({ sale_name: 'Fine Wine (Online Auction, May 26 – June 03, 2025)' })];
+  assert.deepEqual(quotedVintages([...spelled, lot({ observed_at: '2025-01-01' })], '2026-10-19', 2), [['Petrus 2015', 2, 3]]);
+  // Deux vacations nommées le même jour chez la même maison : deux ventes.
+  const sessions = [lot({ sale_name: 'KIPLING #15 Prelude' }), lot({ sale_name: 'KIPLING #16 Heartbeat' }), lot({ observed_at: '2025-01-01' })];
+  assert.deepEqual(quotedVintages(sessions, '2026-10-19'), [['Petrus 2015', 3, 3]]);
+  // Trois maisons, trois dates : une cote ; un prix de monopole n'est jamais une vente.
+  const three = [lot({}), lot({ venue: "Christie's Hong Kong", observed_at: '2025-06-01' }), lot({ venue: 'Acker Hong Kong', observed_at: '2025-03-01' })];
+  assert.deepEqual(quotedVintages([...three, lot({ kind: 'prix_marchand', venue: 'Systembolaget' })], '2026-10-19'), [['Petrus 2015', 3, 3]]);
+});
+
+test('liste des cotes retirées (#194) : déterministe, avant/après, ventes détaillées', () => {
+  const a = keep(sale());
+  const rows = [a, { ...a, lot_number: '13' }, { ...a, lot_number: '14' }];
+  const first = renderRemovedCotes(rows, '2026-10-19');
+  assert.equal(renderRemovedCotes([...rows].reverse(), '2026-10-19'), first);
+  assert.match(first, /## Cotes retirées \(1\)/);
+  assert.match(first, /\| Petrus 2015 \| 3 \| 1 \| Sotheby's, 2025-11-14 : 3 \|/);
+  assert.match(first, /## Cotes conservées \(0\)/);
 });
 
 test('le module de données et la couverture sont régénérés à l’identique de leur format', () => {

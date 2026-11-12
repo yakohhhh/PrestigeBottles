@@ -176,7 +176,7 @@ export function mapObservation(row: Row): MarketObservation {
  */
 export function explainableEstimateOf(observations: MarketObservation[], vintage: string | null, now: Date = new Date()): ExplainableEstimate {
   return computeExplainableEstimate(
-    observations.map((observation) => canonicalFromMarketObservation(observation, vintage)),
+    observations.map((observation) => ({ ...canonicalFromMarketObservation(observation, vintage), id: observation.id })),
     { now },
   );
 }

@@ -4,10 +4,12 @@
 
 ```
 market/
+  cote.ts                      # calcul unique de la cote : ventes distinctes, estimation, confiance, explication (#194)
   market-source.interface.ts   # contrat des sources de comparables du moteur
   sources/local-snapshot.*     # fixtures synthétiques réservées aux tests
   sources/supabase-observations.source.ts  # ventes conclues ingérées (market_observations)
-  market-valuation.service.ts  # médiane pondérée + fourchette P25/P75, sinon « données insuffisantes » (#69)
+  market-valuation.service.ts  # valorisation des caves : sources → computeCote, puis état (#69)
+  explainable-estimate.ts      # fiche marché : computeCote, sinon repère « prix de détail »
   condition-factors.ts         # pondération état/provenance : ullage, OWC, étiquette… (#71)
   confidence.ts                # score de confiance basé données (#70)
   authenticity.ts              # règles de cohérence & signaux contrefaçon (#73)
@@ -30,19 +32,39 @@ reports/                       # rapports + contre-signature expert (#78)
   second candidat), sinon aucun comparable. Sans Supabase, `MemoryObservationsSource`
   applique les mêmes règles aux ventes du stockage mémoire des données de marché
   (mode `memoire`, instance du processus partagée avec les pages Marché). Le jeu
-  local reste synthétique et chargé uniquement dans les tests. Sans au moins
-  3 ventes, le moteur renvoie `donnees-insuffisantes` : aucun montant
-  (low/mid/high à null).
-- **Synthèse par millésime** : la même fonction (`computeComparableStats`) calcule
-  la cote publique `wine_market_summary` après chaque synchronisation ; là,
-  moins de 3 ventes donne `donnees-insuffisantes` (aucune estimation publiée,
-  pas de repli). Détails : [données de marché](market-data.md).
-- **Algo** : prix normalisés à l'équivalent 75 cl, pondérés par récence
-  (demi-vie 12 mois) et format ; `mid` = médiane pondérée, `low/high` = P25/P75
-  pondérés ; l'état s'applique en dernier.
-- **Traçabilité** : chaque estimation expose `comparablesUsed` (source, prix,
-  date, pondération, référence), `sources`, `asOf`.
-- **Données insuffisantes** (< 3 comparables) : `basis: donnees-insuffisantes`,
+  local reste synthétique et chargé uniquement dans les tests. Aucun plafond
+  de nombre de ventes (lecture par pages en base) : la cave lit les mêmes
+  ventes que la synthèse. Sans au moins 3 lots de 3 ventes distinctes, le
+  moteur renvoie `donnees-insuffisantes` : aucun montant (low/mid/high à null).
+- **Un seul calcul** (#194) : `computeCote()` (`market/cote.ts`, fonction pure,
+  `asOf` fourni par l'appelant) sert la cave (`MarketValuationService`), la
+  synthèse publique `wine_market_summary` (`market-data/summary.ts`), la fiche
+  marché (`explainable-estimate.ts`) et le décompte du jeu « faits publics »
+  (`scripts/faits-publics/regles.mjs`, qui importe `cote.ts` tel quel). Test
+  de parité sur les données réelles : `market/cote-parity.spec.ts`.
+- **Vente distincte** (`saleKeyOf`) : enchère = maison + jour + vacation ;
+  bourse = place + jour ; plateforme (marketplace, ventes Prestige Bottles) =
+  annonce. Maison : table libellé → maison (`HOUSE_TABLE`), à défaut le
+  libellé jusqu'à la première virgule ou parenthèse. Vacation : nom de la
+  vente sans parenthèses ni ponctuation ; des lots sans vacation rejoignent la
+  vacation nommée de la même maison le même jour (règle prudente).
+- **Règle** : au moins 3 lots ET au moins 3 ventes distinctes sur 36 mois
+  (`COTE_MIN_LOTS`, `COTE_MIN_DISTINCT_SALES`). N = 3 plutôt que 2 : « 3 ventes »
+  veut dire trois ventes, comme la règle publiée ; mesuré sur le jeu du
+  2026-11-01 : 29 cotes avec 3 lots, 24 avec N = 2, 19 avec N = 3. Cotes
+  retirées : [demo/cotes-retirees-194.md](demo/cotes-retirees-194.md).
+- **Algo** : prix nets comparables (frais acheteur inclus) à l'équivalent
+  75 cl ; chaque vente pèse 0,5^(âge / 365 j) × format (0,7 hors 75 cl), poids
+  partagé entre ses lots ; `mid` = médiane pondérée, `low/high` = P25/P75
+  pondérés ; l'état s'applique en dernier (cave). Synthèse et fiche gardent
+  les centimes, la cave arrondit à l'euro.
+- **Comptes** : `stats.comparablesCount` et `wine_market_summary.comparables_count`
+  comptent des **ventes distinctes** ; `stats.lotsCount` les lots ;
+  `liquidity_score` et la tendance 12 mois comptent aussi des ventes.
+- **Traçabilité** : chaque estimation expose `comparablesUsed` (source, maison,
+  vente distincte, pays, devise, prix, date, pondération, référence),
+  `sources`, `asOf`, `explanation` et `marketConfidence`.
+- **Données insuffisantes** (< 3 lots ou < 3 ventes distinctes) : `basis: donnees-insuffisantes`,
   `estimatedLow/Mid/High: null` + `insufficientReason`. Les rares ventes
   trouvées restent listées dans `comparablesUsed`/`stats`. Il n'existe plus de
   barème de repli : aucune estimation n'est inventée (scan, cave, alertes,
@@ -62,11 +84,19 @@ reports/                       # rapports + contre-signature expert (#78)
 
 ## Score de confiance (#70)
 
-`computeConfidence()` est une fonction pure de : nombre de comparables,
-concordance inter-sources, fraîcheur, dispersion des prix, confiance OCR,
-saisie de l'état, signaux d'incohérence. Sortie : score 0-100 + niveau
-(`eleve` ≥ 70, `moyen` ≥ 45, sinon `faible`) + raisons lisibles. Peu ou pas de
-comparables ⇒ score bas explicite.
+- **Confiance de la cote** : barème unique `marketConfidence()` (`cote.ts`),
+  calculé par `computeCote()` et repris tel quel par la synthèse, la fiche
+  marché (`explainableEstimate.confidence`) et la cave
+  (`MarketValuation.marketConfidence`) : volume en ventes distinctes,
+  indépendance (sources et maisons), fraîcheur, dispersion, nature, frais
+  acheteur inconnus ; 60 au plus pour un repère « prix de détail », 20 sans
+  données suffisantes.
+- **Confiance d'une bouteille** : `computeConfidence()` (`confidence.ts`)
+  ajoute à la cote ce qui relève de la bouteille : confiance OCR, saisie de
+  l'état, signaux d'incohérence. Son entrée `comparablesCount` compte des
+  ventes distinctes (#194).
+- Niveaux : `eleve` ≥ 70, `moyen` ≥ 45, sinon `faible` ; raisons lisibles.
+  Peu ou pas de ventes ⇒ score bas explicite.
 
 ## Détection de contrefaçon (#73)
 

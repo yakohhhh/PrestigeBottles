@@ -10,7 +10,7 @@ function client(tables: Record<string, unknown[]>, searchHits: unknown[]) {
   const filters: unknown[][] = [];
   const builder = (table: string) => {
     const chain: Record<string, unknown> = {};
-    for (const method of ['select', 'eq', 'in', 'gte', 'order', 'limit']) {
+    for (const method of ['select', 'eq', 'in', 'gte', 'order', 'limit', 'range']) {
       chain[method] = (...args: unknown[]) => {
         filters.push([table, method, ...args]);
         return chain;

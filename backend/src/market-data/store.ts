@@ -142,6 +142,10 @@ export interface SummaryObservation {
   buyerPremiumPct: number | null;
   /** Statistique publiée par un agrégateur (`avg`, `min`, `max`), sinon null. */
   stat: string | null;
+  // ── Vente distincte (#194) : nom de la vacation, pays et devise publiés ──
+  saleName?: string | null;
+  country?: string | null;
+  currency?: string | null;
 }
 
 /** Ligne de `wine_market_summary` (hors colonne générée `is_eligible`). */

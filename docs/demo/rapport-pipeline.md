@@ -101,20 +101,20 @@ Aucun.
 
 **Deutz Rosé Brut NV**
 
-1. 3 observations reçues pour ce vin × millésime ; 3 exploitables (prix net comparable connu, moins de 3 ans).
-1. Base : 0 vente conclue (minimum 3), donc pas de cote ; 3 prix de détail relevés en magasin servent de repère. Un prix de détail n'est pas une valeur de revente.
-1. Prix nets comparables (€ TTC / 75 cl, hors transport) : de 65,42 € à 65,42 €.
-1. Pondération : poids = 0,5^(âge en jours / 365) × (1 en 75 cl, 0,7 pour un autre format) ; plus récente le 2024-11-26 (poids 0,269), plus ancienne le 2024-10-01 (poids 0,241).
+1. 3 observations reçues pour ce vin × millésime ; 0 lot vendu retenu de 0 vente distincte, 3 prix de détail exploitables (moins de 3 ans).
+1. Base : 0 vente distincte (0 lot, minimum 3 ventes distinctes), donc pas de cote ; 3 prix de détail relevés en magasin servent de repère. Un prix de détail n'est pas une valeur de revente.
+1. Prix de détail (€ TTC / 75 cl) : de 65,42 € à 65,42 €.
+1. Pondération : poids = 0,5^(âge en jours / 365) × (1 en 75 cl, 0,7 pour un autre format) ; plus récent le 2024-11-26 (poids 0,269), plus ancien le 2024-10-01 (poids 0,241).
 1. Fourchette = quantiles pondérés P25 / médiane / P75 : 65,42 € / 65,42 € / 65,42 €.
 1. Dispersion (P75 − P25) / médiane : 0 %.
 1. Confiance 25/100 (faible).
 
 **Ruinart Brut Rosé NV**
 
-1. 2 observations reçues pour ce vin × millésime ; 2 exploitables (prix net comparable connu, moins de 3 ans).
-1. Base : 0 vente conclue (minimum 3), donc pas de cote ; 2 prix de détail relevés en magasin servent de repère. Un prix de détail n'est pas une valeur de revente.
-1. Prix nets comparables (€ TTC / 75 cl, hors transport) : de 90,00 € à 99,90 €.
-1. Pondération : poids = 0,5^(âge en jours / 365) × (1 en 75 cl, 0,7 pour un autre format) ; plus récente le 2026-02-10 (poids 0,620), plus ancienne le 2025-02-01 (poids 0,305).
+1. 2 observations reçues pour ce vin × millésime ; 0 lot vendu retenu de 0 vente distincte, 2 prix de détail exploitables (moins de 3 ans).
+1. Base : 0 vente distincte (0 lot, minimum 3 ventes distinctes), donc pas de cote ; 2 prix de détail relevés en magasin servent de repère. Un prix de détail n'est pas une valeur de revente.
+1. Prix de détail (€ TTC / 75 cl) : de 90,00 € à 99,90 €.
+1. Pondération : poids = 0,5^(âge en jours / 365) × (1 en 75 cl, 0,7 pour un autre format) ; plus récent le 2026-02-10 (poids 0,620), plus ancien le 2025-02-01 (poids 0,305).
 1. Fourchette = quantiles pondérés P25 / médiane / P75 : 90,00 € / 90,00 € / 99,90 €.
 1. Dispersion (P75 − P25) / médiane : 11 %.
 1. Confiance 20/100 (faible).

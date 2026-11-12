@@ -468,6 +468,9 @@ export class MemoryMarketStore extends MarketStore {
         includesBuyerPremium: o.includes_buyer_premium,
         buyerPremiumPct: o.buyer_premium_pct,
         stat: typeof o.raw.stat === 'string' ? o.raw.stat : null,
+        saleName: o.sale_name,
+        country: o.country,
+        currency: o.currency,
       }));
   }
   async vintagesWithObservationsSince(sourceId: string, sinceIso: string | null): Promise<string[]> {

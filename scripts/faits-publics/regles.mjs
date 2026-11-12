@@ -7,6 +7,8 @@
  * Chaque règle écarte une ligne avec un motif lisible, ou la normalise.
  */
 
+import { COTE_LOOKBACK_DAYS, COTE_MIN_DISTINCT_SALES, countDistinctSales, distinctSales, isCoteKind, meetsCoteRule } from '../../backend/src/market/cote.ts';
+
 /** Premier jour des taux de référence de la BCE. */
 export const FIRST_ECB_DAY = '1999-01-04';
 /** Devises publiées par la BCE : conversion possible au taux du jour de la vente. */
@@ -272,14 +274,83 @@ export function cleanRow(row) {
   return Object.fromEntries(FIELD_ORDER.filter((key) => row[key] !== undefined && row[key] !== null).map((key) => [key, row[key]]));
 }
 
-/** Couples vin × millésime avec au moins `min` ventes conclues dans les 36 mois précédant `version`. */
-export function quotedVintages(rows, version, min = 3) {
+/**
+ * Couples vin × millésime cotés à la date `version` : même règle que le calcul
+ * unique de la cote (`backend/src/market/cote.ts`, #194) — ventes conclues des
+ * 36 mois précédents, au moins `COTE_MIN_LOTS` lots ET `minSales` ventes
+ * distinctes (maison + date + vacation). Renvoie `[clé, ventes distinctes, lots]`,
+ * du plus grand nombre de ventes au plus petit (`mettre-a-jour.mjs` affiche
+ * `clé (ventes)` dans la couverture).
+ */
+export function quotedVintages(rows, version, minSales = COTE_MIN_DISTINCT_SALES) {
+  return [...recentLotsByVintage(rows, version)]
+    .map(([key, lots]) => [key, countDistinctSales(lots), lots.length])
+    .filter(([, sales, lots]) => meetsCoteRule(lots, sales, { minDistinctSales: minSales }))
+    .sort((a, b) => b[1] - a[1] || b[2] - a[2] || a[0].localeCompare(b[0], 'fr'));
+}
+
+/** Lots vendus des 36 mois précédant `version`, par couple vin × millésime (forme attendue par `cote.ts`). */
+function recentLotsByVintage(rows, version) {
   const now = Date.parse(`${version}T12:00:00Z`);
-  const counts = new Map();
+  const groups = new Map();
   for (const row of rows) {
-    if (row.kind === 'prix_marchand' || now - Date.parse(row.observed_at) > 3 * 365 * 86_400_000) continue;
+    if (!isCoteKind(row.kind) || now - Date.parse(row.observed_at) > COTE_LOOKBACK_DAYS * 86_400_000) continue;
     const key = `${row.wine_name} ${row.vintage}`;
-    counts.set(key, (counts.get(key) ?? 0) + 1);
+    const lots = groups.get(key) ?? [];
+    lots.push({
+      id: row.external_ref ?? String(lots.length),
+      sourceId: 'faits-publics',
+      kind: row.kind,
+      venue: row.venue,
+      saleName: row.sale_name ?? null,
+      observedAt: row.observed_at,
+      reference: row.external_ref ?? null,
+    });
+    groups.set(key, lots);
   }
-  return [...counts].filter(([, n]) => n >= min).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'fr'));
+  return groups;
+}
+
+/**
+ * Liste des cotes retirées par la règle des ventes distinctes (#194), en
+ * Markdown, déterministe : `docs/demo/cotes-retirees-194.md` (vérifié par
+ * `backend/src/market/cote-parity.spec.ts`, régénéré avec `MAJ_RAPPORTS=1`).
+ * Règle d'avant : au moins 3 lots sur 36 mois (une seule vente suffisait).
+ */
+export function renderRemovedCotes(rows, version, minSales = COTE_MIN_DISTINCT_SALES) {
+  const before = quotedVintages(rows, version, 1);
+  const after = new Set(quotedVintages(rows, version, minSales).map(([key]) => key));
+  const lots = recentLotsByVintage(rows, version);
+  const byName = (a, b) => a[0].localeCompare(b[0], 'fr');
+  const removed = before.filter(([key]) => !after.has(key)).sort(byName);
+  const kept = before.filter(([key]) => after.has(key)).sort(byName);
+  const label = (n) => `${n}${n === 1 ? " (règle d'avant : 3 lots suffisaient)" : ''}${n === minSales ? ' (retenu)' : ''}`;
+  const out = [
+    '# Cotes retirées par la règle des ventes distinctes (#194)',
+    '',
+    `Généré par \`renderRemovedCotes\` (\`scripts/faits-publics/regles.mjs\`) depuis \`backend/src/market-data/faits-publics.data.ts\` (version ${version}, ventes des 36 mois précédents). Vérifié par \`backend/src/market/cote-parity.spec.ts\` ; régénérer avec \`MAJ_RAPPORTS=1 npx vitest run backend/src/market/cote-parity.spec.ts\`.`,
+    '',
+    "Avant #194, une cote était publiée dès 3 **lots** vendus sur 36 mois, même tous adjugés dans la même vacation. Désormais il faut au moins 3 lots ET au moins N **ventes distinctes** (enchère : maison + date + vacation ; bourse : place + jour ; plateforme : annonce), calcul unique `backend/src/market/cote.ts`, et chaque vente pèse 1 dans la médiane.",
+    '',
+    '| Ventes distinctes minimales (N) | Cotes publiées |',
+    '| --- | ---: |',
+    ...[1, 2, 3].map((n) => `| ${label(n)} | ${quotedVintages(rows, version, n).length} |`),
+    '',
+    `## Cotes retirées (${removed.length})`,
+    '',
+    '| Vin × millésime | Lots | Ventes distinctes | Ventes (maison, date, vacation : lots) |',
+    '| --- | ---: | ---: | --- |',
+    ...removed.map(([key, sales, count]) => {
+      const detail = distinctSales(lots.get(key))
+        .map((sale) => `${sale.house}, ${sale.day}${sale.saleName ? `, « ${sale.saleName} »` : ''} : ${sale.lots.length}`)
+        .join(' ; ');
+      return `| ${key} | ${count} | ${sales} | ${detail.replace(/\|/g, '/')} |`;
+    }),
+    '',
+    `## Cotes conservées (${kept.length})`,
+    '',
+    `${kept.map(([key, sales, count]) => `${key} (${count} lots, ${sales} ventes)`).join(', ')}.`,
+    '',
+  ];
+  return out.join('\n');
 }
