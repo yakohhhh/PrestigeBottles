@@ -147,6 +147,17 @@ export interface ScanData {
   productName?: string | null;
   /** Spiritueux reconnu : hors périmètre du site. */
   outOfScope?: boolean;
+  /** Moteur de lecture : `tesseract` ou `ollama:<modèle>` ; null si aucun n'a pu lire. */
+  engine?: string | null;
+  /** Mention de vieillissement espagnole (Crianza, Reserva, Gran Reserva…). */
+  agingMention?: string | null;
+  /** Niveau d'origine lu (DO, DOCa, VP, VC, IGP, AOP). */
+  originLevel?: string | null;
+  /** Mention de vieillissement sans millésime lisible : millésime à saisir, jamais « NV ». */
+  vintageRequired?: boolean;
+  /** Contenance lue ; null si absente (cote pour 75 cl). */
+  format?: { format: string | null; volumeMl: number; source: 'etiquette' | 'code-barres' } | null;
+  vocabularyVersion?: string;
 }
 
 /** Base d'une cote : ventes comparables conclues, ou données insuffisantes (aucun chiffre). */
@@ -166,6 +177,11 @@ export interface ScanValuation {
   sources: string[];
   asOf: string;
   insufficientReason?: string;
+  /** Format auquel s'applique la cote (`bouteille`, `magnum`…) et son facteur 75 cl. */
+  format?: string;
+  formatFactor?: number;
+  /** Format non lu : cote donnée pour une bouteille de 75 cl. */
+  formatAssumed?: boolean;
 }
 
 export interface ScanResult {

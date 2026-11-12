@@ -80,8 +80,51 @@ export type QualityTier =
   | 'Regional'
   | 'Inconnu';
 
+/**
+ * Moteur qui a lu le texte de l'étiquette : Tesseract (local) ou un modèle
+ * Ollama explicitement configuré (`ollama:<modèle>`).
+ */
+export type ScanEngine = 'tesseract' | `ollama:${string}`;
+
+/**
+ * Mentions de vieillissement espagnoles (Ley 24/2003 de la Viña y del Vino) :
+ * un vin qui en porte une est millésimé.
+ */
+export const AGING_MENTIONS = ['Joven', 'Roble', 'Crianza', 'Reserva', 'Gran Reserva'] as const;
+export type AgingMention = (typeof AGING_MENTIONS)[number];
+
+/**
+ * Niveau de l'indication d'origine lue : DOCa (Rioja, Priorat), DO, Vino de
+ * Pago (VP), Vino de Calidad (VC), IGP / Vino de la Tierra, AOP (AOC française).
+ */
+export const ORIGIN_LEVELS = ['DOCa', 'DO', 'VP', 'VC', 'IGP', 'AOP'] as const;
+export type OriginLevel = (typeof ORIGIN_LEVELS)[number];
+
+/** Contenance lue sur l'étiquette (ou sur la fiche du code-barres). */
+export interface ScanFormat {
+  /** Format du moteur de cote (`bouteille`, `magnum`…), null si contenance non standard. */
+  format: string | null;
+  volumeMl: number;
+  source: 'etiquette' | 'code-barres';
+}
+
 export interface ScanData {
   rawText: string;
+  /** Moteur de lecture du texte ; null si aucun n'a pu lire l'image. */
+  engine?: ScanEngine | null;
+  /** Mention de vieillissement (Crianza, Reserva, Gran Reserva…). */
+  agingMention?: AgingMention | null;
+  /** Niveau de l'indication d'origine (DO, DOCa, VP, IGP…). */
+  originLevel?: OriginLevel | null;
+  /**
+   * Millésime illisible alors que l'étiquette impose un vin millésimé
+   * (mention de vieillissement) : à saisir, jamais « NV ».
+   */
+  vintageRequired?: boolean;
+  /** Contenance lue ; null si absente (cote pour 75 cl). */
+  format?: ScanFormat | null;
+  /** Version du vocabulaire d'étiquettes utilisé pour l'analyse. */
+  vocabularyVersion?: string;
   confidence: number;
   detectedDomain: string;
   detectedVintage: number | null;
@@ -115,6 +158,15 @@ export interface ScanValuation {
   sources: string[];
   asOf: string;
   insufficientReason?: string;
+  /**
+   * Format auquel la cote s'applique (`bouteille` par défaut). Les ventes sont
+   * ramenées à l'équivalent 75 cl par le moteur, puis multipliées par
+   * `formatFactor` : un magnum n'affiche jamais la cote d'une 75 cl.
+   */
+  format?: string;
+  formatFactor?: number;
+  /** Format non lu sur l'étiquette : cote donnée pour une bouteille de 75 cl. */
+  formatAssumed?: boolean;
 }
 
 export interface ScanResult {

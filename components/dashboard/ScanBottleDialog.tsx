@@ -36,6 +36,13 @@ export function parseDeclaredValue(raw: string): number | null {
 
 const eur = (value: number) => `${value.toLocaleString("fr-FR")} €`;
 
+/** Contenance lue : « 75 cl », « Magnum 1,5 L »… */
+export function formatLabel(volumeMl: number): string {
+  if (volumeMl === 1500) return "Magnum 1,5 L";
+  if (volumeMl >= 1000) return `${(volumeMl / 1000).toLocaleString("fr-FR")} L`;
+  return `${(volumeMl / 10).toLocaleString("fr-FR")} cl`;
+}
+
 export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
   const [step, setStep] = useState<Step>("upload");
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
@@ -179,11 +186,13 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
     if (file) processFile(file);
   };
 
-  const draftMillesimeInvalid = draft.millesime.trim() !== "" && !/^(\d{4}|NV)$/i.test(draft.millesime.trim());
+  // Mention de vieillissement (Crianza, Reserva…) : vin millésimé, « NV » refusé.
+  const millesimePattern = scanResult?.scanData.agingMention ? /^\d{4}$/ : /^(\d{4}|NV)$/i;
+  const draftMillesimeInvalid = draft.millesime.trim() !== "" && !millesimePattern.test(draft.millesime.trim());
   const declaredValue = parseDeclaredValue(valeurDeclaree);
   const draftComplete =
     draft.nom.trim().length > 0 &&
-    /^(\d{4}|NV)$/i.test(draft.millesime.trim()) &&
+    millesimePattern.test(draft.millesime.trim()) &&
     declaredValue !== null &&
     !scanResult?.scanData.outOfScope;
 
@@ -408,6 +417,18 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                         {scanResult.scanData.detectedQuality}
                       </span>
                     )}
+                    {scanResult.scanData.originLevel && (
+                      <span className="text-xs text-slate">{scanResult.scanData.originLevel}</span>
+                    )}
+                    {scanResult.scanData.agingMention && (
+                      <span className="flex items-center gap-1 text-xs text-slate">
+                        <Star className="w-3 h-3" />
+                        {scanResult.scanData.agingMention}
+                      </span>
+                    )}
+                    {scanResult.scanData.format && (
+                      <span className="text-xs text-slate">{formatLabel(scanResult.scanData.format.volumeMl)}</span>
+                    )}
                   </div>
                   <p className="mt-1.5 text-[11px] text-slate">
                     {scanResult.scanData.identifiedBy === "code-barres"
@@ -460,7 +481,9 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
               </fieldset>
               {!scanResult.scanData.detectedVintage && (
                 <p className="-mt-2 text-[11px] text-amber-700">
-                  Millésime non lu sur l&apos;étiquette : saisissez-le (ou « NV » pour un non millésimé).
+                  {scanResult.scanData.agingMention
+                    ? `Mention « ${scanResult.scanData.agingMention} » : ce vin est millésimé. Saisissez le millésime de l'étiquette (« NV » impossible).`
+                    : "Millésime non lu sur l'étiquette : saisissez-le (ou « NV » pour un non millésimé)."}
                 </p>
               )}
 
@@ -489,6 +512,11 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                   <p className="text-[11px] text-slate">
                     Médiane de {scanResult.valuation.comparablesCount} ventes comparables conclues
                     {scanResult.valuation.sources.length > 0 && ` (${scanResult.valuation.sources.join(", ")})`}.
+                    {scanResult.valuation.formatFactor && scanResult.valuation.formatFactor !== 1
+                      ? ` Cote du format ${scanResult.valuation.format} (${scanResult.valuation.formatFactor.toLocaleString("fr-FR")} × l'équivalent 75 cl).`
+                      : scanResult.valuation.formatAssumed
+                      ? " Cote d'une bouteille de 75 cl (contenance non lue sur l'étiquette)."
+                      : ""}
                   </p>
                 </section>
               ) : (

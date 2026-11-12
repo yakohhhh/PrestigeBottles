@@ -34,3 +34,40 @@ describe('toScanValuation (cote jointe au scan)', () => {
     expect(valuation).not.toHaveProperty('insufficientReason');
   });
 });
+
+describe('toScanValuation — format lu (#208)', () => {
+  it.each([
+    ['demi-bouteille', 375, 0.5],
+    ['bouteille', 750, 1],
+    ['magnum', 1500, 2],
+    ['double-magnum', 3000, 4],
+    ['jeroboam', 4500, 6],
+    ['imperiale', 6000, 8],
+  ])('%s : cote de la 75 cl × facteur', async (format, volumeMl, factor) => {
+    const estimate = await market.estimate({ nom: 'Petrus', millesime: '2010' });
+    const valuation = toScanValuation(estimate, { format, volumeMl, source: 'etiquette' });
+    expect(valuation.formatFactor).toBe(factor);
+    expect(valuation.estimatedMid).toBe(Math.round(estimate.estimatedMid! * factor));
+    expect(valuation.estimatedLow).toBe(Math.round(estimate.estimatedLow! * factor));
+    expect(valuation.estimatedHigh).toBe(Math.round(estimate.estimatedHigh! * factor));
+    expect(valuation).toMatchObject({ format, formatAssumed: false });
+  });
+
+  it("un magnum n'affiche jamais la cote d'une 75 cl", async () => {
+    const estimate = await market.estimate({ nom: 'Petrus', millesime: '2010' });
+    const magnum = toScanValuation(estimate, { format: 'magnum', volumeMl: 1500, source: 'etiquette' });
+    expect(magnum.estimatedMid).not.toBe(estimate.estimatedMid);
+  });
+
+  it('aucune cote pour une contenance non standard (50 cl)', async () => {
+    const estimate = await market.estimate({ nom: 'Petrus', millesime: '2010' });
+    const valuation = toScanValuation(estimate, { format: null, volumeMl: 500, source: 'etiquette' });
+    expect(valuation).toMatchObject({ basis: 'donnees-insuffisantes', estimatedMid: null, estimatedLow: null, estimatedHigh: null });
+    expect(valuation.insufficientReason).toContain('50 cl');
+  });
+
+  it('format non lu : cote de la 75 cl, signalée comme supposée', async () => {
+    const estimate = await market.estimate({ nom: 'Petrus', millesime: '2010' });
+    expect(toScanValuation(estimate)).toMatchObject({ estimatedMid: estimate.estimatedMid, format: 'bouteille', formatFactor: 1, formatAssumed: true });
+  });
+});

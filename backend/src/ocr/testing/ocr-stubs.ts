@@ -1,0 +1,37 @@
+import { vi } from 'vitest';
+import type { MarketValuation, MarketValuationService } from '../../market/market-valuation.service';
+import { OcrService } from '../ocr.service';
+
+/** Valorisation du moteur pour une 75 cl (ventes ramenées à l'équivalent 75 cl). */
+export function marketValuation(mid: number | null, comparables = 4): MarketValuation {
+  const insufficient = mid === null;
+  return {
+    basis: insufficient ? 'donnees-insuffisantes' : 'ventes-comparables',
+    currency: 'EUR',
+    estimatedLow: insufficient ? null : Math.round(mid * 0.9),
+    estimatedMid: mid,
+    estimatedHigh: insufficient ? null : Math.round(mid * 1.1),
+    comparablesUsed: [],
+    sources: insufficient ? [] : ['Source-A', 'Source-B'],
+    asOf: '2026-11-12T00:00:00.000Z',
+    conditionImpact: { multiplier: 1, adjustments: [] },
+    stats: { comparablesCount: insufficient ? 0 : comparables, sourcesCount: insufficient ? 0 : 2, dispersionRatio: null, medianAgeDays: null },
+    ...(insufficient ? { insufficientReason: 'Données insuffisantes : aucune vente comparable conclue trouvée (minimum 3).' } : {}),
+  };
+}
+
+export function stubMarket(mid: number | null = null) {
+  const estimate = vi.fn(async () => marketValuation(mid));
+  return { market: { estimate } as unknown as MarketValuationService, estimate };
+}
+
+/**
+ * Service OCR dont la lecture Tesseract est remplacée par un texte fixé :
+ * aucun modèle, aucun réseau. `null` simule des modèles indisponibles.
+ */
+export function ocrWithText(market: MarketValuationService, text: string | null): OcrService {
+  const service = new OcrService(market);
+  vi.spyOn(service as unknown as { readWithTesseract: (image: Buffer) => Promise<string | null> }, 'readWithTesseract')
+    .mockResolvedValue(text);
+  return service;
+}

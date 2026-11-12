@@ -107,18 +107,23 @@ export function recognizeKnownWine(rawText: string): RecognizedWine | null {
   return best;
 }
 
-/** Appellation reconnue dans le texte (exacte puis approchée, plus stricte). */
-export function recognizeAppellation(rawText: string): string | null {
+/**
+ * Appellation reconnue dans le texte (exacte puis approchée, plus stricte).
+ * La correspondance exacte porte sur des mots entiers : « Cava » n'est pas
+ * lu dans « excavación », ni « Toro » dans « Torosa ».
+ */
+export function recognizeAppellation(rawText: string, names: readonly string[] = Object.keys(APPELLATIONS)): string | null {
   const text = normalizeLabelText(rawText);
   if (!text) return null;
+  const padded = ` ${text} `;
   const textWords = text.split(' ');
 
   // Les appellations les plus longues d'abord (« Saint-Emilion Grand Cru »
   // avant « Saint-Emilion »).
-  const sorted = Object.keys(APPELLATIONS).sort((a, b) => b.length - a.length);
+  const sorted = [...names].sort((a, b) => b.length - a.length);
 
   for (const appellation of sorted) {
-    if (text.includes(normalizeLabelText(appellation))) {
+    if (padded.includes(` ${normalizeLabelText(appellation)} `)) {
       return appellation;
     }
   }

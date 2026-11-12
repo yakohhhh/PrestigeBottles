@@ -1,23 +1,41 @@
 import { MarketValuationService } from '../market/market-valuation.service';
-import { Injectable, Optional } from '@nestjs/common';
+import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { MetricsService } from '../metrics/metrics.service';
-import * as fs from 'fs';
-import * as path from 'path';
 import axios from 'axios';
 import sharp from 'sharp';
 import { createWorker, PSM } from 'tesseract.js';
-import { ScanData, ScanResult, Region, QualityTier } from '../shared/types';
-import {
-  APPELLATIONS,
-  KNOWN_DOMAINS,
-  DOMAIN_KEYWORDS,
-} from '../shared/wine-database';
-import { normalizeLabelText, recognizeAppellation, recognizeKnownWine } from '../shared/label-recognition';
+import { ScanData, ScanEngine, ScanFormat, ScanResult, Region, QualityTier } from '../shared/types';
+import { KNOWN_DOMAINS } from '../shared/wine-database';
+import { recognizeKnownWine } from '../shared/label-recognition';
 import type { BarcodeLookupResult } from '../market-data/contract';
 import { OpenFoodFactsClient } from '../market-data/connectors/open-food-facts';
 import { decodeBarcode } from './barcode';
-import { toScanValuation } from './scan-valuation';
-import { detectAppellation, detectQuality, mergeOcrTexts, pickDomainLine, splitLines } from './label-parsing';
+import { pendingScanValuation, toScanValuation } from './scan-valuation';
+import {
+  appellationInfo,
+  detectAgingMention,
+  detectAppellation,
+  detectFormat,
+  detectOriginLevel,
+  detectProducerLine,
+  detectQuality,
+  detectVintage,
+  formatForVolume,
+  mergeOcrTexts,
+  splitLines,
+} from './label-parsing';
+import { normalizeScanImage } from './scan-image';
+import { SPANISH_VOCABULARY_VERSION } from './spanish-vocabulary';
+import { ocrLangs, resolveTessdata } from './tesseract-config';
+
+/**
+ * Modèle Ollama du scan : uniquement s'il est explicitement configuré
+ * (`OLLAMA_SCAN_MODEL`, sinon `OLLAMA_MODEL`). Aucun modèle par défaut : le
+ * précédent (« kimi-k2.5:cloud ») a été retiré le 31/07/2026 (#208).
+ */
+export function configuredOllamaModel(env: Record<string, string | undefined> = process.env): string | null {
+  return env.OLLAMA_SCAN_MODEL?.trim() || env.OLLAMA_MODEL?.trim() || null;
+}
 
 /** Passes Tesseract : le haut de l'étiquette (nom, appellation) puis l'étiquette entière. */
 const OCR_PASSES: { crop: 'haut' | 'entier'; width: number; psm: PSM }[] = [
@@ -28,18 +46,6 @@ const OCR_PASSES: { crop: 'haut' | 'entier'; width: number; psm: PSM }[] = [
   { crop: 'entier', width: 1600, psm: PSM.SINGLE_BLOCK },
   { crop: 'entier', width: 2800, psm: PSM.AUTO },
 ];
-
-/** Données d'entraînement Tesseract embarquées quand disponibles, CDN sinon
- * (environnements serverless comme Vercel où les fichiers ne sont pas déployés). */
-function resolveLangPath(): string {
-  const configured = process.env.TESSDATA_PATH?.trim();
-  if (configured) return configured;
-  const localDir = path.join(__dirname, '..', '..');
-  if (fs.existsSync(path.join(localDir, 'eng.traineddata'))) {
-    return localDir;
-  }
-  return 'https://tessdata.projectnaptha.com/4.0.0';
-}
 
 @Injectable()
 export class OcrService {
@@ -73,90 +79,36 @@ export class OcrService {
     }
   }
 
-  /** Appellation d'une fiche Open Food Facts (catégorie « fr:saint-joseph » ou nom du produit). */
+  /** Appellation d'une fiche Open Food Facts (catégorie « fr:saint-joseph », « es:rioja » ou nom du produit). */
   private appellationFromProduct(product: BarcodeLookupResult): string | null {
     for (const tag of product.categories) {
       const label = tag.replace(/^[a-z]{2}:/, '').replace(/-/g, ' ');
-      const match = Object.keys(APPELLATIONS).find((name) => normalizeLabelText(name) === normalizeLabelText(label));
-      if (match) return match;
+      const known = appellationInfo(label);
+      if (known) return known.name;
     }
-    return product.name ? recognizeAppellation(product.name) : null;
+    return product.name ? detectAppellation([product.name]) : null;
   }
-  private readonly ollamaUrl = process.env.OLLAMA_URL || 'http://localhost:11434';
-  private readonly ollamaModel =
-    process.env.OLLAMA_SCAN_MODEL || process.env.OLLAMA_MODEL || 'kimi-k2.5:cloud';
-  // En serverless (Vercel), pas d'Ollama local : on va directement à Tesseract
-  // sauf si une URL Ollama est explicitement configurée.
-  private readonly ollamaEnabled = !!process.env.OLLAMA_URL || !process.env.VERCEL;
 
-  async scanLabel(imageBuffer: Buffer): Promise<ScanResult> {
-    let rawText = '';
+  private readonly ollamaUrl = process.env.OLLAMA_URL || 'http://localhost:11434';
+  private readonly ollamaModel = configuredOllamaModel();
+  // Jamais d'appel Ollama sans modèle explicite. En serverless (Vercel), pas
+  // d'Ollama local : il faut aussi une URL Ollama configurée.
+  private readonly ollamaEnabled = !!this.ollamaModel && (!!process.env.OLLAMA_URL || !process.env.VERCEL);
+
+  async scanLabel(input: Buffer): Promise<ScanResult> {
+    if (!Buffer.isBuffer(input)) throw new BadRequestException('Image invalide');
+    // Normalisation dès réception (#208) : orientation appliquée, EXIF/GPS et
+    // toutes les métadonnées retirés avant l'OCR, le code-barres et Ollama.
+    const image = await normalizeScanImage(input).catch(() => {
+      throw new BadRequestException('Image illisible ou format non supporté');
+    });
+
     // Le code-barres est lu en parallèle de l'OCR : il identifie la bouteille
     // de façon fiable quand Open Food Facts la connaît.
-    const barcodePromise = Buffer.isBuffer(imageBuffer) ? this.identifyByBarcode(imageBuffer) : Promise.resolve(null);
+    const barcodePromise = this.identifyByBarcode(image);
+    const { text: rawText, engine } = await this.readLabelText(image);
 
-    try {
-      if (!Buffer.isBuffer(imageBuffer)) {
-        throw new Error('Invalid image buffer');
-      }
-      if (!this.ollamaEnabled) {
-        throw new Error('Ollama disabled in this environment');
-      }
-
-      console.log(`🔍 Using Ollama model: ${this.ollamaModel}`);
-
-      rawText = await this.extractTextWithOllama(imageBuffer);
-      if (this.isOllamaImageRejection(rawText)) {
-        throw new Error(`Configured Ollama model did not process the image: ${rawText}`);
-      }
-      console.log('📄 OCR Result from Ollama:', rawText);
-    } catch (error) {
-      // Seules les erreurs d'appel (connexion, délai, HTTP) comptent : une image refusée
-      // ou illisible par le modèle n'est pas une panne de la dépendance.
-      if (axios.isAxiosError(error)) this.metrics?.recordDependencyFailure('ollama', 'scan');
-      console.warn('⚠️ Ollama unavailable, falling back to Tesseract OCR:', error instanceof Error ? error.message : String(error));
-      try {
-        console.log(`🖼️ Raw buffer: ${imageBuffer.length} bytes, header: ${imageBuffer.slice(0, 4).toString('hex')}`);
-
-        // Plusieurs passes, toutes conservées puis fusionnées : la meilleure
-        // lecture du nom (souvent calligraphié en haut) et celle du texte
-        // courant ne viennent pas de la même passe.
-        // Orientation EXIF appliquée d'abord : les dimensions du recadrage
-        // correspondent alors à l'image telle qu'elle a été photographiée.
-        const oriented = await sharp(imageBuffer).rotate().png().toBuffer();
-        const metadata = await sharp(oriented).metadata();
-        const worker = await createWorker('eng+fra', 1, {
-          langPath: resolveLangPath(),
-          logger: () => {},
-          errorHandler: () => {},
-        });
-
-        const texts: string[] = [];
-        try {
-          for (const pass of OCR_PASSES) {
-            let image = sharp(oriented);
-            if (pass.crop === 'haut' && metadata.width && metadata.height) {
-              image = image.extract({ left: 0, top: 0, width: metadata.width, height: Math.max(1, Math.round(metadata.height * 0.35)) });
-            }
-            const buffer = await image.resize({ width: pass.width, withoutEnlargement: false }).grayscale().normalise().png().toBuffer();
-            await worker.setParameters({ tessedit_pageseg_mode: pass.psm });
-            const { data } = await worker.recognize(buffer);
-            texts.push(data.text.trim());
-          }
-        } finally {
-          await worker.terminate();
-        }
-        rawText = mergeOcrTexts(texts);
-        console.log(`📄 Tesseract result (${rawText.length} chars):`, rawText.substring(0, 300));
-      } catch (tessErr) {
-        console.warn('⚠️ Tesseract also failed:', tessErr instanceof Error ? tessErr.message : String(tessErr));
-        rawText = '';
-      }
-    }
-
-    const modelExtraction = this.ollamaEnabled
-      ? await this.extractStructuredDataWithOllama(rawText)
-      : null;
+    const modelExtraction = engine && this.ollamaEnabled ? await this.extractStructuredDataWithOllama(rawText) : null;
 
     // Reconnaissance des vins connus, insensible aux accents et tolérante aux
     // erreurs OCR : une étiquette « CHÂTEAU MARGAUX » (ou mal lue « CHATEAV
@@ -171,8 +123,11 @@ export class OcrService {
       recognized?.domain ||
       product?.brand ||
       modelExtraction?.detectedDomain ||
-      this.detectDomain(rawText, lines, ocrAppellation);
-    const vintage = modelExtraction?.detectedVintage ?? this.detectVintage(rawText);
+      detectProducerLine(lines, ocrAppellation) ||
+      'Domaine Inconnu';
+    const agingMention = detectAgingMention(lines);
+    // Millésime ancré sur « Cosecha / Añada / Vendimia » : il prime sur le modèle.
+    const vintage = detectVintage(rawText) ?? modelExtraction?.detectedVintage ?? null;
     const appellation =
       recognized?.appellation ||
       (product ? this.appellationFromProduct(product) : null) ||
@@ -182,15 +137,24 @@ export class OcrService {
     const quality = modelExtraction?.detectedQuality || detectQuality(lines);
     const region = recognized?.region || modelExtraction?.detectedRegion || this.detectRegion(domain, appellation);
     const confidence = Math.min(98, this.calculateConfidence(domain, vintage, appellation, quality) + (product ? 15 : 0));
+    const format = this.scanFormat(rawText, product);
 
     const scanData: ScanData = {
       rawText,
+      engine,
       confidence,
       detectedDomain: domain,
       detectedVintage: vintage,
       detectedAppellation: appellation,
       detectedRegion: region,
       detectedQuality: quality,
+      agingMention,
+      originLevel: detectOriginLevel(lines, appellation === 'Inconnu' ? null : appellation),
+      // Mention de vieillissement sans millésime lisible : le vin est
+      // millésimé (RD 1363/2011, art. 23, cf. #208) — à saisir, jamais NV.
+      vintageRequired: !!agingMention && vintage === null,
+      format,
+      vocabularyVersion: SPANISH_VOCABULARY_VERSION,
       scannedAt: new Date().toISOString(),
       barcode: barcode?.code ?? null,
       identifiedBy: product ? 'code-barres' : 'etiquette',
@@ -198,10 +162,100 @@ export class OcrService {
       outOfScope: product?.isSpirit ?? false,
     };
 
+    if (agingMention && scanData.vintageRequired) {
+      return {
+        scanData,
+        valuation: pendingScanValuation(
+          `Mention « ${agingMention} » sans millésime lisible : saisissez le millésime pour obtenir la cote (un vin ${agingMention.toLowerCase()} n'est jamais non millésimé).`,
+          format,
+        ),
+      };
+    }
+
     // Cote uniquement adossée aux ventes conclues : sans comparables suffisants,
     // « données insuffisantes » et aucun chiffre (pas de barème de repli).
     const market = await this.market.estimate({ nom: domain, millesime: vintage ? String(vintage) : 'NV', appellation, detectedQuality: quality });
-    return { scanData, valuation: toScanValuation(market) };
+    return { scanData, valuation: toScanValuation(market, format) };
+  }
+
+  /** Contenance : étiquette d'abord, sinon fiche Open Food Facts du code-barres. */
+  private scanFormat(rawText: string, product: BarcodeLookupResult | null): ScanFormat | null {
+    const read = detectFormat(rawText);
+    if (read) return { format: read.format, volumeMl: read.volumeMl, source: 'etiquette' };
+    if (product?.volumeMl) return { format: formatForVolume(product.volumeMl), volumeMl: product.volumeMl, source: 'code-barres' };
+    return null;
+  }
+
+  /**
+   * Texte de l'étiquette : modèle Ollama explicitement configuré, sinon (ou
+   * en cas d'échec) Tesseract. `engine` est null si aucun moteur n'a pu lire.
+   */
+  protected async readLabelText(image: Buffer): Promise<{ text: string; engine: ScanEngine | null }> {
+    if (this.ollamaEnabled) {
+      try {
+        console.log(`🔍 Lecture de l'étiquette par Ollama (${this.ollamaModel})`);
+        const text = await this.extractTextWithOllama(image);
+        if (this.isOllamaImageRejection(text)) {
+          throw new Error(`Configured Ollama model did not process the image: ${text}`);
+        }
+        return { text, engine: `ollama:${this.ollamaModel}` };
+      } catch (error) {
+        // Seules les erreurs d'appel (connexion, délai, HTTP) comptent : une image refusée
+        // ou illisible par le modèle n'est pas une panne de la dépendance.
+        if (axios.isAxiosError(error)) this.metrics?.recordDependencyFailure('ollama', 'scan');
+        console.warn('⚠️ Ollama unavailable, falling back to Tesseract OCR:', error instanceof Error ? error.message : String(error));
+      }
+    }
+    try {
+      const text = await this.readWithTesseract(image);
+      return text === null ? { text: '', engine: null } : { text, engine: 'tesseract' };
+    } catch (error) {
+      console.warn('⚠️ Tesseract failed:', error instanceof Error ? error.message : String(error));
+      return { text: '', engine: null };
+    }
+  }
+
+  /**
+   * Plusieurs passes Tesseract, toutes conservées puis fusionnées : la
+   * meilleure lecture du nom (souvent calligraphié en haut) et celle du texte
+   * courant ne viennent pas de la même passe. Null si les modèles des
+   * langues `OCR_LANGS` sont indisponibles (jamais téléchargés en silence en
+   * production).
+   */
+  protected async readWithTesseract(image: Buffer): Promise<string | null> {
+    const langs = ocrLangs();
+    const tessdata = resolveTessdata(langs);
+    if (tessdata.available === 'non') {
+      console.error(`❌ Tesseract indisponible : ${tessdata.reason}`);
+      return null;
+    }
+    const metadata = await sharp(image).metadata();
+    const worker = await createWorker(langs.join('+'), 1, {
+      langPath: tessdata.langPath,
+      ...(tessdata.cachePath ? { cachePath: tessdata.cachePath } : {}),
+      gzip: tessdata.gzip,
+      logger: () => {},
+      errorHandler: () => {},
+    });
+
+    const texts: string[] = [];
+    try {
+      for (const pass of OCR_PASSES) {
+        let pipeline = sharp(image);
+        if (pass.crop === 'haut' && metadata.width && metadata.height) {
+          pipeline = pipeline.extract({ left: 0, top: 0, width: metadata.width, height: Math.max(1, Math.round(metadata.height * 0.35)) });
+        }
+        const buffer = await pipeline.resize({ width: pass.width, withoutEnlargement: false }).grayscale().normalise().png().toBuffer();
+        await worker.setParameters({ tessedit_pageseg_mode: pass.psm });
+        const { data } = await worker.recognize(buffer);
+        texts.push(data.text.trim());
+      }
+    } finally {
+      await worker.terminate();
+    }
+    const text = mergeOcrTexts(texts);
+    console.log(`📄 Tesseract ${langs.join('+')} (${text.length} caractères)`);
+    return text;
   }
 
   private async extractTextWithOllama(imageBuffer: Buffer): Promise<string> {
@@ -405,42 +459,12 @@ ${rawText}`;
     return qualityMap[normalized];
   }
 
-  private detectVintage(text: string): number | null {
-    const match = text.match(/\b(19[5-9]\d|20[0-2]\d)\b/);
-    return match ? parseInt(match[1], 10) : null;
-  }
-
-  /**
-   * Domaine connu du référentiel, puis « Château/Domaine/Clos… » dans une ligne
-   * courte, puis la ligne qui ressemble le plus à un titre. Jamais une phrase de
-   * description ni une mention légale.
-   */
-  private detectDomain(text: string, lines: string[], appellation: string | null): string {
-    if (!text) return 'Domaine Inconnu';
-    const normalized = text.toLowerCase();
-    for (const domainName of Object.keys(KNOWN_DOMAINS)) {
-      if (normalized.includes(domainName.toLowerCase())) {
-        return domainName;
-      }
-    }
-    const shortLines = lines.filter((line) => line.split(/\s+/).length <= 6);
-    for (const keyword of DOMAIN_KEYWORDS) {
-      const regex = new RegExp(`(${keyword}[\\s\\w'-]+)`, 'i');
-      for (const line of shortLines) {
-        const match = line.match(regex);
-        if (match) return match[1].trim().substring(0, 40);
-      }
-    }
-    return pickDomainLine(lines, appellation) ?? 'Domaine Inconnu';
-  }
-
   private detectRegion(domain: string, appellation: string): Region {
     const knownDomain = Object.entries(KNOWN_DOMAINS).find(
       ([name]) => name.toLowerCase() === domain.toLowerCase(),
     );
     if (knownDomain) return knownDomain[1].region;
-    if (APPELLATIONS[appellation]) return APPELLATIONS[appellation].region;
-    return 'Autre';
+    return appellationInfo(appellation)?.region ?? 'Autre';
   }
 
   private calculateConfidence(

@@ -1,6 +1,17 @@
 import { levenshtein, normalizeLabelText, recognizeAppellation } from '../shared/label-recognition';
-import { QualityTier } from '../shared/types';
+import { AgingMention, OriginLevel, QualityTier, Region } from '../shared/types';
 import { APPELLATIONS, QUALITY_KEYWORDS } from '../shared/wine-database';
+import { BOTTLE_FORMATS } from '../market/market-source.interface';
+import {
+  AGING_PATTERNS,
+  NON_VINTAGE_YEAR,
+  ORIGIN_LEVEL_PATTERNS,
+  SPANISH_DENOMINATIONS,
+  SPANISH_LEGAL_MENTIONS,
+  SPANISH_NAME_JOINERS,
+  SPANISH_PRODUCER_KEYWORDS,
+  VINTAGE_ANCHORS,
+} from './spanish-vocabulary';
 
 /**
  * Analyse du texte OCR d'une étiquette, ligne par ligne. Les contre-étiquettes
@@ -34,11 +45,20 @@ export function isSentenceLine(line: string): boolean {
   return normalizeLabelText(line).split(' ').filter((word) => word.length > 1).length >= 6;
 }
 
-/** Mentions légales et génériques qui ne nomment jamais le producteur. */
+/** Mentions légales et génériques françaises qui ne nomment jamais le producteur. */
 const GENERIC_LINE =
   /appellation|origine|controlee|protegee|mis(e)? en bouteille|produit de|product of|contient|sulfite|grand vin|vin (rouge|blanc|rose)|red wine|white wine|\bvol\b|\bcl\b|\bml\b|propriete|recoltant|negociant|imprime|\blot\b|www|http/;
 
-const PRODUCER_KEYWORDS = /\b(chateau|domaine|clos|maison|mas|terres?|cuvee|cave|caves|famille|vignobles?|tenuta|bodega)\b/;
+/** Ligne légale ou générique (française ou espagnole), texte déjà normalisé. */
+export function isLegalLine(normalized: string): boolean {
+  return GENERIC_LINE.test(normalized) || SPANISH_LEGAL_MENTIONS.some((pattern) => pattern.test(normalized));
+}
+
+const FRENCH_PRODUCER_KEYWORDS = ['chateau', 'domaine', 'clos', 'maison', 'mas', 'terre', 'terres', 'cuvee', 'cave', 'caves', 'famille', 'vignoble', 'vignobles', 'tenuta'];
+const PRODUCER_KEYWORDS = new RegExp(`\\b(${[...FRENCH_PRODUCER_KEYWORDS, ...SPANISH_PRODUCER_KEYWORDS].join('|')})\\b`);
+
+/** Mots d'une lettre admis dans un nom : élisions françaises et conjonctions « y » / « i ». */
+const ONE_LETTER_WORDS = new Set(['d', 'l', 'a', ...SPANISH_NAME_JOINERS]);
 
 function compact(value: string): string {
   return normalizeLabelText(value).replace(/ /g, '');
@@ -49,7 +69,7 @@ function compact(value: string): string {
  * longueur voisine : tolère les espaces et lettres mal lus au milieu d'un nom
  * calligraphié (« Saint-F oseph », « Saint- Josep » → saintjoseph).
  */
-function bestSubstringDistance(needle: string, haystack: string): number {
+export function bestSubstringDistance(needle: string, haystack: string): number {
   let best = Number.POSITIVE_INFINITY;
   for (let size = needle.length - 1; size <= needle.length + 1; size += 1) {
     if (size <= 0 || size > haystack.length) continue;
@@ -62,11 +82,36 @@ function bestSubstringDistance(needle: string, haystack: string): number {
   return best;
 }
 
-const APPELLATIONS_BY_LENGTH = Object.keys(APPELLATIONS).sort((a, b) => b.length - a.length);
+// ─── Appellations ────────────────────────────────────────────────────────────
+
+export interface AppellationInfo {
+  name: string;
+  region: Region;
+  country: string;
+  level: OriginLevel | null;
+}
+
+/**
+ * Vocabulaire des appellations lues sur l'étiquette : AOC françaises
+ * (`wine-database`) et appellations espagnoles (DO, DOCa, IGP).
+ */
+const APPELLATION_VOCABULARY: AppellationInfo[] = [
+  ...Object.entries(APPELLATIONS).map(([name, data]) => ({ name, region: data.region, country: 'FR', level: 'AOP' as OriginLevel })),
+  ...SPANISH_DENOMINATIONS.map((denomination) => ({ name: denomination.name, region: 'Autre' as Region, country: 'ES', level: denomination.level })),
+];
+const APPELLATION_BY_KEY = new Map(APPELLATION_VOCABULARY.map((entry) => [normalizeLabelText(entry.name), entry]));
+const APPELLATION_NAMES = APPELLATION_VOCABULARY.map((entry) => entry.name);
+const APPELLATIONS_BY_LENGTH = [...APPELLATION_NAMES].sort((a, b) => b.length - a.length);
+
+/** Région, pays et niveau d'origine d'une appellation connue. */
+export function appellationInfo(name: string | null | undefined): AppellationInfo | null {
+  if (!name) return null;
+  return APPELLATION_BY_KEY.get(normalizeLabelText(name)) ?? null;
+}
 
 /** Appellation dans une ligne courte, exacte ou approchée (noms de 8 lettres et plus). */
 function appellationInLine(line: string): { name: string; ratio: number } | null {
-  const exact = recognizeAppellation(line);
+  const exact = recognizeAppellation(line, APPELLATION_NAMES);
   if (exact) return { name: exact, ratio: 0 };
   const letters = compact(line);
   let best: { name: string; ratio: number } | null = null;
@@ -81,14 +126,20 @@ function appellationInLine(line: string): { name: string; ratio: number } | null
 
 /**
  * Appellation de l'étiquette, par ordre de fiabilité : mention
- * « Appellation X Contrôlée/Protégée », puis titre court, puis — en dernier
- * recours — une appellation citée dans une phrase.
+ * « Appellation X Contrôlée/Protégée » ou « Denominación de Origen (Calificada) X »,
+ * puis titre court, puis — en dernier recours — une appellation citée dans une phrase.
  */
 export function detectAppellation(lines: string[]): string | null {
   for (const line of lines) {
-    const match = normalizeLabelText(line).match(/appellation ([a-z ]+?) (controlee|protegee)/);
-    if (match && !/^d origine$/.test(match[1])) {
-      const found = recognizeAppellation(match[1]);
+    const normalized = normalizeLabelText(line);
+    const french = normalized.match(/appellation ([a-z ]+?) (controlee|protegee)/);
+    if (french && !/^d origine$/.test(french[1])) {
+      const found = recognizeAppellation(french[1], APPELLATION_NAMES);
+      if (found) return found;
+    }
+    const spanish = normalized.match(/(?:denominacion de origen(?: calificada| protegida)?|denominacio d origen(?: qualificada)?|\bd o(?: ca| q)?\b|\bdoca\b|\bdoq\b)\s+([a-z ]{3,40})/);
+    if (spanish) {
+      const found = recognizeAppellation(spanish[1], APPELLATION_NAMES);
       if (found) return found;
     }
   }
@@ -101,11 +152,13 @@ export function detectAppellation(lines: string[]): string | null {
   }
   if (best) return best.name;
   for (const line of lines) {
-    const found = recognizeAppellation(line);
+    const found = recognizeAppellation(line, APPELLATION_NAMES);
     if (found) return found;
   }
   return null;
 }
+
+// ─── Mentions ────────────────────────────────────────────────────────────────
 
 /** Mention de qualité (« Grand Cru Classé »…) dans une ligne courte uniquement. */
 export function detectQuality(lines: string[]): QualityTier {
@@ -119,10 +172,115 @@ export function detectQuality(lines: string[]): QualityTier {
   return 'Inconnu';
 }
 
+/** Mention de vieillissement espagnole (« Gran Reserva »…) dans une ligne courte. */
+export function detectAgingMention(lines: string[]): AgingMention | null {
+  for (const [pattern, mention] of AGING_PATTERNS) {
+    for (const line of lines) {
+      if (isSentenceLine(line)) continue;
+      if (pattern.test(normalizeLabelText(line))) return mention;
+    }
+  }
+  return null;
+}
+
+/**
+ * Niveau d'origine : mention explicite (« Denominación de Origen Calificada »,
+ * « D.O. », « Vino de Pago »…) sinon celui de l'appellation reconnue
+ * (Rioja → DOCa).
+ */
+export function detectOriginLevel(lines: string[], appellation: string | null): OriginLevel | null {
+  const text = lines.map(normalizeLabelText).join('\n');
+  for (const [pattern, level] of ORIGIN_LEVEL_PATTERNS) {
+    if (pattern.test(text)) {
+      // « D.O. » sur une étiquette de Rioja ou du Priorat : la DOCa prime.
+      const known = appellationInfo(appellation)?.level;
+      return level === 'DO' && known === 'DOCa' ? 'DOCa' : level;
+    }
+  }
+  return appellationInfo(appellation)?.level ?? null;
+}
+
+// ─── Millésime ───────────────────────────────────────────────────────────────
+
+/**
+ * Millésime : l'année ancrée sur « Cosecha », « Añada », « Vendimia »
+ * (« FUNDADA EN 1970 … COSECHA 2015 » → 2015), sinon la première année
+ * plausible qui n'est pas une date de fondation (« desde 1890 »).
+ */
+export function detectVintage(text: string, now: Date = new Date()): number | null {
+  const normalized = text.split('\n').map(normalizeLabelText).join('\n');
+  const maxYear = now.getUTCFullYear();
+  const plausible = (year: number) => year >= 1900 && year <= maxYear;
+
+  const anchored = normalized.match(VINTAGE_ANCHORS);
+  if (anchored && plausible(Number(anchored[2]))) return Number(anchored[2]);
+
+  const excluded = new Set<number>();
+  for (const match of normalized.matchAll(NON_VINTAGE_YEAR)) excluded.add(Number(match[2]));
+  for (const match of normalized.matchAll(/\b((?:19|20)\d{2})\b/g)) {
+    const year = Number(match[1]);
+    if (plausible(year) && !excluded.has(year)) return year;
+  }
+  return null;
+}
+
+// ─── Format ──────────────────────────────────────────────────────────────────
+
+/** Contenances standard et format du moteur de cote (équivalents 75 cl dans `BOTTLE_FORMATS`). */
+const FORMAT_BY_VOLUME_ML: Record<number, keyof typeof BOTTLE_FORMATS> = {
+  375: 'demi-bouteille',
+  750: 'bouteille',
+  1500: 'magnum',
+  3000: 'double-magnum',
+  4500: 'jeroboam',
+  6000: 'imperiale',
+};
+
+export interface DetectedFormat {
+  format: keyof typeof BOTTLE_FORMATS | null;
+  volumeMl: number;
+}
+
+/** Format du moteur de cote pour une contenance, null si elle n'est pas standard. */
+export function formatForVolume(volumeMl: number): keyof typeof BOTTLE_FORMATS | null {
+  return FORMAT_BY_VOLUME_ML[Math.round(volumeMl)] ?? null;
+}
+
+/**
+ * Contenance lue : « 75 cl », « 750 ml », « 1,5 L », « 150 cl », « Magnum »,
+ * « Media botella »… Plusieurs contenances différentes : null (ambigu).
+ */
+export function detectFormat(text: string): DetectedFormat | null {
+  const volumes = new Set<number>();
+  const pattern = /(\d{1,4}(?:[.,]\d{1,3})?)\s*(cl|ml|l|lt|ltr|litros?|litres?|liters?)(?![a-z])/gi;
+  for (const match of text.matchAll(pattern)) {
+    const value = Number(match[1].replace(',', '.'));
+    const unit = match[2].toLowerCase();
+    const ml = unit === 'cl' ? value * 10 : unit === 'ml' ? value : value * 1000;
+    if (Number.isFinite(ml) && ml >= 100 && ml <= 30000) volumes.add(Math.round(ml));
+  }
+  const normalized = normalizeLabelText(text);
+  if (/\b(double|doble) magnum\b/.test(normalized)) volumes.add(3000);
+  else if (/\bmagnum\b/.test(normalized)) volumes.add(1500);
+  if (/\b(demi bouteille|media botella|half bottle)\b/.test(normalized)) volumes.add(375);
+  if (volumes.size !== 1) return null;
+  const [volumeMl] = [...volumes];
+  return { format: formatForVolume(volumeMl), volumeMl };
+}
+
+// ─── Producteur ──────────────────────────────────────────────────────────────
+
+/** Ligne faite uniquement de mentions (« GRAN RESERVA », « Vino Tinto Crianza ») : jamais un nom. */
+const MENTION_WORDS =
+  /\b(gran|grand|grande|reserva|reserve|crianza|roble|joven|cosecha|anada|vendimia|cru|classe|premier|vin|vino|tinto|blanco|rosado|rouge|blanc|brut|extra|seco|dulce|especial|seleccion|selection|millesime|vintage)\b/g;
+function isMentionOnly(normalized: string): boolean {
+  return normalized.replace(MENTION_WORDS, ' ').replace(/\b\d+\b/g, ' ').replace(/\s+/g, '').length < 3;
+}
+
 /**
  * Nom du producteur ou de la cuvée : la première ligne qui ressemble à un
  * titre (2 à 6 mots lisibles, majoritairement des lettres), hors mentions
- * légales et hors appellation. Les mots-clés « Château », « Domaine »… priment.
+ * légales et hors appellation. Les mots-clés « Château », « Bodegas »… priment.
  */
 export function pickDomainLine(lines: string[], appellation: string | null): string | null {
   const appellationKey = appellation ? compact(appellation) : null;
@@ -132,10 +290,10 @@ export function pickDomainLine(lines: string[], appellation: string | null): str
     const normalized = normalizeLabelText(line);
     const words = normalized.split(' ').filter(Boolean);
     if (words.length < 2 || words.length > 6 || normalized.length < 6 || normalized.length > 45) return;
-    if (words.some((word) => word.length === 1 && !['d', 'l', 'a'].includes(word))) return;
+    if (words.some((word) => word.length === 1 && !ONE_LETTER_WORDS.has(word))) return;
     const letters = line.replace(/[^\p{L}]/gu, '').length;
     if (letters / line.replace(/\s/g, '').length < 0.85) return;
-    if (GENERIC_LINE.test(normalized) || isSentenceLine(line)) return;
+    if (isLegalLine(normalized) || isSentenceLine(line) || isMentionOnly(normalized)) return;
     if (appellationKey && bestSubstringDistance(appellationKey, compact(line)) / appellationKey.length <= 0.25) return;
     const score = (PRODUCER_KEYWORDS.test(normalized) ? 2 : 0) + (line === line.toUpperCase() ? 1 : 0) - index * 0.01;
     if (!best || score > best.score) best = { line, score };
@@ -144,9 +302,31 @@ export function pickDomainLine(lines: string[], appellation: string | null): str
   return toTitleCase((best as { line: string }).line);
 }
 
-/** « TERRE DE SCHISTES » → « Terre de Schistes ». */
+/**
+ * Producteur lu sans référentiel : ligne courte portant un mot-clé
+ * (« Château… », « Bodegas y Viñedos… »), sinon la ligne-titre la plus
+ * probable. Jamais une phrase ni une mention légale (« Contiene sulfitos »).
+ */
+export function detectProducerLine(lines: string[], appellation: string | null): string | null {
+  for (const raw of lines) {
+    const line = raw.replace(/\s+/g, ' ').trim();
+    const normalized = normalizeLabelText(line);
+    const words = normalized.split(' ').filter(Boolean);
+    if (words.length < 2 || words.length > 6 || isLegalLine(normalized) || isSentenceLine(line)) continue;
+    const keyword = normalized.match(PRODUCER_KEYWORDS);
+    if (!keyword) continue;
+    // Le nom commence au mot-clé : « Gran Vino de Bodegas Muga » → « Bodegas Muga ».
+    const tokens = line.split(' ');
+    const start = Math.max(0, tokens.findIndex((token) => normalizeLabelText(token).split(' ').includes(keyword[1])));
+    const name = tokens.slice(start).join(' ').replace(/[^\p{L}\p{N}'’ -]+/gu, ' ').replace(/\s+/g, ' ').trim();
+    if (name.split(' ').length >= 2 && name.length <= 45) return toTitleCase(name);
+  }
+  return pickDomainLine(lines, appellation);
+}
+
+/** « TERRE DE SCHISTES » → « Terre de Schistes » ; « BODEGAS Y VIÑEDOS » → « Bodegas y Viñedos ». */
 export function toTitleCase(value: string): string {
-  const minor = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'et', 'en', 'sur', 'aux']);
+  const minor = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'et', 'en', 'sur', 'aux', 'del', 'los', 'las', 'el', ...SPANISH_NAME_JOINERS]);
   const capitalize = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
   return value
     .toLowerCase()
