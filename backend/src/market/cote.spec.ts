@@ -142,7 +142,7 @@ describe('cote — date d’estimation (asOf)', () => {
       lot(0, 1, { priceEur75cl: null }),
     ];
     const cote = computeCote(lots, { asOf: AS_OF });
-    expect(cote).toMatchObject({ basis: 'ventes-conclues', lotsCount: 3, salesCount: 3, mid: 110, excluded: { notRealized: 2, withoutPrice: 1, tooOld: 1, future: 1 } });
+    expect(cote).toMatchObject({ basis: 'ventes-conclues', lotsCount: 3, salesCount: 3, mid: 110, excluded: { notRealized: 1, licence: 1, withoutPrice: 1, tooOld: 1, future: 1 } });
     // Rejeu sans fuite : à la date d'une vente, ses propres lots ne comptent pas (tolérance 0).
     const replay = computeCote(lots, { asOf: `${day(20)}T00:00:00.000Z`, futureToleranceDays: 0 });
     expect(replay.comparables.map((c) => c.saleName)).toEqual(['C']);

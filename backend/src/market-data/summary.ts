@@ -1,4 +1,4 @@
-import { COTE_LOOKBACK_DAYS, computeCote, countDistinctSales, median, netPriceEur75cl, saleKeyOf, type CoteLot } from '../market/cote';
+import { COTE_LOOKBACK_DAYS, computeCote, countDistinctSales, licenceExclusion, licenceNote, median, netPriceEur75cl, saleKeyOf, type CoteLot } from '../market/cote';
 import { MIN_BOTTLE_PRICE_EUR } from '../shared/eligibility';
 import { REALIZED_KINDS } from './contract';
 import { sha256Hex } from './dedup';
@@ -142,7 +142,9 @@ export function computeSummary(wineVintageId: string, observations: SummaryObser
   const computedAt = nowDate.toISOString();
   const valid = observations.filter((o) => o.wineVintageId === wineVintageId && ageDays(o.observedAt, now) >= -1);
   const realizedAll = valid.filter((o) => REALIZED.has(o.kind)).sort((a, b) => b.observedAt.localeCompare(a.observedAt));
-  const realized = realizedAll.filter((o) => ageDays(o.observedAt, now) <= REALIZED_LOOKBACK_DAYS);
+  // Prix exclus de toute modélisation par leur licence (eBay, #69) : ni cote, ni tendance, ni liquidité.
+  const modelled = realizedAll.filter((o) => !licenceExclusion(o));
+  const realized = modelled.filter((o) => ageDays(o.observedAt, now) <= REALIZED_LOOKBACK_DAYS);
   const byId = new Map(realizedAll.map((o) => [o.id, o]));
 
   // Fenêtre de 36 mois et dates futures : appliquées par le calcul unique (au jour près).
@@ -169,7 +171,7 @@ export function computeSummary(wineVintageId: string, observations: SummaryObser
   const insufficientReason = quoted
     ? null
     : cote.lotsCount === 0
-      ? `Aucune vente conclue sur ${REALIZED_LOOKBACK_DAYS / 365} ans (minimum 3 ventes distinctes) : prix marchands et annonces ne sont pas des ventes.`
+      ? `Aucune vente conclue sur ${REALIZED_LOOKBACK_DAYS / 365} ans (minimum 3 ventes distinctes) : prix marchands et annonces ne sont pas des ventes.${licenceNote(cote.excluded.licence)}`
       : cote.insufficientReason;
 
   const lastSale = realizedAll[0];
@@ -211,8 +213,8 @@ export function computeSummary(wineVintageId: string, observations: SummaryObser
     exchange_bid_eur: bid ? bid.priceEur75cl : null,
     exchange_offer_eur: offer ? offer.priceEur75cl : null,
     trend_12m_pct: trend12mPct(realized, now),
-    // Sans aucune vente conclue connue, la liquidité est inconnue (null), pas nulle.
-    liquidity_score: realizedAll.length ? liquidityScore(realized, now) : null,
+    // Sans aucune vente conclue connue (hors eBay), la liquidité est inconnue (null), pas nulle.
+    liquidity_score: modelled.length ? liquidityScore(realized, now) : null,
     method_version: SUMMARY_METHOD_VERSION,
     computed_at: computedAt,
   };

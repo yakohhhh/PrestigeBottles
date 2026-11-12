@@ -26,8 +26,16 @@ reports/                       # rapports + contre-signature expert (#78)
   `createMarketSources()`). Quand Supabase est configuré, `SupabaseObservationsSource`
   fournit les **ventes conclues** réellement ingérées par les connecteurs de
   `backend/src/market-data/` (enchères sous licence ou importées, transactions
-  Liv-ex, ventes eBay Marketplace Insights, ventes de la plateforme) sur 36 mois.
+  Liv-ex, ventes de la plateforme) sur 36 mois.
   Prix marchands, annonces et cotations de bourse n'en font jamais partie.
+- **eBay exclu des cotes** (#69) : la licence de l'API eBay interdit de
+  modéliser des prix. `COTE_EXCLUDED_SOURCES` (`cote.ts`) écarte toute
+  observation de la source `ebay` (annonces comme ventes Marketplace
+  Insights), et tout lieu ramené à la maison « eBay », de la cote, de la
+  tendance et de la liquidité, dans la cave, la synthèse et la fiche marché
+  (`market/ebay-exclusion.spec.ts`). Elles restent affichées comme contexte
+  (annonces, dernière vente). Les ventes de la plateforme (`vente_plateforme`)
+  restent admises.
   Appariement prudent (nom exact, ou similarité trigramme ≥ 0,6 avec marge sur le
   second candidat), sinon aucun comparable. Sans Supabase, `MemoryObservationsSource`
   applique les mêmes règles aux ventes du stockage mémoire des données de marché

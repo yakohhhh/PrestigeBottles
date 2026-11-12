@@ -57,6 +57,20 @@ export const COTE_KINDS: readonly ObservationKind[] = [
   'vente_plateforme',
 ];
 const COTE_KIND_SET = new Set<string>(COTE_KINDS);
+
+/**
+ * Sources dont les prix n'entrent dans AUCUNE cote (#69), quelle que soit leur
+ * nature : la licence de l'API eBay interdit de s'en servir pour modéliser
+ * des prix (« model prices », eBay API License Agreement). Une observation eBay
+ * (annonce ou vente Marketplace Insights) reste affichée comme contexte, jamais
+ * dans une cote, une tendance ou une liquidité. Les ventes de la plateforme
+ * (`vente_plateforme`, source `prestige-bottles`) restent admises.
+ */
+export const COTE_EXCLUDED_SOURCES: Readonly<Record<string, string>> = {
+  ebay: "licence de l'API eBay : pas de modélisation de prix",
+};
+/** Maisons (table libellé → maison) exclues de même, quelle que soit la source qui rapporte le prix. */
+const COTE_EXCLUDED_HOUSES = new Set(['eBay']);
 const AUCTION_KINDS = new Set<string>(['enchere_marteau', 'enchere_frais_inclus']);
 const EXCHANGE_KINDS = new Set<string>(['transaction_bourse']);
 const MARKETPLACE_KINDS = new Set<string>(['vente_marketplace', 'vente_plateforme']);
@@ -125,6 +139,8 @@ export interface CoteConfidence {
 export interface CoteExclusions {
   /** Natures qui ne sont pas des ventes conclues (prix de détail, offres, annonces). */
   notRealized: number;
+  /** Sources dont la licence interdit la modélisation de prix (eBay, #69). */
+  licence: number;
   withoutPrice: number;
   tooOld: number;
   future: number;
@@ -339,6 +355,16 @@ export function meetsCoteRule(lots: number, sales: number, rule: { minLots?: num
   return lots >= (rule.minLots ?? COTE_MIN_LOTS) && sales >= (rule.minDistinctSales ?? COTE_MIN_DISTINCT_SALES);
 }
 
+/**
+ * Motif d'exclusion d'un lot par sa licence (#69), ou null : source exclue
+ * (`COTE_EXCLUDED_SOURCES`) ou lieu ramené à une maison exclue (eBay).
+ */
+export function licenceExclusion(lot: Pick<CoteLot, 'sourceId' | 'venue'>): string | null {
+  const bySource = COTE_EXCLUDED_SOURCES[lot.sourceId];
+  if (bySource) return bySource;
+  return lot.venue && COTE_EXCLUDED_HOUSES.has(houseOf(lot.venue, lot.sourceId)) ? COTE_EXCLUDED_SOURCES.ebay : null;
+}
+
 /** Nature admise dans une cote (vente conclue). Null : vente de nature non précisée (jeu local). */
 export function isCoteKind(kind: string | null | undefined): boolean {
   return kind === null || kind === undefined || COTE_KIND_SET.has(kind);
@@ -464,6 +490,11 @@ function ruleText(minLots: number, minSales: number, lookbackDays: number): stri
   return `minimum ${minLots} lots et ${minSales} ventes distinctes sur ${decimal(lookbackDays / 365, 0)} ans`;
 }
 
+/** Mention des prix écartés par leur licence (eBay, #69), à la suite d'un motif. */
+export function licenceNote(count: number): string {
+  return count > 0 ? ` ${plural(count, 'prix eBay non retenu', 'prix eBay non retenus')} : la licence de l'API eBay interdit la modélisation de prix.` : '';
+}
+
 /** Motif lisible de l'absence de cote (« données insuffisantes »). */
 export function insufficientCoteReason(lots: number, sales: number, rule: { minLots?: number; minDistinctSales?: number; lookbackDays?: number } = {}): string {
   const minLots = rule.minLots ?? COTE_MIN_LOTS;
@@ -489,9 +520,13 @@ export function computeCote(lots: readonly CoteLot[], options: CoteOptions): Cot
   const tolerance = (options.futureToleranceDays ?? FUTURE_TOLERANCE_DAYS) * DAY;
   const bySale = (options.weighting ?? 'vente') === 'vente';
 
-  const excluded: CoteExclusions = { notRealized: 0, withoutPrice: 0, tooOld: 0, future: 0 };
+  const excluded: CoteExclusions = { notRealized: 0, licence: 0, withoutPrice: 0, tooOld: 0, future: 0 };
   const kept: { lot: CoteLot; price: number; time: number; day: string }[] = [];
   for (const lot of lots) {
+    if (licenceExclusion(lot)) {
+      excluded.licence += 1;
+      continue;
+    }
     if (!isCoteKind(lot.kind)) {
       excluded.notRealized += 1;
       continue;
@@ -568,6 +603,7 @@ export function computeCote(lots: readonly CoteLot[], options: CoteOptions): Cot
   );
   const dropped = [
     excluded.notRealized ? `${excluded.notRealized} qui ne sont pas des ventes conclues` : '',
+    excluded.licence ? `${excluded.licence} eBay (licence de l'API : pas de modélisation de prix)` : '',
     excluded.withoutPrice ? `${excluded.withoutPrice} sans prix comparable` : '',
     excluded.tooOld ? `${excluded.tooOld} de plus de ${decimal(lookbackDays / 365, 0)} ans` : '',
     excluded.future ? `${excluded.future} postérieure(s) à la date d'estimation` : '',
@@ -609,7 +645,7 @@ export function computeCote(lots: readonly CoteLot[], options: CoteOptions): Cot
       explanation.push(`Lieux de vente : ${countries.length ? countries.join(', ') : 'pays non publié'} ; devises publiées : ${currencies.length ? currencies.join(', ') : 'non précisées'}.`);
     }
   } else {
-    insufficientReason = insufficientCoteReason(lotsCount, salesCount, { minLots, minDistinctSales: minSales, lookbackDays });
+    insufficientReason = insufficientCoteReason(lotsCount, salesCount, { minLots, minDistinctSales: minSales, lookbackDays }) + licenceNote(excluded.licence);
     explanation.push(insufficientReason);
   }
   if (unknownPremiums > 0) explanation.push(`${plural(unknownPremiums, 'prix marteau')} sans taux de frais acheteur connu : pris tels quels (borne basse).`);
