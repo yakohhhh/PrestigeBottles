@@ -197,6 +197,53 @@ Le pipeline commun s'applique (voir [pipeline-donnees.md](pipeline-donnees.md),
 - **Fraîcheur** : le jeu ne se met à jour qu'en revue de code. Il amorce la
   base ; il ne remplace ni un flux licencié ni les ventes de la plateforme.
 
+## Contrôle de cohérence : fausses alertes mesurées
+
+Le contrôle d'authenticité (`backend/src/market/authenticity.ts`, #73) suspend
+la valorisation d'une bouteille incohérente. Chaque règle cite sa source dans
+le verdict (`flags[].source` : texte réglementaire avec URL et clause,
+référentiel, règle interne dite comme telle, contrôle logique) :
+
+- **NV** : autorisé pour les champagnes et effervescents, et pour les cuvées
+  multi-millésimes marquées `nvAllowed` dans le référentiel (Vega Sicilia
+  Único Reserva Especial, « un vino sin añada », fiche du producteur) ; un NV
+  portant une mention de vieillissement espagnole est signalé (RD 1363/2011,
+  art. 23 : année de récolte obligatoire avec « crianza », « reserva »,
+  « gran reserva ») ;
+- **domaine / DO** : région et appellation comparées à celles du référentiel
+  (la table interne `KNOWN_DOMAINS` ne sert plus qu'aux vins absents du
+  référentiel) ;
+- **millésime trop récent pour la mention** : durées minimales des cahiers
+  des charges lus le 2026-11-12, comptées au plus tôt du 1er octobre de
+  l'année de vendange — Rioja (pliego DOCa Rioja, § 3 c : Gran Reserva tinto
+  60 mois dont 24 en barrique et 24 en bouteille ; Reserva 36 ; Crianza 24)
+  et Ribera del Duero (pliego DOP, b.2 : Gran Reserva 60 mois dont 24 en
+  barrique ; cómputo jamais avant le 1er octobre de la vendange). Pour Rioja,
+  le pliego renvoie le début du cómputo aux accords du Consejo Regulador :
+  le 1er octobre est une hypothèse prudente, **à vérifier**. Priorat, Toro et
+  Castilla y León ne sont pas couverts (aucun cahier des charges lu) ;
+- aucune liste de « faux connus » : le signal « millésime réputé faible
+  vendu au-dessus du marché » reste un signal de prix (liste interne non
+  sourcée).
+
+Faute de corpus de bouteilles réelles (#86), le taux de fausses alertes est
+mesuré sur des vins dont l'authenticité n'est pas en cause
+(`backend/src/market/authenticity-corpus.spec.ts`, qui échoue si ces nombres
+ne correspondent plus) :
+
+<!-- fausses-alertes:debut (vérifié par authenticity-corpus.spec.ts) -->
+
+- couples vin × millésime du jeu `faits-publics` (370), lus à la date de leur première observation : 0 incohérence (0,0 %) ; 8 recommandations d'expertise (millésime antérieur à 1900, avertissement `millesime-improbable`), soit 2,2 % de signaux au total ;
+- vins du référentiel sous leur nom et chacun de leurs alias, en 2015 et en NV quand il est autorisé (327 cas) : 0 alerte (0,0 %).
+
+<!-- fausses-alertes:fin -->
+
+Avant ces règles, la même mesure donnait 1 incohérence sur les couples du
+jeu (Vega Sicilia Único Reserva Especial NV, « NV hors Champagne ») et
+3 alertes sur 327 cas du référentiel (la Reserva Especial NV sous ses trois
+libellés). Ce taux ne dit rien des saisies réelles des membres (appellation
+libre, fautes de frappe) : il sera remesuré sur le corpus de #86.
+
 ## Mise à jour mensuelle
 
 Le jeu ne se met pas à jour tout seul : chaque nouveau fait doit être relevé,
