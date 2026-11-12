@@ -36,6 +36,8 @@ const LEGAL_LINES = [
   'Vino de la Tierra',
   'Vino de Pago',
   'Mis en bouteille au château',
+  'Contains sulphites',
+  'Estate bottled by',
 ];
 
 describe('vocabulaire espagnol versionné', () => {

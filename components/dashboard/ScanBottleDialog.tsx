@@ -17,7 +17,17 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { scanLabel, createBottle, ScanResult, Bottle, Region } from "@/lib/api";
+import {
+  scanLabel,
+  createBottle,
+  fetchScanQuote,
+  ScanResult,
+  ScanCandidate,
+  ScanOutcome,
+  ScanValuation,
+  Bottle,
+  Region,
+} from "@/lib/api";
 
 type Step = "upload" | "camera" | "processing" | "result" | "error";
 
@@ -36,6 +46,29 @@ export function parseDeclaredValue(raw: string): number | null {
 
 const eur = (value: number) => `${value.toLocaleString("fr-FR")} €`;
 
+/** Libellé et couleurs de la décision du scan (#209). */
+export const DECISION_DISPLAY: Record<ScanOutcome, { label: string; className: string }> = {
+  confirmer: { label: "Vin identifié", className: "bg-green-100 text-green-700" },
+  corriger: { label: "À vérifier", className: "bg-amber-100 text-amber-700" },
+  "s'abstenir": { label: "Non identifié", className: "bg-red-100 text-red-700" },
+};
+
+interface Draft {
+  nom: string;
+  appellation: string;
+  millesime: string;
+}
+
+/** La fiche ajoutée diffère de la proposition du scan (nom, appellation ou millésime). */
+export function draftCorrected(initial: Draft, final: Draft): boolean {
+  const clean = (value: string) => value.trim().toUpperCase();
+  return (
+    clean(initial.nom) !== clean(final.nom) ||
+    clean(initial.appellation) !== clean(final.appellation) ||
+    clean(initial.millesime) !== clean(final.millesime)
+  );
+}
+
 /** Contenance lue : « 75 cl », « Magnum 1,5 L »… */
 export function formatLabel(volumeMl: number): string {
   if (volumeMl === 1500) return "Magnum 1,5 L";
@@ -51,7 +84,13 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
   const [quantite, setQuantite] = useState(1);
   // Résultat corrigeable avant l'ajout : l'OCR peut se tromper et une
   // contre-étiquette n'indique souvent pas le millésime.
-  const [draft, setDraft] = useState({ nom: "", appellation: "", millesime: "" });
+  const [draft, setDraft] = useState<Draft>({ nom: "", appellation: "", millesime: "" });
+  // Proposition initiale du scan : sert à savoir si l'utilisateur l'a corrigée.
+  const [initialDraft, setInitialDraft] = useState<Draft>({ nom: "", appellation: "", millesime: "" });
+  // Vin du référentiel retenu : confirmé par le scan ou choisi parmi les candidats.
+  const [selectedWineId, setSelectedWineId] = useState<string | null>(null);
+  // Cote demandée par l'identifiant du vin après un choix ou un millésime saisi.
+  const [quote, setQuote] = useState<{ key: string; valuation: ScanValuation | null; loading: boolean; error?: string } | null>(null);
   // Valeur déclarée par le propriétaire (prix d'achat) : jamais déduite du scan.
   const [valeurDeclaree, setValeurDeclaree] = useState("");
   const [isDragging, setIsDragging] = useState(false);
@@ -89,11 +128,17 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
     try {
       const result = await scanLabel(file);
       setScanResult(result);
-      setDraft({
-        nom: result.scanData.detectedDomain === "Domaine Inconnu" ? "" : result.scanData.detectedDomain,
-        appellation: result.scanData.detectedAppellation === "Inconnu" ? "" : result.scanData.detectedAppellation,
+      // S'abstenir : rien n'est pré-rempli, la fiche est à saisir.
+      const abstain = result.scanData.decision?.outcome === "s'abstenir";
+      const proposal: Draft = {
+        nom: abstain || result.scanData.detectedDomain === "Domaine Inconnu" ? "" : result.scanData.detectedDomain,
+        appellation: abstain || result.scanData.detectedAppellation === "Inconnu" ? "" : result.scanData.detectedAppellation,
         millesime: result.scanData.detectedVintage ? String(result.scanData.detectedVintage) : "",
-      });
+      };
+      setDraft(proposal);
+      setInitialDraft(proposal);
+      setSelectedWineId(result.scanData.wineId ?? null);
+      setQuote(null);
       setStep("result");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Erreur inconnue";
@@ -196,6 +241,78 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
     declaredValue !== null &&
     !scanResult?.scanData.outOfScope;
 
+  const quoteKey = (wineId: string | null, millesime: string) =>
+    wineId && millesimePattern.test(millesime.trim()) ? `${wineId}|${millesime.trim().toUpperCase()}` : null;
+
+  /** Cote par l'identifiant du vin, jamais avant le choix de la cuvée. */
+  const requestQuote = (wineId: string | null, millesime: string) => {
+    const key = quoteKey(wineId, millesime);
+    const scanKey = scanResult?.scanData.wineId && scanResult.scanData.detectedVintage
+      ? `${scanResult.scanData.wineId}|${scanResult.scanData.detectedVintage}`
+      : null;
+    if (!key || !wineId || key === scanKey) {
+      setQuote(null);
+      return;
+    }
+    setQuote({ key, valuation: null, loading: true });
+    fetchScanQuote(wineId, millesime.trim().toUpperCase(), scanResult?.scanData.format?.format ?? null)
+      .then((valuation) => setQuote((current) => (current?.key === key ? { key, valuation, loading: false } : current)))
+      .catch((err) =>
+        setQuote((current) =>
+          current?.key === key
+            ? { key, valuation: null, loading: false, error: err instanceof Error ? err.message : "Cote indisponible" }
+            : current
+        )
+      );
+  };
+
+  const candidates: ScanCandidate[] = scanResult?.scanData.candidates ?? [];
+  const selectedCandidate = candidates.find((c) => c.wineId === selectedWineId) ?? null;
+
+  const selectCandidate = (candidate: ScanCandidate) => {
+    setSelectedWineId(candidate.wineId);
+    const next = { ...draft, nom: candidate.name, appellation: candidate.appellation ?? draft.appellation };
+    setDraft(next);
+    requestQuote(candidate.wineId, next.millesime);
+  };
+
+  const changeNom = (value: string) => {
+    setDraft((d) => ({ ...d, nom: value }));
+    // Nom modifié : le vin retenu ne correspond plus, sa cote non plus.
+    if (selectedWineId && value.trim() !== (selectedCandidate?.name ?? initialDraft.nom).trim()) {
+      setSelectedWineId(null);
+      setQuote(null);
+    }
+  };
+
+  const changeMillesime = (value: string) => {
+    setDraft((d) => ({ ...d, millesime: value }));
+    requestQuote(selectedWineId, value);
+  };
+
+  // Cote affichée : celle du scan (cuvée confirmée, millésime lu), sinon celle
+  // demandée après le choix ; sinon la raison de son absence.
+  const currentKey = quoteKey(selectedWineId, draft.millesime);
+  const scanValuationApplies =
+    !!scanResult &&
+    !scanResult.valuation.pending &&
+    (!scanResult.scanData.wineId ||
+      currentKey === `${scanResult.scanData.wineId}|${scanResult.scanData.detectedVintage ?? ""}`);
+  const displayedValuation: ScanValuation | null = scanValuationApplies
+    ? scanResult!.valuation
+    : quote && quote.key === currentKey
+    ? quote.valuation
+    : null;
+  const pendingReason = !displayedValuation
+    ? quote?.key === currentKey && quote?.error
+      ? quote.error
+      : quote?.key === currentKey && quote?.loading
+      ? "Calcul de la cote…"
+      : !selectedWineId
+      ? scanResult?.valuation.insufficientReason ?? "Choisissez la cuvée pour obtenir la cote."
+      : "Saisissez le millésime pour obtenir la cote."
+    : null;
+
   const handleConfirm = async () => {
     if (!scanResult || !draftComplete) return;
     setAdding(true);
@@ -204,7 +321,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
       const bottle = await createBottle({
         nom: draft.nom.trim(),
         appellation: draft.appellation.trim() || draft.nom.trim(),
-        region: scanData.detectedRegion as Region,
+        region: (selectedCandidate?.region ?? scanData.detectedRegion) as Region,
         millesime: draft.millesime.trim().toUpperCase(),
         // Code-barres lu : la fiche de la bouteille s'en sert pour retrouver ses prix.
         ...(scanData.barcode ? { barcode: scanData.barcode } : {}),
@@ -217,6 +334,13 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
         confiance: 0,
         liquidite: 0,
         tendance12m: 0,
+        // Trace du scan (#209) : décision affichée, sa raison, le vin retenu.
+        ...(scanData.decision
+          ? { scanDecision: scanData.decision.outcome, scanDecisionReason: scanData.decision.reason.slice(0, 500) }
+          : {}),
+        ...(selectedWineId ? { scanWineId: selectedWineId } : {}),
+        ...(scanData.engine ? { scanEngine: scanData.engine } : {}),
+        scanCorrected: draftCorrected(initialDraft, draft),
       });
       onBottleAdded(bottle);
       onClose();
@@ -233,6 +357,8 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
     setStep("upload");
     setPreview(null);
     setScanResult(null);
+    setSelectedWineId(null);
+    setQuote(null);
     setValeurDeclaree("");
     setError(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
@@ -385,18 +511,17 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                     <h3 className="text-base font-bold text-charcoal leading-tight">
                       {draft.nom || "Bouteille non identifiée"}
                     </h3>
-                    <span
-                      className={cn(
-                        "text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0",
-                        scanResult.scanData.confidence >= 70
-                          ? "bg-green-100 text-green-700"
-                          : scanResult.scanData.confidence >= 45
-                          ? "bg-amber-100 text-amber-700"
-                          : "bg-red-100 text-red-700"
-                      )}
-                    >
-                      {scanResult.scanData.confidence}% OCR
-                    </span>
+                    {scanResult.scanData.decision && (
+                      <span
+                        data-testid="scan-decision"
+                        className={cn(
+                          "text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0",
+                          DECISION_DISPLAY[scanResult.scanData.decision.outcome].className
+                        )}
+                      >
+                        {DECISION_DISPLAY[scanResult.scanData.decision.outcome].label}
+                      </span>
+                    )}
                   </div>
                   <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5">
                     {scanResult.scanData.detectedVintage && (
@@ -440,6 +565,46 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                 </div>
               </div>
 
+              {scanResult.scanData.decision && (
+                <p role="status" className="rounded-lg bg-surface-bg px-3 py-2 text-xs text-charcoal">
+                  {scanResult.scanData.decision.reason}
+                </p>
+              )}
+
+              {/* Cuvées candidates : choix explicite, aucune cote avant ce choix */}
+              {scanResult.scanData.decision?.outcome !== "confirmer" && candidates.length > 0 && (
+                <fieldset className="space-y-1.5">
+                  <legend className="text-xs font-medium text-charcoal">
+                    {candidates.length > 1 ? "Choisissez la cuvée" : "Proposition à valider"}
+                  </legend>
+                  {candidates.map((candidate) => (
+                    <label
+                      key={candidate.wineId}
+                      className={cn(
+                        "flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-xs",
+                        selectedWineId === candidate.wineId ? "border-wine bg-wine/5" : "border-surface-border"
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name="cuvee"
+                        value={candidate.wineId}
+                        checked={selectedWineId === candidate.wineId}
+                        onChange={() => selectCandidate(candidate)}
+                        className="mt-0.5"
+                      />
+                      <span>
+                        <span className="font-semibold text-charcoal">{candidate.name}</span>
+                        <span className="block text-[11px] text-slate">
+                          {candidate.producer}
+                          {candidate.appellation ? ` · ${candidate.appellation}` : ""}
+                        </span>
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
+              )}
+
               {scanResult.scanData.outOfScope && (
                 <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
                   Ce code-barres correspond à un spiritueux : Prestige Bottles ne suit que les vins et champagnes.
@@ -453,7 +618,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                   Nom du vin
                   <Input
                     value={draft.nom}
-                    onChange={(e) => setDraft((d) => ({ ...d, nom: e.target.value }))}
+                    onChange={(e) => changeNom(e.target.value)}
                     placeholder="Château, domaine ou cuvée"
                     className="border-surface-border text-sm font-normal"
                   />
@@ -471,7 +636,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                   Millésime
                   <Input
                     value={draft.millesime}
-                    onChange={(e) => setDraft((d) => ({ ...d, millesime: e.target.value }))}
+                    onChange={(e) => changeMillesime(e.target.value)}
                     placeholder="2018 ou NV"
                     inputMode="numeric"
                     aria-invalid={draftMillesimeInvalid}
@@ -488,38 +653,39 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
               )}
 
               {/* Cote de marché : uniquement issue des ventes comparables */}
-              {scanResult.valuation.basis === "ventes-comparables" &&
-              scanResult.valuation.estimatedMid !== null ? (
+              {displayedValuation &&
+              displayedValuation.basis === "ventes-comparables" &&
+              displayedValuation.estimatedMid !== null ? (
                 <section aria-label="Cote de marché" className="space-y-1.5">
                   <div className="bg-surface-bg rounded-xl p-4 grid grid-cols-3 gap-3">
                     <div className="text-center">
                       <p className="text-[10px] text-slate uppercase tracking-wide mb-0.5">Bas</p>
                       <p className="text-sm font-bold text-charcoal font-mono">
-                        {scanResult.valuation.estimatedLow !== null ? eur(scanResult.valuation.estimatedLow) : "—"}
+                        {displayedValuation.estimatedLow !== null ? eur(displayedValuation.estimatedLow) : "—"}
                       </p>
                     </div>
                     <div className="text-center border-x border-surface-border">
                       <p className="text-[10px] text-slate uppercase tracking-wide mb-0.5">Cote de marché</p>
-                      <p className="text-lg font-bold text-wine font-mono">{eur(scanResult.valuation.estimatedMid)}</p>
+                      <p className="text-lg font-bold text-wine font-mono">{eur(displayedValuation.estimatedMid)}</p>
                     </div>
                     <div className="text-center">
                       <p className="text-[10px] text-slate uppercase tracking-wide mb-0.5">Haut</p>
                       <p className="text-sm font-bold text-charcoal font-mono">
-                        {scanResult.valuation.estimatedHigh !== null ? eur(scanResult.valuation.estimatedHigh) : "—"}
+                        {displayedValuation.estimatedHigh !== null ? eur(displayedValuation.estimatedHigh) : "—"}
                       </p>
                     </div>
                   </div>
                   <p className="text-[11px] text-slate">
-                    Médiane de {scanResult.valuation.comparablesCount} ventes comparables conclues
-                    {scanResult.valuation.sources.length > 0 && ` (${scanResult.valuation.sources.join(", ")})`}.
-                    {scanResult.valuation.formatFactor && scanResult.valuation.formatFactor !== 1
-                      ? ` Cote du format ${scanResult.valuation.format} (${scanResult.valuation.formatFactor.toLocaleString("fr-FR")} × l'équivalent 75 cl).`
-                      : scanResult.valuation.formatAssumed
+                    Médiane de {displayedValuation.comparablesCount} ventes comparables conclues
+                    {displayedValuation.sources.length > 0 && ` (${displayedValuation.sources.join(", ")})`}.
+                    {displayedValuation.formatFactor && displayedValuation.formatFactor !== 1
+                      ? ` Cote du format ${displayedValuation.format} (${displayedValuation.formatFactor.toLocaleString("fr-FR")} × l'équivalent 75 cl).`
+                      : displayedValuation.formatAssumed
                       ? " Cote d'une bouteille de 75 cl (contenance non lue sur l'étiquette)."
                       : ""}
                   </p>
                 </section>
-              ) : (
+              ) : displayedValuation ? (
                 <div
                   role="status"
                   className="flex items-start gap-2.5 rounded-xl border border-surface-border bg-surface-bg p-3"
@@ -528,15 +694,24 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                   <div>
                     <p className="text-xs font-semibold text-charcoal">
                       Cote de marché : données insuffisantes
-                      {scanResult.valuation.comparablesCount === 0
+                      {displayedValuation.comparablesCount === 0
                         ? " (aucune vente comparable)"
-                        : ` (${scanResult.valuation.comparablesCount} vente${scanResult.valuation.comparablesCount > 1 ? "s" : ""} comparable${scanResult.valuation.comparablesCount > 1 ? "s" : ""}, 3 minimum)`}
+                        : ` (${displayedValuation.comparablesCount} vente${displayedValuation.comparablesCount > 1 ? "s" : ""} comparable${displayedValuation.comparablesCount > 1 ? "s" : ""}, 3 minimum)`}
                     </p>
                     <p className="mt-0.5 text-[11px] text-slate">
-                      Aucune estimation n&apos;est affichée sans ventes conclues réelles. La cote apparaîtra dès que des
-                      ventes comparables seront connues.
+                      {displayedValuation.insufficientReason ??
+                        "Aucune estimation n'est affichée sans ventes conclues réelles. La cote apparaîtra dès que des ventes comparables seront connues."}
                     </p>
                   </div>
+                </div>
+              ) : (
+                <div
+                  role="status"
+                  data-testid="cote-en-attente"
+                  className="flex items-start gap-2.5 rounded-xl border border-dashed border-surface-border p-3"
+                >
+                  <LineChart className="mt-0.5 h-4 w-4 shrink-0 text-slate" aria-hidden="true" />
+                  <p className="text-xs text-slate">Cote de marché : {pendingReason}</p>
                 </div>
               )}
 

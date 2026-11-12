@@ -2,6 +2,7 @@ import { levenshtein, normalizeLabelText, recognizeAppellation } from '../shared
 import { AgingMention, OriginLevel, QualityTier, Region } from '../shared/types';
 import { APPELLATIONS, QUALITY_KEYWORDS } from '../shared/wine-database';
 import { BOTTLE_FORMATS } from '../market/market-source.interface';
+import { REFERENTIEL_APPELLATIONS } from '../market-data/referentiel.data';
 import {
   AGING_PATTERNS,
   NON_VINTAGE_YEAR,
@@ -47,7 +48,7 @@ export function isSentenceLine(line: string): boolean {
 
 /** Mentions légales et génériques françaises qui ne nomment jamais le producteur. */
 const GENERIC_LINE =
-  /appellation|origine|controlee|protegee|mis(e)? en bouteille|produit de|product of|contient|sulfite|grand vin|vin (rouge|blanc|rose)|red wine|white wine|\bvol\b|\bcl\b|\bml\b|propriete|recoltant|negociant|imprime|\blot\b|www|http/;
+  /appellation|origine|controlee|protegee|mis(e)? en bouteille|produit de|product of|contient|contains|sulfite|sulphite|bottled by|estate bottled|grand vin|vin (rouge|blanc|rose)|red wine|white wine|\bvol\b|\bcl\b|\bml\b|propriete|recoltant|negociant|imprime|\blot\b|www|http/;
 
 /** Ligne légale ou générique (française ou espagnole), texte déjà normalisé. */
 export function isLegalLine(normalized: string): boolean {
@@ -91,16 +92,36 @@ export interface AppellationInfo {
   level: OriginLevel | null;
 }
 
+/** Niveau d'origine d'une désignation du référentiel (`AOC Grand Cru` → AOP, `DOQ` → DOCa). */
+function levelOfDesignation(designation: string | null): OriginLevel | null {
+  if (!designation) return null;
+  if (/^AOC|^AOP/.test(designation)) return 'AOP';
+  if (designation === 'DOCa' || designation === 'DOQ') return 'DOCa';
+  if (designation === 'DO') return 'DO';
+  if (designation === 'IGP' || designation === 'Vino de la Tierra') return 'IGP';
+  return null;
+}
+
 /**
- * Vocabulaire des appellations lues sur l'étiquette : AOC françaises
- * (`wine-database`) et appellations espagnoles (DO, DOCa, IGP).
+ * Vocabulaire des appellations lues sur l'étiquette, par priorité :
+ * appellations du référentiel du marché (#209), appellations espagnoles (DO,
+ * DOCa, IGP), puis AOC françaises que le référentiel ne couvre pas encore
+ * (`wine-database`). Le premier venu l'emporte pour un même nom.
  */
 const APPELLATION_VOCABULARY: AppellationInfo[] = [
-  ...Object.entries(APPELLATIONS).map(([name, data]) => ({ name, region: data.region, country: 'FR', level: 'AOP' as OriginLevel })),
+  ...REFERENTIEL_APPELLATIONS.map((row) => ({ name: row.name, region: row.region as Region, country: row.country, level: levelOfDesignation(row.designation) })),
   ...SPANISH_DENOMINATIONS.map((denomination) => ({ name: denomination.name, region: 'Autre' as Region, country: 'ES', level: denomination.level })),
+  ...Object.entries(APPELLATIONS).map(([name, data]) => ({ name, region: data.region, country: 'FR', level: 'AOP' as OriginLevel })),
 ];
-const APPELLATION_BY_KEY = new Map(APPELLATION_VOCABULARY.map((entry) => [normalizeLabelText(entry.name), entry]));
-const APPELLATION_NAMES = APPELLATION_VOCABULARY.map((entry) => entry.name);
+const APPELLATION_BY_KEY = new Map<string, AppellationInfo>();
+for (const entry of APPELLATION_VOCABULARY) {
+  const key = normalizeLabelText(entry.name);
+  const known = APPELLATION_BY_KEY.get(key);
+  // Référentiel prioritaire ; le niveau espagnol complète une désignation non mappée.
+  if (!known) APPELLATION_BY_KEY.set(key, entry);
+  else if (!known.level && entry.level) APPELLATION_BY_KEY.set(key, { ...known, level: entry.level });
+}
+const APPELLATION_NAMES = [...APPELLATION_BY_KEY.values()].map((entry) => entry.name);
 const APPELLATIONS_BY_LENGTH = [...APPELLATION_NAMES].sort((a, b) => b.length - a.length);
 
 /** Région, pays et niveau d'origine d'une appellation connue. */
@@ -239,6 +260,12 @@ const FORMAT_BY_VOLUME_ML: Record<number, keyof typeof BOTTLE_FORMATS> = {
 export interface DetectedFormat {
   format: keyof typeof BOTTLE_FORMATS | null;
   volumeMl: number;
+}
+
+/** Contenance d'un format du moteur de cote (`magnum` → 1500 ml), null s'il est inconnu. */
+export function volumeForFormat(format: string): number | null {
+  const entry = Object.entries(FORMAT_BY_VOLUME_ML).find(([, name]) => name === format);
+  return entry ? Number(entry[0]) : null;
 }
 
 /** Format du moteur de cote pour une contenance, null si elle n'est pas standard. */

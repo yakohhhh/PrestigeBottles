@@ -45,7 +45,7 @@ describe('toScanValuation — format lu (#208)', () => {
     ['imperiale', 6000, 8],
   ])('%s : cote de la 75 cl × facteur', async (format, volumeMl, factor) => {
     const estimate = await market.estimate({ nom: 'Petrus', millesime: '2010' });
-    const valuation = toScanValuation(estimate, { format, volumeMl, source: 'etiquette' });
+    const valuation = toScanValuation(estimate, { format, volumeMl });
     expect(valuation.formatFactor).toBe(factor);
     expect(valuation.estimatedMid).toBe(Math.round(estimate.estimatedMid! * factor));
     expect(valuation.estimatedLow).toBe(Math.round(estimate.estimatedLow! * factor));
@@ -55,13 +55,13 @@ describe('toScanValuation — format lu (#208)', () => {
 
   it("un magnum n'affiche jamais la cote d'une 75 cl", async () => {
     const estimate = await market.estimate({ nom: 'Petrus', millesime: '2010' });
-    const magnum = toScanValuation(estimate, { format: 'magnum', volumeMl: 1500, source: 'etiquette' });
+    const magnum = toScanValuation(estimate, { format: 'magnum', volumeMl: 1500 });
     expect(magnum.estimatedMid).not.toBe(estimate.estimatedMid);
   });
 
   it('aucune cote pour une contenance non standard (50 cl)', async () => {
     const estimate = await market.estimate({ nom: 'Petrus', millesime: '2010' });
-    const valuation = toScanValuation(estimate, { format: null, volumeMl: 500, source: 'etiquette' });
+    const valuation = toScanValuation(estimate, { format: null, volumeMl: 500 });
     expect(valuation).toMatchObject({ basis: 'donnees-insuffisantes', estimatedMid: null, estimatedLow: null, estimatedHigh: null });
     expect(valuation.insufficientReason).toContain('50 cl');
   });

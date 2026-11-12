@@ -108,8 +108,45 @@ export interface ScanFormat {
   source: 'etiquette' | 'code-barres';
 }
 
+/**
+ * Décision du scan (#209) : `confirmer` (cuvée identifiée, fiche pré-remplie),
+ * `corriger` (proposition à vérifier ou cuvée à choisir), `s'abstenir` (rien
+ * de fiable : fiche à saisir).
+ */
+export const SCAN_OUTCOMES = ['confirmer', 'corriger', "s'abstenir"] as const;
+export type ScanOutcome = (typeof SCAN_OUTCOMES)[number];
+
+export interface ScanDecision {
+  outcome: ScanOutcome;
+  /** Raison lisible, affichée et enregistrée avec la bouteille. */
+  reason: string;
+  /** Code stable de la règle appliquée (mesures, tests). */
+  code: string;
+  /** Version des seuils de décision (calibrage provisoire, docs/scan.md). */
+  thresholdsVersion: string;
+}
+
+/** Cuvée candidate du référentiel ; aucune cote avant le choix de l'utilisateur. */
+export interface ScanCandidate {
+  wineId: string;
+  name: string;
+  producer: string;
+  appellation: string | null;
+  region: Region;
+  country: string;
+  match: 'exacte' | 'approchee' | 'producteur' | 'code-barres';
+}
+
 export interface ScanData {
   rawText: string;
+  /** Décision du scan et sa raison (#209). */
+  decision?: ScanDecision;
+  /** Vin du référentiel identifié (slug), null si aucun ou cuvée à choisir. */
+  wineId?: string | null;
+  /** Producteur reconnu dans le référentiel. */
+  producer?: string | null;
+  /** Cuvées proposées (producteur multi-cuvées, lecture approchée…). */
+  candidates?: ScanCandidate[];
   /** Moteur de lecture du texte ; null si aucun n'a pu lire l'image. */
   engine?: ScanEngine | null;
   /** Mention de vieillissement (Crianza, Reserva, Gran Reserva…). */
@@ -167,6 +204,10 @@ export interface ScanValuation {
   formatFactor?: number;
   /** Format non lu sur l'étiquette : cote donnée pour une bouteille de 75 cl. */
   formatAssumed?: boolean;
+  /** Cote non calculée tant que l'utilisateur n'a pas choisi la cuvée ou saisi le millésime. */
+  pending?: boolean;
+  /** Vin du référentiel auquel la cote se rapporte. */
+  wineId?: string;
 }
 
 export interface ScanResult {
@@ -174,7 +215,7 @@ export interface ScanResult {
   valuation: ScanValuation;
 }
 
-export interface Bottle {
+export interface Bottle extends BottleScanRecord {
   id: string;
   /** Propriétaire de la bouteille : la cave est isolée par utilisateur. */
   ownerId: string;
@@ -202,7 +243,23 @@ export interface Bottle {
   custody?: BottleCustody;
 }
 
-export interface CreateBottleInput {
+/**
+ * Trace du scan enregistrée avec la bouteille (#209), à la création
+ * uniquement ; absente pour une saisie manuelle.
+ */
+export interface BottleScanRecord {
+  /** Décision affichée avant l'ajout. */
+  scanDecision?: ScanOutcome;
+  scanDecisionReason?: string;
+  /** Vin du référentiel retenu au scan (slug). */
+  scanWineId?: string;
+  /** Moteur de lecture du scan (`tesseract`, `ollama:<modèle>`). */
+  scanEngine?: string;
+  /** L'utilisateur a modifié la proposition du scan avant l'ajout. */
+  scanCorrected?: boolean;
+}
+
+export interface CreateBottleInput extends BottleScanRecord {
   nom: string;
   appellation: string;
   region: Region;

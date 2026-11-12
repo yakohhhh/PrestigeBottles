@@ -1,15 +1,17 @@
 import { MarketValuationService } from '../market/market-valuation.service';
-import { BadRequestException, Injectable, Optional } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { MetricsService } from '../metrics/metrics.service';
 import axios from 'axios';
 import sharp from 'sharp';
 import { createWorker, PSM } from 'tesseract.js';
-import { ScanData, ScanEngine, ScanFormat, ScanResult, Region, QualityTier } from '../shared/types';
-import { KNOWN_DOMAINS } from '../shared/wine-database';
-import { recognizeKnownWine } from '../shared/label-recognition';
+import { ScanData, ScanEngine, ScanFormat, ScanOutcome, ScanResult, ScanValuation, Region, QualityTier } from '../shared/types';
+import { referentielIndex } from '../shared/label-recognition';
+import { getMarketDataServices } from '../market-data/create-services';
 import type { BarcodeLookupResult } from '../market-data/contract';
 import { OpenFoodFactsClient } from '../market-data/connectors/open-food-facts';
 import { decodeBarcode } from './barcode';
+import { EMPTY_BARCODE_INDEX, LocalBarcodeIndex, StoreBarcodeIndex } from './barcode-index';
+import { BarcodeWine, Identification, identifyWine } from './scan-decision';
 import { pendingScanValuation, toScanValuation } from './scan-valuation';
 import {
   appellationInfo,
@@ -22,6 +24,7 @@ import {
   detectVintage,
   formatForVolume,
   mergeOcrTexts,
+  volumeForFormat,
   splitLines,
 } from './label-parsing';
 import { normalizeScanImage } from './scan-image';
@@ -47,6 +50,9 @@ const OCR_PASSES: { crop: 'haut' | 'entier'; width: number; psm: PSM }[] = [
   { crop: 'entier', width: 2800, psm: PSM.AUTO },
 ];
 
+/** Jeton d'injection de l'index local des codes-barres (tests). */
+export const OCR_BARCODE_INDEX = 'OCR_BARCODE_INDEX';
+
 @Injectable()
 export class OcrService {
   constructor(
@@ -56,7 +62,22 @@ export class OcrService {
     // Identification par code-barres ; désactivée dans les tests (aucun réseau)
     // et avec OCR_BARCODE_LOOKUP=0.
     @Optional() private readonly openFoodFacts?: OpenFoodFactsClient,
+    // Index local des codes-barres (référentiel du marché), avant Open Food Facts.
+    @Optional() @Inject(OCR_BARCODE_INDEX) private readonly barcodeIndex?: LocalBarcodeIndex,
   ) {}
+
+  private defaultBarcodeIndex: LocalBarcodeIndex | null = null;
+
+  /** Index injecté, sinon celui du stockage de marché (aucun dans les tests). */
+  private localBarcodeIndex(): LocalBarcodeIndex {
+    if (this.barcodeIndex) return this.barcodeIndex;
+    if (process.env.NODE_ENV === 'test') return EMPTY_BARCODE_INDEX;
+    this.defaultBarcodeIndex ??= new StoreBarcodeIndex(() => {
+      const services = getMarketDataServices();
+      return services.mode === 'aucun' ? null : services.store;
+    });
+    return this.defaultBarcodeIndex;
+  }
 
   private barcodeClient(): OpenFoodFactsClient | null {
     if (this.openFoodFacts) return this.openFoodFacts;
@@ -64,18 +85,25 @@ export class OcrService {
     return new OpenFoodFactsClient();
   }
 
-  /** Code-barres de la photo puis fiche Open Food Facts ; `null` si absent ou injoignable. */
-  private async identifyByBarcode(imageBuffer: Buffer): Promise<{ code: string; product: BarcodeLookupResult | null } | null> {
+  /**
+   * Code-barres de la photo : index local d'abord (aucun réseau), puis fiche
+   * Open Food Facts ; `null` si aucun code lisible.
+   */
+  private async identifyByBarcode(
+    imageBuffer: Buffer,
+  ): Promise<{ code: string; wine: BarcodeWine | null; product: BarcodeLookupResult | null } | null> {
     const code = await decodeBarcode(imageBuffer).catch(() => null);
     if (!code) return null;
+    const wine = await this.localBarcodeIndex().lookup(code).catch(() => null);
+    if (wine) return { code, wine, product: null };
     const client = this.barcodeClient();
-    if (!client) return { code, product: null };
+    if (!client) return { code, wine: null, product: null };
     try {
       const product = await client.lookupBarcode(code);
-      return { code, product: product.found ? product : null };
+      return { code, wine: null, product: product.found ? product : null };
     } catch (error) {
       console.warn('⚠️ Open Food Facts indisponible pour le code-barres', code, error instanceof Error ? error.message : String(error));
-      return { code, product: null };
+      return { code, wine: null, product: null };
     }
   }
 
@@ -103,46 +131,49 @@ export class OcrService {
       throw new BadRequestException('Image illisible ou format non supporté');
     });
 
-    // Le code-barres est lu en parallèle de l'OCR : il identifie la bouteille
-    // de façon fiable quand Open Food Facts la connaît.
+    // Le code-barres est lu en parallèle de l'OCR : index local d'abord, puis
+    // Open Food Facts.
     const barcodePromise = this.identifyByBarcode(image);
     const { text: rawText, engine } = await this.readLabelText(image);
 
     const modelExtraction = engine && this.ollamaEnabled ? await this.extractStructuredDataWithOllama(rawText) : null;
 
-    // Reconnaissance des vins connus, insensible aux accents et tolérante aux
-    // erreurs OCR : une étiquette « CHÂTEAU MARGAUX » (ou mal lue « CHATEAV
-    // MARGAVX ») est ramenée au domaine canonique du référentiel.
-    const recognized = recognizeKnownWine(rawText);
     const barcode = await barcodePromise;
     const product = barcode?.product ?? null;
     const lines = splitLines(rawText);
     const ocrAppellation = detectAppellation(lines);
+    const readAppellation = ocrAppellation || (product ? this.appellationFromProduct(product) : null) || modelExtraction?.detectedAppellation || null;
 
-    const domain =
-      recognized?.domain ||
-      product?.brand ||
-      modelExtraction?.detectedDomain ||
-      detectProducerLine(lines, ocrAppellation) ||
-      'Domaine Inconnu';
+    // Identification sur l'index du référentiel et décision (#209).
+    const identification = identifyWine({
+      text: rawText,
+      appellation: readAppellation,
+      producerLine: detectProducerLine(lines, ocrAppellation) || modelExtraction?.detectedDomain || product?.brand || null,
+      barcode: barcode?.code ?? null,
+      barcodeWine: barcode?.wine ?? null,
+      product: product ? { name: product.name, brand: product.brand } : null,
+      outOfScope: product?.isSpirit ?? false,
+      engine,
+    });
+    const { wine, decision } = identification;
+
+    const domain = identification.displayName || 'Domaine Inconnu';
     const agingMention = detectAgingMention(lines);
     // Millésime ancré sur « Cosecha / Añada / Vendimia » : il prime sur le modèle.
     const vintage = detectVintage(rawText) ?? modelExtraction?.detectedVintage ?? null;
-    const appellation =
-      recognized?.appellation ||
-      (product ? this.appellationFromProduct(product) : null) ||
-      modelExtraction?.detectedAppellation ||
-      ocrAppellation ||
-      'Inconnu';
+    const appellation = wine?.appellation || readAppellation || 'Inconnu';
     const quality = modelExtraction?.detectedQuality || detectQuality(lines);
-    const region = recognized?.region || modelExtraction?.detectedRegion || this.detectRegion(domain, appellation);
-    const confidence = Math.min(98, this.calculateConfidence(domain, vintage, appellation, quality) + (product ? 15 : 0));
+    const region = wine?.region || modelExtraction?.detectedRegion || appellationInfo(appellation)?.region || 'Autre';
     const format = this.scanFormat(rawText, product);
 
     const scanData: ScanData = {
       rawText,
       engine,
-      confidence,
+      decision,
+      wineId: identification.confirmed && wine ? wine.wineId : null,
+      producer: identification.producer,
+      candidates: identification.candidates,
+      confidence: this.calculateConfidence(decision.outcome, vintage, appellation, quality),
       detectedDomain: domain,
       detectedVintage: vintage,
       detectedAppellation: appellation,
@@ -157,25 +188,70 @@ export class OcrService {
       vocabularyVersion: SPANISH_VOCABULARY_VERSION,
       scannedAt: new Date().toISOString(),
       barcode: barcode?.code ?? null,
-      identifiedBy: product ? 'code-barres' : 'etiquette',
-      productName: product?.name ?? null,
+      identifiedBy: barcode?.wine || product ? 'code-barres' : 'etiquette',
+      productName: product?.name ?? barcode?.wine?.name ?? null,
       outOfScope: product?.isSpirit ?? false,
     };
 
-    if (agingMention && scanData.vintageRequired) {
-      return {
-        scanData,
-        valuation: pendingScanValuation(
-          `Mention « ${agingMention} » sans millésime lisible : saisissez le millésime pour obtenir la cote (un vin ${agingMention.toLowerCase()} n'est jamais non millésimé).`,
-          format,
-        ),
-      };
-    }
+    return { scanData, valuation: await this.scanValuation(scanData, identification, format) };
+  }
 
+  /**
+   * Cote jointe au scan : seulement pour une cuvée confirmée et un millésime
+   * lu. Sinon aucune cote, la raison seule : l'utilisateur choisit la cuvée
+   * ou saisit le millésime, puis la cote est demandée par l'identifiant du
+   * vin (`quoteWine`). Jamais de recherche par le seul nom du producteur
+   * (« Vega Sicilia » donnait l'Único).
+   */
+  private async scanValuation(scanData: ScanData, identification: Identification, format: ScanFormat | null): Promise<ScanValuation> {
+    const { agingMention } = scanData;
+    const { wine, confirmed, decision, candidates } = identification;
+    if (!confirmed || !wine) {
+      const reason =
+        decision.outcome === "s'abstenir"
+          ? "Aucune cote : la bouteille n'est pas identifiée."
+          : candidates.length > 1
+          ? "Choisissez la cuvée : aucune cote n'est calculée avant votre choix."
+          : candidates.length === 1
+          ? 'Vérifiez la cuvée proposée : la cote sera calculée après votre validation.'
+          : "Vin absent du référentiel : aucune cote n'est disponible.";
+      return pendingScanValuation(reason, format);
+    }
+    if (scanData.detectedVintage === null) {
+      return pendingScanValuation(
+        agingMention
+          ? `Mention « ${agingMention} » sans millésime lisible : saisissez le millésime pour obtenir la cote (un vin ${agingMention.toLowerCase()} n'est jamais non millésimé).`
+          : "Millésime non lu : saisissez-le (ou « NV ») pour obtenir la cote.",
+        format,
+        wine.wineId,
+      );
+    }
+    return this.valuationFor(wine, String(scanData.detectedVintage), format);
+  }
+
+  /** Cote d'un vin du référentiel, par son nom canonique (correspondance exacte des sources). */
+  private async valuationFor(wine: { wineId: string; name: string }, millesime: string, format: Pick<ScanFormat, 'format' | 'volumeMl'> | null): Promise<ScanValuation> {
     // Cote uniquement adossée aux ventes conclues : sans comparables suffisants,
     // « données insuffisantes » et aucun chiffre (pas de barème de repli).
-    const market = await this.market.estimate({ nom: domain, millesime: vintage ? String(vintage) : 'NV', appellation, detectedQuality: quality });
-    return { scanData, valuation: toScanValuation(market, format) };
+    const market = await this.market.estimate({ nom: wine.name, millesime });
+    return { ...toScanValuation(market, format), wineId: wine.wineId };
+  }
+
+  /**
+   * Cote d'une cuvée choisie ou validée après le scan, par l'identifiant du
+   * vin (slug du référentiel ou d'un vin connu par code-barres), le millésime
+   * et le format.
+   */
+  async quoteWine(wineId: string, millesime: string, format?: string | null): Promise<ScanValuation> {
+    if (!/^(\d{4}|NV)$/.test(millesime)) throw new BadRequestException('millesime doit être une année à 4 chiffres ou « NV »');
+    let volumeMl: number | null = null;
+    if (format) {
+      volumeMl = volumeForFormat(format);
+      if (volumeMl === null) throw new BadRequestException(`Format inconnu : ${format}`);
+    }
+    const wine = referentielIndex().wines.get(wineId) ?? (await this.localBarcodeIndex().findWine(wineId));
+    if (!wine) throw new NotFoundException(`Vin ${wineId} absent du référentiel`);
+    return this.valuationFor(wine, millesime, format && volumeMl !== null ? { format, volumeMl } : null);
   }
 
   /** Contenance : étiquette d'abord, sinon fiche Open Food Facts du code-barres. */
@@ -459,26 +535,17 @@ ${rawText}`;
     return qualityMap[normalized];
   }
 
-  private detectRegion(domain: string, appellation: string): Region {
-    const knownDomain = Object.entries(KNOWN_DOMAINS).find(
-      ([name]) => name.toLowerCase() === domain.toLowerCase(),
-    );
-    if (knownDomain) return knownDomain[1].region;
-    return appellationInfo(appellation)?.region ?? 'Autre';
-  }
-
-  private calculateConfidence(
-    domain: string,
-    vintage: number | null,
-    appellation: string,
-    quality: QualityTier,
-  ): number {
-    let score = 20;
-    if (domain !== 'Domaine Inconnu') score += 25;
-    if (Object.keys(KNOWN_DOMAINS).some((d) => d.toLowerCase() === domain.toLowerCase())) score += 10;
+  /**
+   * Repère d'affichage historique (0-98), conservé pour compatibilité :
+   * dérivé de la décision, ce n'est pas une probabilité. La décision et sa
+   * raison (`scanData.decision`) font foi.
+   */
+  private calculateConfidence(outcome: ScanOutcome, vintage: number | null, appellation: string, quality: QualityTier): number {
+    if (outcome === "s'abstenir") return 0;
+    let score = outcome === 'confirmer' ? 55 : 30;
     if (vintage !== null) score += 20;
     if (appellation !== 'Inconnu') score += 15;
-    if (quality !== 'Inconnu') score += 10;
+    if (quality !== 'Inconnu') score += 8;
     return Math.min(score, 98);
   }
 }

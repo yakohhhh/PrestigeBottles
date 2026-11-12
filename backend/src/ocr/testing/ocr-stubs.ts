@@ -1,5 +1,7 @@
 import { vi } from 'vitest';
 import type { MarketValuation, MarketValuationService } from '../../market/market-valuation.service';
+import type { OpenFoodFactsClient } from '../../market-data/connectors/open-food-facts';
+import type { LocalBarcodeIndex } from '../barcode-index';
 import { OcrService } from '../ocr.service';
 
 /** Valorisation du moteur pour une 75 cl (ventes ramenées à l'équivalent 75 cl). */
@@ -29,8 +31,12 @@ export function stubMarket(mid: number | null = null) {
  * Service OCR dont la lecture Tesseract est remplacée par un texte fixé :
  * aucun modèle, aucun réseau. `null` simule des modèles indisponibles.
  */
-export function ocrWithText(market: MarketValuationService, text: string | null): OcrService {
-  const service = new OcrService(market);
+export function ocrWithText(
+  market: MarketValuationService,
+  text: string | null,
+  options: { barcodeIndex?: LocalBarcodeIndex; openFoodFacts?: OpenFoodFactsClient } = {},
+): OcrService {
+  const service = new OcrService(market, undefined, options.openFoodFacts, options.barcodeIndex);
   vi.spyOn(service as unknown as { readWithTesseract: (image: Buffer) => Promise<string | null> }, 'readWithTesseract')
     .mockResolvedValue(text);
   return service;

@@ -18,7 +18,7 @@ export function formatFactor(format: string | null | undefined): number | null {
  * Une contenance non standard (50 cl…) n'a pas de cote : aucun facteur n'est
  * inventé. Format non lu : cote d'une 75 cl, signalée par `formatAssumed`.
  */
-export function toScanValuation(market: MarketValuation, scanFormat?: ScanFormat | null): ScanValuation {
+export function toScanValuation(market: MarketValuation, scanFormat?: Pick<ScanFormat, 'format' | 'volumeMl'> | null): ScanValuation {
   const base: Pick<ScanValuation, 'basis' | 'currency' | 'comparablesCount' | 'sources' | 'asOf'> = {
     basis: market.basis,
     currency: market.currency,
@@ -55,8 +55,10 @@ export function toScanValuation(market: MarketValuation, scanFormat?: ScanFormat
 }
 
 /** Cote non calculée (millésime à saisir, cuvée à choisir…) : aucun chiffre, la raison seule. */
-export function pendingScanValuation(reason: string, scanFormat?: ScanFormat | null): ScanValuation {
+export function pendingScanValuation(reason: string, scanFormat?: ScanFormat | null, wineId?: string): ScanValuation {
   return {
+    pending: true,
+    ...(wineId ? { wineId } : {}),
     basis: 'donnees-insuffisantes',
     currency: 'EUR',
     estimatedLow: null,

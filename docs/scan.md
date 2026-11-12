@@ -92,3 +92,57 @@ pris pour le millésime. Les trois erreurs restantes en `eng+fra` sont des
 « ñ » mal lus (« Vinedos », « Senorio »). Ces chiffres valent pour des
 images propres : ils ne remplacent pas la comparaison sur photos réelles
 (#86).
+
+## Décision : confirmer, corriger ou s'abstenir (#209)
+
+La cuvée est cherchée dans un **index de reconnaissance construit depuis le
+référentiel** (`referentielIndex`, `shared/label-recognition.ts`) : noms,
+alias et producteurs des vins du référentiel, espagnols compris ; les
+anciennes listes françaises codées en dur ont disparu. La correspondance
+approchée tolère un nombre d'erreurs proportionnel à la longueur du mot
+(« RIO JALON » ne devient plus Salon). Le code-barres est d'abord cherché
+dans l'**index local** (`ocr/barcode-index.ts` : codes rattachés aux vins du
+référentiel), puis seulement dans Open Food Facts.
+
+Chaque scan rend une décision et sa raison, affichées avant l'ajout
+(`ocr/scan-decision.ts`) :
+
+| Issue | Quand | Cote |
+| --- | --- | --- |
+| **confirmer** | cuvée lue exactement avec une preuve (libellé fort, producteur ou appellation compatible), ou code-barres de l'index local | calculée sur ce vin (id du référentiel) |
+| **corriger** | producteur multi-cuvées (« Vega Sicilia » → 3 cuvées proposées), cuvée ambiguë, appellation contraire, nom court sans preuve, code-barres contredit par l'étiquette | aucune avant le choix de l'utilisateur |
+| **s'abstenir** | mentions légales seules (« Contiene Sulfitos »), texte illisible, OCR indisponible, spiritueux | aucune |
+
+La bouteille n'est enregistrée qu'après validation dans le formulaire ;
+l'ajout direct `/scan-and-add` a été retiré. La décision, sa raison, le vin
+retenu, le moteur de lecture et le fait que l'utilisateur a corrigé la
+proposition sont gardés sur la bouteille (`cellar_bottles.scan_*`,
+migration `20261112000300_cave_decision_scan.sql`) pour mesurer les erreurs
+sur des scans réels.
+
+### Calibrage provisoire (corpus synthétique)
+
+Seuils `DECISION_THRESHOLDS`, version `synthetique-2026-11-12`. Corpus
+généré de façon déterministe depuis le référentiel
+(`ocr/testing/decision-corpus.ts`, 1 075 textes), mesuré par
+`scan-decision.corpus.spec.ts`. Mesure du 12/11/2026 :
+
+| Famille | Textes | confirmer | corriger | s'abstenir | Mauvais vin confirmé | Bon vin proposé |
+| --- | --- | --- | --- | --- | --- | --- |
+| propre | 155 | 155 | 0 | 0 | 0 | 155 |
+| sans accents | 155 | 155 | 0 | 0 | 0 | 155 |
+| alias | 169 | 169 | 0 | 0 | 0 | 169 |
+| erreurs OCR ≈ 10 % | 155 | 45 | 103 | 7 | 0 | 136 |
+| erreurs OCR ≈ 20 % | 155 | 17 | 112 | 26 | 0 | 93 |
+| producteur seul | 119 | 45 | 74 | 0 | 0 | 45 |
+| producteur + appellation | 119 | 66 | 53 | 0 | 0 | 66 |
+| mentions légales seules | 8 | 0 | 0 | 8 | 0 | — |
+| producteurs inventés | 16 | 0 | 16 | 0 | 0 | — |
+| noms composés hors référentiel | 16 | 0 | 16 | 0 | 0 | — |
+| autre cuvée d'un producteur connu | 8 | 0 | 8 | 0 | 0 | — |
+
+Objectif fixé : au plus 2 % de mauvais vins parmi les « confirmer » ;
+mesuré : 0 sur 652. Ce corpus est synthétique : les erreurs OCR y sont
+simulées et les textes sortent du référentiel lui-même. Le chiffre ne
+garantit rien sur des photos réelles ; le calibrage réel attend le corpus
+#86, puis les décisions enregistrées sur les bouteilles.

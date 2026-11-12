@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsNumber,
@@ -11,7 +12,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { CreateBottleInput, REGIONS, Region, WINE_COLORS, WineColor } from '../../shared/types';
+import { CreateBottleInput, REGIONS, Region, SCAN_OUTCOMES, ScanOutcome, WINE_COLORS, WineColor } from '../../shared/types';
 import { BottleConditionDto } from './bottle-condition.dto';
 
 export class CreateBottleDto implements CreateBottleInput {
@@ -77,4 +78,34 @@ export class CreateBottleDto implements CreateBottleInput {
   @ValidateNested()
   @Type(() => BottleConditionDto)
   condition?: BottleConditionDto;
+
+  // ── Trace du scan (#209), création uniquement ─────────────────────────────
+
+  /** Décision affichée avant l'ajout : confirmer, corriger ou s'abstenir. */
+  @IsOptional()
+  @IsIn(SCAN_OUTCOMES)
+  scanDecision?: ScanOutcome;
+
+  @IsOptional()
+  @IsString()
+  @Length(1, 500)
+  scanDecisionReason?: string;
+
+  /** Vin du référentiel retenu (slug). */
+  @IsOptional()
+  @Matches(/^[a-z0-9]+(-[a-z0-9]+)*$/, { message: 'scanWineId doit être un identifiant du référentiel' })
+  @Length(1, 200)
+  scanWineId?: string;
+
+  @IsOptional()
+  @Matches(/^(tesseract|ollama:[\w.:/-]{1,100})$/, { message: 'scanEngine doit valoir tesseract ou ollama:<modèle>' })
+  scanEngine?: string;
+
+  /** L'utilisateur a modifié la proposition du scan. */
+  @IsOptional()
+  @IsBoolean()
+  scanCorrected?: boolean;
 }
+
+/** Champs de la trace du scan : fixés à la création, jamais modifiés ensuite. */
+export const SCAN_RECORD_FIELDS = ['scanDecision', 'scanDecisionReason', 'scanWineId', 'scanEngine', 'scanCorrected'] as const;
