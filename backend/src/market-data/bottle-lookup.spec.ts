@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { pickMarketWine } from '../market/wine-name';
+import { BottleMarketLookupService } from './bottle-lookup.service';
+import type { ListMarketWinesParams, MarketWine } from './contract';
+import type { MarketQueryService } from './market-query.service';
 import { FaitsPublicsConnector } from './connectors/faits-publics.connector';
 import { createMarketDataServices } from './create-services';
 import { FAITS_PUBLICS_VERSION } from './faits-publics.data';
@@ -40,7 +43,11 @@ describe('pickMarketWine (bouteille de cave → vin du marché)', () => {
 
   it('un libellé partiel ne rapproche que s\'il ne désigne qu\'un vin', () => {
     expect(pickMarketWine(items, 'Cristal', '2012')).toBeNull();
-    expect(pickMarketWine(items, 'Cristal', '2008')).toBe(items[2]);
+    // « Cristal » désigne aussi Cristal Rosé (connu à un autre millésime) : ambigu même là où
+    // seul Cristal a des ventes, sinon un Cristal Rosé 2008 saisi « Cristal » prendrait sa cote (#220).
+    expect(pickMarketWine(items, 'Cristal', '2008')).toBeNull();
+    expect(pickMarketWine(items.slice(2), 'Cristal', '2008')).toBe(items[2]);
+    expect(pickMarketWine(items, 'Louis Roederer Cristal Rosé', '2008')).toBeNull();
     expect(pickMarketWine(items, 'Louis Roederer Cristal Brut Millésimé', '2008')).toBe(items[2]);
     expect(pickMarketWine(items, '  ', '2012')).toBeNull();
   });
@@ -75,4 +82,81 @@ describe('BottleMarketLookupService (mode mémoire, faits publics synchronisés)
     expect(ambiguous.match).toBeNull();
     expect(ambiguous.salesCount).toBe(0);
   });
+
+  it.each([
+    // Cas relevés sur les données (#220) : le vin voisin a des ventes à ce millésime, pas le vin saisi.
+    ['Flor de Pingus', '2019'],
+    ['Vega Sicilia Unico Reserva Especial', '2009'],
+    ['Louis Roederer Cristal Rosé', '2008'],
+  ])('« %s %s » : jamais rapprochée du vin voisin', async (name, vintage) => {
+    const services = await syncedServices();
+    const result = await services.lookup.lookup({ name, vintage });
+    expect(result.match).toBeNull();
+    expect(result.salesCount).toBe(0);
+    expect(result.sources.find((source) => source.id === 'referentiel')?.note).toMatch(/Aucune référence correspondante/);
+  });
+
+  it('« La Rioja Alta 904 2010 » (alias du référentiel) : ses ventes, celles de la Gran Reserva 904', async () => {
+    const services = await syncedServices();
+    const result = await services.lookup.lookup({ name: 'La Rioja Alta 904', vintage: '2010' });
+    expect(result.match?.wine.wineName).toBe('La Rioja Alta Gran Reserva 904');
+    expect(result.salesCount).toBe(3);
+  });
+
+  it('millésime transmis par la fiche (moteur) : ce vin-là, sans second rapprochement par nom', async () => {
+    const services = await syncedServices();
+    const page = await services.query.listWines({ search: 'La Rioja Alta Gran Reserva 904', vintage: '2010', eligibleOnly: false });
+    const rioja = page.items.find((wine) => wine.wineName === 'La Rioja Alta Gran Reserva 904')!;
+
+    // Même avec un libellé qui seul ne rapprocherait rien, la référence du moteur est suivie.
+    const linked = await services.lookup.lookup({ name: 'Rioja 904 (cave du sous-sol)', vintage: '2010', wineVintageId: rioja.wineVintageId });
+    expect(linked.match?.wine.wineVintageId).toBe(rioja.wineVintageId);
+    expect(linked.salesCount).toBe(3);
+
+    // Le moteur n'a rien retenu de sûr (null) : aucun second rapprochement par nom, même évident.
+    const none = await services.lookup.lookup({ name: 'La Rioja Alta Gran Reserva 904', vintage: '2010', wineVintageId: null });
+    expect(none.match).toBeNull();
+    expect(none.sources.find((source) => source.id === 'referentiel')?.note).toMatch(/à confirmer sur la fiche/);
+
+    // Millésime incohérent ou identifiant inconnu : aucune référence plutôt qu'un autre vin.
+    expect((await services.lookup.lookup({ name: 'La Rioja Alta 904', vintage: '2004', wineVintageId: rioja.wineVintageId })).match).toBeNull();
+    expect(
+      (await services.lookup.lookup({ name: 'La Rioja Alta 904', vintage: '2010', wineVintageId: '00000000-0000-4000-8000-000000000000' })).match,
+    ).toBeNull();
+  });
 });
+
+describe('BottleMarketLookupService : candidats complets (revue #184)', () => {
+  it('lit toutes les pages du millésime : le bon vin n\'est jamais écarté par une liste tronquée', async () => {
+    const wines: MarketWine[] = Array.from({ length: 150 }, (_, index) => ({
+      wineVintageId: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+      wineName: index === 140 ? 'Domaine Témoin Cuvée Rare' : `Domaine Témoin Cuvée ${index}`,
+      vintage: '2015',
+      producerName: 'Domaine Témoin',
+    })) as unknown as MarketWine[];
+    const listWines = vi.fn(async (params: ListMarketWinesParams) => {
+      const rows = wines.filter((wine) => !params.vintage || wine.vintage === params.vintage);
+      const size = params.pageSize ?? 20;
+      const from = ((params.page ?? 1) - 1) * size;
+      return { items: rows.slice(from, from + size), total: rows.length, page: params.page ?? 1, pageSize: size, totalPages: Math.ceil(rows.length / size) };
+    });
+    const wineDetail = vi.fn(async (id: string) => ({ wine: wines.find((wine) => wine.wineVintageId === id)!, sales: [], offers: [], listings: [], valuationHistory: [] }));
+    const query = { listWines, wineDetail, sources: async () => [] } as unknown as MarketQueryService;
+
+    const result = await new BottleMarketLookupService(query).lookup({ name: 'Domaine Témoin Cuvée Rare', vintage: '2015' });
+    expect(result.match?.wine.wineName).toBe('Domaine Témoin Cuvée Rare');
+    expect(listWines).toHaveBeenCalledWith(expect.objectContaining({ vintage: '2015', page: 2, pageSize: 100 }));
+  });
+});
+
+async function syncedServices() {
+  const services = createMarketDataServices({
+    databaseConfigured: () => false,
+    connectors: [new FaitsPublicsConnector()],
+    fetch: fakeFrankfurter,
+    sleep: async () => {},
+    now: () => NOW,
+  });
+  await services.sync.runDue();
+  return services;
+}

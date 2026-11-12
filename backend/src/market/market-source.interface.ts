@@ -68,6 +68,38 @@ export interface ComparableQuery {
 export interface MarketSource {
   readonly name: string;
   findComparables(query: ComparableQuery): Promise<ComparableSale[]>;
+  /**
+   * Millésime du référentiel auquel la source rapproche la bouteille, celui
+   * dont `findComparables` lit les ventes (même appariement, même cache).
+   * Absent pour les sources sans référentiel (jeu local de tests).
+   */
+  matchWine?(query: ComparableQuery): Promise<EngineWineMatch | null>;
+}
+
+/**
+ * Vin et millésime du référentiel retenus par le moteur pour une bouteille de
+ * cave : la fiche bouteille affiche le marché de CE millésime, jamais une
+ * seconde recherche par nom (#220).
+ */
+export interface EngineWineMatch {
+  wineId: string;
+  wineVintageId: string;
+  /** Nom canonique du vin au référentiel. */
+  wineName: string;
+  vintage: string;
+  /** `exact` / `alias` : sûrs ; `trigram` : similarité approchée, à confirmer. */
+  method: 'exact' | 'alias' | 'trigram';
+  /** 1 pour un nom ou un alias identique, sinon la similarité trigramme. */
+  confidence: number;
+}
+
+/** Premier rapprochement proposé par les sources actives, dans leur ordre (null si aucun). */
+export async function matchEngineWine(sources: readonly MarketSource[], query: ComparableQuery): Promise<EngineWineMatch | null> {
+  for (const source of sources) {
+    const match = source.matchWine ? await source.matchWine(query) : null;
+    if (match) return match;
+  }
+  return null;
 }
 
 /** Jeton d'injection de la liste des sources actives. */

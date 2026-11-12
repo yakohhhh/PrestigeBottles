@@ -68,6 +68,7 @@ export class MarketController {
   /**
    * Fiche du vin (grapeminds) pour une bouteille de cave : session requise et
    * 10 appels / minute, chaque consultation coûtant du quota grapeminds.
+   * `lang` (fr, en, es, de, it, pt ; `fr` par défaut) : langue de l'utilisateur.
    */
   @Get('wine-profile')
   @UseGuards(JwtAuthGuard)

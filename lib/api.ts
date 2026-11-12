@@ -20,6 +20,7 @@ import type {
   SyncRunSummary,
   ValuationBasis,
   WineProfile,
+  WineProfileLanguage,
   WineTypeCode,
 } from '@/backend/src/market-data/contract';
 
@@ -52,6 +53,7 @@ export type {
   WineProfile,
   WineProfileCandidate,
   WineProfileConfidence,
+  WineProfileLanguage,
   WineProfileStatus,
   WineTypeCode,
 } from '@/backend/src/market-data/contract';
@@ -465,8 +467,26 @@ export interface CellarRecommendations {
   items: RecommendationItem[];
 }
 
+/**
+ * Millésime du référentiel retenu par le moteur pour la bouteille : celui dont
+ * les ventes font la cote, et dont la fiche affiche le marché (un seul
+ * appariement, #220). `a-confirmer` : similarité approchée, à faire confirmer
+ * par le membre avant de présenter ce vin comme le sien.
+ */
+export interface BottleMarketMatch {
+  wineId: string;
+  wineVintageId: string;
+  wineName: string;
+  vintage: string;
+  method: 'exact' | 'alias' | 'trigram';
+  confidence: number;
+  status: 'certain' | 'a-confirmer';
+}
+
 export interface BottleInsight {
   bottle: Bottle;
+  /** null : aucun vin du référentiel ne correspond sans ambiguïté. */
+  marketMatch: BottleMarketMatch | null;
   valuation: {
     basis: MarketValuationBasis;
     status: 'valide' | 'donnees-insuffisantes' | 'suspendue';
@@ -799,6 +819,8 @@ export interface WineProfileParams {
   producer?: string;
   /** Vin grapeminds choisi parmi les candidats (pas de nouvelle recherche). */
   id?: number;
+  /** Langue de l'utilisateur pour les textes (`fr` par défaut côté serveur). */
+  lang?: WineProfileLanguage;
 }
 
 /**

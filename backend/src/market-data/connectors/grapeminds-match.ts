@@ -1,4 +1,4 @@
-import { normalizeWineName } from '../../market/wine-name';
+import { normalizeWineName, unexplainedWords, WINE_VARIANT_WORDS } from '../../market/wine-name';
 import type { GrapemindsSearchItem } from './grapeminds';
 
 /**
@@ -25,16 +25,28 @@ import type { GrapemindsSearchItem } from './grapeminds';
  * génériques (château, domaine, mentions de classement…), 1 sinon. Les
  * précisions entre parenthèses de la cuvée sont ignorées.
  *
+ * Vocabulaire français, espagnol, italien et portugais : « Bodegas », « Viña »,
+ * « Finca » sont des mots génériques de propriété ; « Reserva », « Gran »,
+ * « Especial », « Flor », « Crianza » désignent une AUTRE cuvée.
+ *
  * `probable` seulement si le meilleur score atteint {@link PROBABLE_THRESHOLD}
  * ET dépasse le suivant d'au moins {@link PROBABLE_MARGIN} (sinon deux vins
- * différents sont aussi plausibles l'un que l'autre) ; sous
+ * différents sont aussi plausibles l'un que l'autre) ET qu'aucun mot de
+ * variante (`WINE_VARIANT_WORDS` : rosé, reserva, especial, flor, P2…) ni
+ * aucun numéro de cuvée (904 / 890) ne sépare la demande du candidat :
+ * « Vega Sicilia Único Reserva Especial » n'est jamais « Único » probable,
+ * « Flor de Pingus » jamais « Pingus », « Cristal Rosé » jamais « Cristal ». Sous
  * {@link MATCH_FLOOR}, aucun vin n'est retenu (le membre choisit parmi les candidats).
  */
 export const PROBABLE_THRESHOLD = 0.8;
 export const PROBABLE_MARGIN = 0.05;
 export const MATCH_FLOOR = 0.5;
 
-const STOP_WORDS = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'l', 'd', 'et', 'en', 'au', 'aux', 'a', 'the', 'of']);
+const STOP_WORDS = new Set([
+  'de', 'du', 'des', 'la', 'le', 'les', 'l', 'd', 'et', 'en', 'au', 'aux', 'a', 'the', 'of',
+  // Espagnol, italien, portugais
+  'del', 'el', 'los', 'las', 'y', 'di', 'della', 'do', 'da',
+]);
 const GENERIC_WORDS = new Set([
   'chateau',
   'domaine',
@@ -60,6 +72,28 @@ const GENERIC_WORDS = new Set([
   'classe',
   'classes',
   'superieur',
+  // Espagne : propriété et mentions descriptives (« Bodegas Vega Sicilia », « Viña Tondonia »)
+  'bodega',
+  'bodegas',
+  'dominio',
+  'vina',
+  'vinas',
+  'vinedo',
+  'vinedos',
+  'finca',
+  'pago',
+  'celler',
+  'cellers',
+  'castillo',
+  'herederos',
+  'tinto',
+  'vino',
+  // Italie, Portugal
+  'tenuta',
+  'cantina',
+  'azienda',
+  'agricola',
+  'quinta',
 ]);
 /** Mots qui désignent un AUTRE vin de la même propriété (second vin, blanc, rosé…). */
 const DISTINCTIVE_WORDS = new Set([
@@ -85,6 +119,22 @@ const DISTINCTIVE_WORDS = new Set([
   'extra',
   'demi',
   'sec',
+  // Espagne : mentions d'élevage et cuvées (« Único » ≠ « Único Reserva Especial », « Pingus » ≠ « Flor de Pingus »)
+  'reserva',
+  'gran',
+  'especial',
+  'crianza',
+  'cosecha',
+  'flor',
+  'blanco',
+  'rosado',
+  'joven',
+  'roble',
+  // Éditions de champagne
+  'p2',
+  'p3',
+  'plenitude',
+  'oenotheque',
 ]);
 
 export type GrapemindsConfidence = 'probable' | 'incertain';
@@ -164,6 +214,26 @@ export function scoreGrapemindsCandidate(query: GrapemindsMatchQuery, item: Grap
   return score;
 }
 
+/**
+ * Vrai si la demande et le candidat ne s'expliquent pas mutuellement : mot de
+ * variante présent d'un seul côté (rosé, reserva, flor…), ou mot du nom
+ * demandé absent du candidat (« Mission » face à « Château Haut-Brion »,
+ * « 904 » face à « 890 »), ou mot de la cuvée absent de la demande
+ * (« Grands-Échezeaux » face à « Échezeaux »). Mentions génériques, années et
+ * fautes de frappe exceptées. Le candidat reste proposé, jamais « probable ».
+ */
+export function differsFromCandidate(query: GrapemindsMatchQuery, item: GrapemindsSearchItem): boolean {
+  const nameTokens = matchTokens(query.name);
+  const queryTokens = new Set([...nameTokens, ...matchTokens(query.producer), ...matchTokens(query.appellation)]);
+  const allTokens = new Set([...matchTokens(item.display_name), ...matchTokens(item.producer_display_name)]);
+  const cuvee = cuveeOf(item.display_name);
+  if (nameTokens.some((token) => !allTokens.has(token) && WINE_VARIANT_WORDS.has(token))) return true;
+  if (matchTokens(cuvee).some((token) => !queryTokens.has(token) && WINE_VARIANT_WORDS.has(token))) return true;
+  const candidateLabels = [item.display_name, item.producer_display_name ?? '', query.appellation ?? ''];
+  if (unexplainedWords(query.name, candidateLabels).length > 0) return true;
+  return unexplainedWords(cuvee, [query.name, query.producer ?? '', query.appellation ?? '']).length > 0;
+}
+
 /** Meilleur candidat de recherche pour une bouteille, avec un niveau de confiance explicite. */
 export function pickGrapemindsMatch(query: GrapemindsMatchQuery, candidates: readonly GrapemindsSearchItem[]): GrapemindsMatch {
   const scored = candidates
@@ -181,7 +251,7 @@ export function pickGrapemindsMatch(query: GrapemindsMatchQuery, candidates: rea
   return {
     best: first.item,
     score: Math.round(first.score * 100) / 100,
-    confidence: first.score >= PROBABLE_THRESHOLD && clear ? 'probable' : 'incertain',
+    confidence: first.score >= PROBABLE_THRESHOLD && clear && !differsFromCandidate(query, first.item) ? 'probable' : 'incertain',
     candidates: top,
   };
 }

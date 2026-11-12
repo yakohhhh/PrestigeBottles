@@ -443,6 +443,14 @@ export interface BottleMarketLookupRequest {
   name: string;
   vintage: string;
   barcode?: string;
+  /**
+   * Millésime du référentiel déjà retenu par le moteur pour cette bouteille
+   * (`BottleInsight.marketMatch`) : la recherche porte alors sur ce vin, sans
+   * second rapprochement par nom (un seul appariement pour la fiche, #220).
+   * `null` : le moteur n'a retenu aucun vin sûr (absent ou à confirmer), la
+   * recherche n'en rapproche pas d'autre. Absent : rapprochement par nom.
+   */
+  wineVintageId?: string | null;
 }
 
 /** Prix publié par Open Prices pour un code-barres (relevé en magasin ou ticket). */
@@ -490,12 +498,18 @@ export interface BottleMarketLookup {
  * `GET /market/wine-profile` (session requise) : bouteille de la cave à décrire.
  * `grapemindsId` : vin choisi par le membre parmi les candidats (pas de recherche).
  */
+/** Langues des fiches grapeminds acceptées (langue de l'utilisateur, `fr` par défaut). */
+export const WINE_PROFILE_LANGUAGES = ['fr', 'en', 'es', 'de', 'it', 'pt'] as const;
+export type WineProfileLanguage = (typeof WINE_PROFILE_LANGUAGES)[number];
+
 export interface WineProfileRequest {
   name: string;
   vintage: string;
   appellation?: string;
   producer?: string;
   grapemindsId?: number;
+  /** Langue des textes demandés à grapeminds (`lang` et `Accept-Language`), `fr` par défaut. */
+  lang?: WineProfileLanguage;
 }
 
 export type WineProfileStatus = 'ok' | 'non-configure' | 'introuvable' | 'quota-epuise' | 'non-autorise' | 'indisponible';

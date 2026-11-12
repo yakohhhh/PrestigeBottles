@@ -21,6 +21,7 @@ import { LocalSnapshotSource } from './sources/local-snapshot.source';
     MarketValuationService,
     ValuationHistoryService,
   ],
-  exports: [MarketValuationService, ValuationHistoryService],
+  // Sources exportées : les insights exposent le millésime retenu par le moteur (#220).
+  exports: [MarketValuationService, ValuationHistoryService, MARKET_SOURCES],
 })
 export class MarketModule {}
