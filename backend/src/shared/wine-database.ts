@@ -5,6 +5,11 @@ interface AppellationData {
   region: Region;
 }
 
+/**
+ * AOC françaises : contrôle d'authenticité et lecture des étiquettes pour les
+ * appellations que le référentiel du marché ne couvre pas encore
+ * (Saint-Joseph, Sancerre…). Le référentiel prime quand il les connaît.
+ */
 export const APPELLATIONS: Record<string, AppellationData> = {
   'Margaux': { tier: 3, region: 'Bordeaux' },
   'Pauillac': { tier: 3, region: 'Bordeaux' },
@@ -80,8 +85,6 @@ export const EXCEPTIONAL_VINTAGES: ReadonlySet<number> = new Set([
 
 export const WEAK_VINTAGES: number[] = [1991, 1992, 1993, 1997, 2002, 2007, 2013];
 
-export const DOMAIN_KEYWORDS = ['Chateau', 'Château', 'Domaine', 'Clos', 'Maison', 'Cave', 'Mas'];
-
 export const QUALITY_KEYWORDS: Record<string, QualityTier> = {
   'Grand Cru Classe': 'Grand Cru Classe',
   'Grand Cru Classé': 'Grand Cru Classe',
@@ -99,6 +102,12 @@ interface KnownDomain {
   region: Region;
 }
 
+/**
+ * Domaines contrôlés par l'analyse d'authenticité (`market/authenticity.ts`) :
+ * cohérence domaine / région / appellation déclarées. Le scan ne s'en sert
+ * plus : il reconnaît les vins sur l'index du référentiel du marché
+ * (`shared/label-recognition.ts`, #209).
+ */
 export const KNOWN_DOMAINS: Record<string, KnownDomain> = {
   'Chateau Margaux': { appellation: 'Margaux', region: 'Bordeaux' },
   'Chateau Latour': { appellation: 'Pauillac', region: 'Bordeaux' },
@@ -139,5 +148,6 @@ export const KNOWN_DOMAINS: Record<string, KnownDomain> = {
   'Guigal La Turque': { appellation: 'Cote-Rotie', region: 'Rhone' },
   'Chapoutier Ermitage': { appellation: 'Hermitage', region: 'Rhone' },
   'Chateau Rayas': { appellation: 'Chateauneuf-du-Pape', region: 'Rhone' },
-  'Opus One': { appellation: 'Margaux', region: 'Autre' },
+  // Opus One est un vin de Napa Valley (AVA Oakville), pas de Margaux (#209).
+  'Opus One': { appellation: 'Oakville', region: 'Autre' },
 };

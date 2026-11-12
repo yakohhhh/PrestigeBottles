@@ -131,10 +131,43 @@ export interface Bottle {
   tendance12m: number;
   addedAt: string;
   color?: string;
+  /** Trace du scan (#209) : décision affichée avant l'ajout et sa raison. */
+  scanDecision?: ScanOutcome;
+  scanDecisionReason?: string;
+  scanWineId?: string;
+  scanEngine?: string;
+  /** L'utilisateur a modifié la proposition du scan. */
+  scanCorrected?: boolean;
+}
+
+/** Décision du scan (#209) : confirmer, corriger ou s'abstenir, avec sa raison. */
+export type ScanOutcome = 'confirmer' | 'corriger' | "s'abstenir";
+
+export interface ScanDecision {
+  outcome: ScanOutcome;
+  reason: string;
+  code: string;
+  thresholdsVersion: string;
+}
+
+/** Cuvée candidate du référentiel ; sa cote n'est demandée qu'après le choix. */
+export interface ScanCandidate {
+  wineId: string;
+  name: string;
+  producer: string;
+  appellation: string | null;
+  region: Region;
+  country: string;
+  match: 'exacte' | 'approchee' | 'producteur' | 'code-barres';
 }
 
 export interface ScanData {
   rawText: string;
+  decision?: ScanDecision;
+  /** Vin du référentiel confirmé (slug), null si aucun ou cuvée à choisir. */
+  wineId?: string | null;
+  producer?: string | null;
+  candidates?: ScanCandidate[];
   confidence: number;
   detectedDomain: string;
   detectedVintage: number | null;
@@ -149,6 +182,17 @@ export interface ScanData {
   productName?: string | null;
   /** Spiritueux reconnu : hors périmètre du site. */
   outOfScope?: boolean;
+  /** Moteur de lecture : `tesseract` ou `ollama:<modèle>` ; null si aucun n'a pu lire. */
+  engine?: string | null;
+  /** Mention de vieillissement espagnole (Crianza, Reserva, Gran Reserva…). */
+  agingMention?: string | null;
+  /** Niveau d'origine lu (DO, DOCa, VP, VC, IGP, AOP). */
+  originLevel?: string | null;
+  /** Mention de vieillissement sans millésime lisible : millésime à saisir, jamais « NV ». */
+  vintageRequired?: boolean;
+  /** Contenance lue ; null si absente (cote pour 75 cl). */
+  format?: { format: string | null; volumeMl: number; source: 'etiquette' | 'code-barres' } | null;
+  vocabularyVersion?: string;
 }
 
 /** Base d'une cote : ventes comparables conclues, ou données insuffisantes (aucun chiffre). */
@@ -168,16 +212,19 @@ export interface ScanValuation {
   sources: string[];
   asOf: string;
   insufficientReason?: string;
+  /** Format auquel s'applique la cote (`bouteille`, `magnum`…) et son facteur 75 cl. */
+  format?: string;
+  formatFactor?: number;
+  /** Format non lu : cote donnée pour une bouteille de 75 cl. */
+  formatAssumed?: boolean;
+  /** Cote non calculée tant que la cuvée n'est pas choisie ou le millésime saisi. */
+  pending?: boolean;
+  wineId?: string;
 }
 
 export interface ScanResult {
   scanData: ScanData;
   valuation: ScanValuation;
-}
-
-export interface ScanAndAddResult {
-  bottle: Bottle;
-  scanResult: ScanResult;
 }
 
 export interface CellarStats {
@@ -565,21 +612,15 @@ export async function scanLabel(imageFile: File): Promise<ScanResult> {
 }
 
 /**
- * Scan a wine label and immediately add the bottle to the cellar.
+ * Cote d'une cuvée choisie ou validée après le scan (#209), par l'identifiant
+ * du vin (slug du référentiel), le millésime et le format lu.
  */
-export async function scanAndAdd(imageFile: File, quantite = 1, valeurDeclaree?: number): Promise<ScanAndAddResult> {
-  const form = new FormData();
-  form.append('image', imageFile);
-  form.append('quantite', String(quantite));
-  if (valeurDeclaree !== undefined) form.append('valeurDeclaree', String(valeurDeclaree));
-  const res = await fetch(`${API_BASE}/scan-and-add`, { method: 'POST', body: form });
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(`Scan-and-add failed (${res.status}): ${text}`);
-  }
-  const result: ScanAndAddResult = await res.json();
-  notifyDataChanged('cellar');
-  return result;
+export async function fetchScanQuote(wineId: string, millesime: string, format?: string | null): Promise<ScanValuation> {
+  const params = new URLSearchParams({ wineId, millesime });
+  if (format) params.set('format', format);
+  const res = await fetch(`${API_BASE}/ocr/cote?${params.toString()}`);
+  if (!res.ok) throw await toApiError(res, `Cote indisponible (${res.status})`);
+  return res.json();
 }
 
 // ─── Historique de valorisation d'une bouteille (#72) ────────────────────────

@@ -8,18 +8,18 @@ Les contrôles applicatifs sont décrits dans [le guide de tests](testing.md). U
 
 ## Modèles OCR
 
-Les modèles anglais/français Tesseract sont des données téléchargées et mises en cache, pas des sources à ajouter à Git. Les fichiers `*.traineddata` et `*.traineddata.gz` sont donc ignorés à tous les niveaux.
+Les modèles Tesseract (`spa`, `fra`, `eng` par défaut, voir `OCR_LANGS` dans [le scan](scan.md)) sont des données téléchargées et mises en cache, pas des sources à ajouter à Git : de 6 à 11 Mo chacun compressés, de 14 à 23 Mo décompressés. Les fichiers `*.traineddata` et `*.traineddata.gz` sont donc ignorés à tous les niveaux.
 
-Le service utilise déjà `https://tessdata.projectnaptha.com/4.0.0` lorsque les modèles locaux sont absents. Le premier scan utilisant Tesseract nécessite un accès réseau et peut être plus lent ; les scans suivants réutilisent le cache. Le fonctionnement de `langPath` et du cache est décrit dans la [documentation Tesseract](https://github.com/naptha/tesseract.js/blob/master/docs/api.md).
+Le service cherche les modèles dans `TESSDATA_PATH` (dossier ou URL, choix explicite), puis dans `backend/` et le répertoire courant. Hors production seulement, il les télécharge depuis `https://tessdata.projectnaptha.com/4.0.0` lors du premier scan (cache dans le répertoire courant). **En production, aucun téléchargement silencieux** : sans `TESSDATA_PATH` ni modèles déployés, Tesseract est déclaré indisponible et le scan revient sans texte. Pour accepter le téléchargement distant en production, le déclarer : `TESSDATA_PATH=https://tessdata.projectnaptha.com/4.0.0`. Le fonctionnement de `langPath` et du cache est décrit dans la [documentation Tesseract](https://github.com/naptha/tesseract.js/blob/master/docs/api.md).
 
-Pour précharger les modèles après `npm ci`, avant un usage hors ligne :
+Pour précharger les modèles après `npm ci`, avant un usage hors ligne ou un déploiement :
 
 ```bash
 cd backend
-node -e 'require("tesseract.js").createWorker("eng+fra", 1, { langPath: "https://tessdata.projectnaptha.com/4.0.0" }).then(worker => worker.terminate()).catch(error => { console.error(error); process.exitCode = 1; })'
+node -e 'require("tesseract.js").createWorker("spa+fra+eng", 1, { langPath: "https://tessdata.projectnaptha.com/4.0.0" }).then(worker => worker.terminate()).catch(error => { console.error(error); process.exitCode = 1; })'
 ```
 
-Les deux fichiers de cache apparaissent dans `backend/` et restent ignorés. `TESSDATA_PATH` permet également de configurer une source de modèles propre à un environnement de déploiement.
+Les trois fichiers de cache apparaissent dans `backend/` et restent ignorés.
 
 ## Avant un commit
 

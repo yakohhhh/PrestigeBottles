@@ -47,6 +47,20 @@ describe('embedded API security', () => {
     const form = new FormData(); form.set('image', new Blob(['not an image'], { type: mime }), 'photo.png');
     expect((await request('ocr/scan', 'POST', form, 'scanner')).status).toBe(400);
   });
+  it('no longer saves a scanned bottle without user validation (scan-and-add removed, #209)', async () => {
+    const form = new FormData(); form.set('image', new Blob(['x'], { type: 'image/png' }), 'photo.png');
+    expect((await request('scan-and-add', 'POST', form, 'scanner')).status).toBe(404);
+  });
+  it('quotes a chosen cuvée by wine id, validated and authenticated (#209)', async () => {
+    expect((await request('ocr/cote?wineId=vega-sicilia-unico&millesime=2010')).status).toBe(401);
+    const handleQuery = async (query: string) => handle(new NextRequest('http://localhost/api/embedded/ocr/cote?' + query, { headers: { authorization: 'Bearer ' + await token('scanner') } }), { params: Promise.resolve({ path: ['ocr', 'cote'] }) });
+    expect((await handleQuery('wineId=Vega%20Sicilia&millesime=2010')).status).toBe(400);
+    expect((await handleQuery('wineId=vega-sicilia-unico&millesime=10')).status).toBe(400);
+    expect((await handleQuery('wineId=vin-absent-du-referentiel&millesime=2010')).status).toBe(404);
+    const quoted = await handleQuery('wineId=vega-sicilia-unico&millesime=2010&format=magnum');
+    expect(quoted.status).toBe(200);
+    expect(await quoted.json()).toMatchObject({ wineId: 'vega-sicilia-unico', format: 'magnum', formatFactor: 2 });
+  });
   it('keeps the refreshed JWT in the HttpOnly cookie for browser profile updates', async () => {
     const registered = await request('auth/register', 'POST', { email: 'profile-owner@example.test', password: 'password-123', name: 'Avant' });
     expect(registered.status).toBe(201);
