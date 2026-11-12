@@ -63,6 +63,45 @@ describe('SupabaseObservationsSource', () => {
     expect(await new SupabaseObservationsSource(() => db, () => false).findComparables({ nom: 'Pichon', millesime: '2010' })).toEqual([]);
   });
 
+  it('expose le millésime retenu (même appariement que les ventes) et reconnaît les alias du référentiel', async () => {
+    const { client: db, filters } = client(
+      {
+        wines: [{ id: 'w904', metadata: { aliases: ['Gran Reserva 904', 'La Rioja Alta 904'] } }],
+        wine_vintages: [{ id: 'v904-2010' }],
+        market_observations: [],
+      },
+      [
+        { wine_id: 'w904', wine_name: 'La Rioja Alta Gran Reserva 904', producer_name: 'La Rioja Alta', similarity: 0.6 },
+        { wine_id: 'w890', wine_name: 'La Rioja Alta Gran Reserva 890', producer_name: 'La Rioja Alta', similarity: 0.41 },
+      ],
+    );
+    const source = new SupabaseObservationsSource(() => db, () => true);
+    expect(await source.matchWine({ nom: 'La Rioja Alta 904', millesime: '2010' })).toEqual({
+      wineId: 'w904',
+      wineVintageId: 'v904-2010',
+      wineName: 'La Rioja Alta Gran Reserva 904',
+      vintage: '2010',
+      method: 'alias',
+      confidence: 1,
+    });
+    expect(filters).toContainEqual(['wines', 'in', 'id', ['w904', 'w890']]);
+    expect(filters).toContainEqual(['wine_vintages', 'eq', 'wine_id', 'w904']);
+  });
+
+  it.each([
+    ['Flor de Pingus', [{ wine_id: 'pingus', wine_name: 'Pingus', producer_name: 'Dominio de Pingus', similarity: 0.62 }]],
+    ['Vega Sicilia Unico Reserva Especial', [{ wine_id: 'unico', wine_name: 'Vega Sicilia Único', producer_name: 'Vega Sicilia', similarity: 0.65 }]],
+    ['Louis Roederer Cristal Rosé', [{ wine_id: 'cristal', wine_name: 'Louis Roederer Cristal', producer_name: 'Louis Roederer', similarity: 0.88 }]],
+  ])('« %s » absent de la base : jamais le vin voisin, ni cote ni millésime', async (nom, hits) => {
+    const { client: db } = client(
+      { wine_vintages: [{ id: 'v-voisin' }], market_observations: [{ id: 'a', source_id: 'sothebys', kind: 'enchere_frais_inclus', price_eur: 900, price_eur_75cl: 900, format: 'bouteille', observed_at: recent(20) }] },
+      hits,
+    );
+    const source = new SupabaseObservationsSource(() => db, () => true);
+    expect(await source.matchWine({ nom, millesime: '2009' })).toBeNull();
+    expect(await source.findComparables({ nom, millesime: '2009' })).toEqual([]);
+  });
+
   it('lit les ventes en base avec Supabase configuré, sinon dans le stockage mémoire des données de marché', () => {
     const local = new LocalSnapshotSource();
     const withoutDatabase = createMarketSources(local, () => false);

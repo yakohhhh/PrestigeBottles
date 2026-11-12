@@ -6,6 +6,11 @@ import { MarketValuationService } from '../market/market-valuation.service';
 import { LocalSnapshotSource } from '../market/sources/local-snapshot.source';
 import { ValuationHistoryService } from '../market/valuation-history.service';
 import { InsightsService } from './insights.service';
+import { FaitsPublicsConnector } from '../market-data/connectors/faits-publics.connector';
+import { createMarketDataServices } from '../market-data/create-services';
+import { FAITS_PUBLICS_VERSION } from '../market-data/faits-publics.data';
+import { MemoryObservationsSource } from '../market/sources/memory-observations.source';
+import { normalizeWineName } from '../market/wine-name';
 
 async function makeService() {
   const bottles = new BottlesService();
@@ -132,5 +137,109 @@ describe('InsightsService (#69/#70/#73/#81)', () => {
   it('renvoie 404 pour une bouteille inconnue', async () => {
     const { insights } = await makeService();
     await expect(insights.getBottleInsight('missing', TEST_OWNER_ID)).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('jeu local sans référentiel : aucun millésime rapproché exposé (marketMatch null)', async () => {
+    const { insights, bottles } = await makeService();
+    const petrus = (await bottles.getAllBottles(TEST_OWNER_ID)).find((b) => b.nom === 'Petrus')!;
+    expect((await insights.getBottleInsight(petrus.id, TEST_OWNER_ID)).marketMatch).toBeNull();
+  });
+});
+
+describe('InsightsService : un seul appariement pour la cote et le marché (#220)', () => {
+  const DAY = 86_400_000;
+  const NOW = new Date(`${FAITS_PUBLICS_VERSION}T12:00:00Z`);
+  const FAKE_RATES: Record<string, number> = {
+    USD: 1.1, GBP: 0.85, CHF: 0.95, HKD: 8.6, SGD: 1.45, JPY: 160, AUD: 1.65, CAD: 1.5, CNY: 7.8, SEK: 11.4, NOK: 11.7, DKK: 7.46, NZD: 1.8, KRW: 1480, ZAR: 20,
+  };
+  /** Frankfurter simulé : séries `/{début}..{fin}` sur les jours ouvrés. */
+  async function fakeFrankfurter(url: string): Promise<Response> {
+    const match = url.match(/\/(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})\?base=EUR&symbols=([A-Z,]+)/);
+    if (!match) return new Response('{"message":"indisponible"}', { status: 503 });
+    const [, start, end, symbols] = match;
+    const rates: Record<string, Record<string, number>> = {};
+    for (let t = Date.parse(`${start}T00:00:00Z`); t <= Date.parse(`${end}T00:00:00Z`); t += DAY) {
+      const day = new Date(t);
+      if (day.getUTCDay() === 0 || day.getUTCDay() === 6) continue;
+      rates[day.toISOString().slice(0, 10)] = Object.fromEntries(symbols.split(',').map((code) => [code, FAKE_RATES[code]]));
+    }
+    return new Response(JSON.stringify({ amount: 1, base: 'EUR', start_date: start, end_date: end, rates }), { status: 200 });
+  }
+
+  /** Données de marché en mémoire (faits publics synchronisés) et moteur branché dessus, comme le backend embarqué. */
+  async function setup() {
+    const services = createMarketDataServices({
+      databaseConfigured: () => false,
+      connectors: [new FaitsPublicsConnector()],
+      fetch: fakeFrankfurter,
+      sleep: async () => {},
+      now: () => NOW,
+    });
+    await services.sync.runDue();
+    const sources = [new MemoryObservationsSource(() => services, () => NOW.getTime())];
+    const bottles = new BottlesService();
+    const insights = new InsightsService(bottles, new MarketValuationService(sources), new ValuationHistoryService(), sources);
+    const insightFor = async (nom: string, millesime: string) => {
+      // R\u00e9gion coh\u00e9rente (sinon l'authenticit\u00e9 suspend la cote) : champagnes et vins espagnols.
+      const region = /cristal|perignon/.test(normalizeWineName(nom)) ? 'Champagne' : 'Autre';
+      const bottle = await bottles.createBottle(
+        { nom, appellation: '', region, millesime, quantite: 1, valeurUnitaire: 0, confiance: 0, liquidite: 0, tendance12m: 0 },
+        TEST_OWNER_ID,
+      );
+      return insights.getBottleInsight(bottle.id, TEST_OWNER_ID);
+    };
+    return { services, insightFor };
+  }
+
+  it.each([
+    ['La Rioja Alta 904', '2010'],
+    ['La Rioja Alta Gran Reserva 904', '2010'],
+    ['Louis Roederer Cristal', '2012'],
+    ['Louis Roederer Cristal Rosé', '2012'],
+    ['Roederer Cristal Rose', '2012'],
+    ['Vega Sicilia Único', '2009'],
+    ['Flor de Pingus', '2019'],
+    ['Vega Sicilia Unico Reserva Especial', '2009'],
+    ['Louis Roederer Cristal Rosé', '2008'],
+    ['Pingus', '2019'],
+    ['Dom Pérignon P2', '2002'],
+    ['Cristal', '2012'],
+  ])('« %s %s » : la cote et la section marché portent sur le même vin', async (nom, millesime) => {
+    const { services, insightFor } = await setup();
+    const insight = await insightFor(nom, millesime);
+    const match = insight.marketMatch;
+    if (!match) {
+      // Aucun vin retenu : aucune vente comparable, aucune section marché.
+      expect(insight.valuation.comparablesUsed).toHaveLength(0);
+      return;
+    }
+    const detail = await services.query.wineDetail(match.wineVintageId);
+    expect(detail.wine.wineName).toBe(match.wineName);
+    expect(detail.wine.vintage).toBe(millesime);
+    // Mêmes ventes : la synthèse du millésime affiché et la cote du moteur coïncident.
+    expect(insight.valuation.stats.comparablesCount).toBe(detail.wine.comparablesCount);
+    expect(insight.valuation.estimatedMid).toBe(detail.wine.estimateMid);
+  });
+
+  it('cas du ticket : vin voisin jamais retenu, alias reconnu, similarité « à confirmer »', async () => {
+    const { insightFor } = await setup();
+    for (const [nom, millesime] of [
+      ['Flor de Pingus', '2019'],
+      ['Vega Sicilia Unico Reserva Especial', '2009'],
+      ['Louis Roederer Cristal Rosé', '2008'],
+    ] as const) {
+      const insight = await insightFor(nom, millesime);
+      expect(insight.marketMatch).toBeNull();
+      expect(insight.valuation.estimatedMid).toBeNull();
+    }
+
+    const rioja = await insightFor('La Rioja Alta 904', '2010');
+    expect(rioja.marketMatch).toMatchObject({ wineName: 'La Rioja Alta Gran Reserva 904', vintage: '2010', method: 'alias', status: 'certain' });
+    expect(rioja.valuation.basis).toBe('ventes-comparables');
+
+    const approx = await insightFor('Roederer Cristal Rose', '2012');
+    expect(approx.marketMatch).toMatchObject({ wineName: 'Louis Roederer Cristal Rosé', method: 'trigram', status: 'a-confirmer' });
+
+    expect((await insightFor('Cristal', '2012')).marketMatch).toBeNull();
   });
 });

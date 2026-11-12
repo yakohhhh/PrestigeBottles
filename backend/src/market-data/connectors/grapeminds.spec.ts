@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GrapemindsClient, type GrapemindsSearchItem } from './grapeminds';
 import { matchTokens, pickGrapemindsMatch, PROBABLE_THRESHOLD } from './grapeminds-match';
+import { wineNameTokens } from '../../market/wine-name';
+import { REFERENTIEL_WINES } from '../referentiel.data';
 
 /** Clé factice : la vraie clé ne figure jamais dans les tests. */
 const FAKE_KEY = 'gm-test-0123456789abcdef';
@@ -248,5 +250,121 @@ describe('pickGrapemindsMatch', () => {
     const unrelated = pickGrapemindsMatch({ name: 'Krug Grande Cuvée' }, [item(30, 'Domaine Leflaive, Puligny-Montrachet', 'Domaine Leflaive', 'white')]);
     expect(unrelated.best).toBeNull();
     expect(unrelated.candidates).toHaveLength(1);
+  });
+});
+
+describe('pickGrapemindsMatch : vins espagnols et cuvées voisines (#220)', () => {
+  // Libellés au format grapeminds « Producteur, Cuvée » (aucune donnée réelle reprise).
+  const UNICO = item(40, 'Vega Sicilia, Único', 'Vega Sicilia');
+  const UNICO_RE = item(41, 'Vega Sicilia, Único Reserva Especial', 'Vega Sicilia');
+  const VALBUENA = item(42, 'Vega Sicilia, Valbuena 5°', 'Vega Sicilia');
+  const PINGUS = item(43, 'Dominio de Pingus, Pingus', 'Dominio de Pingus');
+  const FLOR = item(44, 'Dominio de Pingus, Flor de Pingus', 'Dominio de Pingus');
+  const CRISTAL = item(45, 'Louis Roederer, Cristal', 'Louis Roederer', 'white');
+  const CRISTAL_ROSE = item(46, 'Louis Roederer, Cristal Rosé', 'Louis Roederer', 'rose');
+  const DP = item(47, 'Moët & Chandon, Dom Pérignon', 'Moët & Chandon', 'white');
+  const DP_P2 = item(48, 'Moët & Chandon, Dom Pérignon P2', 'Moët & Chandon', 'white');
+  const RIOJA_890 = item(49, 'La Rioja Alta, Gran Reserva 890', 'La Rioja Alta');
+  const RIOJA_904 = item(50, 'La Rioja Alta, Gran Reserva 904', 'La Rioja Alta');
+
+  it.each([
+    ['Vega Sicilia Único Reserva Especial', [UNICO, VALBUENA]],
+    ['Flor de Pingus', [PINGUS]],
+    ['Pingus', [FLOR]],
+    ['Vega Sicilia Único', [UNICO_RE]],
+    ['Louis Roederer Cristal Rosé', [CRISTAL]],
+    ['Louis Roederer Cristal', [CRISTAL_ROSE]],
+    ['Dom Pérignon P2', [DP]],
+    ['La Rioja Alta Gran Reserva 904', [RIOJA_890]],
+  ] as const)('« %s » sans son vin parmi les résultats : jamais le voisin « probable »', (name, results) => {
+    const match = pickGrapemindsMatch({ name }, results);
+    expect(match.confidence).toBe('incertain');
+  });
+
+  it.each([
+    ['Vega Sicilia Único Reserva Especial', [UNICO, UNICO_RE, VALBUENA], 41],
+    ['Vega Sicilia Único', [UNICO_RE, UNICO, VALBUENA], 40],
+    ['Flor de Pingus', [PINGUS, FLOR], 44],
+    ['Pingus', [FLOR, PINGUS], 43],
+    ['Louis Roederer Cristal Rosé', [CRISTAL, CRISTAL_ROSE], 46],
+    ['Louis Roederer Cristal', [CRISTAL_ROSE, CRISTAL], 45],
+    ['Dom Pérignon P2', [DP, DP_P2], 48],
+    ['La Rioja Alta Gran Reserva 904', [RIOJA_890, RIOJA_904], 50],
+  ] as const)('« %s » parmi ses voisins : le bon vin, « probable »', (name, results, id) => {
+    expect(pickGrapemindsMatch({ name }, results)).toMatchObject({ best: { id }, confidence: 'probable' });
+  });
+
+  it('mots de propriété espagnols génériques : « Bodegas », « Viña », « Finca » ne font pas le vin', () => {
+    expect(matchTokens('Bodegas Vega Sicilia, Viña Tondonia')).toEqual(['bodegas', 'vega', 'sicilia', 'vina', 'tondonia']);
+    const results = [
+      item(60, 'R. López de Heredia, Viña Tondonia Reserva', 'R. López de Heredia'),
+      item(61, 'R. López de Heredia, Viña Tondonia Gran Reserva', 'R. López de Heredia'),
+      item(62, 'R. López de Heredia, Viña Bosconia Gran Reserva', 'R. López de Heredia'),
+    ];
+    expect(pickGrapemindsMatch({ name: 'Viña Tondonia Gran Reserva' }, results)).toMatchObject({ best: { id: 61 }, confidence: 'probable' });
+    expect(pickGrapemindsMatch({ name: 'Viña Tondonia Reserva' }, results)).toMatchObject({ best: { id: 60 }, confidence: 'probable' });
+    // Sans la Gran Reserva parmi les résultats, la Reserva n'est pas « probable ».
+    expect(pickGrapemindsMatch({ name: 'Viña Tondonia Gran Reserva' }, [results[0], results[2]]).confidence).toBe('incertain');
+  });
+});
+
+describe('pickGrapemindsMatch : vins voisins du référentiel', () => {
+  /** Couples réels du référentiel : le nom du premier contient tous les mots du second. */
+  const NEIGHBOURS = REFERENTIEL_WINES.flatMap((longer) =>
+    REFERENTIEL_WINES.filter((shorter) => {
+      if (shorter === longer) return false;
+      const big = new Set(wineNameTokens(longer.name));
+      const small = wineNameTokens(shorter.name);
+      return small.length < big.size && small.every((token) => big.has(token));
+    }).map((shorter) => [longer, shorter] as const),
+  );
+  const asItem = (wine: (typeof REFERENTIEL_WINES)[number], id: number) => item(id, `${wine.producer}, ${wine.name}`, wine.producer);
+
+  it.each(NEIGHBOURS.map(([longer, shorter]) => [longer.name, shorter.name, longer, shorter] as const))(
+    '« %s » / « %s » : jamais l\'un « probable » pour l\'autre',
+    (_longer, _shorter, longer, shorter) => {
+      expect(pickGrapemindsMatch({ name: longer.name }, [asItem(shorter, 1)]).confidence).toBe('incertain');
+      expect(pickGrapemindsMatch({ name: shorter.name }, [asItem(longer, 2)]).confidence).toBe('incertain');
+      expect(pickGrapemindsMatch({ name: longer.name }, [asItem(shorter, 1), asItem(longer, 2)]).best?.id).toBe(2);
+      expect(pickGrapemindsMatch({ name: shorter.name }, [asItem(longer, 2), asItem(shorter, 1)]).best?.id).toBe(1);
+    },
+  );
+});
+
+describe('GrapemindsClient : langue de l\'utilisateur', () => {
+  beforeEach(() => {
+    vi.stubEnv('GRAPEMINDS_API_KEY', FAKE_KEY);
+    vi.stubEnv('GRAPEMINDS_API_URL', 'https://grapeminds.test/public/v1');
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('transmet la langue en Accept-Language et dans la fenêtre de dégustation, avec un cache par langue', async () => {
+    const fetch = vi.fn(async (url: string) =>
+      url.includes('/drinking-periods/')
+        ? jsonResponse({ id: 1, wine_id: 7, lang: 'es', from: 2, to: 10, statement: null })
+        : jsonResponse({ data: { id: 7, display_name: 'Vega Sicilia, Único', description: { text: 'Tinto.', language: 'es' } } }),
+    );
+    const client = new GrapemindsClient({ fetch });
+    await client.wine(7, 'es');
+    await client.drinkingPeriod(7, 'es');
+    const calls = fetch.mock.calls as unknown as [string, RequestInit][];
+    expect(calls[0][1].headers).toMatchObject({ 'Accept-Language': 'es' });
+    expect(calls[1][0]).toContain('/drinking-periods/7?lang=es');
+
+    // Même fiche en français : autre entrée de cache, nouvel appel.
+    await client.wine(7, 'es');
+    expect(fetch).toHaveBeenCalledTimes(2);
+    await client.wine(7, 'fr');
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(calls[2][1].headers).toMatchObject({ 'Accept-Language': 'fr' });
+  });
+
+  it('langue invalide : repli sur le français, jamais injectée dans l\'URL', async () => {
+    const fetch = vi.fn(async () => jsonResponse({ id: 1, wine_id: 7, lang: 'fr', from: 2, to: 10, statement: null }));
+    const client = new GrapemindsClient({ fetch });
+    await client.drinkingPeriod(7, 'es&x=1');
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toContain('/drinking-periods/7?lang=fr');
+    expect(init.headers).toMatchObject({ 'Accept-Language': 'fr' });
   });
 });

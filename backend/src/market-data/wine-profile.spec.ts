@@ -124,6 +124,43 @@ describe('WineProfileService', () => {
     expect(profile.candidates).toEqual([]);
   });
 
+  it("langue de l'utilisateur : en-têtes, fenêtre et textes dans cette langue (sinon français)", async () => {
+    const spanish = {
+      data: {
+        ...WINE.data,
+        tasting_notes: [
+          { text: 'Fruits noirs, poivre.', language: 'fr' },
+          { text: 'Fruta negra, pimienta.', language: 'es' },
+        ],
+      },
+    };
+    const fetch = routes({ '/wines/101': () => new Response(JSON.stringify(spanish), { headers: HEADERS }) });
+    const profile = await service(fetch).profile({ name: 'Terres de Schistes', vintage: '2018', appellation: 'Saint-Joseph', lang: 'es' });
+    const calls = fetch.mock.calls as unknown as [string, RequestInit][];
+    expect(calls.every(([, init]) => (init.headers as Record<string, string>)['Accept-Language'] === 'es')).toBe(true);
+    expect(calls.map(([url]) => url).find((url) => url.includes('/drinking-periods/'))).toContain('lang=es');
+    expect(profile.tastingNotes).toBe('Fruta negra, pimienta.');
+    // Description publiée seulement en français : signalée comme non traduite.
+    expect(profile.contentLanguage).toBe('fr');
+
+    const french = await service(routes()).profile({ name: 'Terres de Schistes', vintage: '2018', appellation: 'Saint-Joseph' });
+    expect(french.tastingNotes).toBe('Fruits noirs, poivre.');
+  });
+
+  it('Único Reserva Especial : la fiche d\'Único n\'est jamais présentée comme sûre', async () => {
+    const unico = {
+      data: [{ ...SEARCH.data[0], id: 200, display_name: 'Vega Sicilia, Único', producer_name: 'Vega Sicilia', producer_title: null, producer_display_name: 'Vega Sicilia' }],
+    };
+    const fetch = routes({
+      '/wines/search': () => new Response(JSON.stringify(unico), { headers: HEADERS }),
+      '/wines/200': () => new Response(JSON.stringify({ data: { ...WINE.data, id: 200, display_name: 'Vega Sicilia, Único' } }), { headers: HEADERS }),
+      '/drinking-periods/200': () => new Response(JSON.stringify({ ...DRINK, wine_id: 200 }), { headers: HEADERS }),
+    });
+    const profile = await service(fetch).profile({ name: 'Vega Sicilia Único Reserva Especial', vintage: '2009', lang: 'es' });
+    expect(profile.match?.confidence).not.toBe('probable');
+    if (profile.match) expect(profile.message).toMatch(/à confirmer/);
+  });
+
   it('non millésimé : aucune fenêtre ni appel drinking-periods, avec explication', async () => {
     const fetch = routes();
     const profile = await service(fetch).profile({ name: 'Terres de Schistes', vintage: 'NV', appellation: 'Saint-Joseph' });
@@ -156,7 +193,7 @@ describe('WineProfileService', () => {
     const fetch = routes();
     const profile = await service(fetch).profile({ name: 'Saint-Joseph', vintage: '2018' });
     expect(profile.match?.confidence).toBe('incertain');
-    expect(profile.message).toMatch(/incertain/);
+    expect(profile.message).toMatch(/à confirmer/);
   });
 
   it('sans clé : non-configure sans aucun appel', async () => {
