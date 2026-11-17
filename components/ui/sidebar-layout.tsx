@@ -21,6 +21,7 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { toast } from 'sonner';
 import { notifyAuthChange } from "@/lib/auth/auth-events";
+import { isFeatureEnabled } from "@/lib/features";
 
 export function SidebarLayout({ children }: { children: React.ReactNode }) {
   const links = [
@@ -73,13 +74,14 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
         <IconFileText className="text-charcoal h-5 w-5 shrink-0" />
       ),
     },
-    {
+    // Module gelé (#210) : entrée masquée quand il est désactivé.
+    ...(isFeatureEnabled("marketplace") ? [{
       label: "Marketplace",
       href: "/dashboard/marketplace",
       icon: (
         <IconShoppingCart className="text-charcoal h-5 w-5 shrink-0" />
       ),
-    },
+    }] : []),
     {
       label: "Profil",
       href: "/dashboard/profil",

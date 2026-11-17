@@ -9,6 +9,8 @@ const E2E_ADMIN = { email: process.env.PB_E2E_ADMIN_EMAIL, password: process.env
 const testAuth = {
   AUTH_SECRET: randomBytes(32).toString("hex"), NEXT_PUBLIC_SUPABASE_URL: '', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: '',
   ADMIN_EMAIL: E2E_ADMIN.email, ADMIN_PASSWORD: E2E_ADMIN.password,
+  // Modules gelés (#210) activés pour Nest ; Next doit avoir été construit avec la même variable.
+  NEXT_PUBLIC_ENABLE_FROZEN_FEATURES: "1",
 };
 
 export default defineConfig({
