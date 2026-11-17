@@ -25,6 +25,7 @@ import {
   type WineTypeCode,
 } from './contract';
 import { normalizeWineName } from './normalize';
+import { REGIONS, regionLabel } from '../shared/regions';
 import { parsePipelineSteps } from './pipeline-journal';
 import { isEnvConfigured, SOURCE_REGISTRY, sourceDefinition, sourceName, staticSourceStatus } from './registry';
 
@@ -37,15 +38,7 @@ const REALIZED = new Set<ObservationKind>(REALIZED_KINDS);
 /** Libellés des indices calculés par `refresh_market_indices()`. */
 export const INDEX_LABELS: Record<string, string> = {
   'PB-ALL': 'Indice Prestige Bottles — tout le périmètre',
-  'PB-BORDEAUX': 'Bordeaux',
-  'PB-BOURGOGNE': 'Bourgogne',
-  'PB-CHAMPAGNE': 'Champagne',
-  'PB-RHONE': 'Rhône',
-  'PB-LOIRE': 'Loire',
-  'PB-ALSACE': 'Alsace',
-  'PB-LANGUEDOC': 'Languedoc',
-  'PB-PROVENCE': 'Provence',
-  'PB-AUTRE': 'Autres régions',
+  ...Object.fromEntries(REGIONS.map((region) => [`PB-${region.toUpperCase()}`, regionLabel(region)])),
 };
 
 export const WINE_SORT_COLUMNS: Record<NonNullable<ListMarketWinesParams['sortBy']>, string> = {

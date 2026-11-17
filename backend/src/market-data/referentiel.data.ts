@@ -8,11 +8,14 @@
  *
  * Uniquement des faits publics : nom, région, pays, type, classement officiel
  * quand il existe. Aucun prix, aucune note, aucun LWIN, aucun identifiant
- * Wikidata. Fichier sans import ni syntaxe TypeScript non effaçable : il est
- * lu tel quel par Node (types retirés à la volée) par le script de génération.
+ * Wikidata. Fichier sans import exécuté (`import type` seulement) ni syntaxe
+ * TypeScript non effaçable : il est lu tel quel par Node (types retirés à la
+ * volée) par le script de génération.
  */
 
-export type ReferentielRegion = 'Bordeaux' | 'Bourgogne' | 'Champagne' | 'Rhone' | 'Loire' | 'Alsace' | 'Languedoc' | 'Provence' | 'Autre';
+import type { Region } from '../shared/regions';
+
+export type ReferentielRegion = Region;
 export type ReferentielWineType = 'vin_rouge' | 'vin_blanc' | 'vin_rose' | 'vin_liquoreux' | 'vin_effervescent' | 'champagne';
 export type ReferentielProducerKind = 'chateau' | 'domaine' | 'maison_champagne' | 'negociant' | 'cooperative' | 'autre';
 
