@@ -31,6 +31,8 @@ const validRegister = {
   password: "motdepasse1",
   confirmPassword: "motdepasse1",
   acceptTerms: true,
+  adultDeclaration: true,
+  marketingConsent: false,
 }
 
 describe("loginSchema", () => {
@@ -116,6 +118,12 @@ describe("registerSchema", () => {
     const result = registerSchema.safeParse({ ...validRegister, acceptTerms: false })
     expect(result.success).toBe(false)
     expect(errorsOf(result).acceptTerms).toMatch(/conditions/i)
+  })
+
+  it("requires the majority declaration (#206)", () => {
+    const result = registerSchema.safeParse({ ...validRegister, adultDeclaration: false })
+    expect(result.success).toBe(false)
+    expect(errorsOf(result).adultDeclaration).toMatch(/18 ans/i)
   })
 
   // bcrypt tronque silencieusement au-delà de 72 octets : mieux vaut refuser

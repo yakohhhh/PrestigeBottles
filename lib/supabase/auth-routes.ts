@@ -4,6 +4,7 @@ import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { createSupabaseServerClient, googleAvailable, SUPABASE_COOKIE, SUPABASE_FETCH_TIMEOUT_MS, boundedCookieOptions, supabaseCookieOptions } from './server';
 import { assertSupabaseSuccess, supabaseUser } from '@/backend/src/auth/supabase-auth';
 import { RegisterDto } from '@/backend/src/auth/dto/register.dto';
+import { registrationConsent } from '@/backend/src/auth/consent';
 import { LoginDto } from '@/backend/src/auth/dto/login.dto';
 import { UpdateProfileDto } from '@/backend/src/auth/dto/update-profile.dto';
 import { ChangePasswordDto } from '@/backend/src/auth/dto/change-password.dto';
@@ -144,7 +145,7 @@ export async function supabaseAuthRoute(request: NextRequest, operation: Operati
       callback.searchParams.set('next', safeCallbackUrl(typeof callbackUrl === 'string' ? callbackUrl : undefined));
       const { data, error } = await client.auth.signUp({
         email: body.email.trim().toLowerCase(), password: body.password,
-        options: { data: { name: body.name.trim() }, emailRedirectTo: callback.toString() },
+        options: { data: { name: body.name.trim(), ...registrationConsent(body) }, emailRedirectTo: callback.toString() },
       });
       assertSupabaseSuccess(error);
       // Supabase deliberately gives the same response for an existing confirmed account.

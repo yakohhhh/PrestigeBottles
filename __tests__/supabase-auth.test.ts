@@ -82,12 +82,22 @@ afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe('Supabase authentication boundary', () => {
   it('waits for confirmation without setting an authenticated session or returning tokens', async () => {
-    const response = await register(request('/api/auth/register', { ...credentials, name: 'Membre', callbackUrl: '/dashboard/cave' }));
+    const response = await register(request('/api/auth/register', { ...credentials, name: 'Membre', adultDeclaration: true, callbackUrl: '/dashboard/cave' }));
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({ requiresEmailConfirmation: true });
     expect(response.cookies.getAll().filter(c => /^pb_auth(?:\.\d+)?$/.test(c.name))).toHaveLength(0);
     const signup = fetchMock.mock.calls.find(([url]) => String(url).includes('/signup'))!;
     expect(new URL(String(signup[0])).searchParams.get('redirect_to')).toContain('/api/auth/callback?next=%2Fdashboard%2Fcave');
+    // #206 : déclaration horodatée dans les métadonnées, sans date de naissance.
+    const metadata = JSON.parse(String(signup[1]?.body)).data;
+    expect(Date.parse(metadata.adultDeclaredAt)).not.toBeNaN();
+    expect(metadata.marketingConsentAt).toBeNull();
+  });
+
+  it('refuses registration without the majority declaration (#206)', async () => {
+    const response = await register(request('/api/auth/register', { ...credentials, name: 'Membre' }));
+    expect(response.status).toBe(400);
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/signup'))).toBe(false);
   });
 
   it('keeps tokens in secure HttpOnly cookies and only returns a public user', async () => {

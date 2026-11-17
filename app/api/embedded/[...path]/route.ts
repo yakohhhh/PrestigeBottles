@@ -163,7 +163,7 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
     }
     if (method === 'POST' && path === 'auth/register') {
       const body = await validateDto(RegisterDto, await readJsonBody(request));
-      return json(await backend.auth.register(body.email, body.password, body.name), 201);
+      return json(await backend.auth.register(body.email, body.password, body.name, body), 201);
     }
     if (method === 'GET' && path === 'auth/me') {
       const u = requireUser();

@@ -3,7 +3,7 @@ import { expect, test, type APIRequestContext } from "@playwright/test";
 // Production-mode tests create their own users; no demo account is seeded.
 async function registerTestUser(request: APIRequestContext) {
   const response = await request.post("/api/auth/register", {
-    data: { email: `security-${crypto.randomUUID()}@example.test`, password: "BrowserTest123!", name: "Security test" },
+    data: { email: `security-${crypto.randomUUID()}@example.test`, password: "BrowserTest123!", name: "Security test", adultDeclaration: true },
   });
   expect(response.status()).toBe(201);
 }
@@ -62,7 +62,8 @@ test("hydration, client navigation, camera and API work without CSP violations",
   await page.getByLabel("Adresse email", { exact: true }).fill(email);
   await page.getByLabel("Mot de passe", { exact: true }).fill("BrowserTest123!");
   await page.getByLabel("Confirmer le mot de passe", { exact: true }).fill("BrowserTest123!");
-  await page.getByRole("checkbox").check();
+  await page.getByRole("checkbox", { name: /conditions d'utilisation/ }).check();
+  await page.getByRole("checkbox", { name: "Declaro ser mayor de 18 años." }).check();
   await page.getByRole("button", { name: "Créer mon compte", exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard\/cave$/);
   expect((await page.context().cookies()).find(cookie => cookie.name === "pb_session")?.httpOnly).toBe(true);

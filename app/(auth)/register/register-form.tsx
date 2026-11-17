@@ -41,6 +41,8 @@ export function RegisterForm({ callbackUrl, googleEnabled = false }: { callbackU
       password: "",
       confirmPassword: "",
       acceptTerms: false,
+      adultDeclaration: false,
+      marketingConsent: false,
     },
     mode: "onTouched",
   });
@@ -58,7 +60,14 @@ export function RegisterForm({ callbackUrl, googleEnabled = false }: { callbackU
       const response = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: values.name, email: values.email, password: values.password, callbackUrl }),
+        body: JSON.stringify({
+          name: values.name,
+          email: values.email,
+          password: values.password,
+          adultDeclaration: values.adultDeclaration,
+          marketingConsent: values.marketingConsent,
+          callbackUrl,
+        }),
       });
       if (!response.ok) {
         if (response.status === 409) {
@@ -213,6 +222,51 @@ export function RegisterForm({ callbackUrl, googleEnabled = false }: { callbackU
                     </FormLabel>
                   </div>
                   <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="adultDeclaration"
+              render={({ field }) => (
+                <FormItem>
+                  <div className="flex items-start gap-2.5">
+                    <FormControl>
+                      <Checkbox
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        onBlur={field.onBlur}
+                        className="mt-0.5"
+                      />
+                    </FormControl>
+                    <FormLabel lang="es" className="text-sm font-normal leading-snug text-muted-foreground">
+                      Declaro ser mayor de 18 años.
+                    </FormLabel>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="marketingConsent"
+              render={({ field }) => (
+                <FormItem>
+                  <div className="flex items-start gap-2.5">
+                    <FormControl>
+                      <Checkbox
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        onBlur={field.onBlur}
+                        className="mt-0.5"
+                      />
+                    </FormControl>
+                    <FormLabel className="text-sm font-normal leading-snug text-muted-foreground">
+                      J&apos;accepte de recevoir des e-mails promotionnels (facultatif).
+                    </FormLabel>
+                  </div>
                 </FormItem>
               )}
             />

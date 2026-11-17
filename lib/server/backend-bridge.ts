@@ -94,19 +94,22 @@ export async function bridgeRegister(
   email: string,
   password: string,
   name: string,
+  // Valeurs du client non fiables : validées par RegisterDto (ici ou côté Nest).
+  choices: { adultDeclaration?: unknown; marketingConsent?: unknown },
   clientIp: string,
 ): Promise<BridgeResult> {
+  const { adultDeclaration, marketingConsent } = choices;
   if (!isEmbeddedBackend()) {
-    return httpRequest('/auth/register', { method: 'POST', body: { email, password, name }, clientIp });
+    return httpRequest('/auth/register', { method: 'POST', body: { email, password, name, adultDeclaration, marketingConsent }, clientIp });
   }
   if (typeof password !== 'string' || password.length < 8 || !name?.trim()) {
     return { status: 400, data: { statusCode: 400, message: 'email, password (8+ caractères) et name sont requis' } };
   }
   try {
     limitEmbeddedRequest(clientIp, 'auth/register');
-    await validateDto(RegisterDto, { email, password, name });
+    const dto = await validateDto(RegisterDto, { email, password, name, adultDeclaration, marketingConsent });
     const backend = await embedded();
-    return { status: 201, data: (await backend.auth.register(email, password, name)) as never };
+    return { status: 201, data: (await backend.auth.register(email, password, name, dto)) as never };
   } catch (error) {
     return mapError(error);
   }
