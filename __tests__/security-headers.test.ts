@@ -18,10 +18,11 @@ describe("production security policy", () => {
     expect(policy).toContain("base-uri 'none'");
   });
 
-  it("keeps Stripe frames, approved images, camera previews and the same-origin API available", () => {
+  it("drops Stripe (#210) and keeps approved images, camera previews and the same-origin API available", () => {
     const policy = contentSecurityPolicy(production);
-    expect(directive(policy, "frame-src")).toContain("https://hooks.stripe.com");
-    expect(directive(policy, "frame-src")).toContain("https://*.js.stripe.com");
+    expect(policy).not.toMatch(/stripe/i);
+    expect(directive(policy, "frame-src")).toBe("frame-src 'none'");
+    expect(directive(policy, "form-action")).toBe("form-action 'self'");
     expect(directive(policy, "img-src")).toContain("https://images.unsplash.com");
     expect(directive(policy, "img-src")).toContain("data: blob:");
     expect(directive(policy, "media-src")).toContain("blob:");
@@ -44,6 +45,8 @@ describe("production security policy", () => {
     expect(headers["Permissions-Policy"]).toContain("camera=(self)");
     expect(headers["Permissions-Policy"]).toContain("microphone=()");
     expect(headers["Permissions-Policy"]).toContain("geolocation=()");
+    expect(headers["Permissions-Policy"]).toContain("payment=()");
+    expect(headers["Permissions-Policy"]).not.toMatch(/stripe/i);
     expect(headers["Strict-Transport-Security"]).toBe("max-age=63072000; includeSubDomains; preload");
   });
 
