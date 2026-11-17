@@ -98,7 +98,7 @@ async function serverCartSlugs(request: APIRequestContext): Promise<string[]> {
 /** Inscription par l'API : le cookie de session est posé dans le contexte du navigateur. */
 async function register(request: APIRequestContext, credentials: { email: string; password: string }) {
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const response = await request.post("/api/auth/register", { data: { ...credentials, name: "Cart test" } });
+    const response = await request.post("/api/auth/register", { data: { ...credentials, name: "Cart test", adultDeclaration: true } });
     if (response.status() !== 429) {
       expect(response.status()).toBe(201);
       return;

@@ -10,6 +10,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { IconBrandInstagram, IconBrandLinkedin } from "@tabler/icons-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { isFeatureEnabled } from "@/lib/features";
 import champagneImg from "@/public/image1.png";
 
 /* ═══════════════════════════════════════════════════════════════
@@ -117,9 +118,11 @@ export function FeaturedBottlesSection() {
               <span className="italic text-wine">la valeur d&apos;une cave</span>
             </motion.h2>
           </div>
-          <Link href="/dashboard/marketplace" className={cn(btnGhost, "self-start md:self-auto")}>
-            Voir le marketplace
-          </Link>
+          {isFeatureEnabled("marketplace") && (
+            <Link href="/dashboard/marketplace" className={cn(btnGhost, "self-start md:self-auto")}>
+              Voir le marketplace
+            </Link>
+          )}
         </div>
 
         <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
@@ -931,7 +934,8 @@ const footerLinks = {
     { label: "Valorisation", href: "/dashboard/valorisation" },
     { label: "Score de Liquidité", href: "/dashboard/liquidite" },
     { label: "Rapports certifiés", href: "/dashboard/reports" },
-    { label: "Marketplace", href: "/dashboard/marketplace" },
+    // Module gelé (#210).
+    ...(isFeatureEnabled("marketplace") ? [{ label: "Marketplace", href: "/dashboard/marketplace" }] : []),
   ],
   ressources: [
     { label: "Comment ça marche", href: "#comment-ca-marche" },

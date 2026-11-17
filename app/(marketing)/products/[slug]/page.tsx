@@ -4,6 +4,7 @@ import { BadgeCheck, MapPin } from "lucide-react";
 import { Breadcrumb } from "@/components/catalog/breadcrumb";
 import { ProductGallery } from "@/components/catalog/product-gallery";
 import { AddToCart } from "@/components/catalog/add-to-cart";
+import { isFeatureEnabled } from "@/lib/features";
 import { ProductCard } from "@/components/catalog/product-card";
 import {
   breadcrumbJsonLd,
@@ -191,7 +192,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
               Vendu et expédié par Prestige Bottles
             </p>
 
-            <AddToCart product={product} />
+            {isFeatureEnabled("cart") && <AddToCart product={product} />}
 
             <section className="mt-10" aria-labelledby="caracteristiques">
               <h2 id="caracteristiques" className="text-lg font-semibold text-charcoal">

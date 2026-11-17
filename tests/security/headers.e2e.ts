@@ -3,7 +3,7 @@ import { expect, test, type APIRequestContext } from "@playwright/test";
 // Production-mode tests create their own users; no demo account is seeded.
 async function registerTestUser(request: APIRequestContext) {
   const response = await request.post("/api/auth/register", {
-    data: { email: `security-${crypto.randomUUID()}@example.test`, password: "BrowserTest123!", name: "Security test" },
+    data: { email: `security-${crypto.randomUUID()}@example.test`, password: "BrowserTest123!", name: "Security test", adultDeclaration: true },
   });
   expect(response.status()).toBe(201);
 }
@@ -62,7 +62,8 @@ test("hydration, client navigation, camera and API work without CSP violations",
   await page.getByLabel("Adresse email", { exact: true }).fill(email);
   await page.getByLabel("Mot de passe", { exact: true }).fill("BrowserTest123!");
   await page.getByLabel("Confirmer le mot de passe", { exact: true }).fill("BrowserTest123!");
-  await page.getByRole("checkbox").check();
+  await page.getByRole("checkbox", { name: /conditions d'utilisation/ }).check();
+  await page.getByRole("checkbox", { name: "Declaro ser mayor de 18 años." }).check();
   await page.getByRole("button", { name: "Créer mon compte", exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard\/cave$/);
   expect((await page.context().cookies()).find(cookie => cookie.name === "pb_session")?.httpOnly).toBe(true);
@@ -105,15 +106,11 @@ test("parser-inserted scripts require the response nonce", async ({ page }) => {
   expect(result).toEqual({ injected: undefined, nonceScript: "yes" });
 });
 
-test("approved image and Stripe origins are usable under the enforced CSP", async ({ page }) => {
-  // Exercise browser CSP with deterministic responses; no real payment/key is used.
+test("approved images load while Stripe origins stay blocked by the enforced CSP (#210)", async ({ page }) => {
+  // Deterministic responses: a request that reaches them was allowed by the CSP.
   await page.route("https://images.unsplash.com/security-test.png", (route) => route.fulfill({
     contentType: "image/png",
     body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jr1kAAAAASUVORK5CYII=", "base64"),
-  }));
-  await page.route("https://js.stripe.com/security-test.js", (route) => route.fulfill({
-    contentType: "application/javascript",
-    body: "document.documentElement.dataset.stripeScript = 'loaded'",
   }));
   await page.route("https://api.stripe.com/security-test", (route) => route.fulfill({
     contentType: "application/json",
@@ -133,24 +130,25 @@ test("approved image and Stripe origins are usable under the enforced CSP", asyn
     });
     image.src = "https://images.unsplash.com/security-test.png";
     document.body.append(image);
-    const script = document.createElement("script");
-    script.nonce = document.querySelector<HTMLScriptElement>("script[nonce]")!.nonce;
-    const scriptLoaded = new Promise<boolean>((resolve) => {
-      script.onload = () => resolve(true);
-      script.onerror = () => resolve(false);
+    const frameBlocked = new Promise<boolean>((resolve) => {
+      document.addEventListener("securitypolicyviolation", (event) => {
+        if (event.blockedURI.includes("hooks.stripe.com")) resolve(true);
+      });
+      setTimeout(() => resolve(false), 5000);
     });
-    script.src = "https://js.stripe.com/security-test.js";
-    document.body.append(script);
     const frame = document.createElement("iframe");
     frame.title = "Payment challenge";
     frame.src = "https://hooks.stripe.com/security-test";
     document.body.append(frame);
-    return {
-      image: await imageLoaded,
-      script: await scriptLoaded,
-      api: (await (await fetch("https://api.stripe.com/security-test")).json()).ok,
-    };
+    let api = "blocked";
+    try {
+      await fetch("https://api.stripe.com/security-test");
+      api = "allowed";
+    } catch {
+      // connect-src refuse l'origine : fetch échoue.
+    }
+    return { image: await imageLoaded, api, frameBlocked: await frameBlocked };
   });
-  expect(result).toEqual({ image: true, script: true, api: true });
-  await expect(page.frameLocator('iframe[title="Payment challenge"]').getByText("Challenge ready")).toBeVisible();
+  expect(result).toEqual({ image: true, api: "blocked", frameBlocked: true });
+  await expect(page.frameLocator('iframe[title="Payment challenge"]').getByText("Challenge ready")).toHaveCount(0);
 });

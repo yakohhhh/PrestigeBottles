@@ -52,6 +52,13 @@ export const registerSchema = z
       .refine((checked) => checked === true, {
         message: "Vous devez accepter les conditions d'utilisation.",
       }),
+    // #206 : aligné sur RegisterDto (@Equals(true)).
+    adultDeclaration: z
+      .boolean()
+      .refine((checked) => checked === true, {
+        message: "Vous devez déclarer avoir 18 ans ou plus.",
+      }),
+    marketingConsent: z.boolean(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Les mots de passe ne correspondent pas.",

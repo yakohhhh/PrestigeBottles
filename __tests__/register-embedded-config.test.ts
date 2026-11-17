@@ -27,7 +27,7 @@ afterEach(() => {
   clearEmbeddedState();
 });
 
-const credentials = { name: 'Jean Test', email: 'compte@example.test', password: 'motdepasse123' };
+const credentials = { name: 'Jean Test', email: 'compte@example.test', password: 'motdepasse123', adultDeclaration: true };
 type Endpoint = 'register' | 'login' | 'health';
 const endpoints: Endpoint[] = ['register', 'login', 'health'];
 

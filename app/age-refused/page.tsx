@@ -1,32 +1,31 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ALCOHOL_HELP_URL, AlcoholLegalNotice } from "@/components/alcohol-legal-notice";
 
 export const metadata: Metadata = {
-  title: "Accès réservé aux personnes majeures",
+  title: "Acceso reservado a mayores de edad",
   robots: { index: false, follow: false },
 };
 
 export default function AgeRefusedPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-surface-bg px-6 py-16">
+    <main lang="es" className="flex min-h-screen items-center justify-center bg-surface-bg px-6 py-16">
       <section className="w-full max-w-lg rounded-2xl border border-surface-border bg-white p-8 text-center shadow-sm">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-wine">
-          Accès refusé
+          Acceso denegado
         </p>
         <h1 className="mt-3 text-3xl font-bold text-charcoal">
-          Ce site est réservé aux personnes majeures
+          Este sitio está reservado a mayores de edad
         </h1>
         <p className="mt-4 text-sm leading-relaxed text-slate">
-          L’accès à ce site est réservé aux personnes âgées de 18 ans ou plus. Merci de votre compréhension.
+          El acceso a este sitio está reservado a personas de 18 años o más. Gracias por tu comprensión.
         </p>
-        <p className="mt-5 text-sm font-medium text-charcoal">
-          L&apos;abus d&apos;alcool est dangereux pour la santé. À consommer avec modération.
-        </p>
+        <AlcoholLegalNotice className="mt-5 border-0 pt-0 text-sm font-medium text-charcoal" />
         <Link
-          href="https://www.alcool-info-service.fr/"
+          href={ALCOHOL_HELP_URL}
           className="mt-7 inline-flex h-11 items-center justify-center rounded-full border border-surface-border px-5 text-sm font-semibold text-charcoal hover:bg-surface-bg"
         >
-          Informations et aide
+          Información y ayuda
         </Link>
       </section>
     </main>
