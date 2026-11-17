@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'fs';
 import { resolve } from 'path';
-import { REGIONS, regionColor, regionLabel } from './regions';
+import { REFERENTIEL_APPELLATIONS, REFERENTIEL_PRODUCERS, REFERENTIEL_WINES } from '../market-data/referentiel.data';
+import { REGION_INFO, REGIONS, regionColor, regionLabel } from './regions';
 
 /** Valeurs de l'enum `public.wine_region`, dans l'ordre, rejouées depuis les migrations. */
 function sqlEnumValues(): string[] {
@@ -25,6 +26,14 @@ describe('regions', () => {
 
   it('a des codes ASCII sans espace, utilisables comme code d’indice PB-<CODE>', () => {
     for (const region of REGIONS) expect(region).toMatch(/^[A-Za-z]+$/);
+  });
+
+  it('référentiel : chaque entrée est dans une région de son pays, aucun vin espagnol en « Autre »', () => {
+    const entries = [...REFERENTIEL_APPELLATIONS, ...REFERENTIEL_PRODUCERS, ...REFERENTIEL_WINES];
+    const misplaced = entries.filter(
+      (entry) => (REGION_INFO[entry.region].country ?? entry.country) !== entry.country || (entry.country === 'ES' && entry.region === 'Autre'),
+    );
+    expect(misplaced.map((entry) => entry.name)).toEqual([]);
   });
 
   it('donne libellé et couleur, avec repli pour un code inconnu', () => {
