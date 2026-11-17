@@ -14,12 +14,14 @@ import { FilterBar } from '../../components/ui/FilterBar';
 import { useAppStore } from '../../store';
 import { formatCurrency, formatPercentage } from '../../utils/format';
 import { Bottle, Region } from '../../types';
-import { REGIONS, regionLabel } from '../../../../backend/src/shared/regions';
+import { COUNTRY_LABELS, REGION_COUNTRIES, regionLabel, regionsOfCountry, type RegionCountry } from '../../../../backend/src/shared/regions';
 import { useSimplifiedMode } from '../../hooks/useSimplifiedMode';
 
-const REGION_FILTERS = [
-  { key: 'all', label: 'Toutes' },
-  ...REGIONS.map((region) => ({ key: region, label: regionLabel(region) })),
+// Filtre « pays, puis région » (#197). « Autres régions » = la région `Autre`, sans pays.
+const COUNTRY_FILTERS = [
+  { key: 'all', label: 'Tous' },
+  ...REGION_COUNTRIES.map((country) => ({ key: country, label: COUNTRY_LABELS[country].fr })),
+  { key: 'Autre', label: regionLabel('Autre') },
 ];
 
 function BottleRow({ bottle, onPress }: { bottle: Bottle; onPress: () => void }) {
@@ -63,6 +65,8 @@ type NavProps = { navigation: { navigate: (screen: string, params?: Record<strin
 export function CaveScreen({ navigation }: NavProps) {
   const searchQuery = useAppStore((s) => s.searchQuery);
   const setSearchQuery = useAppStore((s) => s.setSearchQuery);
+  const selectedCountry = useAppStore((s) => s.selectedCountryFilter);
+  const setCountryFilter = useAppStore((s) => s.setCountryFilter);
   const selectedRegion = useAppStore((s) => s.selectedRegionFilter);
   const setRegionFilter = useAppStore((s) => s.setRegionFilter);
   const getFilteredBottles = useAppStore((s) => s.getFilteredBottles);
@@ -126,11 +130,22 @@ export function CaveScreen({ navigation }: NavProps) {
       </View>
 
       <FilterBar
-        filters={REGION_FILTERS}
-        selected={selectedRegion}
-        onSelect={(key) => setRegionFilter(key as Region | 'all')}
+        filters={COUNTRY_FILTERS}
+        selected={selectedCountry === null ? 'Autre' : selectedCountry}
+        onSelect={(key) => setCountryFilter(key === 'Autre' ? null : (key as RegionCountry | 'all'))}
         style={styles.filterBar}
       />
+      {selectedCountry !== 'all' && selectedCountry !== null && (
+        <FilterBar
+          filters={[
+            { key: 'all', label: 'Toutes' },
+            ...regionsOfCountry(selectedCountry).map((region) => ({ key: region, label: regionLabel(region) })),
+          ]}
+          selected={selectedRegion}
+          onSelect={(key) => setRegionFilter(key as Region | 'all')}
+          style={styles.filterBar}
+        />
+      )}
 
       <FlatList
         data={bottles}

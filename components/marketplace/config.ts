@@ -1,14 +1,11 @@
 import type { ComponentType } from "react";
 import { Archive, CheckCircle, Clock, FileText, ShoppingCart } from "lucide-react";
-import type { Bottle, BottleFormat, ListingStatus, Region, WineTypeCode } from "@/lib/api";
-import { REGIONS } from "@/backend/src/shared/regions";
+import type { Bottle, BottleFormat, ListingStatus, WineTypeCode } from "@/lib/api";
 
 /**
  * Libellés et styles partagés par la marketplace (onglets « Mes annonces » et
  * « Explorer »). Périmètre du site : vins et champagnes uniquement.
  */
-
-export const ALL_REGIONS: readonly Region[] = REGIONS;
 
 export const ALL_WINE_TYPES: WineTypeCode[] = [
   "vin_rouge",
@@ -43,20 +40,6 @@ export const FORMAT_SHORT_LABELS: Record<BottleFormat, string> = {
 
 /** Commission prélevée par Prestige Bottles sur une vente entre membres. */
 export const COMMISSION_RATE = 0.05;
-
-export const regionStyles: Record<string, string> = {
-  Bordeaux: "bg-wine/10 text-wine border-wine/20",
-  Bourgogne: "bg-gold/10 text-gold-muted border-gold/20",
-  Champagne: "bg-olive/10 text-olive border-olive/20",
-  Rhone: "bg-rose-50 text-rose-600 border-rose-200",
-  Loire: "bg-blue-50 text-blue-600 border-blue-200",
-  Alsace: "bg-purple-50 text-purple-600 border-purple-200",
-  Languedoc: "bg-orange-50 text-orange-600 border-orange-200",
-  Provence: "bg-pink-50 text-pink-600 border-pink-200",
-  Autre: "bg-slate/10 text-slate border-slate/20",
-};
-
-export const DEFAULT_REGION_STYLE = "bg-slate/10 text-slate border-slate/20";
 
 /** Visuel de substitution (pas de photo d'illustration) par nature de vin. */
 export const wineTypeVisual: Record<WineTypeCode, { gradient: string; iconColor: string; dot: string }> = {

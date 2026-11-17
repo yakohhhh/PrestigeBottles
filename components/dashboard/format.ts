@@ -3,6 +3,9 @@
  * s'affiche « — » : jamais de chiffre inventé pour combler un vide.
  */
 
+import type { CSSProperties } from "react";
+import { regionColor } from "@/backend/src/shared/regions";
+
 export const PLACEHOLDER = "—";
 
 const euroFormatter = new Intl.NumberFormat("fr-FR", {
@@ -107,3 +110,13 @@ export const OBSERVATION_KIND_LABELS: Record<string, string> = {
 
 /** Libellés et couleurs des régions : source unique `backend/src/shared/regions.ts`. */
 export { regionColor, regionLabel } from "@/backend/src/shared/regions";
+
+/**
+ * Pastille de région : fond et bordure teintés de la couleur de la région, le
+ * texte reste à l'encre (`text-charcoal`) pour garder le contraste quelle que
+ * soit la couleur.
+ */
+export function regionBadgeStyle(region: string): CSSProperties {
+  const color = regionColor(region);
+  return { backgroundColor: `${color}1A`, borderColor: `${color}33` };
+}

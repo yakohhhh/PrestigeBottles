@@ -1,11 +1,10 @@
 import { useId } from "react";
 import { ShoppingCart, Sparkles, UserRound } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import type { Listing } from "@/lib/api";
-import { formatEur, formatRelativeTime, regionLabel, WINE_TYPE_LABELS } from "@/components/dashboard/format";
+import { formatEur, formatRelativeTime, regionBadgeStyle, regionLabel, WINE_TYPE_LABELS } from "@/components/dashboard/format";
 import { BottleVisual } from "./bottle-visual";
-import { DEFAULT_REGION_STYLE, FORMAT_SHORT_LABELS, isNewListing, regionStyles } from "./config";
+import { FORMAT_SHORT_LABELS, isNewListing } from "./config";
 
 /**
  * Annonce publique d'un membre. L'identité du vendeur n'est jamais exposée ;
@@ -52,7 +51,8 @@ export function ListingCard({ listing, now }: { listing: Listing; now: number })
         <div className="flex items-center justify-between">
           <Badge
             variant="outline"
-            className={cn("text-[11px] font-medium", regionStyles[listing.region] ?? DEFAULT_REGION_STYLE)}
+            className="text-[11px] font-medium text-charcoal"
+            style={regionBadgeStyle(listing.region)}
           >
             {regionLabel(listing.region)}
           </Badge>

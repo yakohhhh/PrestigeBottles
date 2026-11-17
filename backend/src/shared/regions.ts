@@ -11,9 +11,18 @@
  * `mobile/metro.config.js`).
  */
 
+/** Pays couverts par des régions, dans l'ordre d'affichage des filtres « pays, puis région ». */
+export const COUNTRY_LABELS = {
+  FR: { fr: 'France', es: 'Francia' },
+  ES: { fr: 'Espagne', es: 'España' },
+} as const;
+
+export type RegionCountry = keyof typeof COUNTRY_LABELS;
+export const REGION_COUNTRIES = Object.keys(COUNTRY_LABELS) as RegionCountry[];
+
 export interface RegionInfo {
   /** Pays ISO 3166-1 alpha-2 ; null pour `Autre`, qui regroupe plusieurs pays. */
-  country: 'FR' | 'ES' | null;
+  country: RegionCountry | null;
   label: { fr: string; es: string };
   /** Couleur des graphiques (hex). */
   color: string;
@@ -53,6 +62,16 @@ export const REGIONS = Object.keys(REGION_INFO) as Region[];
 /** Libellé affiché ; un code inconnu est rendu tel quel. */
 export function regionLabel(region: string, lang: 'fr' | 'es' = 'fr'): string {
   return (REGION_INFO as Record<string, RegionInfo>)[region]?.label[lang] ?? region;
+}
+
+/** Pays d'une région ; null pour `Autre` et pour un code inconnu. */
+export function regionCountry(region: string): RegionCountry | null {
+  return (REGION_INFO as Record<string, RegionInfo>)[region]?.country ?? null;
+}
+
+/** Régions d'un pays, dans l'ordre de `REGIONS`. */
+export function regionsOfCountry(country: RegionCountry): Region[] {
+  return REGIONS.filter((region) => REGION_INFO[region].country === country);
 }
 
 /** Couleur de graphique ; celle de `Autre` pour un code inconnu. */
