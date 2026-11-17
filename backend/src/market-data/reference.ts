@@ -404,7 +404,7 @@ export class ReferenceWriter {
     country?: string | null;
   }): Promise<string | null> {
     await this.load();
-    const region = input.wineType === 'champagne' ? 'Champagne' : regionFromText(input.region);
+    const region = input.wineType === 'champagne' ? 'Champagne' : regionFromText(input.region, normalizeCountry(input.country));
     await this.upsertWines(
       [
         {

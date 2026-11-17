@@ -17,14 +17,10 @@ export interface Bottle {
   acquisitionPrice?: number;
 }
 
-export type Region =
-  | 'Bordeaux'
-  | 'Bourgogne'
-  | 'Champagne'
-  | 'Rhone'
-  | 'Loire'
-  | 'Alsace'
-  | 'Provence';
+// Source unique des régions, partagée avec le site et le backend (#197).
+import type { Region } from '../../../backend/src/shared/regions';
+
+export type { Region };
 
 export type BottleStatus = 'en_cave' | 'en_vente' | 'vendue' | 'en_attente';
 

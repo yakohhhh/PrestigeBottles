@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { Fragment, useId, useMemo, useState } from "react";
 import { ArrowUpDown, ChevronLeft, ChevronRight, RefreshCw, Search, SearchX, SlidersHorizontal, Tag } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
@@ -8,7 +8,8 @@ import { MIN_PRICE_EUR, type Listing } from "@/lib/api";
 import { DataNotice, EmptyState } from "@/components/dashboard/template-state";
 import { formatNumber, PLACEHOLDER, regionLabel, WINE_TYPE_LABELS } from "@/components/dashboard/format";
 import { ListingCard } from "./listing-card";
-import { ALL_REGIONS, ALL_WINE_TYPES, wineTypeVisual } from "./config";
+import { ALL_WINE_TYPES, wineTypeVisual } from "./config";
+import { COUNTRY_LABELS, REGION_COUNTRIES, regionsOfCountry, type Region } from "@/backend/src/shared/regions";
 import type { ExploreSort, ExploreState } from "./use-explore";
 
 const sortOptions: { value: ExploreSort; label: string }[] = [
@@ -166,6 +167,26 @@ export function ExploreTab({
   const regionsOnPage = useMemo(() => new Set(items.map((l) => l.region)).size, [items]);
   const stale = listings.loading && data !== null;
 
+  const regionChip = (region: Region | null) => {
+    const active = query.region === region;
+    return (
+      <button
+        key={region ?? "toutes"}
+        type="button"
+        aria-pressed={active}
+        onClick={() => explore.setRegion(region)}
+        className={cn(
+          "px-4 py-1.5 text-xs font-medium rounded-full border shrink-0 transition-all",
+          active
+            ? "bg-charcoal text-white border-charcoal"
+            : "bg-white text-slate border-surface-border hover:border-charcoal/30 hover:text-charcoal",
+        )}
+      >
+        {region ? regionLabel(region) : "Toutes"}
+      </button>
+    );
+  };
+
   return (
     <div className="space-y-5">
       {/* Bandeau de chiffres réels */}
@@ -202,27 +223,18 @@ export function ExploreTab({
         />
       </div>
 
-      {/* Régions (une seule à la fois) */}
+      {/* Régions (une seule à la fois), groupées par pays (#197) */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none" role="group" aria-label="Filtrer par région">
-        {[null, ...ALL_REGIONS].map((region) => {
-          const active = query.region === region;
-          return (
-            <button
-              key={region ?? "toutes"}
-              type="button"
-              aria-pressed={active}
-              onClick={() => explore.setRegion(region)}
-              className={cn(
-                "px-4 py-1.5 text-xs font-medium rounded-full border shrink-0 transition-all",
-                active
-                  ? "bg-charcoal text-white border-charcoal"
-                  : "bg-white text-slate border-surface-border hover:border-charcoal/30 hover:text-charcoal",
-              )}
-            >
-              {region ? regionLabel(region) : "Toutes"}
-            </button>
-          );
-        })}
+        {regionChip(null)}
+        {REGION_COUNTRIES.map((country) => (
+          <Fragment key={country}>
+            <span className="pl-2 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-slate">
+              {COUNTRY_LABELS[country].fr}
+            </span>
+            {regionsOfCountry(country).map(regionChip)}
+          </Fragment>
+        ))}
+        {regionChip("Autre")}
         <div className="ml-auto shrink-0 flex items-center gap-1.5 text-xs text-slate" aria-live="polite">
           {stale && <RefreshCw className="w-3 h-3 animate-spin" aria-hidden="true" />}
           <span className="font-mono font-semibold text-charcoal">{data ? formatNumber(data.total) : PLACEHOLDER}</span>

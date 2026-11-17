@@ -5,16 +5,14 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Bottle, Listing } from "@/lib/api";
-import { formatDate, formatEur, formatRelativeTime, regionLabel, WINE_TYPE_LABELS } from "@/components/dashboard/format";
+import { formatDate, formatEur, formatRelativeTime, regionBadgeStyle, regionLabel, WINE_TYPE_LABELS } from "@/components/dashboard/format";
 import { BottleVisual } from "./bottle-visual";
 import {
   COMMISSION_RATE,
-  DEFAULT_REGION_STYLE,
   DELETABLE_STATUSES,
   deriveWineType,
   FORMAT_SHORT_LABELS,
   listingStatusConfig,
-  regionStyles,
 } from "./config";
 
 const outlineAction =
@@ -30,7 +28,7 @@ function PricePill({ value }: { value: number | null | undefined }) {
 
 function RegionBadge({ region }: { region: string }) {
   return (
-    <Badge variant="outline" className={cn("text-[11px] font-medium", regionStyles[region] ?? DEFAULT_REGION_STYLE)}>
+    <Badge variant="outline" className="text-[11px] font-medium text-charcoal" style={regionBadgeStyle(region)}>
       {regionLabel(region)}
     </Badge>
   );

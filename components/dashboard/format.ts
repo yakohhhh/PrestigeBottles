@@ -3,6 +3,9 @@
  * s'affiche « — » : jamais de chiffre inventé pour combler un vide.
  */
 
+import type { CSSProperties } from "react";
+import { regionColor } from "@/backend/src/shared/regions";
+
 export const PLACEHOLDER = "—";
 
 const euroFormatter = new Intl.NumberFormat("fr-FR", {
@@ -105,23 +108,15 @@ export const OBSERVATION_KIND_LABELS: Record<string, string> = {
   vente_plateforme: "Vente Prestige Bottles",
 };
 
-/** Couleurs des régions viticoles, partagées par les graphiques. */
-export const REGION_COLORS: Record<string, string> = {
-  Bordeaux: "#7A1E2C",
-  Bourgogne: "#C9A86A",
-  Champagne: "#6F7D4E",
-  Rhone: "#B23A48",
-  Loire: "#3B6E8F",
-  Alsace: "#7C5C99",
-  Languedoc: "#C2703D",
-  Provence: "#D98BA3",
-  Autre: "#9CA3AF",
-};
+/** Libellés et couleurs des régions : source unique `backend/src/shared/regions.ts`. */
+export { regionColor, regionLabel } from "@/backend/src/shared/regions";
 
-export const REGION_LABELS: Record<string, string> = {
-  Rhone: "Vallée du Rhône",
-};
-
-export function regionLabel(region: string): string {
-  return REGION_LABELS[region] ?? region;
+/**
+ * Pastille de région : fond et bordure teintés de la couleur de la région, le
+ * texte reste à l'encre (`text-charcoal`) pour garder le contraste quelle que
+ * soit la couleur.
+ */
+export function regionBadgeStyle(region: string): CSSProperties {
+  const color = regionColor(region);
+  return { backgroundColor: `${color}1A`, borderColor: `${color}33` };
 }

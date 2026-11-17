@@ -2,6 +2,7 @@ import { looksLikeSpirit } from '../shared/eligibility';
 import type { WineTypeCode } from './contract';
 import { matchKey, normalizeCountry, regionFromText, slugify } from './normalize';
 import type { WineRegionCode } from './types';
+import { REGION_INFO } from '../shared/regions';
 
 /**
  * Produits identifiés par code-barres (Open Food Facts / Open Prices, ODbL) :
@@ -118,8 +119,9 @@ export interface ProductOrigin {
 /**
  * Région et appellation : champagne → Champagne ; sinon appellation connue
  * citée par une catégorie, sinon indices de région (« vins du Rhône »,
- * « saint-joseph »…), sinon « Autre ». Le pays vient des catégories ; une
- * région française reconnue implique la France.
+ * « saint-joseph »…) limités aux régions du pays des catégories, sinon
+ * « Autre » (« EspagneAutre » pour un vin espagnol). Le pays vient des
+ * catégories, sinon de la région reconnue.
  */
 export function originFromCategories(
   categories: string[],
@@ -133,10 +135,13 @@ export function originFromCategories(
     appellation = bySlug.get(body) ?? bySlug.get(body.replace(/^(vins?|wines?)-(de|du|des|d|from)-/, ''));
     if (appellation) break;
   }
+  const categoryCountry = countryFromCategories(categories);
   let region: WineRegionCode =
-    wineType === 'champagne' ? 'Champagne' : (appellation?.region ?? regionFromText(bodies.map((b) => b.replace(/-/g, ' ')).join(' ')));
+    wineType === 'champagne'
+      ? 'Champagne'
+      : (appellation?.region ?? regionFromText(bodies.map((b) => b.replace(/-/g, ' ')).join(' '), categoryCountry));
   if (region === 'Autre' && appellation?.region) region = appellation.region;
-  const country = countryFromCategories(categories) ?? (region !== 'Autre' ? 'FR' : null);
+  const country = categoryCountry ?? REGION_INFO[region].country;
   return { region, appellation: appellation ? { id: appellation.id, name: appellation.name } : null, country };
 }
 

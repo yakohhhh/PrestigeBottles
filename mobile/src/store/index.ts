@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { Bottle, PortfolioSummary, UserProfile, MarketplaceItem, MarketIndex, NotaireClient, Region } from '../types';
+import { regionCountry, type RegionCountry } from '../../../backend/src/shared/regions';
 import { mockBottles, mockPortfolio, mockUser, mockMarketplaceItems, mockMarketIndices, mockNotaireClients } from '../data/mock';
 
 interface AppState {
@@ -12,8 +13,11 @@ interface AppState {
 
   // Bottles
   bottles: Bottle[];
+  /** Filtre « pays, puis région » (#197) ; null = « Autres régions » (région `Autre`). */
+  selectedCountryFilter: RegionCountry | null | 'all';
   selectedRegionFilter: Region | 'all';
   searchQuery: string;
+  setCountryFilter: (country: RegionCountry | null | 'all') => void;
   setRegionFilter: (region: Region | 'all') => void;
   setSearchQuery: (query: string) => void;
   getFilteredBottles: () => Bottle[];
@@ -45,14 +49,19 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   // Bottles
   bottles: mockBottles,
+  selectedCountryFilter: 'all',
   selectedRegionFilter: 'all',
   searchQuery: '',
+  setCountryFilter: (country) => set({ selectedCountryFilter: country, selectedRegionFilter: 'all' }),
   setRegionFilter: (region) => set({ selectedRegionFilter: region }),
   setSearchQuery: (query) => set({ searchQuery: query }),
   getFilteredBottles: () => {
-    const { bottles, selectedRegionFilter, searchQuery } = get();
+    const { bottles, selectedCountryFilter, selectedRegionFilter, searchQuery } = get();
     let filtered = bottles;
 
+    if (selectedCountryFilter !== 'all') {
+      filtered = filtered.filter((b) => regionCountry(b.region) === selectedCountryFilter);
+    }
     if (selectedRegionFilter !== 'all') {
       filtered = filtered.filter((b) => b.region === selectedRegionFilter);
     }

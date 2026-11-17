@@ -16,6 +16,7 @@ import { ScoreBar } from '../../components/ui/ScoreBar';
 import { Divider } from '../../components/ui/Layout';
 import { useAppStore } from '../../store';
 import { formatCurrency, formatPercentage, formatDate, getConfidenceLabel, getLiquidityLabel } from '../../utils/format';
+import { regionLabel } from '../../../../backend/src/shared/regions';
 
 type RouteNavProps = { navigation: { goBack: () => void }; route: { params: { bottleId: string } } };
 
@@ -51,7 +52,7 @@ export function BottleDetailScreen({ route, navigation }: RouteNavProps) {
           <View style={styles.headerContent}>
             <Text style={styles.title}>{bottle.name}</Text>
             <Text style={styles.subtitle}>
-              {bottle.appellation} -- {bottle.region}
+              {bottle.appellation} -- {regionLabel(bottle.region)}
             </Text>
           </View>
         </View>
@@ -92,7 +93,7 @@ export function BottleDetailScreen({ route, navigation }: RouteNavProps) {
         <Card header="Informations" style={styles.section}>
           <InfoRow label="Millesime" value={bottle.vintage.toString()} />
           <InfoRow label="Appellation" value={bottle.appellation} />
-          <InfoRow label="Region" value={bottle.region} />
+          <InfoRow label="Region" value={regionLabel(bottle.region)} />
           <InfoRow label="Quantite" value={`${bottle.quantity} bouteille${bottle.quantity > 1 ? 's' : ''}`} />
           {bottle.acquisitionDate && (
             <InfoRow label="Date d'acquisition" value={formatDate(bottle.acquisitionDate)} />

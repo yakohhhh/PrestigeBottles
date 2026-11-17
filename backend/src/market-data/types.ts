@@ -1,28 +1,10 @@
 import type { BottleFormatName } from '../shared/eligibility';
 import type { ObservationKind, WineTypeCode } from './contract';
+import { REGIONS, type Region } from '../shared/regions';
 
-export type WineRegionCode =
-  | 'Bordeaux'
-  | 'Bourgogne'
-  | 'Champagne'
-  | 'Rhone'
-  | 'Loire'
-  | 'Alsace'
-  | 'Languedoc'
-  | 'Provence'
-  | 'Autre';
-
-export const WINE_REGIONS: readonly WineRegionCode[] = [
-  'Bordeaux',
-  'Bourgogne',
-  'Champagne',
-  'Rhone',
-  'Loire',
-  'Alsace',
-  'Languedoc',
-  'Provence',
-  'Autre',
-];
+/** Alias historique du module marché ; définition unique : `shared/regions.ts`. */
+export type WineRegionCode = Region;
+export const WINE_REGIONS: readonly WineRegionCode[] = REGIONS;
 
 export type ProducerKind = 'chateau' | 'domaine' | 'maison_champagne' | 'negociant' | 'cooperative' | 'autre';
 

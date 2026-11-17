@@ -85,7 +85,8 @@ describe('Wikidata', () => {
     expect(mapWikidataBindings(bindings)).toEqual([
       { name: 'Château Exemple', wikidataId: 'Q1', country: 'FR', region: 'Bordeaux', kind: 'chateau', website: null },
       { name: 'Maison Exemple', wikidataId: 'Q2', country: 'FR', region: 'Champagne', kind: 'maison_champagne', website: null },
-      { name: 'Bodega Ejemplo', wikidataId: 'Q4', country: 'ES', region: 'Autre', kind: 'autre', website: 'https://example.es' },
+      // Espagnol sans indice de région : « EspagneAutre », jamais « Autre » (#197).
+      { name: 'Bodega Ejemplo', wikidataId: 'Q4', country: 'ES', region: 'EspagneAutre', kind: 'autre', website: 'https://example.es' },
     ]);
     const ctx = context(() => ({ results: { bindings } }));
     const output = await new WikidataConnector().fetch(ctx);
@@ -123,6 +124,13 @@ describe('LWIN', () => {
     });
     expect(mapLwinRow({ ...row, region: 'Champagne', sub_type: 'Sparkling', colour: 'White' })).toMatchObject({ wineType: 'champagne', region: 'Champagne' });
     expect(mapLwinRow({ ...row, type: 'Fortified Wine', country: 'Portugal' })).toMatchObject({ wineType: 'vin_liquoreux', region: 'Autre', country: 'PT' });
+    // Espagne : la sous-région (DO) précise la région administrative (#197).
+    expect(mapLwinRow({ ...row, country: 'Spain', region: 'Castilla y Leon', sub_region: 'Ribera del Duero' })).toMatchObject({
+      region: 'RiberaDelDuero',
+      country: 'ES',
+      appellation: { name: 'Ribera del Duero', region: 'RiberaDelDuero' },
+    });
+    expect(mapLwinRow({ ...row, country: 'Spain', region: 'Galicia', sub_region: 'Rias Baixas' })).toMatchObject({ region: 'EspagneAutre' });
     expect(mapLwinRow({ ...row, type: 'Spirit' })).toEqual({ reason: 'type_hors_perimetre' });
     expect(mapLwinRow({ ...row, status: 'Obsolete' })).toEqual({ reason: 'lwin_obsolete' });
     expect(mapLwinRow({ ...row, lwin: '12' })).toEqual({ reason: 'lwin_invalide' });
