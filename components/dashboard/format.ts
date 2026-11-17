@@ -105,23 +105,5 @@ export const OBSERVATION_KIND_LABELS: Record<string, string> = {
   vente_plateforme: "Vente Prestige Bottles",
 };
 
-/** Couleurs des régions viticoles, partagées par les graphiques. */
-export const REGION_COLORS: Record<string, string> = {
-  Bordeaux: "#7A1E2C",
-  Bourgogne: "#C9A86A",
-  Champagne: "#6F7D4E",
-  Rhone: "#B23A48",
-  Loire: "#3B6E8F",
-  Alsace: "#7C5C99",
-  Languedoc: "#C2703D",
-  Provence: "#D98BA3",
-  Autre: "#9CA3AF",
-};
-
-export const REGION_LABELS: Record<string, string> = {
-  Rhone: "Vallée du Rhône",
-};
-
-export function regionLabel(region: string): string {
-  return REGION_LABELS[region] ?? region;
-}
+/** Libellés et couleurs des régions : source unique `backend/src/shared/regions.ts`. */
+export { regionColor, regionLabel } from "@/backend/src/shared/regions";

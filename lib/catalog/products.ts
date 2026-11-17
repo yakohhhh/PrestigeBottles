@@ -10,6 +10,7 @@
  */
 
 import { MIN_PRICE_EUR, type Product as ApiProduct, type Region } from "@/lib/api";
+import { REGIONS, regionLabel } from "@/backend/src/shared/regions";
 
 /** Catégories racines vendues sur le site (les spiritueux en sont exclus). */
 export const CATALOG_ROOT_CATEGORIES = ["vins", "champagnes"] as const;
@@ -22,22 +23,7 @@ export const CATALOG_TYPES = [
   { value: "champagnes", label: "Champagnes" },
 ] as const;
 
-export const CATALOG_REGIONS: readonly Region[] = [
-  "Bordeaux",
-  "Bourgogne",
-  "Champagne",
-  "Rhone",
-  "Loire",
-  "Alsace",
-  "Languedoc",
-  "Provence",
-  "Autre",
-];
-
-export const REGION_DISPLAY: Record<string, string> = {
-  Rhone: "Vallée du Rhône",
-  Autre: "Autres régions",
-};
+export const CATALOG_REGIONS: readonly Region[] = REGIONS;
 
 export interface ProductImage {
   src: string;
@@ -94,9 +80,7 @@ export function slugify(value: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-export function regionLabel(region: string): string {
-  return REGION_DISPLAY[region] ?? region;
-}
+export { regionLabel };
 
 /** Libellé du type à partir des catégories de la référence. */
 export function typeLabel(category: string, subcategory?: string): string {

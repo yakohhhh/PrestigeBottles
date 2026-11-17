@@ -1,23 +1,14 @@
 import type { ComponentType } from "react";
 import { Archive, CheckCircle, Clock, FileText, ShoppingCart } from "lucide-react";
 import type { Bottle, BottleFormat, ListingStatus, Region, WineTypeCode } from "@/lib/api";
+import { REGIONS } from "@/backend/src/shared/regions";
 
 /**
  * Libellés et styles partagés par la marketplace (onglets « Mes annonces » et
  * « Explorer »). Périmètre du site : vins et champagnes uniquement.
  */
 
-export const ALL_REGIONS: Region[] = [
-  "Bordeaux",
-  "Bourgogne",
-  "Champagne",
-  "Rhone",
-  "Loire",
-  "Alsace",
-  "Languedoc",
-  "Provence",
-  "Autre",
-];
+export const ALL_REGIONS: readonly Region[] = REGIONS;
 
 export const ALL_WINE_TYPES: WineTypeCode[] = [
   "vin_rouge",

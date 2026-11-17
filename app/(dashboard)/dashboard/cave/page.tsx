@@ -27,6 +27,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { deleteBottle as apiDeleteBottle, Bottle, Region } from "@/lib/api";
+import { REGIONS } from "@/backend/src/shared/regions";
 import { useCellar } from "@/lib/realtime";
 import { ScanBottleDialog } from "@/components/dashboard/ScanBottleDialog";
 import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
@@ -45,17 +46,7 @@ type SortDirection = "asc" | "desc";
 // Constants
 // ---------------------------------------------------------------------------
 
-const regions: Region[] = [
-  "Bordeaux",
-  "Bourgogne",
-  "Champagne",
-  "Rhone",
-  "Loire",
-  "Alsace",
-  "Languedoc",
-  "Provence",
-  "Autre",
-];
+const regions: readonly Region[] = REGIONS;
 
 const sortOptions: { value: SortField; label: string }[] = [
   { value: "nom", label: "Nom" },
