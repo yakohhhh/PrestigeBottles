@@ -112,6 +112,12 @@ jobs:
       - run: npm run test:smoke
         env:
           EMBEDDED_BACKEND: '1'
+      # Le smoke ci-dessus vérifie les modules gelés désactivés (#210). Les parcours
+      # navigateur les exercent : Next fige NEXT_PUBLIC_* au build, d'où ce second build.
+      - name: Rebuild with frozen modules enabled for browser checks
+        run: npm run build
+        env:
+          NEXT_PUBLIC_ENABLE_FROZEN_FEATURES: '1'
       - name: Install browser for security checks
         run: npx playwright install --with-deps chromium
       - name: Verify CSP enforcement and browser integrations

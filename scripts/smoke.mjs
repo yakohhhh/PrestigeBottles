@@ -149,6 +149,7 @@ async function checkAuthFlows() {
   console.log('OK isolation des caves entre utilisateurs');
 
   await checkCatalog(demoCookie, adminCookie);
+  await checkFrozenModules(demoCookie);
   // En dernier : épuise la limite de connexions de cette IP (#63).
   await checkLoginLimit();
 }
@@ -200,6 +201,34 @@ async function checkCatalog(userCookie, adminCookie) {
   const gone = await fetch(`${api}/products/${saved.slug}`, { signal: AbortSignal.timeout(6000) });
   assert.equal(gone.status, 404, 'deleted product should be 404');
   console.log('OK catalogue produits (lecture publique, écriture admin)');
+}
+
+/**
+ * #210 : modules gelés désactivés en production, dans les deux modes backend.
+ * Connecté, pour que le 404 ne soit pas masqué par un 401 ; corps valides, pour
+ * qu'il ne le soit pas par un 400.
+ */
+async function checkFrozenModules(cookie) {
+  const api = 'http://127.0.0.1:3000/backend-api';
+  const requests = [
+    ['GET', 'listings'], ['POST', 'listings', {}], ['GET', 'cart'], ['PUT', 'cart', { items: [] }],
+    ['GET', 'storage/warehouses'], ['POST', 'ai/query', { question: 'Quelles bouteilles boire ?' }],
+  ];
+  for (const [method, path, body] of requests) {
+    const response = await fetch(`${api}/${path}`, {
+      method,
+      headers: { cookie, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(6000),
+    });
+    assert.equal(response.status, 404, `${method} /${path} must be 404 in production`);
+  }
+  for (const [page, target] of [['/dashboard/marketplace', '/dashboard'], ['/dashboard/checkout', '/dashboard'], ['/cart', '/']]) {
+    const response = await fetch(`http://127.0.0.1:3000${page}`, { headers: { cookie }, redirect: 'manual', signal: AbortSignal.timeout(6000) });
+    assert.equal(response.status, 307, `${page} must redirect in production`);
+    assert.equal(new URL(response.headers.get('location'), 'http://127.0.0.1:3000').pathname, target, `${page} must redirect to ${target}`);
+  }
+  console.log('OK modules gelés : API 404 et pages redirigées en production');
 }
 
 /** #63 : la connexion est limitée par HTTP (429 + Retry-After), dans les deux modes backend. */

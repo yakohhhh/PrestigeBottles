@@ -8,6 +8,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { motion, MotionConfig } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { CartButton } from "@/components/cart/cart-button";
+import { isFeatureEnabled } from "@/lib/features";
 
 const display = Cormorant_Garamond({ subsets: ["latin"], weight: ["400", "500"] });
 
@@ -170,7 +171,7 @@ export function SiteHeader() {
 
           {/* Droite : panier, accès client + CTA */}
           <div className="flex items-center justify-end gap-4 sm:gap-7">
-            <CartButton className={overHero ? "text-white hover:bg-white/10 hover:text-white" : undefined} />
+            {isFeatureEnabled("cart") && <CartButton className={overHero ? "text-white hover:bg-white/10 hover:text-white" : undefined} />}
             <Link
               href="/login"
               className={cn(navLink, "hidden sm:block whitespace-nowrap", overHero ? "text-white" : "text-slate hover:text-charcoal")}

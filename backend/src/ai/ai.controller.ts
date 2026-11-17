@@ -1,4 +1,5 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, NotFoundException, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { isFeatureEnabled } from '../common/features';
 import { Throttle } from '@nestjs/throttler';
 import { AuthenticatedRequest, JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { ReportsService } from '../reports/reports.service';
@@ -22,6 +23,8 @@ export class AiController {
   @HttpCode(200)
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   async query(@Body() dto: NlQueryDto, @Req() req: AuthenticatedRequest) {
+    // Module gelé (#210) ; le récit de succession relève de #189.
+    if (!isFeatureEnabled('aiQuery')) throw new NotFoundException('Cannot POST /api/ai/query');
     return this.nlQueryService.execute(dto.question, req.user.id);
   }
 

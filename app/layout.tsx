@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AccessibilityProvider } from "@/context/accessibility-context";
 import { CartProvider } from "@/context/cart-context";
 import { CartDrawer } from "@/components/cart/cart-drawer";
+import { isFeatureEnabled } from "@/lib/features";
 import { getSiteUrl } from "@/lib/site-url";
 import { AgeVerificationGate } from "@/components/age-verification-gate";
 import { CookieConsentBanner } from "@/components/cookie-consent-banner";
@@ -75,7 +76,7 @@ export default async function RootLayout({
         <AccessibilityProvider>
           <CartProvider>
             <TooltipProvider>{children}</TooltipProvider>
-            <CartDrawer />
+            {isFeatureEnabled("cart") && <CartDrawer />}
           </CartProvider>
           <AgeVerificationGate />
           <CookieConsentBanner />
