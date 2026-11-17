@@ -59,30 +59,30 @@ export function contentSecurityPolicy(
       "script-src 'self'",
       ...(nonce ? [`'nonce-${nonce}'`, "'strict-dynamic'"] : []),
       ...(development ? ["'unsafe-eval'"] : []),
-      "https://js.stripe.com https://*.js.stripe.com https://checkout.stripe.com",
     ].join(" "),
     "script-src-attr 'none'",
     // Radix, Framer Motion and Recharts use inline styles.
     "style-src 'self' 'unsafe-inline'",
     [
-      "img-src 'self' data: blob: https://images.unsplash.com https://assets.aceternity.com https://github.com https://avatars.githubusercontent.com https://*.stripe.com",
+      "img-src 'self' data: blob: https://images.unsplash.com https://assets.aceternity.com https://github.com https://avatars.githubusercontent.com",
       // Visuels du catalogue et des annonces servis par Supabase Storage.
       ...supabase.https,
     ].join(" "),
     "font-src 'self'",
     [
-      "connect-src 'self' https://api.stripe.com https://checkout.stripe.com",
+      "connect-src 'self'",
       ...apiOrigin(apiBaseUrl, development),
       ...supabase.https,
       ...supabase.wss,
       ...devConnections,
     ].join(" "),
-    "frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://checkout.stripe.com",
+    // Paiement gelé (#210) : aucun service tiers (Stripe retiré), aucun cadre.
+    "frame-src 'none'",
     "media-src 'self' blob:",
     "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'none'",
-    "form-action 'self' https://checkout.stripe.com",
+    "form-action 'self'",
     "frame-ancestors 'none'",
     ...(!development ? ["upgrade-insecure-requests"] : []),
   ];
@@ -102,7 +102,7 @@ export function securityHeaders(options: SecurityOptions) {
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     {
       key: "Permissions-Policy",
-      value: 'camera=(self), microphone=(), geolocation=(), browsing-topics=(), payment=(self "https://js.stripe.com" "https://checkout.stripe.com")',
+      value: 'camera=(self), microphone=(), geolocation=(), browsing-topics=(), payment=()',
     },
   ];
 }

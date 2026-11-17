@@ -7,6 +7,7 @@ import { computeCartTotals, type CartTotals } from "@/lib/cart/pricing";
 import { CART_STORAGE_KEY, useCartStore, type CartItem } from "@/lib/cart/store";
 import { flushCart, pushCart, syncCart, type SyncOutcome } from "@/lib/cart/sync";
 import type { Product } from "@/lib/catalog/products";
+import { isFeatureEnabled } from "@/lib/features";
 
 /**
  * Panier (#29).
@@ -48,6 +49,8 @@ function announce(outcome: SyncOutcome) {
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
+    // Panier gelé (#210) : aucune synchronisation avec l'API, qui répond 404.
+    if (!isFeatureEnabled("cart")) return;
     // Lecture après le montage : le HTML serveur et le premier rendu client
     // montrent tous deux un panier vide, puis le panier enregistré apparaît.
     void useCartStore.persist.rehydrate();
