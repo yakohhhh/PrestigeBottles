@@ -1,4 +1,5 @@
 import { Bottle } from '../shared/types';
+import { regionLabel } from '../shared/regions';
 import { APPELLATIONS, KNOWN_DOMAINS, WEAK_VINTAGES } from '../shared/wine-database';
 import { normalizeWineName } from './sources/local-snapshot.source';
 
@@ -88,7 +89,7 @@ export function checkAuthenticity(
       flags.push({
         code: 'region-incoherente',
         severity: 'critique',
-        message: `${domainName} est un domaine de ${data.region}, pas de ${bottle.region}`,
+        message: `${domainName} est un domaine de ${regionLabel(data.region)}, pas de ${regionLabel(bottle.region)}`,
       });
     }
     const appellationData = APPELLATIONS[bottle.appellation];
@@ -96,7 +97,7 @@ export function checkAuthenticity(
       flags.push({
         code: 'appellation-incoherente',
         severity: 'critique',
-        message: `Appellation ${bottle.appellation} (${appellationData.region}) incompatible avec ${domainName} (${data.region})`,
+        message: `Appellation ${bottle.appellation} (${regionLabel(appellationData.region)}) incompatible avec ${domainName} (${regionLabel(data.region)})`,
       });
     }
     // Pattern de faux connu : les grands domaines très contrefaits sur des

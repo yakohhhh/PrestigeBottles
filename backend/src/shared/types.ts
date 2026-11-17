@@ -1,15 +1,6 @@
-export const REGIONS = [
-  'Bordeaux',
-  'Bourgogne',
-  'Champagne',
-  'Rhone',
-  'Loire',
-  'Alsace',
-  'Languedoc',
-  'Provence',
-  'Autre',
-] as const;
-export type Region = (typeof REGIONS)[number];
+import { REGIONS, type Region } from './regions';
+
+export { REGIONS, type Region };
 
 export const WINE_COLORS = ['Rouge', 'Blanc', 'Rose', 'Effervescent'] as const;
 export type WineColor = (typeof WINE_COLORS)[number];

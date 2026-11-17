@@ -1,6 +1,7 @@
 import { normalizeWineName } from '../market/wine-name';
 import { FORMAT_VOLUMES_ML, formatFromVolume, type BottleFormatName } from '../shared/eligibility';
 import type { ObservationKind, WineTypeCode } from './contract';
+import { REGION_INFO } from '../shared/regions';
 import { WINE_REGIONS, type WineRegionCode } from './types';
 
 export { normalizeWineName };
@@ -221,16 +222,34 @@ const REGION_HINTS: [RegExp, WineRegionCode][] = [
   [/\b(loire|indre et loire|maine et loire|sancerre|pouilly|vouvray|saumur|anjou|savennieres|touraine|muscadet|chinon)\b/, 'Loire'],
   [/\b(alsace|haut rhin|bas rhin|colmar)\b/, 'Alsace'],
   [/\b(languedoc|roussillon|herault|aude|gard|pyrenees orientales)\b/, 'Languedoc'],
+  // Espagne : appellation → région. Les DO de Castille-et-León (Ribera, Toro,
+  // Bierzo) avant la mention générique « Castilla y León ».
+  [/\brioja\b/, 'Rioja'],
+  [/\bribera del duero\b/, 'RiberaDelDuero'],
+  [/\b(priorat|priorato)\b/, 'Priorat'],
+  [/\btoro\b/, 'Toro'],
+  [/\bbierzo\b/, 'Bierzo'],
+  [/\bcastilla (y )?leon\b/, 'CastillaYLeon'],
+  [/\b(jerez|xeres|sherry|manzanilla|sanlucar de barrameda)\b/, 'Jerez'],
+  [/\bcava\b/, 'Cava'],
+  [/\bpenedes\b/, 'Penedes'],
+  [/\b(espana|espagne|spain)\b/, 'EspagneAutre'],
 ];
 
-/** Région du référentiel depuis un libellé libre (région, appellation, département). */
-export function regionFromText(value: string | null | undefined): WineRegionCode {
-  if (!value) return 'Autre';
-  const direct = WINE_REGIONS.find((region) => region.toLowerCase() === value.trim().toLowerCase());
+/**
+ * Région du référentiel depuis un libellé libre (région, appellation, département).
+ * Avec un pays (ISO alpha-2), seules ses régions sont candidates, et un vin
+ * espagnol non reconnu va dans `EspagneAutre`, jamais dans `Autre`.
+ */
+export function regionFromText(value: string | null | undefined, country?: string | null): WineRegionCode {
+  const candidate = (region: WineRegionCode) => !country || REGION_INFO[region].country === country;
+  const fallback: WineRegionCode = country === 'ES' ? 'EspagneAutre' : 'Autre';
+  if (!value) return fallback;
+  const direct = WINE_REGIONS.find((region) => candidate(region) && region.toLowerCase() === value.trim().toLowerCase());
   if (direct) return direct;
   const text = normalizeWineName(value.replace(/[-'’]/g, ' '));
-  for (const [pattern, region] of REGION_HINTS) if (pattern.test(text)) return region;
-  return 'Autre';
+  for (const [pattern, region] of REGION_HINTS) if (candidate(region) && pattern.test(text)) return region;
+  return fallback;
 }
 
 export function isWineTypeCode(value: unknown): value is WineTypeCode {

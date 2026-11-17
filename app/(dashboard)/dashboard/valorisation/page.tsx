@@ -38,7 +38,7 @@ import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
 import { ChartPlaceholder, DataNotice, EmptyState } from "@/components/dashboard/template-state";
 import {
   PLACEHOLDER,
-  REGION_COLORS,
+  regionColor,
   formatDate,
   formatDateTime,
   formatEur,
@@ -296,7 +296,7 @@ export default function ValorisationPage() {
         valeur: region.value,
         pourcentage: region.pct,
         bouteilles: region.bottles,
-        color: REGION_COLORS[region.region] ?? REGION_COLORS.Autre,
+        color: regionColor(region.region),
       })),
     [bottles],
   );

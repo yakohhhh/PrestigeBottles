@@ -31,6 +31,11 @@ describe('recognizeKnownWine (scan reconnu)', () => {
     expect(result).toMatchObject({ domain: 'Dom Perignon', region: 'Champagne' });
   });
 
+  it('reconnaît un domaine espagnol et sa région (#197)', () => {
+    expect(recognizeKnownWine('LA RIOJA ALTA S.A.\nGRAN RESERVA 904\n2010')).toMatchObject({ domain: 'La Rioja Alta', region: 'Rioja' });
+    expect(recognizeKnownWine('VEGA SICILIA\nÚNICO\nRIBERA DEL DUERO 2011')).toMatchObject({ domain: 'Vega Sicilia', region: 'RiberaDelDuero' });
+  });
+
   it('reconnaît un domaine noyé dans du bruit OCR', () => {
     const result = recognizeKnownWine('grand vin \n petrvs \n pomerol mis en bouteille au chateau 2010');
     expect(result?.domain).toBe('Petrus');

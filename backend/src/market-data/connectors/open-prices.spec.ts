@@ -111,6 +111,9 @@ describe('Open Prices : produits à code-barres', () => {
     });
     expect(originFromCategories(['en:wines', 'fr:vins-de-bordeaux'], 'vin_rouge')).toMatchObject({ region: 'Bordeaux', appellation: null, country: 'FR' });
     expect(originFromCategories(['en:wines', 'en:wines-from-italy'], 'vin_rouge')).toMatchObject({ region: 'Autre', country: 'IT' });
+    expect(originFromCategories(['en:wines', 'en:wines-from-spain', 'es:vinos-de-rioja'], 'vin_rouge')).toMatchObject({ region: 'Rioja', country: 'ES' });
+    expect(originFromCategories(['en:wines', 'en:wines-from-spain'], 'vin_rouge')).toMatchObject({ region: 'EspagneAutre', country: 'ES' });
+    expect(originFromCategories(['en:wines', 'es:vinos-de-ribera-del-duero'], 'vin_rouge')).toMatchObject({ region: 'RiberaDelDuero', country: 'ES' });
     expect(originFromCategories(['en:wines'], 'vin_blanc')).toMatchObject({ region: 'Autre', country: null });
     expect(originFromCategories(['en:champagnes'], 'champagne')).toMatchObject({ region: 'Champagne', country: 'FR' });
   });

@@ -45,7 +45,7 @@ import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
 import { ChartPlaceholder, DataNotice, EmptyState } from "@/components/dashboard/template-state";
 import {
   PLACEHOLDER,
-  REGION_COLORS,
+  regionColor,
   formatDate,
   formatEur,
   formatEurCompact,
@@ -281,7 +281,7 @@ export default function Dashboard() {
         .map((region) => ({
           name: regionLabel(region.region),
           value: Math.round(region.pct * 10) / 10,
-          color: REGION_COLORS[region.region] ?? REGION_COLORS.Autre,
+          color: regionColor(region.region),
         })),
     [regions],
   );

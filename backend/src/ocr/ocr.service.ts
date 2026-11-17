@@ -6,7 +6,9 @@ import * as path from 'path';
 import axios from 'axios';
 import sharp from 'sharp';
 import { createWorker, PSM } from 'tesseract.js';
-import { ScanData, ScanResult, Region, QualityTier } from '../shared/types';
+import { ScanData, ScanResult, Region, QualityTier, REGIONS } from '../shared/types';
+import { regionLabel } from '../shared/regions';
+import { regionFromText } from '../market-data/normalize';
 import {
   APPELLATIONS,
   KNOWN_DOMAINS,
@@ -240,7 +242,7 @@ Given the OCR text below, return a strict JSON object with these exact keys:
 - detectedDomain: string
 - detectedVintage: number or null
 - detectedAppellation: string
-- detectedRegion: one of Bordeaux, Bourgogne, Champagne, Rhone, Loire, Alsace, Languedoc, Provence, Autre
+- detectedRegion: one of ${REGIONS.join(', ')}
 - detectedQuality: one of Grand Cru Classe, Grand Cru, Premier Cru, 1er Cru, Village, Regional, Inconnu
 
 Rules:
@@ -248,6 +250,7 @@ Rules:
 - If a field is unknown, use null for detectedVintage and "Inconnu" for quality.
 - If appellation is unknown, use "Inconnu".
 - If region is unknown, use "Autre".
+- Spanish wines: detectedRegion is the region of the DO (Rioja Alavesa or Rioja Alta → Rioja, D.O. Ribera del Duero → RiberaDelDuero); a Spanish DO not listed → EspagneAutre, never Autre.
 - Return JSON only.
 
 OCR text:
@@ -367,23 +370,17 @@ ${rawText}`;
     if (typeof value !== 'string') return undefined;
 
     const normalized = value.trim().toLowerCase();
-    const regionMap: Record<string, Region> = {
-      bordeaux: 'Bordeaux',
-      bourgogne: 'Bourgogne',
-      champagne: 'Champagne',
-      rhone: 'Rhone',
+    const aliases: Record<string, Region> = {
       'rhone valley': 'Rhone',
-      loire: 'Loire',
-      alsace: 'Alsace',
-      languedoc: 'Languedoc',
-      provence: 'Provence',
-      autre: 'Autre',
       other: 'Autre',
       inconnu: 'Autre',
       unknown: 'Autre',
     };
 
-    return regionMap[normalized];
+    return (
+      REGIONS.find((region) => region.toLowerCase() === normalized || regionLabel(region).toLowerCase() === normalized) ??
+      aliases[normalized]
+    );
   }
 
   private normalizeDetectedQuality(value: unknown): QualityTier | undefined {
@@ -440,7 +437,8 @@ ${rawText}`;
     );
     if (knownDomain) return knownDomain[1].region;
     if (APPELLATIONS[appellation]) return APPELLATIONS[appellation].region;
-    return 'Autre';
+    // Appellation lue mais absente du dictionnaire (« Rioja Alavesa ») : indices de région.
+    return regionFromText(appellation);
   }
 
   private calculateConfidence(

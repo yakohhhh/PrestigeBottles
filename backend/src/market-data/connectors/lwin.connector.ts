@@ -60,8 +60,11 @@ export function mapLwinRow(values: Record<string, string>): WineRecord | { reaso
   const country = normalizeCountry(countryName);
   if (!country) return { reason: 'pays_inconnu' };
   const regionText = cell(values, 'region');
+  const subRegion = cell(values, 'sub_region', 'subregion');
+  // La sous-région précise la région (Espagne : « Castilla y Leon » / « Ribera del Duero »).
   const region: WineRegionCode =
-    country === 'FR' ? (LWIN_REGIONS[regionText.toLowerCase().replace(/[^a-z ]/g, ' ').trim()] ?? regionFromText(regionText)) : 'Autre';
+    (country === 'FR' ? LWIN_REGIONS[regionText.toLowerCase().replace(/[^a-z ]/g, ' ').trim()] : undefined) ??
+    regionFromText(`${regionText} ${subRegion}`, country);
 
   const wineType = lwinWineType(cell(values, 'type'), cell(values, 'sub_type', 'subtype'), cell(values, 'colour', 'color'), region);
   if (!wineType) return { reason: 'type_hors_perimetre' };
@@ -74,7 +77,6 @@ export function mapLwinRow(values: Record<string, string>): WineRecord | { reaso
   const name = (producer ? [producer, wine].filter(Boolean).join(' ') : displayName).trim();
   if (!name || !producer) return { reason: 'ligne_invalide' };
 
-  const subRegion = cell(values, 'sub_region', 'subregion');
   return {
     name: name.slice(0, 200),
     producer: { name: producer.slice(0, 200), region, country },
