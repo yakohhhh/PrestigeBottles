@@ -56,7 +56,7 @@ function sessionCookie(response) {
 async function checkAuthFlows() {
   const registration = await fetch('http://127.0.0.1:3000/api/auth/register', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: demoEmail, password: demoPassword, name: 'Smoke User' }),
+    body: JSON.stringify({ email: demoEmail, password: demoPassword, name: 'Smoke User', adultDeclaration: true }),
   });
   assert.equal(registration.status, 201, 'test user registration should succeed');
   // 1. Sans session, /dashboard redirige vers /login.
@@ -129,7 +129,7 @@ async function checkAuthFlows() {
 
   const otherRegistration = await fetch('http://127.0.0.1:3000/api/auth/register', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: 'smoke-other@example.test', password: demoPassword, name: 'Smoke Other' }),
+    body: JSON.stringify({ email: 'smoke-other@example.test', password: demoPassword, name: 'Smoke Other', adultDeclaration: true }),
   });
   assert.equal(otherRegistration.status, 201, 'second user registration should succeed');
   const otherCookie = sessionCookie(otherRegistration);

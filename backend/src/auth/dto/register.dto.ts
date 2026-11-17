@@ -1,4 +1,4 @@
-import { IsEmail, IsString, Length, MaxLength, MinLength } from 'class-validator';
+import { Equals, IsBoolean, IsEmail, IsOptional, IsString, Length, MaxLength, MinLength } from 'class-validator';
 
 export class RegisterDto {
   @IsEmail()
@@ -13,4 +13,12 @@ export class RegisterDto {
   @IsString()
   @Length(1, 100)
   name!: string;
+
+  // #206 : « Declaro ser mayor de 18 años », sans date de naissance.
+  @Equals(true, { message: 'La déclaration de majorité est requise' })
+  adultDeclaration!: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  marketingConsent?: boolean;
 }

@@ -45,7 +45,7 @@ export class AuthController {
   @TrackEvent('auth', 'register')
   @Throttle({ default: { limit: 3, ttl: 60_000 } })
   async register(@Body() dto: RegisterDto) {
-    return this.authService.register(dto.email, dto.password, dto.name);
+    return this.authService.register(dto.email, dto.password, dto.name, dto);
   }
 
   @Get('me')

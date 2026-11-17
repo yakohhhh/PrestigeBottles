@@ -8,7 +8,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), info: vi.fn() } }));
 describe("Footer de la landing (#36)", () => {
   it("affiche la mention légale alcool et des liens légaux fonctionnels", () => {
     render(<Footer />);
-    expect(screen.getByText(/L'abus d'alcool est dangereux pour la santé/)).toBeInTheDocument();
+    expect(screen.getByText(/El consumo abusivo de alcohol es perjudicial para la salud/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Mentions légales" })).toHaveAttribute("href", "/mentions-legales");
     expect(screen.getByRole("link", { name: "Confidentialité" })).toHaveAttribute("href", "/confidentialite");
     expect(screen.getByRole("link", { name: "CGV" })).toHaveAttribute("href", "/cgv");
