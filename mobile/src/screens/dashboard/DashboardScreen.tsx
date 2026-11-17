@@ -15,14 +15,7 @@ import { useAppStore } from '../../store';
 import { formatCurrency, formatPercentage } from '../../utils/format';
 import { SimplifiedModePopup } from '../../components/ui/SimplifiedModePopup';
 import { useSimplifiedMode } from '../../hooks/useSimplifiedMode';
-
-const REGION_BAR_COLORS: Record<string, string> = {
-  Bordeaux: '#722F37',
-  Bourgogne: '#A6873A',
-  Champagne: '#B8963E',
-  Rhone: '#6F7D4E',
-  Loire: '#78716C',
-};
+import { regionColor, regionLabel } from '../../../../backend/src/shared/regions';
 
 const CHART_BAR_MAX_HEIGHT = 120;
 
@@ -226,8 +219,7 @@ function DashboardScreen({ navigation }: NavProps) {
           style={styles.sectionCard}
         >
           {sortedRegions.map((item, index) => {
-            const barColor =
-              REGION_BAR_COLORS[item.region] || colors.slate[500];
+            const barColor = regionColor(item.region);
             return (
               <View
                 key={item.region}
@@ -237,7 +229,7 @@ function DashboardScreen({ navigation }: NavProps) {
                 ]}
               >
                 <View style={styles.regionHeader}>
-                  <Text style={styles.regionName}>{item.region}</Text>
+                  <Text style={styles.regionName}>{regionLabel(item.region)}</Text>
                   <Text style={styles.regionPercentage}>
                     {item.percentage}%
                   </Text>

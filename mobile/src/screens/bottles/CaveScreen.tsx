@@ -14,15 +14,12 @@ import { FilterBar } from '../../components/ui/FilterBar';
 import { useAppStore } from '../../store';
 import { formatCurrency, formatPercentage } from '../../utils/format';
 import { Bottle, Region } from '../../types';
+import { REGIONS, regionLabel } from '../../../../backend/src/shared/regions';
 import { useSimplifiedMode } from '../../hooks/useSimplifiedMode';
 
 const REGION_FILTERS = [
   { key: 'all', label: 'Toutes' },
-  { key: 'Bordeaux', label: 'Bordeaux' },
-  { key: 'Bourgogne', label: 'Bourgogne' },
-  { key: 'Champagne', label: 'Champagne' },
-  { key: 'Rhone', label: 'Rhone' },
-  { key: 'Loire', label: 'Loire' },
+  ...REGIONS.map((region) => ({ key: region, label: regionLabel(region) })),
 ];
 
 function BottleRow({ bottle, onPress }: { bottle: Bottle; onPress: () => void }) {
