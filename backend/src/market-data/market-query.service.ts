@@ -38,6 +38,7 @@ const REALIZED = new Set<ObservationKind>(REALIZED_KINDS);
 /** Libellés des indices calculés par `refresh_market_indices()`. */
 export const INDEX_LABELS: Record<string, string> = {
   'PB-ALL': 'Indice Prestige Bottles — tout le périmètre',
+  'PB-ES': 'Espagne',
   ...Object.fromEntries(REGIONS.map((region) => [`PB-${region.toUpperCase()}`, regionLabel(region)])),
 };
 
