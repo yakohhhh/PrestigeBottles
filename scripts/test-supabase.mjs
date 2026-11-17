@@ -96,7 +96,7 @@ try {
     let response = await page.request('/dashboard/cave');
     assert.equal(response.status, 307, 'Anonymous dashboard access must redirect');
     assert.equal((await page.request('/backend-api/bottles')).status, 401);
-    response = await page.request('/api/auth/register', 'POST', { email, password, name: 'Local integration test', callbackUrl: '/dashboard/cave' });
+    response = await page.request('/api/auth/register', 'POST', { email, password, name: 'Local integration test', callbackUrl: '/dashboard/cave', adultDeclaration: true });
     assert.equal(response.status, 201, 'Registration must succeed');
     assert.equal((await response.json()).requiresEmailConfirmation, true);
     assert.equal((await page.request('/api/auth/login', 'POST', { email, password })).status, 403, 'Unconfirmed email must not log in');

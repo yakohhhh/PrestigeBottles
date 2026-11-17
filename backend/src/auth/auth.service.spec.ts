@@ -1,8 +1,12 @@
 import { JwtService } from '@nestjs/jwt';
-import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, UnauthorizedException } from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountLockedException, AuthService, MAX_FAILED_ATTEMPTS } from './auth.service';
 import { UsersService } from './users.service';
+import { canReceivePromotionalEmails, registrationConsent } from './consent';
+import { RegisterDto } from './dto/register.dto';
 
 const IP = '203.0.113.10';
 
@@ -15,7 +19,7 @@ function makeService() {
 describe('AuthService — register/login (#23)', () => {
   it('inscrit un utilisateur puis le connecte', async () => {
     const { service, jwtService } = makeService();
-    const registered = await service.register('new@user.fr', 'Password123!', 'New User');
+    const registered = await service.register('new@user.fr', 'Password123!', 'New User', { adultDeclaration: true });
 
     expect(registered.user.email).toBe('new@user.fr');
     expect(registered.user.role).toBe('user');
@@ -31,10 +35,38 @@ describe('AuthService — register/login (#23)', () => {
 
   it('refuse un email déjà utilisé', async () => {
     const { service } = makeService();
-    await service.register('dup@user.fr', 'Password123!', 'Dup');
-    await expect(service.register('dup@user.fr', 'Password123!', 'Dup 2')).rejects.toBeInstanceOf(
+    await service.register('dup@user.fr', 'Password123!', 'Dup', { adultDeclaration: true });
+    await expect(service.register('dup@user.fr', 'Password123!', 'Dup 2', { adultDeclaration: true })).rejects.toBeInstanceOf(
       ConflictException,
     );
+  });
+
+  it('refuse l’inscription sans déclaration de majorité (#206)', async () => {
+    const { service, usersService } = makeService();
+    await expect(service.register('minor@user.fr', 'Password123!', 'Minor', { adultDeclaration: false })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(usersService.findByEmail('minor@user.fr')).toBeUndefined();
+    const dtoErrors = await validate(plainToInstance(RegisterDto, { email: 'minor@user.fr', password: 'Password123!', name: 'Minor' }));
+    expect(dtoErrors.map((error) => error.property)).toEqual(['adultDeclaration']);
+  });
+
+  it('horodate la déclaration sans stocker de date de naissance (#206)', async () => {
+    const { service, usersService } = makeService();
+    await service.register('adult@user.fr', 'Password123!', 'Adult', { adultDeclaration: true, birthDate: '2000-01-01' } as never);
+    const user = usersService.findByEmail('adult@user.fr')!;
+    expect(Date.parse(user.adultDeclaredAt!)).not.toBeNaN();
+    expect(user.marketingConsentAt).toBeNull();
+    expect(JSON.stringify(user)).not.toMatch(/birth|naissance|2000-01-01/i);
+    expect(canReceivePromotionalEmails(user)).toBe(false);
+  });
+
+  it('réserve les e-mails promotionnels aux comptes déclarés et consentants (#206)', () => {
+    const consent = registrationConsent({ adultDeclaration: true, marketingConsent: true }, new Date('2026-11-17T10:00:00Z'));
+    expect(consent).toEqual({ adultDeclaredAt: '2026-11-17T10:00:00.000Z', marketingConsentAt: '2026-11-17T10:00:00.000Z' });
+    expect(canReceivePromotionalEmails(consent)).toBe(true);
+    expect(canReceivePromotionalEmails({ marketingConsentAt: consent.marketingConsentAt })).toBe(false);
+    expect(canReceivePromotionalEmails(null)).toBe(false);
   });
 
   it('rejette un mauvais mot de passe et un utilisateur inconnu (401)', async () => {

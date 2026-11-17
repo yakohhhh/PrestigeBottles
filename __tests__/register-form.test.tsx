@@ -10,11 +10,12 @@ const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
 beforeEach(() => { vi.clearAllMocks(); fetchMock.mockReset(); vi.stubGlobal("fetch", fetchMock); vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} }); });
 afterEach(() => vi.unstubAllGlobals());
-function submit() {
+function submit({ declare = true } = {}) {
   for (const [label, value] of [["Nom", "Gabin"], ["Adresse email", "gabin@exemple.fr"], ["Mot de passe", "motdepasse1"], ["Confirmer le mot de passe", "motdepasse1"]]) {
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   }
-  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("checkbox", { name: /conditions d'utilisation/ }));
+  if (declare) fireEvent.click(screen.getByRole("checkbox", { name: "Declaro ser mayor de 18 años." }));
   fireEvent.click(screen.getByRole("button", { name: "Créer mon compte" }));
 }
 describe("registration API integration", () => {
@@ -30,9 +31,14 @@ describe("registration API integration", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith("/api/auth/register", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: "Gabin", email: "gabin@exemple.fr", password: "motdepasse1", callbackUrl: '/dashboard/cave' }),
+      body: JSON.stringify({ name: "Gabin", email: "gabin@exemple.fr", password: "motdepasse1", adultDeclaration: true, marketingConsent: false, callbackUrl: '/dashboard/cave' }),
     });
     expect(refresh).toHaveBeenCalled();
+  });
+  it("refuses to register without the majority declaration (#206)", async () => {
+    render(<RegisterForm callbackUrl="/dashboard" />); submit({ declare: false });
+    expect(await screen.findByText(/déclarer avoir 18 ans/i)).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
   it("attaches a duplicate-account error to the email field", async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 409 }));

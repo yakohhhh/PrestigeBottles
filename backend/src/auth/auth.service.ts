@@ -3,6 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { AuthenticatedUser } from './constants';
 import { User, UsersService } from './users.service';
 import { LoginLockout } from './login-lockout';
+import { RegistrationChoices, registrationConsent } from './consent';
 import { usesSupabaseAuth, supabaseClient, supabaseUser, assertSupabaseSuccess } from './supabase-auth';
 
 export interface AuthResult {
@@ -29,14 +30,15 @@ export class AuthService {
     this.lockout = lockout ?? new LoginLockout();
   }
 
-  async register(email: string, password: string, name: string): Promise<AuthResult> {
+  async register(email: string, password: string, name: string, choices: RegistrationChoices): Promise<AuthResult> {
+    const consent = registrationConsent(choices);
     if (usesSupabaseAuth()) {
-      const { data, error } = await supabaseClient().auth.signUp({ email: email.trim().toLowerCase(), password, options: { data: { name: name.trim() } } });
+      const { data, error } = await supabaseClient().auth.signUp({ email: email.trim().toLowerCase(), password, options: { data: { name: name.trim(), ...consent } } });
       assertSupabaseSuccess(error);
       return { accessToken: data.session?.access_token ?? null, refreshToken: data.session?.refresh_token,
         expiresAt: data.session?.expires_at, user: data.session && data.user ? supabaseUser(data.user) : null, requiresEmailConfirmation: !data.session };
     }
-    const user = await this.usersService.create(email, password, name);
+    const user = await this.usersService.create(email, password, name, 'user', consent);
     return this.buildAuthResult(user);
   }
 

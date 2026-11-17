@@ -3,8 +3,9 @@ import { v4 as uuidv4 } from 'uuid';
 import bcrypt from 'bcryptjs';
 import { UserRole } from './constants';
 import { usesSupabaseAuth } from './supabase-auth';
+import { RegistrationConsent } from './consent';
 
-export interface User {
+export interface User extends Partial<RegistrationConsent> {
   id: string;
   email: string;
   name: string;
@@ -87,7 +88,7 @@ export class UsersService {
     return this.users.size;
   }
 
-  async create(email: string, password: string, name: string, role: UserRole = 'user'): Promise<User> {
+  async create(email: string, password: string, name: string, role: UserRole = 'user', consent?: RegistrationConsent): Promise<User> {
     const normalized = email.trim().toLowerCase();
     if (this.users.has(normalized)) {
       throw new ConflictException('Un compte existe déjà avec cet email');
@@ -100,6 +101,7 @@ export class UsersService {
       passwordHash: await bcrypt.hash(password, SALT_ROUNDS),
       role,
       createdAt: new Date().toISOString(),
+      ...consent,
     };
     // Hashing yields to concurrent requests; check again before inserting.
     if (this.users.has(normalized)) {

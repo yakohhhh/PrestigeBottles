@@ -8,7 +8,7 @@ import { supabaseAuthRoute } from '@/lib/supabase/auth-routes';
 
 export async function POST(request: NextRequest) {
   if (usesSupabaseAuth()) return supabaseAuthRoute(request, 'register');
-  let body: { email?: unknown; password?: unknown; name?: unknown };
+  let body: { email?: unknown; password?: unknown; name?: unknown; adultDeclaration?: unknown; marketingConsent?: unknown };
   try {
     body = await readJsonBody(request);
   } catch {
@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ message: 'email, password et name sont requis' }, { status: 400 });
   }
 
-  const result = await bridgeRegister(body.email, body.password, body.name, getTrustedClientIp(request));
+  const result = await bridgeRegister(body.email, body.password, body.name, body, getTrustedClientIp(request));
 
   if (result.status >= 400) {
     const response = NextResponse.json(result.data, { status: result.status });
