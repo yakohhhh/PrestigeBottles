@@ -68,6 +68,15 @@ export const APPELLATIONS: Record<string, AppellationData> = {
   'Languedoc': { tier: 1, region: 'Languedoc' },
   'Minervois': { tier: 1, region: 'Languedoc' },
   'Corbieres': { tier: 1, region: 'Languedoc' },
+  'Rioja': { tier: 2, region: 'Rioja' },
+  'Ribera del Duero': { tier: 2, region: 'RiberaDelDuero' },
+  'Priorat': { tier: 3, region: 'Priorat' },
+  'Toro': { tier: 1, region: 'Toro' },
+  'Castilla y Leon': { tier: 1, region: 'CastillaYLeon' },
+  'Jerez': { tier: 1, region: 'Jerez' },
+  'Penedes': { tier: 1, region: 'Penedes' },
+  'Cava': { tier: 1, region: 'Cava' },
+  'Bierzo': { tier: 1, region: 'Bierzo' },
 };
 
 /**
@@ -140,4 +149,25 @@ export const KNOWN_DOMAINS: Record<string, KnownDomain> = {
   'Chapoutier Ermitage': { appellation: 'Hermitage', region: 'Rhone' },
   'Chateau Rayas': { appellation: 'Chateauneuf-du-Pape', region: 'Rhone' },
   'Opus One': { appellation: 'Margaux', region: 'Autre' },
+  // Espagne (référentiel). Noms complets quand le nom court est un mot courant
+  // (« alto », « contador ») : la reconnaissance approchée le confondrait.
+  'Vega Sicilia': { appellation: 'Ribera del Duero', region: 'RiberaDelDuero' },
+  'Pingus': { appellation: 'Ribera del Duero', region: 'RiberaDelDuero' },
+  'Bodegas y Vinedos Alion': { appellation: 'Ribera del Duero', region: 'RiberaDelDuero' },
+  'Tinto Pesquera': { appellation: 'Ribera del Duero', region: 'RiberaDelDuero' },
+  'Bodegas Aalto': { appellation: 'Ribera del Duero', region: 'RiberaDelDuero' },
+  'Bodegas Mauro': { appellation: 'Castilla y Leon', region: 'CastillaYLeon' },
+  'Teso La Monja': { appellation: 'Toro', region: 'Toro' },
+  'Numanthia': { appellation: 'Toro', region: 'Toro' },
+  'Alvaro Palacios': { appellation: 'Priorat', region: 'Priorat' },
+  'Clos i Terrasses': { appellation: 'Priorat', region: 'Priorat' },
+  'Clos Mogador': { appellation: 'Priorat', region: 'Priorat' },
+  'Bodega Contador': { appellation: 'Rioja', region: 'Rioja' },
+  'Marques de Murrieta': { appellation: 'Rioja', region: 'Rioja' },
+  'La Rioja Alta': { appellation: 'Rioja', region: 'Rioja' },
+  'Lopez de Heredia': { appellation: 'Rioja', region: 'Rioja' },
+  'Bodegas Roda': { appellation: 'Rioja', region: 'Rioja' },
+  'Bodegas Muga': { appellation: 'Rioja', region: 'Rioja' },
+  'Remirez de Ganuza': { appellation: 'Rioja', region: 'Rioja' },
+  'CVNE': { appellation: 'Rioja', region: 'Rioja' },
 };

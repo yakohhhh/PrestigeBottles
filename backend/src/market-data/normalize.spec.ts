@@ -55,6 +55,25 @@ describe('normalisation des libellés', () => {
     expect(regionFromText('Mendoza')).toBe('Autre');
   });
 
+  it('classe les vins espagnols par région, jamais en « Autre » (#197)', () => {
+    expect(regionFromText('Rioja Alavesa')).toBe('Rioja');
+    expect(regionFromText('D.O. Ribera del Duero')).toBe('RiberaDelDuero');
+    expect(regionFromText('Ribera del Duero', 'ES')).toBe('RiberaDelDuero');
+    // Région administrative et DO : la DO l'emporte (LWIN « Castilla y Leon » / « Toro »).
+    expect(regionFromText('Castilla y Leon Toro', 'ES')).toBe('Toro');
+    expect(regionFromText('Vino de la Tierra de Castilla y León')).toBe('CastillaYLeon');
+    expect(regionFromText('Priorato')).toBe('Priorat');
+    expect(regionFromText('Jerez-Xérès-Sherry')).toBe('Jerez');
+    expect(regionFromText('Penedès')).toBe('Penedes');
+    expect(regionFromText('Rueda', 'ES')).toBe('EspagneAutre');
+    expect(regionFromText(null, 'ES')).toBe('EspagneAutre');
+    // Le pays restreint les régions candidates.
+    expect(regionFromText('Rioja', 'FR')).toBe('Autre');
+    expect(regionFromText('Pauillac', 'ES')).toBe('EspagneAutre');
+    expect(regionFromText('Barolo', 'IT')).toBe('Autre');
+    expect(regionFromText('Pauillac', 'FR')).toBe('Bordeaux');
+  });
+
   it('mesure la correspondance entre un titre d\'annonce et un vin suivi', () => {
     expect(titleMatchConfidence('Château Margaux', 'CHATEAU MARGAUX 2015 1er GCC 75cl')).toBe(1);
     expect(titleMatchConfidence('Château Margaux', 'Pavillon Rouge du Château 2015')).toBe(0);

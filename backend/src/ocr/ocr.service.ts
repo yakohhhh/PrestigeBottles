@@ -7,6 +7,8 @@ import axios from 'axios';
 import sharp from 'sharp';
 import { createWorker, PSM } from 'tesseract.js';
 import { ScanData, ScanResult, Region, QualityTier, REGIONS } from '../shared/types';
+import { regionLabel } from '../shared/regions';
+import { regionFromText } from '../market-data/normalize';
 import {
   APPELLATIONS,
   KNOWN_DOMAINS,
@@ -248,6 +250,7 @@ Rules:
 - If a field is unknown, use null for detectedVintage and "Inconnu" for quality.
 - If appellation is unknown, use "Inconnu".
 - If region is unknown, use "Autre".
+- Spanish wines: detectedRegion is the region of the DO (Rioja Alavesa or Rioja Alta → Rioja, D.O. Ribera del Duero → RiberaDelDuero); a Spanish DO not listed → EspagneAutre, never Autre.
 - Return JSON only.
 
 OCR text:
@@ -374,7 +377,10 @@ ${rawText}`;
       unknown: 'Autre',
     };
 
-    return REGIONS.find((region) => region.toLowerCase() === normalized) ?? aliases[normalized];
+    return (
+      REGIONS.find((region) => region.toLowerCase() === normalized || regionLabel(region).toLowerCase() === normalized) ??
+      aliases[normalized]
+    );
   }
 
   private normalizeDetectedQuality(value: unknown): QualityTier | undefined {
@@ -431,7 +437,8 @@ ${rawText}`;
     );
     if (knownDomain) return knownDomain[1].region;
     if (APPELLATIONS[appellation]) return APPELLATIONS[appellation].region;
-    return 'Autre';
+    // Appellation lue mais absente du dictionnaire (« Rioja Alavesa ») : indices de région.
+    return regionFromText(appellation);
   }
 
   private calculateConfidence(
