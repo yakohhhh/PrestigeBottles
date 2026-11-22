@@ -351,8 +351,16 @@ pour quelques dizaines de millésimes seulement (liste dans
 
 `backend/src/market-data/auto-sync.ts` lance `runDue()` dans le processus
 serveur : une première passe 3 s après le démarrage (NestJS :
-`MarketDataModule.onApplicationBootstrap` ; Next embarqué : au premier appel
-`/api/market/*`), puis toutes les `MARKET_AUTO_SYNC_MINUTES` minutes.
+`MarketDataModule.onApplicationBootstrap` ; Next embarqué : dès la construction
+du backend embarqué, ou au premier appel `/api/market/*`), puis toutes les
+`MARKET_AUTO_SYNC_MINUTES` minutes.
+
+- Démarrage à froid en mode mémoire (#193) : tant que le stockage est vide,
+  `MemoryObservationsSource` lance la première passe sans attendre le délai
+  (`firstAutoSyncRun`) et l'attend au plus 25 s (`FIRST_SYNC_WAIT_MS`) ;
+  tableau de bord, scan et valorisation d'une instance neuve ne répondent
+  donc plus « données insuffisantes » faute de synchronisation. Au-delà, la
+  valorisation part avec ce qui est déjà ingéré et la passe continue.
 
 - Défaut : 60 min en mode mémoire et en développement ; désactivée en
   production avec Supabase (la planification reste au cron ci-dessous).
