@@ -124,7 +124,11 @@ export class LwinConnector implements MarketConnector {
     const maxRows = envInt('LWIN_MAX_ROWS', 20_000, 1, 500_000);
     // Filtre pays appliqué avant le plafond : `LWIN_COUNTRIES=ES` garde jusqu'à
     // `LWIN_MAX_ROWS` vins espagnols, au lieu des premières lignes du fichier.
-    const countries = new Set(envList('LWIN_COUNTRIES').map(normalizeCountry).filter(Boolean));
+    const requested = envList('LWIN_COUNTRIES');
+    const unknown = requested.filter((value) => !normalizeCountry(value));
+    // Une valeur illisible désactiverait le filtre en silence : refus explicite.
+    if (unknown.length > 0) throw new Error(`LWIN_COUNTRIES contient des pays inconnus : ${unknown.join(', ')}`);
+    const countries = new Set(requested.map(normalizeCountry));
     const wines: WineRecord[] = [];
     const rejected: { reason: string }[] = [];
     for (const row of table.rows) {

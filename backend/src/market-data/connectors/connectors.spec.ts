@@ -170,6 +170,13 @@ describe('LWIN', () => {
     // Deux vins espagnols pour un plafond d'un : import partiel signalé.
     expect(output.partial).toBe(true);
   });
+
+  it('refuse une valeur illisible de LWIN_COUNTRIES au lieu de désactiver le filtre (#198)', async () => {
+    vi.stubEnv('LWIN_CSV_URL', 'https://example.com/lwin.csv');
+    vi.stubEnv('LWIN_COUNTRIES', 'ES,Espagna');
+    const connector = new LwinConnector();
+    await expect(connector.fetch(context(() => new Response('LWIN\n', { headers: { 'content-type': 'text/csv' } })))).rejects.toThrow(/Espagna/);
+  });
 });
 
 describe('Open Food Facts', () => {
