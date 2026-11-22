@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { assertDb, supabaseAdmin } from '../database/supabase-admin';
+import { AGING_MENTIONS } from './aging-mention';
 import type { ObservationKind, SyncStatus } from './contract';
 import {
   AppellationRow,
@@ -306,7 +307,7 @@ export class SupabaseMarketStore extends MarketStore {
     return wines.map((row) => {
       const producer = row.producers as { name?: string } | { name?: string }[] | null;
       const producerName = Array.isArray(producer) ? producer[0]?.name : producer?.name;
-      const metadata = (row.metadata as { aliases?: unknown; barcodes?: unknown } | null) ?? {};
+      const metadata = (row.metadata as { aliases?: unknown; barcodes?: unknown; agingMention?: unknown } | null) ?? {};
       return {
         wineId: String(row.id),
         name: String(row.name),
@@ -317,6 +318,7 @@ export class SupabaseMarketStore extends MarketStore {
         classification: str(row.classification),
         aliases: Array.isArray(metadata.aliases) ? metadata.aliases.filter((a): a is string => typeof a === 'string') : [],
         barcodes: Array.isArray(metadata.barcodes) ? metadata.barcodes.filter((b): b is string => typeof b === 'string') : [],
+        agingMention: AGING_MENTIONS.find((mention) => mention === metadata.agingMention),
         vintages: byWine.get(String(row.id)) ?? [],
       };
     });

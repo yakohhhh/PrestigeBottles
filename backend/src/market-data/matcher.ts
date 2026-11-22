@@ -1,3 +1,4 @@
+import { agingMentionCompatible, agingMentionOf } from './aging-mention';
 import { matchKey } from './normalize';
 import type { WineIndexEntry, WineSearchHit } from './store';
 
@@ -46,7 +47,9 @@ export function normalizeBarcode(value: string | null | undefined): string | nul
  * 2. clé normalisée exacte (nom, producteur + nom, alias), départagée par le
  *    producteur s'il est connu ;
  * 3. recherche trigramme `search_wines` avec seuil de confiance et marge sur
- *    le second candidat. En dessous : non apparié (jamais deviné).
+ *    le second candidat, parmi les vins de même mention de vieillissement que
+ *    le libellé (une Reserva n'est pas une Gran Reserva). En dessous : non
+ *    apparié (jamais deviné).
  */
 export class WineMatcher {
   private readonly byKey = new Map<string, WineIndexEntry[]>();
@@ -160,10 +163,12 @@ export class WineMatcher {
       if (query.length < 3) continue;
       hits.push(...(await this.search(query, 5)));
     }
-    // Meilleure similarité par vin, triée.
+    // Meilleure similarité par vin de mention compatible, triée.
     const best = new Map<string, WineSearchHit>();
     for (const hit of hits) if ((best.get(hit.wineId)?.similarity ?? -1) < hit.similarity) best.set(hit.wineId, hit);
-    hits = [...best.values()].sort((a, b) => b.similarity - a.similarity);
+    hits = [...best.values()]
+      .filter((hit) => agingMentionCompatible(input.wineName, this.byId.get(hit.wineId)?.agingMention ?? agingMentionOf(hit.wineName)))
+      .sort((a, b) => b.similarity - a.similarity);
     const [first, second] = hits;
     if (!first || first.similarity < FUZZY_MATCH_THRESHOLD) return null;
     if (second && first.similarity - second.similarity < FUZZY_MATCH_MARGIN) return null;

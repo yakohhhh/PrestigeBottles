@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { assertDb, databaseConfigured, supabaseAdmin } from '../../database/supabase-admin';
+import { agingMentionCompatible, agingMentionOf } from '../../market-data/aging-mention';
 import { REALIZED_KINDS, type ObservationKind } from '../../market-data/contract';
 import { FUZZY_MATCH_MARGIN, FUZZY_MATCH_THRESHOLD } from '../../market-data/matcher';
 import { sourceName } from '../../market-data/registry';
@@ -18,7 +19,9 @@ const MAX_COMPARABLES = 100;
  * (`market_observations`, natures `REALIZED_KINDS`, 36 mois) pour le moteur
  * de valorisation des caves (#69, insights, OCR). Prix marchands et annonces
  * n'en font jamais partie. Appariement prudent : nom exact ou similarité
- * trigramme ≥ seuil avec marge sur le second candidat, sinon aucun comparable.
+ * trigramme ≥ seuil avec marge sur le second candidat, parmi les vins de même
+ * mention de vieillissement (une Reserva n'est pas cotée comme une Gran
+ * Reserva), sinon aucun comparable.
  */
 @Injectable()
 export class SupabaseObservationsSource implements MarketSource {
@@ -48,7 +51,9 @@ export class SupabaseObservationsSource implements MarketSource {
 
   private async load(wanted: string, millesime: string): Promise<ComparableSale[]> {
     const db = this.clientFactory();
-    const hits = (assertDb(await db.rpc('search_wines', { query: wanted, max_results: 5 }), 'search_wines') ?? []) as Row[];
+    const hits = ((assertDb(await db.rpc('search_wines', { query: wanted, max_results: 5 }), 'search_wines') ?? []) as Row[]).filter((hit) =>
+      agingMentionCompatible(wanted, agingMentionOf(String(hit.wine_name))),
+    );
     const exact = hits.find((hit) => normalizeWineName(String(hit.wine_name)) === wanted);
     const [first, second] = hits;
     const similarity = (hit: Row | undefined) => Number(hit?.similarity ?? 0);
