@@ -129,10 +129,13 @@ producteurs existants (même slug ou même nom) et crée les autres.
 dans `LWIN_CSV_URL`. Colonnes lues par nom : `LWIN`, `STATUS`, `DISPLAY_NAME`,
 `PRODUCER_TITLE`, `PRODUCER_NAME`, `WINE`, `COUNTRY`, `REGION`, `SUB_REGION`,
 `COLOUR`, `TYPE`, `SUB_TYPE`, `DESIGNATION`, `CLASSIFICATION`. Seuls les
-`TYPE` contenant « Wine » sont gardés (fortifiés → `vin_liquoreux`).
+`TYPE` contenant « Wine » sont gardés (fortifiés, Jerez compris → `vin_mute`).
 `LWIN_IMPORT_MODE=connus` (défaut) n'enrichit que les vins de producteurs déjà
 présents ; `tous` crée aussi les producteurs, dans la limite de
-`LWIN_MAX_ROWS` lignes (défaut 20 000) par passage. Un LWIN n'est rattaché
+`LWIN_MAX_ROWS` lignes (défaut 20 000) par passage. `LWIN_COUNTRIES=ES`
+(codes ou noms de pays, séparés par des virgules) restreint l'import à ces
+pays **avant** le plafond : les autres lignes sont comptées
+`pays_non_retenu`. Un LWIN n'est rattaché
 qu'à une correspondance exacte (jamais approchée).
 
 **GlobalWineScore** — `GET /globalwinescores/latest/?limit=100` avec

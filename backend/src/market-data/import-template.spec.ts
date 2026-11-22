@@ -115,4 +115,24 @@ describe('gabarit d\'import', () => {
     ]);
     expect(parseTemplateJson('{oops', { now: NOW }).errors[0].reason).toBe('JSON invalide');
   });
+
+  it('commission TTC par défaut, ramenée TTC quand elle est publiée HT avec sa TVA (#198)', () => {
+    const auction = { ...valid, kind: 'enchere_marteau', price: '1000' };
+    const result = parseTemplateJson(
+      JSON.stringify([
+        { ...auction, buyer_premium_pct: 20 },
+        { ...auction, buyer_premium_pct: 20, buyer_premium_vat_pct: 21 },
+        { ...auction, buyer_premium_vat_pct: 21 },
+        { ...auction, buyer_premium_pct: 20, buyer_premium_vat_pct: 45 },
+        { ...auction, buyer_premium_pct: 55, buyer_premium_vat_pct: 21 },
+      ]),
+      { now: NOW },
+    );
+    expect(result.observations.map((o) => o.buyerPremiumPct)).toEqual([20, 24.2]);
+    expect(result.errors).toEqual([
+      { line: 3, reason: 'buyer_premium_vat_pct exige buyer_premium_pct' },
+      { line: 4, reason: 'buyer_premium_vat_pct doit être compris entre 0 et 30' },
+      { line: 5, reason: 'buyer_premium_pct doit être compris entre 0 et 60' },
+    ]);
+  });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dedupKey } from './dedup';
 import { WineMatcher } from './matcher';
 import {
+  looksLikeFortifiedWine,
   lotQuantityFromTitle,
   matchKey,
   normalizeCountry,
@@ -72,6 +73,34 @@ describe('normalisation des libellés', () => {
     expect(regionFromText('Pauillac', 'ES')).toBe('EspagneAutre');
     expect(regionFromText('Barolo', 'IT')).toBe('Autre');
     expect(regionFromText('Pauillac', 'FR')).toBe('Bordeaux');
+  });
+
+  it('lit le vocabulaire espagnol : pays, formats, lots (#198)', () => {
+    expect(normalizeCountry('España')).toBe('ES');
+    expect(normalizeCountry('ESPAÑA')).toBe('ES');
+    expect(normalizeCountry('Reino Unido')).toBe('GB');
+    expect(normalizeCountry('Francia')).toBe('FR');
+    expect(parseFormat('botella')).toBe('bouteille');
+    expect(parseFormat('Botella 75 cl')).toBe('bouteille');
+    expect(parseFormat('mágnum')).toBe('magnum');
+    expect(parseFormat('Magnum')).toBe('magnum');
+    expect(parseFormat('Doble mágnum')).toBe('double-magnum');
+    expect(parseFormat('Media botella')).toBe('demi-bouteille');
+    expect(lotQuantityFromTitle('Vega Sicilia Único 2011, 6 botellas')).toBe(6);
+    expect(lotQuantityFromTitle('Pingus 2015 caja de 6')).toBe(6);
+    expect(lotQuantityFromTitle('Lote de 3 botellas Viña Tondonia')).toBe(3);
+    expect(lotQuantityFromTitle('Viña Tondonia Reserva 2010 botella')).toBe(1);
+  });
+
+  it('reconnaît les vins mutés : Jerez et ses styles, porto, madère (#198)', () => {
+    expect(looksLikeFortifiedWine('Jerez-Xérès-Sherry')).toBe(true);
+    expect(looksLikeFortifiedWine('Tío Pepe Fino en Rama')).toBe(true);
+    expect(looksLikeFortifiedWine('Lustau Amontillado')).toBe(true);
+    expect(looksLikeFortifiedWine('González Byass Palo Cortado')).toBe(true);
+    expect(looksLikeFortifiedWine('Taylor’s Vintage Porto 2017')).toBe(true);
+    expect(looksLikeFortifiedWine('Vega Sicilia Único')).toBe(false);
+    expect(looksLikeFortifiedWine('Château Margaux')).toBe(false);
+    expect(looksLikeFortifiedWine(null)).toBe(false);
   });
 
   it('mesure la correspondance entre un titre d\'annonce et un vin suivi', () => {

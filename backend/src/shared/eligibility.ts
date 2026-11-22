@@ -13,6 +13,8 @@ export const WINE_TYPES = [
   'vin_liquoreux',
   'vin_effervescent',
   'champagne',
+  // Vin muté / fortifié (Jerez, porto, madère) : un vin, pas un spiritueux.
+  'vin_mute',
 ] as const;
 export type WineType = (typeof WINE_TYPES)[number];
 
@@ -59,12 +61,15 @@ export function isEligiblePrice(priceEur75cl: number | null | undefined): boolea
   return typeof priceEur75cl === 'number' && Number.isFinite(priceEur75cl) && priceEur75cl >= MIN_BOTTLE_PRICE_EUR;
 }
 
+// Vocabulaire espagnol : ron (rhum), orujo (marc), pacharán, aguardiente ;
+// le « brandy de Jerez » est couvert par « brandy ».
 const SPIRIT_PATTERN =
-  /\b(whisk(e)?y|bourbon|scotch|single malt|cognac|armagnac|calvados|rhum|rum|vodka|gin|tequila|mezcal|brandy|eau[- ]de[- ]vie|liqueur|grappa|pisco|sake|baijiu|absinthe)\b/i;
+  /\b(whisk(e)?y|bourbon|scotch|single malt|cognac|armagnac|calvados|rhum|rum|ron|vodka|gin|tequila|mezcal|brandy|eau[- ]de[- ]vie|liqueur|grappa|pisco|sake|baijiu|absinthe|orujo|pacharan|aguardiente)\b/i;
 
 /**
- * Libellé de spiritueux (whisky, cognac, rhum…) : exclu du site. Les vins
- * mutés (porto, sauternes, vin doux naturel) restent des vins.
+ * Libellé de spiritueux (whisky, cognac, rhum, ron, orujo…) : exclu du site.
+ * Les vins mutés (Jerez, porto, vin doux naturel) et liquoreux (sauternes)
+ * restent des vins.
  */
 export function looksLikeSpirit(label: string): boolean {
   return SPIRIT_PATTERN.test(label.normalize('NFD').replace(/[̀-ͯ]/g, ''));

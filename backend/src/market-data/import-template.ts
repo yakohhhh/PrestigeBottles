@@ -1,3 +1,4 @@
+import { buyerPremiumPctInclVat } from './canonical';
 import type { ImportRow, ObservationKind } from './contract';
 import { parseCsv } from './csv';
 import {
@@ -41,6 +42,8 @@ export const TEMPLATE_COLUMNS = [
   'condition_ullage',
   'condition_label',
   'condition_capsule',
+  // TVA sur les frais acheteur quand `buyer_premium_pct` est publié HT.
+  'buyer_premium_vat_pct',
 ] as const;
 
 export const REQUIRED_COLUMNS = ['wine_name', 'vintage', 'kind', 'price', 'observed_at', 'license'] as const;
@@ -140,7 +143,15 @@ export function parseTemplateRow(
   if (includesBuyerPremium === 'invalide') return { error: 'includes_buyer_premium doit valoir true ou false' };
 
   const premiumText = text(row.buyer_premium_pct);
-  const buyerPremiumPct = premiumText ? parseDecimal(premiumText) : null;
+  const publishedPremiumPct = premiumText ? parseDecimal(premiumText) : null;
+  const premiumVatText = text(row.buyer_premium_vat_pct);
+  const premiumVatPct = premiumVatText ? parseDecimal(premiumVatText) : null;
+  if (premiumVatPct !== null && (!Number.isFinite(premiumVatPct) || premiumVatPct < 0 || premiumVatPct > 30)) {
+    return { error: 'buyer_premium_vat_pct doit être compris entre 0 et 30' };
+  }
+  if (premiumVatPct !== null && publishedPremiumPct === null) return { error: 'buyer_premium_vat_pct exige buyer_premium_pct' };
+  // Taux TTC par défaut ; publié HT avec sa TVA, il est ramené au taux TTC.
+  const buyerPremiumPct = publishedPremiumPct === null ? null : buyerPremiumPctInclVat(publishedPremiumPct, premiumVatPct);
   if (buyerPremiumPct !== null && (!Number.isFinite(buyerPremiumPct) || buyerPremiumPct < 0 || buyerPremiumPct > 60)) {
     return { error: 'buyer_premium_pct doit être compris entre 0 et 60' };
   }

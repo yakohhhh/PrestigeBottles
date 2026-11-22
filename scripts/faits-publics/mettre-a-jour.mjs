@@ -12,7 +12,8 @@
  * Les lignes déjà dans le jeu restent telles quelles ; les nouvelles passent les
  * règles de `regles.mjs`, puis sont dédoublonnées contre le jeu existant.
  *
- * Sorties dans <dossier> : `rapport.json` (retenues, écartées avec motif),
+ * Sorties dans <dossier> : `rapport.json` (retenues, écartées avec motif, compteurs
+ * Espagne / euros / sous le seuil de 50 €),
  * `audit.json` (citation et prix approché de chaque nouvelle ligne, jamais versionnés),
  * `echantillon-verification.json` (--echantillon N : lignes à faire relire par un
  * vérificateur indépendant). --retirer : fichier de références (`external_ref`) ou d'URL
@@ -32,6 +33,7 @@ import {
   mergeIdenticalLots,
   normalizeCandidate,
   quotedVintages,
+  reportCounters,
   saleKey,
   sameFact,
 } from './regles.mjs';
@@ -165,13 +167,13 @@ async function main() {
   const retire = options.retirer ? new Set(readFileSync(options.retirer, 'utf8').split('\n').map((line) => line.trim()).filter(Boolean)) : new Set();
 
   const dropped = [];
+  const raws = [];
   let candidates = [];
-  let read = 0;
   const files = readdirSync(dir).filter((name) => name.endsWith('.json') && !OUTPUT.test(name)).sort();
   for (const file of files) {
     const data = JSON.parse(readFileSync(join(dir, file), 'utf8'));
     const list = Array.isArray(data) ? data : (data.rows ?? []);
-    read += list.length;
+    raws.push(...list);
     list.forEach((raw, index) => {
       const result = normalizeCandidate(raw, { referentiel: REFERENTIEL_WINES, version: options.version });
       if ('drop' in result) dropped.push({ file, line: index + 1, reason: result.drop, wine: raw?.wine_name, vintage: raw?.vintage, url: raw?.url });
@@ -232,12 +234,13 @@ async function main() {
   const report = {
     version,
     fichiers: files,
-    lignesLues: read,
+    lignesLues: raws.length,
     existantes: existing.length,
     ajoutees: added.length,
     total: finalRows.length,
     ecartees: dropped.length,
     motifs: reasons,
+    compteurs: reportCounters(raws, added, dropped),
     cotes: quotedVintages(finalRows, version).length,
     nouvellesCotes: quotedVintages(finalRows, version).filter(([key]) => !quotedVintages(existing, version).some(([old]) => old === key)),
   };

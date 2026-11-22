@@ -1,6 +1,6 @@
 import { looksLikeSpirit } from '../shared/eligibility';
 import type { WineTypeCode } from './contract';
-import { matchKey, normalizeCountry, regionFromText, slugify } from './normalize';
+import { looksLikeFortifiedWine, matchKey, normalizeCountry, regionFromText, slugify } from './normalize';
 import type { WineRegionCode } from './types';
 import { REGION_INFO } from '../shared/regions';
 
@@ -27,6 +27,7 @@ const WINE_TYPE_TAGS: [string, WineTypeCode][] = [
   ['champagnes?|french-champagnes?', 'champagne'],
   ['sparkling-wines?|vins-effervescents?|cremants?|proseccos?|cavas?|franciacorta|asti|sekts?|petillants?', 'vin_effervescent'],
   ['rose-wines?|vins-roses?', 'vin_rose'],
+  ['fortified-wines?|vins-mutes?|sherry|sherries|jerez|xeres|ports?|portos?|madeira|vins-doux-naturels?', 'vin_mute'],
   ['sweet-wines?|dessert-wines?|vins-liquoreux|vins-moelleux|sauternes|barsac|tokaji|ice-wines?|late-harvest-wines?', 'vin_liquoreux'],
   ['red-wines?|vins-rouges?', 'vin_rouge'],
   ['white-wines?|vins-blancs?', 'vin_blanc'],
@@ -65,6 +66,7 @@ export function classifyBarcodeProduct(categories: string[], name: string): Prod
     const key = matchKey(name);
     if (/\bchampagne\b/.test(key)) wineType = 'champagne';
     else if (/\b(cremant|prosecco|cava|mousseux|sparkling|petillant)\b/.test(key)) wineType = 'vin_effervescent';
+    else if (looksLikeFortifiedWine(name)) wineType = 'vin_mute';
     else if (/\b(rose)\b/.test(key)) wineType = 'vin_rose';
     else if (/\b(liquoreux|moelleux|sauternes|barsac)\b/.test(key)) wineType = 'vin_liquoreux';
     else if (/\b(rouge|red|tinto|rosso)\b/.test(key)) wineType = 'vin_rouge';

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buyerPremiumPctInclVat,
   canonicalFromMarketObservation,
   normalizeCanonical,
   toCanonical,
@@ -9,6 +10,8 @@ import {
 import { mapOpenPricesItems, OPEN_PRICES_LICENSE, type OpenPricesItem } from './connectors/open-prices.connector';
 import type { MarketObservation } from './contract';
 import { parseTemplateRow } from './import-template';
+import type { SummaryObservation } from './store';
+import { realizedPriceEur } from './summary';
 import type { RawObservation } from './types';
 
 const NOW = new Date('2026-10-19T08:00:00Z');
@@ -113,6 +116,20 @@ describe('schéma canonique — gabarit d’import', () => {
       // 800 € / 75 cl × 1,25 : prix payé par l'acheteur.
       netComparableEur75cl: 1000,
     });
+  });
+
+  it('vente espagnole : 1 000 € marteau + 20 % de commission HT + IVA 21 % sur la commission → 1 242 € (#198)', () => {
+    expect(buyerPremiumPctInclVat(20, 21)).toBe(24.2);
+    // Sans TVA déclarée, le taux publié est déjà TTC.
+    expect(buyerPremiumPctInclVat(25, null)).toBe(25);
+    const raw = templateRow({ kind: 'enchere_marteau', price: '1000', buyer_premium_pct: '20', buyer_premium_vat_pct: '21', country: 'España' });
+    expect(raw).toMatchObject({ buyerPremiumPct: 24.2, country: 'ES' });
+    const normalized = normalizeCanonical(toCanonical(raw, 'subastas', NOW), EUR);
+    expect(normalized.buyerPremium).toEqual({ status: 'ajoutes', pct: 24.2 });
+    // 1 000 + 200 de commission + 42 d'IVA sur la commission.
+    expect(normalized.netComparableEur75cl).toBe(1242);
+    // Même prix réalisé dans la synthèse, qui relit le taux TTC stocké.
+    expect(realizedPriceEur({ kind: 'enchere_marteau', priceEur: 1000, buyerPremiumPct: raw.buyerPremiumPct ?? null, includesBuyerPremium: false } as SummaryObservation)).toBe(1242);
   });
 
   it('prix marteau sans taux connu : pris tel quel et signalé « inconnus » (borne basse)', () => {

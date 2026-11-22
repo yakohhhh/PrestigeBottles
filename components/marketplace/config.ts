@@ -14,6 +14,7 @@ export const ALL_WINE_TYPES: WineTypeCode[] = [
   "vin_liquoreux",
   "vin_effervescent",
   "champagne",
+  "vin_mute",
 ];
 
 export const FORMAT_OPTIONS: { value: BottleFormat; label: string }[] = [
@@ -72,6 +73,11 @@ export const wineTypeVisual: Record<WineTypeCode, { gradient: string; iconColor:
     gradient: "from-[#C9A86A]/25 via-[#6F7D4E]/10 to-surface-bg",
     iconColor: "text-olive/60",
     dot: "bg-olive",
+  },
+  vin_mute: {
+    gradient: "from-amber-700/20 via-amber-600/10 to-amber-50/10",
+    iconColor: "text-amber-800/60",
+    dot: "bg-amber-700",
   },
 };
 

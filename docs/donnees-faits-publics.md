@@ -133,7 +133,17 @@ Règles de tri appliquées à la collecte (version 2026-10-19) :
   inférieur aux prix frais inclus et fausserait la cote. Les lots vendus
   « TVA récupérable » (TVA en sus du marteau) sont écartés.
 - **Millésimes** : antérieurs à 1800, ils sont refusés par le pipeline et ne
-  sont pas relevés.
+  sont pas relevés. Sans millésime (`NV`), seuls sont gardés les champagnes,
+  les effervescents, les vins mutés (`vin_mute` : Jerez, porto) et les
+  éditions de Reserva Especial.
+- **Seuil de 50 € / 75 cl** : appliqué exactement à un prix en euros (une
+  ligne à 55 € est gardée) ; hors euro, le contrôle se fait au taux
+  approximatif avec une marge (60 €), le taux BCE du jour de la vente pouvant
+  s'en écarter.
+- **Frais acheteur HT** (Espagne : commission + IVA 21 %) : le taux
+  `buyer_premium_pct` est TTC par défaut ; un taux publié HT se ramène TTC
+  avant l'import (20 % HT + IVA 21 % → 24,2 %, voir `buyer_premium_vat_pct`
+  dans [templates/README.md](templates/README.md)).
 - **Prix publics** : seulement des prix TTC d'un jour connu (la liste
   mensuelle de BC Liquor, hors taxes, est écartée).
 
@@ -213,8 +223,9 @@ Pingus, Alión, Priorat, Rioja, Toro…), les autres régions ensuite.
 2. **Tri** : `node scripts/faits-publics/mettre-a-jour.mjs --collecte <dossier> --echantillon 20`
    applique les règles (`scripts/faits-publics/regles.mjs`, testées par
    `npm run test:automation`), écarte les doublons du jeu existant et
-   produit `rapport.json` (retenues, écartées avec motif), `audit.json` et un
-   échantillon à relire.
+   produit `rapport.json` (retenues, écartées avec motif, `compteurs` : lignes
+   lues et ajoutées vendues en Espagne `ES` ou en euros `EUR`, lignes écartées
+   sous le seuil de 50 € / 75 cl), `audit.json` et un échantillon à relire.
 3. **Contrôle indépendant** : un vérificateur qui n'a pas collecté relit
    l'échantillon sur les pages sources ; les lignes fausses ou invérifiables
    sont listées dans un fichier (`external_ref` ou URL).

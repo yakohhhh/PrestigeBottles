@@ -25,7 +25,8 @@ export type WineTypeCode =
   | 'vin_rose'
   | 'vin_liquoreux'
   | 'vin_effervescent'
-  | 'champagne';
+  | 'champagne'
+  | 'vin_mute';
 
 export type ObservationKind =
   | 'enchere_marteau'
@@ -339,7 +340,10 @@ export interface ImportRow {
   volume_ml?: number;
   lot_quantity?: number;
   includes_buyer_premium?: boolean;
+  /** Taux de frais acheteur TTC (par défaut), ou HT si `buyer_premium_vat_pct` est renseigné. */
   buyer_premium_pct?: number;
+  /** TVA sur les frais acheteur (IVA espagnole : 21) quand le taux est publié HT. */
+  buyer_premium_vat_pct?: number;
   observed_at: string;
   country?: string;
   venue?: string;

@@ -1,6 +1,6 @@
 import type { WineTypeCode } from '../contract';
 import { parseCsv } from '../csv';
-import { envInt, envUrl, envValue } from '../env';
+import { envInt, envList, envUrl, envValue } from '../env';
 import { requestWithRetry } from '../http';
 import { normalizeCountry, regionFromText } from '../normalize';
 import { isEnvConfigured, missingEnv } from '../registry';
@@ -36,7 +36,7 @@ export function lwinWineType(type: string, subType: string, colour: string, regi
   const sub = subType.toLowerCase();
   const c = colour.toLowerCase();
   if (!/\bwine\b/.test(t)) return null; // spiritueux, bière, cidre, saké…
-  if (/fortified/.test(t)) return 'vin_liquoreux';
+  if (/fortified/.test(t)) return 'vin_mute'; // Jerez, porto, madère
   if (/sparkling|champagne/.test(sub)) return region === 'Champagne' ? 'champagne' : 'vin_effervescent';
   if (/sweet|dessert|botrytis|ice/.test(sub)) return 'vin_liquoreux';
   if (/^ros/.test(c)) return 'vin_rose';
@@ -95,6 +95,8 @@ export function mapLwinRow(values: Record<string, string>): WineRecord | { reaso
  * `LWIN_CSV_URL`. Mode `LWIN_IMPORT_MODE=connus` (défaut) : n'enrichit que les
  * vins de producteurs déjà au référentiel ; `tous` : crée aussi les
  * producteurs, dans la limite de `LWIN_MAX_ROWS` lignes par synchronisation.
+ * `LWIN_COUNTRIES` (codes ou noms de pays, séparés par des virgules) restreint
+ * l'import à ces pays, avant le plafond.
  */
 export class LwinConnector implements MarketConnector {
   readonly id = 'lwin';
@@ -120,11 +122,15 @@ export class LwinConnector implements MarketConnector {
     });
     const table = parseCsv(await response.text());
     const maxRows = envInt('LWIN_MAX_ROWS', 20_000, 1, 500_000);
+    // Filtre pays appliqué avant le plafond : `LWIN_COUNTRIES=ES` garde jusqu'à
+    // `LWIN_MAX_ROWS` vins espagnols, au lieu des premières lignes du fichier.
+    const countries = new Set(envList('LWIN_COUNTRIES').map(normalizeCountry).filter(Boolean));
     const wines: WineRecord[] = [];
     const rejected: { reason: string }[] = [];
     for (const row of table.rows) {
       const mapped = mapLwinRow(row.values);
       if ('reason' in mapped) rejected.push({ reason: mapped.reason });
+      else if (countries.size > 0 && !countries.has(mapped.country)) rejected.push({ reason: 'pays_non_retenu' });
       else if (wines.length < maxRows) wines.push(mapped);
     }
     const mode = (envValue('LWIN_IMPORT_MODE') ?? 'connus').toLowerCase();
