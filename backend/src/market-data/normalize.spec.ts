@@ -100,6 +100,10 @@ describe('normalisation des libellés', () => {
     expect(looksLikeFortifiedWine('Taylor’s Vintage Porto 2017')).toBe(true);
     expect(looksLikeFortifiedWine('Vega Sicilia Único')).toBe(false);
     expect(looksLikeFortifiedWine('Château Margaux')).toBe(false);
+    // Vins tranquilles dont le nom contient « Porto » : jamais mutés.
+    expect(looksLikeFortifiedWine('Domaine de Torraccia Corse Porto-Vecchio rouge')).toBe(false);
+    expect(looksLikeFortifiedWine('Vin de Corse Porto Vecchio rosé')).toBe(false);
+    expect(looksLikeFortifiedWine('Domaine Porto Carras Château Porto Carras')).toBe(false);
     expect(looksLikeFortifiedWine(null)).toBe(false);
   });
 

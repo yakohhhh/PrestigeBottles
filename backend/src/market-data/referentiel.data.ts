@@ -16,7 +16,7 @@
 import type { Region } from '../shared/regions';
 
 export type ReferentielRegion = Region;
-export type ReferentielWineType = 'vin_rouge' | 'vin_blanc' | 'vin_rose' | 'vin_liquoreux' | 'vin_effervescent' | 'champagne';
+export type ReferentielWineType = 'vin_rouge' | 'vin_blanc' | 'vin_rose' | 'vin_liquoreux' | 'vin_mute' | 'vin_effervescent' | 'champagne';
 export type ReferentielProducerKind = 'chateau' | 'domaine' | 'maison_champagne' | 'negociant' | 'cooperative' | 'autre';
 
 export interface ReferentielAppellation {

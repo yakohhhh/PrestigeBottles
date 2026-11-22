@@ -129,6 +129,8 @@ export function normalizeCandidate(raw, { referentiel, version }) {
   if (typeof raw.buyer_premium_pct === 'number') {
     // Taux TTC ; publié HT avec sa TVA (Espagne : commission + IVA 21 %), il est ramené TTC.
     const vat = typeof raw.buyer_premium_vat_pct === 'number' ? raw.buyer_premium_vat_pct : 0;
+    // Même borne que le gabarit d'import : une saisie « 121 » au lieu de 21 ne doit pas passer.
+    if (vat < 0 || vat > 30) return { drop: `TVA de la commission hors bornes (0 à 30 %) : ${vat}` };
     row.buyer_premium_pct = Math.round(raw.buyer_premium_pct * (1 + vat / 100) * 100) / 100;
   }
   const evidence = text(raw.evidence);

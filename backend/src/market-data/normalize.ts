@@ -265,8 +265,9 @@ export function regionFromText(value: string | null | undefined, country?: strin
   return fallback;
 }
 
+// « porto » seul : ni l'AOC corse Porto-Vecchio, ni le domaine grec Porto Carras (vins tranquilles).
 const FORTIFIED_PATTERN =
-  /\b(jerez|xeres|sherry|manzanilla|fino|amontillado|oloroso|palo cortado|porto|madeira|madere|marsala)\b/;
+  /\b(jerez|xeres|sherry|manzanilla|fino|amontillado|oloroso|palo cortado|porto(?! (vecchio|carras)\b)|madeira|madere|marsala)\b/;
 
 /**
  * Vin muté (fortifié) reconnu à son libellé : Jerez et ses styles (fino,
