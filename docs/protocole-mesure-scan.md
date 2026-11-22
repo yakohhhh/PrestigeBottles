@@ -116,7 +116,7 @@ npm run eval:scan                                      # rapport docs/mesures/sc
 npm run eval:scan -- --nom ligne-de-base               # nom du rapport
 npm run eval:scan -- --nom apres-208 --comparer docs/mesures/scan-ligne-de-base.json
 npm run eval:scan -- --seuils 85,60                    # seuils confirmer,corriger appliqués
-npm run eval:scan -- --retirer-exif                    # nettoie les images puis mesure
+npm run eval:scan -- --retirer-exif                    # nettoie les images ; sans empreinte, affiche les SHA-256 à recopier et s'arrête
 ```
 
 L'outil appelle `OcrService.scanLabel`, le point d'entrée réel de

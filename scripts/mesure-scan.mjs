@@ -91,6 +91,7 @@ const require = createRequire(join(root, 'backend/package.json'));
 const ecartees = [];
 const avecExif = [];
 const empreintesFausses = [];
+const empreintesManquantes = [];
 const aMesurer = [];
 for (const verite of lignes) {
   const chemin = join(imagesDir, verite.fichier);
@@ -117,7 +118,12 @@ for (const verite of lignes) {
     }
   }
   const sha256 = createHash('sha256').update(octets).digest('hex');
-  if (verite.sha256 && verite.sha256.toLowerCase() !== sha256) {
+  // Vérité figée : sans empreinte, rien ne prouverait qu'une mesure ultérieure porte sur les mêmes images.
+  if (!verite.sha256) {
+    empreintesManquantes.push(`${verite.photo_id},${sha256}`);
+    continue;
+  }
+  if (verite.sha256.toLowerCase() !== sha256) {
     empreintesFausses.push(`${verite.photo_id} (${verite.fichier})`);
     continue;
   }
@@ -125,6 +131,9 @@ for (const verite of lignes) {
 }
 if (avecExif.length) {
   arreter(`Images avec métadonnées EXIF (date, appareil, GPS) — à retirer avant toute mesure :\n  ${avecExif.join('\n  ')}\nRelancer avec --retirer-exif pour les réécrire sans métadonnées.`);
+}
+if (empreintesManquantes.length) {
+  arreter(`Empreinte SHA-256 absente de la vérité (colonne sha256) — à recopier dans corpus-scan/verite.csv avant toute mesure :\n  photo_id,sha256\n  ${empreintesManquantes.join('\n  ')}`);
 }
 if (empreintesFausses.length) {
   arreter(`Image modifiée depuis la saisie de la vérité (SHA-256 différent) :\n  ${empreintesFausses.join('\n  ')}`);
@@ -184,6 +193,9 @@ const { REFERENTIEL_WINES } = require(join(DIST, 'market-data/referentiel.data.j
 // Aucune source de ventes : la cote reste « données insuffisantes », sans réseau ni base.
 const service = new OcrService(new MarketValuationService([]));
 const referentiel = indexerReferentiel(REFERENTIEL_WINES);
+const idsReferentiel = new Set(referentiel.map((vin) => vin.id));
+const horsReferentiel = [...new Set(aMesurer.map(({ verite }) => verite.vin_id).filter((id) => !idsReferentiel.has(id)))].sort();
+if (horsReferentiel.length) console.log(`Vins hors référentiel (vérifier les fautes de frappe) : ${horsReferentiel.join(', ')}`);
 
 // Tesseract relit ses modèles depuis le dossier courant (cache `eng.traineddata`) :
 // on se place là où le backend s'exécute, comme l'application.
@@ -223,7 +235,7 @@ for (const [index, { verite, octets, sha256 }] of aMesurer.entries()) {
   durees.push({ photo_id: verite.photo_id, duree_ms: duree });
   const prediction = versPrediction(resultat, referentiel);
   predictions.push({ verite, prediction, sha256 });
-  evaluations.push(evaluerPhoto(verite, prediction, seuils));
+  evaluations.push(evaluerPhoto(verite, prediction, seuils, { auReferentiel: idsReferentiel.has(verite.vin_id) }));
   console.log(`  ${index + 1}/${aMesurer.length} ${verite.photo_id} (${duree} ms) → ${prediction.vin_id ?? '—'} ${prediction.millesime ?? '—'}, confiance ${prediction.confiance ?? 'n/a'}`);
 }
 
@@ -233,7 +245,7 @@ const calibration = calibrerSeuils(partition.calibrage);
 const idsTest = new Set(partition.test.map((item) => item.photo_id));
 const testRecalcule = predictions
   .filter(({ verite }) => idsTest.has(verite.photo_id))
-  .map(({ verite, prediction }) => evaluerPhoto(verite, prediction, calibration.seuils));
+  .map(({ verite, prediction }) => evaluerPhoto(verite, prediction, calibration.seuils, { auReferentiel: idsReferentiel.has(verite.vin_id) }));
 
 const rapport = {
   nom: options.nom,
@@ -246,6 +258,7 @@ const rapport = {
   parFace: agregerPar(evaluations, 'face'),
   calibration: { ...calibration, photos: partition.calibrage.length, photosTest: partition.test.length, test: agreger(testRecalcule) },
   piresErreurs: piresErreurs(evaluations),
+  vinsHorsReferentiel: horsReferentiel,
   ecartees: [...ecartees, ...echecs.map((item) => ({ photo_id: item.photo_id, raison: `échec du pipeline (compté en abstention) : ${item.erreur}` }))],
   photos: evaluations.map((evaluation, index) => ({ ...evaluation, sha256: predictions[index].sha256, prediction: predictions[index].prediction })),
 };

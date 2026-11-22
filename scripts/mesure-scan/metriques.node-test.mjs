@@ -106,6 +106,13 @@ describe('lecture de la vérité de référence', () => {
     assert.match(erreurs[1], /en double/);
   });
 
+  it('refuse une empreinte SHA-256 mal formée, accepte une empreinte de 64 caractères', () => {
+    const ligne = (sha) => `p1,p1.jpg,b01,nette,etiquette,unico,Vega Sicilia,Único,2012,Ribera del Duero,ES,75,,${sha},,2026-11-22,non`;
+    assert.match(lireVerite(`${ENTETE}\n${ligne('abc')}`).erreurs.join(' '), /sha256 invalide/);
+    const ok = lireVerite(`${ENTETE}\n${ligne('a'.repeat(64))}`);
+    assert.deepEqual([ok.lignes.length, ok.erreurs.length], [1, 0]);
+  });
+
   it('refuse un fichier sans les colonnes du protocole', () => {
     assert.match(lireVerite('photo_id,fichier\np1,p1.jpg').erreurs[0], /Colonnes manquantes/);
   });
@@ -150,6 +157,23 @@ describe('comparaison attendu / prédit', () => {
 });
 
 describe('agrégats', () => {
+  it('vin hors référentiel : l’abstention n’est pas un échec, la confirmation est une erreur grave', () => {
+    const hors = verite('h1', { bouteille_id: 'b09', vin_id: 'bodega-inconnue-crianza', producteur: 'Bodega Inconnue', cuvee: 'Crianza', millesime: '2019' });
+    const abstention = evaluerPhoto(hors, prediction({ vin_id: null, confiance: 30 }), undefined, { auReferentiel: false });
+    const confirme = evaluerPhoto(hors, prediction({ confiance: 95 }), undefined, { auReferentiel: false });
+    assert.equal(abstention.decision, 'abstention');
+    assert.equal(confirme.erreurGrave, true);
+    const base = jeuSynthetique();
+    const g = agreger([...base, abstention, confirme]);
+    // Identification inchangée : les photos hors référentiel n'y entrent pas.
+    assert.deepEqual([g.identificationVinMillesime.k, g.identificationVinMillesime.n], [3, 6]);
+    assert.deepEqual([g.champs.vin.k, g.champs.vin.n], [4, 6]);
+    assert.deepEqual([g.horsReferentiel.k, g.horsReferentiel.n], [1, 2]);
+    assert.equal(g.erreursGraves.k, agreger(base).erreursGraves.k + 1);
+    assert.ok(!piresErreurs([abstention]).length, 'une abstention hors référentiel n’est pas listée comme erreur');
+    assert.equal(piresErreurs([confirme]).length, 1);
+  });
+
   it('calcule exactitudes, identification, abstention, erreurs graves, code-barres et prix', () => {
     const g = agreger(jeuSynthetique());
     assert.equal(g.photos, 6);

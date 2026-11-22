@@ -118,7 +118,9 @@ export function lireVerite(text) {
     if (!record.bouteille_id) problemes.push('bouteille_id vide');
     if (!CONDITIONS.includes(record.condition)) problemes.push(`condition « ${record.condition} » hors ${CONDITIONS.join('/')}`);
     if (!FACES.includes(record.face)) problemes.push(`face « ${record.face} » hors ${FACES.join('/')}`);
-    if (!record.vin_id || record.vin_id !== slugify(record.vin_id)) problemes.push(`vin_id « ${record.vin_id} » n'est pas un slug du référentiel`);
+    // Forme seulement : l'appartenance au référentiel est vérifiée par la mesure (vins hors référentiel admis).
+    if (!record.vin_id || record.vin_id !== slugify(record.vin_id)) problemes.push(`vin_id « ${record.vin_id} » n'est pas un slug (minuscules, tirets)`);
+    if (record.sha256 && !/^[0-9a-f]{64}$/i.test(record.sha256)) problemes.push('sha256 invalide (64 caractères hexadécimaux)');
     if (!/^(\d{4}|NV)$/.test(record.millesime)) problemes.push(`millesime « ${record.millesime} » (attendu AAAA ou NV)`);
     if (record.code_barres && !/^\d{8,14}$/.test(record.code_barres)) problemes.push(`code_barres « ${record.code_barres} » non numérique`);
     if (record.prix_reference_eur && !(Number(record.prix_reference_eur) > 0)) problemes.push('prix_reference_eur non positif');
@@ -185,7 +187,7 @@ function memeMillesime(attendu, predit) {
  * (`undefined` = champ non extrait par le pipeline), code_barres, confiance,
  * prix_eur. Les durées sont mesurées à part (le rapport reste déterministe).
  */
-export function evaluerPhoto(verite, prediction, seuils = SEUILS_PAR_DEFAUT) {
+export function evaluerPhoto(verite, prediction, seuils = SEUILS_PAR_DEFAUT, { auReferentiel = true } = {}) {
   const codeAttendu = verite.code_barres || null;
   const codeLu = prediction.code_barres || null;
   const champs = {
@@ -214,6 +216,8 @@ export function evaluerPhoto(verite, prediction, seuils = SEUILS_PAR_DEFAUT) {
     confiance: typeof prediction.confiance === 'number' ? prediction.confiance : null,
     champs,
     vinEtMillesime,
+    // Vin hors référentiel : l'identification est impossible, s'abstenir est le bon résultat.
+    auReferentiel,
     decision: choix,
     // Erreur grave : résultat confirmé d'office alors que le vin ou le millésime est faux.
     erreurGrave: choix === 'confirmer' && !vinEtMillesime,
@@ -256,8 +260,12 @@ function compter(items, predicate) {
 export function agreger(evaluations) {
   const n = evaluations.length;
   const champs = {};
+  // Identification mesurée sur les seuls vins du référentiel : hors référentiel, elle est impossible.
+  const auReferentiel = evaluations.filter((item) => item.auReferentiel !== false);
+  const horsReferentiel = evaluations.filter((item) => item.auReferentiel === false);
   for (const champ of CHAMPS) {
-    const mesurees = evaluations.filter((item) => item.champs[champ] !== null);
+    const base = champ === 'vin' ? auReferentiel : evaluations;
+    const mesurees = base.filter((item) => item.champs[champ] !== null);
     champs[champ] = proportion(compter(mesurees, (item) => item.champs[champ]), mesurees.length);
   }
   const confirmes = evaluations.filter((item) => item.decision === 'confirmer');
@@ -268,7 +276,9 @@ export function agreger(evaluations) {
     photos: n,
     bouteilles: new Set(evaluations.map((item) => item.bouteille_id)).size,
     champs,
-    identificationVinMillesime: proportion(compter(evaluations, (item) => item.vinEtMillesime), n),
+    identificationVinMillesime: proportion(compter(auReferentiel, (item) => item.vinEtMillesime), auReferentiel.length),
+    // Hors référentiel : part des photos confirmées à tort (toutes sont aussi des erreurs graves).
+    horsReferentiel: proportion(compter(horsReferentiel, (item) => item.decision === 'confirmer'), horsReferentiel.length),
     decisions: {
       confirmer: proportion(confirmes.length, n),
       corriger: proportion(compter(evaluations, (item) => item.decision === 'corriger'), n),
@@ -332,7 +342,7 @@ export function calibrerSeuils(evaluations, { erreurGraveMax = 0.02, proposition
   const confirmer = courbe.find((point) => point.retenus >= effectifMin && point.tauxFaux <= erreurGraveMax)?.seuil ?? 101;
   let corriger = confirmer;
   for (let seuil = 0; seuil < confirmer; seuil += pas) {
-    const bande = evaluations.filter((item) => item.confiance !== null && item.confiance >= seuil && item.confiance < confirmer);
+    const bande = evaluations.filter((item) => item.auReferentiel !== false && item.confiance !== null && item.confiance >= seuil && item.confiance < confirmer);
     if (bande.length >= effectifMin && compter(bande, (item) => item.champs.vin) / bande.length >= propositionUtileMin) {
       corriger = seuil;
       break;
@@ -393,7 +403,8 @@ export function versPrediction(resultat, referentiel) {
 /** Les pires erreurs d'abord : confirmées à tort, puis par confiance décroissante. */
 export function piresErreurs(evaluations, limite = 10) {
   return evaluations
-    .filter((item) => !item.vinEtMillesime)
+    // Une abstention sur un vin hors référentiel est le bon résultat, pas une erreur.
+    .filter((item) => !item.vinEtMillesime && !(item.auReferentiel === false && item.decision === 'abstention'))
     .sort((a, b) => Number(b.erreurGrave) - Number(a.erreurGrave) || (b.confiance ?? -1) - (a.confiance ?? -1) || a.photo_id.localeCompare(b.photo_id))
     .slice(0, limite);
 }
