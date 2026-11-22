@@ -357,7 +357,7 @@ du backend embarqué, ou au premier appel `/api/market/*`), puis toutes les
 
 - Démarrage à froid en mode mémoire (#193) : tant que le stockage est vide,
   `MemoryObservationsSource` lance la première passe sans attendre le délai
-  (`firstAutoSyncRun`) et l'attend au plus 25 s (`FIRST_SYNC_WAIT_MS`) ;
+  (`firstAutoSyncRun`) et l'attend au plus 25 s au total pour le processus (`FIRST_SYNC_WAIT_MS`, échéance partagée par toutes les valorisations qui attendent la même passe) ;
   tableau de bord, scan et valorisation d'une instance neuve ne répondent
   donc plus « données insuffisantes » faute de synchronisation. Au-delà, la
   valorisation part avec ce qui est déjà ingéré et la passe continue.

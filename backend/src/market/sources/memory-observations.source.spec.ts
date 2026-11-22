@@ -157,4 +157,17 @@ describe('MemoryObservationsSource (valorisation des caves sans Supabase)', () =
     const unscheduled = new MemoryObservationsSource(() => services, () => NOW.getTime(), () => null);
     expect(await unscheduled.findComparables(query)).toEqual([]);
   });
+
+  it('instance neuve : l’échéance est partagée, une cave valorisée bouteille par bouteille n’attend pas N fois (#193)', async () => {
+    const services = memoryServices();
+    const stuck = new Promise<unknown>(() => {});
+    const source = new MemoryObservationsSource(() => services, () => NOW.getTime(), () => stuck, 60);
+    const engine = new MarketValuationService([source]);
+    const started = Date.now();
+    for (const nom of ['Louis Roederer Cristal', 'Sassicaia', 'La Rioja Alta Gran Reserva 904']) {
+      await engine.estimate({ nom, millesime: '2012' });
+    }
+    // Une seule attente de 60 ms pour les trois bouteilles (et non 3 × 60 ms).
+    expect(Date.now() - started).toBeLessThan(150);
+  });
 });

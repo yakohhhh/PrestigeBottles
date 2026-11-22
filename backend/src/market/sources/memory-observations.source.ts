@@ -11,11 +11,17 @@ import { normalizeWineName } from '../wine-name';
 const MAX_COMPARABLES = 100;
 const REALIZED = new Set<string>(REALIZED_KINDS);
 /**
- * Attente maximale de la première synchronisation sur une instance neuve :
- * au-delà, la valorisation part avec ce que le stockage contient déjà
- * (la passe continue en arrière-plan) plutôt que d'épuiser la fonction.
+ * Attente maximale, cumulée pour tout le processus, de la première
+ * synchronisation sur une instance neuve : au-delà, la valorisation part avec
+ * ce que le stockage contient déjà (la passe continue en arrière-plan) plutôt
+ * que d'épuiser la fonction. L'échéance est partagée par tous les appels qui
+ * attendent la même passe : une cave de N bouteilles valorisées l'une après
+ * l'autre attend au plus 25 s au total, pas N × 25 s.
  */
 export const FIRST_SYNC_WAIT_MS = 25_000;
+
+/** Échéance d'attente de chaque passe, fixée au premier appel qui l'attend. */
+const firstSyncDeadlines = new WeakMap<object, number>();
 
 /**
  * Source « observations en mémoire » : sans Supabase, les ventes conclues
@@ -42,13 +48,21 @@ export class MemoryObservationsSource implements MarketSource {
     private readonly firstSyncWaitMs: number = FIRST_SYNC_WAIT_MS,
   ) {}
 
-  /** Attend la première synchronisation (bornée) ; ne rejette jamais. */
+  /** Attend la première synchronisation (échéance partagée) ; ne rejette jamais. */
   private async awaitFirstSync(): Promise<void> {
     const pass = this.firstSync();
     if (!pass) return;
+    // Horloge réelle (et non `this.now`, figée dans les tests) : c'est une durée d'attente.
+    let deadline = firstSyncDeadlines.get(pass);
+    if (deadline === undefined) {
+      deadline = Date.now() + this.firstSyncWaitMs;
+      firstSyncDeadlines.set(pass, deadline);
+    }
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<void>((resolve) => {
-      timer = setTimeout(resolve, this.firstSyncWaitMs);
+      timer = setTimeout(resolve, remaining);
     });
     try {
       await Promise.race([pass.catch(() => undefined), timeout]);
