@@ -29,6 +29,10 @@ jobs:
           node-version-file: .nvmrc
       - name: Check deployed URL and record commit
         id: deployment
+        env:
+          # Domaine public de production (variable de dépôt, pas un secret) :
+          # contrôlé quand Vercel Authentication protège l'URL du déploiement.
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
         run: node scripts/github/deployment-check.mjs
       - name: Audit public deployment performance and accessibility
         if: steps.deployment.outputs.accessible == 'true'
