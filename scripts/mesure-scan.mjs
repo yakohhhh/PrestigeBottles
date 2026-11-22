@@ -1,0 +1,279 @@
+#!/usr/bin/env node
+/**
+ * Mesure de la reconnaissance d'étiquettes sur le corpus photo (#86).
+ * Protocole : docs/protocole-mesure-scan.md.
+ *
+ *   npm run eval:scan                                   corpus-scan/ → docs/mesures/scan-derniere-mesure.{md,json}
+ *   npm run eval:scan -- --nom ligne-de-base            nom du rapport
+ *   npm run eval:scan -- --comparer docs/mesures/scan-ligne-de-base.json   tableau avant / après
+ *   npm run eval:scan -- --seuils 80,50                 seuils confirmer,corriger appliqués
+ *   npm run eval:scan -- --retirer-exif                 réécrit les images sans métadonnées, puis mesure
+ *   npm run eval:scan -- --corpus <dossier> --sortie <dossier> --moteur tesseract|ollama --delai 180
+ *
+ * Hors réseau : Ollama coupé (moteur tesseract par défaut), aucune
+ * recherche Open Food Facts, cote sans source de ventes, modèles Tesseract
+ * locaux obligatoires. Appelle `OcrService.scanLabel`, le point d'entrée de
+ * l'application, compilé dans backend/dist.
+ */
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { basename, dirname, extname, join, relative, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { fileURLToPath } from 'node:url';
+import {
+  SEUILS_PAR_DEFAUT,
+  agreger,
+  agregerPar,
+  calibrerSeuils,
+  comparer,
+  contientExif,
+  evaluerPhoto,
+  indexerReferentiel,
+  lireVerite,
+  partitionParBouteille,
+  piresErreurs,
+  quantile,
+  rendreMarkdown,
+  versPrediction,
+} from './mesure-scan/metriques.mjs';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const { values: options } = parseArgs({
+  options: {
+    corpus: { type: 'string', default: 'corpus-scan' },
+    sortie: { type: 'string', default: 'docs/mesures' },
+    nom: { type: 'string', default: 'derniere-mesure' },
+    moteur: { type: 'string', default: 'tesseract' },
+    seuils: { type: 'string' },
+    comparer: { type: 'string' },
+    'retirer-exif': { type: 'boolean', default: false },
+    delai: { type: 'string', default: '180' },
+  },
+});
+
+const corpusDir = resolve(root, options.corpus);
+const imagesDir = join(corpusDir, 'images');
+const veritePath = join(corpusDir, 'verite.csv');
+const EXTENSIONS = new Set(['.jpg', '.jpeg', '.png']);
+
+function arreter(message, code = 1) {
+  console.log(message);
+  process.exit(code);
+}
+
+if (!['tesseract', 'ollama'].includes(options.moteur)) arreter(`Moteur inconnu « ${options.moteur} » (tesseract ou ollama).`);
+if (!(Number(options.delai) > 0)) arreter(`--delai attend un nombre de secondes positif, reçu « ${options.delai} ».`);
+let seuils = SEUILS_PAR_DEFAUT;
+if (options.seuils) {
+  const [confirmer, corriger] = options.seuils.split(',').map(Number);
+  if (!(confirmer >= corriger && corriger >= 0)) arreter(`--seuils attend « confirmer,corriger » avec confirmer ≥ corriger ≥ 0, reçu « ${options.seuils} ».`);
+  seuils = { confirmer, corriger };
+}
+
+// ── Corpus vide : rien à mesurer, sortie propre ─────────────────────────────
+const CORPUS_VIDE = [
+  `Corpus vide : aucune photo à mesurer dans ${relative(root, corpusDir)}/.`,
+  'Pour constituer le corpus (docs/protocole-mesure-scan.md) :',
+  `  1. cp docs/templates/corpus-scan.csv ${relative(root, veritePath)} et saisir la vérité (une ligne par photo, exemple=non) ;`,
+  `  2. déposer les photos (JPEG ou PNG, sans EXIF) dans ${relative(root, imagesDir)}/ ;`,
+  '  3. relancer npm run eval:scan.',
+].join('\n');
+
+if (!existsSync(veritePath)) arreter(CORPUS_VIDE, 0);
+const { lignes, exemples, erreurs } = lireVerite(readFileSync(veritePath, 'utf8'));
+if (erreurs.length) arreter(`Vérité de référence invalide (${relative(root, veritePath)}) :\n  ${erreurs.join('\n  ')}`);
+if (!lignes.length) arreter(`${CORPUS_VIDE}\n(${exemples} ligne(s) d'exemple ignorée(s).)`, 0);
+
+// ── Images : présence, format, absence d'EXIF, empreinte figée ──────────────
+const require = createRequire(join(root, 'backend/package.json'));
+const ecartees = [];
+const avecExif = [];
+const empreintesFausses = [];
+const aMesurer = [];
+for (const verite of lignes) {
+  const chemin = join(imagesDir, verite.fichier);
+  if (!existsSync(chemin)) {
+    ecartees.push({ photo_id: verite.photo_id, raison: `image absente (${verite.fichier})` });
+    continue;
+  }
+  if (!EXTENSIONS.has(extname(chemin).toLowerCase())) {
+    ecartees.push({ photo_id: verite.photo_id, raison: `format non mesuré (${extname(chemin)}) : convertir en JPEG` });
+    continue;
+  }
+  let octets = readFileSync(chemin);
+  if (contientExif(octets)) {
+    if (options['retirer-exif']) {
+      // Orientation appliquée puis métadonnées retirées (sharp ne les recopie pas par défaut).
+      const sharp = require('sharp');
+      const image = sharp(octets).rotate();
+      octets = await (extname(chemin).toLowerCase() === '.png' ? image.png() : image.jpeg({ quality: 95 })).toBuffer();
+      writeFileSync(chemin, octets);
+      console.log(`EXIF retiré : ${relative(root, chemin)}`);
+    } else {
+      avecExif.push(relative(root, chemin));
+      continue;
+    }
+  }
+  const sha256 = createHash('sha256').update(octets).digest('hex');
+  if (verite.sha256 && verite.sha256.toLowerCase() !== sha256) {
+    empreintesFausses.push(`${verite.photo_id} (${verite.fichier})`);
+    continue;
+  }
+  aMesurer.push({ verite, octets, sha256 });
+}
+if (avecExif.length) {
+  arreter(`Images avec métadonnées EXIF (date, appareil, GPS) — à retirer avant toute mesure :\n  ${avecExif.join('\n  ')}\nRelancer avec --retirer-exif pour les réécrire sans métadonnées.`);
+}
+if (empreintesFausses.length) {
+  arreter(`Image modifiée depuis la saisie de la vérité (SHA-256 différent) :\n  ${empreintesFausses.join('\n  ')}`);
+}
+if (!aMesurer.length) {
+  arreter(`${CORPUS_VIDE}\n(${lignes.length} ligne(s) de vérité, aucune image trouvée :\n  ${ecartees.map((item) => `${item.photo_id} : ${item.raison}`).join('\n  ')})`, 0);
+}
+
+// ── Modèles Tesseract locaux : la mesure ne télécharge rien ─────────────────
+const tessdata = process.env.TESSDATA_PATH?.trim() || join(root, 'backend');
+if (!/^https?:/.test(tessdata) && !['eng', 'fra'].every((lang) => existsSync(join(tessdata, `${lang}.traineddata`)))) {
+  arreter(
+    `Modèles Tesseract absents de ${relative(root, tessdata) || '.'}/ (eng.traineddata, fra.traineddata).\n` +
+      'La mesure tourne hors réseau : précharger les modèles une fois (docs/repository.md, « Modèles OCR ») ou définir TESSDATA_PATH.',
+  );
+}
+if (/^https?:/.test(tessdata)) arreter('TESSDATA_PATH pointe vers une URL : la mesure exige des modèles locaux.');
+
+// ── Compilation du backend si les sources sont plus récentes que dist/ ─────
+const DIST = join(root, 'backend/dist');
+const MODULES = ['ocr/ocr.service.js', 'market/market-valuation.service.js', 'market-data/referentiel.data.js'];
+function newestSource(dir) {
+  let newest = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) newest = Math.max(newest, newestSource(path));
+    else if (entry.name.endsWith('.ts') && !entry.name.endsWith('.spec.ts')) newest = Math.max(newest, statSync(path).mtimeMs);
+  }
+  return newest;
+}
+function builtAt() {
+  try {
+    return Math.min(...MODULES.map((file) => statSync(join(DIST, file)).mtimeMs));
+  } catch {
+    return 0;
+  }
+}
+if (builtAt() < newestSource(join(root, 'backend/src'))) {
+  console.log('Compilation du backend (npm run build:backend)…');
+  const build = spawnSync('npm', ['run', 'build:backend'], { cwd: root, stdio: 'inherit' });
+  if (build.status !== 0) process.exit(build.status ?? 1);
+}
+
+// ── Configuration hors réseau, lue à la construction du service ────────────
+process.env.OCR_BARCODE_LOOKUP = '0';
+if (options.moteur === 'tesseract') {
+  // Mode serverless existant : sans OLLAMA_URL, le service passe directement à Tesseract.
+  delete process.env.OLLAMA_URL;
+  process.env.VERCEL = '1';
+} else if (!process.env.OLLAMA_URL) {
+  arreter('--moteur ollama exige OLLAMA_URL (instance locale) : la mesure ne contacte aucun service distant par défaut.');
+}
+
+const { OcrService } = require(join(DIST, 'ocr/ocr.service.js'));
+const { MarketValuationService } = require(join(DIST, 'market/market-valuation.service.js'));
+const { REFERENTIEL_WINES } = require(join(DIST, 'market-data/referentiel.data.js'));
+// Aucune source de ventes : la cote reste « données insuffisantes », sans réseau ni base.
+const service = new OcrService(new MarketValuationService([]));
+const referentiel = indexerReferentiel(REFERENTIEL_WINES);
+
+// Tesseract relit ses modèles depuis le dossier courant (cache `eng.traineddata`) :
+// on se place là où le backend s'exécute, comme l'application.
+process.chdir(join(root, 'backend'));
+const delaiMs = Number(options.delai) * 1000;
+function avecDelai(promesse) {
+  let minuterie;
+  const expiration = new Promise((_, rejeter) => {
+    minuterie = setTimeout(() => rejeter(new Error(`délai de ${options.delai} s dépassé`)), delaiMs);
+  });
+  return Promise.race([promesse, expiration]).finally(() => clearTimeout(minuterie));
+}
+
+const evaluations = [];
+const predictions = [];
+const durees = [];
+const echecs = [];
+const consoleLog = console.log;
+const consoleWarn = console.warn;
+console.log(`Mesure de ${aMesurer.length} photo(s), moteur ${options.moteur}…`);
+for (const [index, { verite, octets, sha256 }] of aMesurer.entries()) {
+  const debut = performance.now();
+  let resultat;
+  // Les traces du service (texte OCR complet) noieraient la progression.
+  console.log = () => {};
+  console.warn = () => {};
+  try {
+    resultat = await avecDelai(service.scanLabel(octets));
+  } catch (error) {
+    echecs.push({ photo_id: verite.photo_id, erreur: error instanceof Error ? error.message : String(error) });
+    resultat = { scanData: { confidence: null, detectedVintage: null, barcode: null }, valuation: null };
+  } finally {
+    console.log = consoleLog;
+    console.warn = consoleWarn;
+  }
+  const duree = Math.round(performance.now() - debut);
+  durees.push({ photo_id: verite.photo_id, duree_ms: duree });
+  const prediction = versPrediction(resultat, referentiel);
+  predictions.push({ verite, prediction, sha256 });
+  evaluations.push(evaluerPhoto(verite, prediction, seuils));
+  console.log(`  ${index + 1}/${aMesurer.length} ${verite.photo_id} (${duree} ms) → ${prediction.vin_id ?? '—'} ${prediction.millesime ?? '—'}, confiance ${prediction.confiance ?? 'n/a'}`);
+}
+
+// ── Agrégats, calibration sur une bouteille sur deux, rapport ───────────────
+const partition = partitionParBouteille(evaluations);
+const calibration = calibrerSeuils(partition.calibrage);
+const idsTest = new Set(partition.test.map((item) => item.photo_id));
+const testRecalcule = predictions
+  .filter(({ verite }) => idsTest.has(verite.photo_id))
+  .map(({ verite, prediction }) => evaluerPhoto(verite, prediction, calibration.seuils));
+
+const rapport = {
+  nom: options.nom,
+  moteur: options.moteur,
+  veriteSaisieLe: lignes.map((ligne) => ligne.saisi_le).sort().at(-1) ?? null,
+  seuils,
+  global: agreger(evaluations),
+  parCondition: agregerPar(evaluations, 'condition'),
+  parPays: agregerPar(evaluations, 'pays'),
+  parFace: agregerPar(evaluations, 'face'),
+  calibration: { ...calibration, photos: partition.calibrage.length, photosTest: partition.test.length, test: agreger(testRecalcule) },
+  piresErreurs: piresErreurs(evaluations),
+  ecartees: [...ecartees, ...echecs.map((item) => ({ photo_id: item.photo_id, raison: `échec du pipeline (compté en abstention) : ${item.erreur}` }))],
+  photos: evaluations.map((evaluation, index) => ({ ...evaluation, sha256: predictions[index].sha256, prediction: predictions[index].prediction })),
+};
+if (options.comparer) {
+  const reference = JSON.parse(readFileSync(resolve(root, options.comparer), 'utf8'));
+  rapport.comparaison = { reference: basename(options.comparer), lignes: comparer(reference.global, rapport.global) };
+}
+
+const sortieDir = resolve(root, options.sortie);
+mkdirSync(sortieDir, { recursive: true });
+const base = join(sortieDir, `scan-${options.nom}`);
+writeFileSync(`${base}.md`, rendreMarkdown(rapport));
+writeFileSync(`${base}.json`, `${JSON.stringify(rapport, null, 2)}\n`);
+const valeurs = durees.map((item) => item.duree_ms);
+writeFileSync(`${base}-durees.json`, `${JSON.stringify({ moteur: options.moteur, p50_ms: quantile(valeurs, 0.5), p95_ms: quantile(valeurs, 0.95), parPhoto: durees }, null, 2)}\n`);
+
+const g = rapport.global;
+const taux = (mesure) => (mesure.taux === null ? 'n/a' : `${(mesure.taux * 100).toFixed(1)} %`);
+console.log(
+  [
+    '',
+    `Identification vin + millésime : ${taux(g.identificationVinMillesime)} · abstention : ${taux(g.decisions.abstention)} · erreurs graves : ${taux(g.erreursGraves)}`,
+    `Durée par photo : p50 ${quantile(valeurs, 0.5)} ms, p95 ${quantile(valeurs, 0.95)} ms`,
+    `Rapport : ${base.startsWith(root) ? relative(root, `${base}.md`) : `${base}.md`} (+ .json, -durees.json)`,
+    ecartees.length ? `${ecartees.length} photo(s) écartée(s), détail dans le rapport.` : '',
+  ]
+    .filter(Boolean)
+    .join('\n'),
+);
+// Un worker Tesseract expiré peut rester en attente : fin explicite.
+process.exit(0);
