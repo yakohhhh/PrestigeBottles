@@ -1,3 +1,4 @@
+import { firstAutoSyncRun } from '../../market-data/auto-sync';
 import { REALIZED_KINDS } from '../../market-data/contract';
 import { getMarketDataServices, type MarketDataServices } from '../../market-data/create-services';
 import { FUZZY_MATCH_MARGIN, FUZZY_MATCH_THRESHOLD } from '../../market-data/matcher';
@@ -9,6 +10,12 @@ import { normalizeWineName } from '../wine-name';
 
 const MAX_COMPARABLES = 100;
 const REALIZED = new Set<string>(REALIZED_KINDS);
+/**
+ * Attente maximale de la première synchronisation sur une instance neuve :
+ * au-delà, la valorisation part avec ce que le stockage contient déjà
+ * (la passe continue en arrière-plan) plutôt que d'épuiser la fonction.
+ */
+export const FIRST_SYNC_WAIT_MS = 25_000;
 
 /**
  * Source « observations en mémoire » : sans Supabase, les ventes conclues
@@ -19,6 +26,11 @@ const REALIZED = new Set<string>(REALIZED_KINDS);
  * exclues ignorées, appariement prudent (nom exact, ou similarité trigramme
  * au-dessus du seuil avec une marge sur le second candidat). Prix marchands
  * et annonces n'en font jamais partie.
+ *
+ * Instance neuve (stockage vide) : la première passe de la synchronisation
+ * automatique est attendue, dans la limite de `FIRST_SYNC_WAIT_MS`, pour que
+ * tableau de bord, scan et valorisation ne répondent pas « données
+ * insuffisantes » avant tout appel aux routes /market (#193).
  */
 export class MemoryObservationsSource implements MarketSource {
   readonly name = 'observations-memoire';
@@ -26,13 +38,31 @@ export class MemoryObservationsSource implements MarketSource {
   constructor(
     private readonly services: () => Pick<MarketDataServices, 'mode' | 'store'> = getMarketDataServices,
     private readonly now: () => number = Date.now,
+    private readonly firstSync: () => Promise<unknown> | null = firstAutoSyncRun,
+    private readonly firstSyncWaitMs: number = FIRST_SYNC_WAIT_MS,
   ) {}
+
+  /** Attend la première synchronisation (bornée) ; ne rejette jamais. */
+  private async awaitFirstSync(): Promise<void> {
+    const pass = this.firstSync();
+    if (!pass) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, this.firstSyncWaitMs);
+    });
+    try {
+      await Promise.race([pass.catch(() => undefined), timeout]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 
   async findComparables(query: ComparableQuery): Promise<ComparableSale[]> {
     const wanted = normalizeWineName(query.nom);
     if (!wanted || !/^(\d{4}|NV)$/.test(query.millesime)) return [];
     const { mode, store } = this.services();
     if (mode !== 'memoire' || !(store instanceof MemoryMarketStore)) return [];
+    if (store.observations.length === 0) await this.awaitFirstSync();
 
     const hits = await store.searchWines(wanted, 5);
     const exact = hits.find((hit) => normalizeWineName(hit.wineName) === wanted);

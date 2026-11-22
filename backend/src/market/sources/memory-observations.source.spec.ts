@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FaitsPublicsConnector } from '../../market-data/connectors/faits-publics.connector';
 import { createMarketDataServices } from '../../market-data/create-services';
 import { FAITS_PUBLICS_VERSION } from '../../market-data/faits-publics.data';
@@ -29,15 +29,20 @@ async function fakeFrankfurter(url: string): Promise<Response> {
   return new Response(JSON.stringify({ amount: 1, base: 'EUR', start_date: start, end_date: end, rates }), { status: 200 });
 }
 
-/** Données de marché en mode mémoire (sans Supabase), synchronisées depuis le jeu « faits publics ». */
-async function setup() {
-  const services = createMarketDataServices({
+/** Données de marché en mode mémoire (sans Supabase), alimentées par le jeu « faits publics ». */
+function memoryServices() {
+  return createMarketDataServices({
     databaseConfigured: () => false,
     connectors: [new FaitsPublicsConnector()],
     fetch: fakeFrankfurter,
     sleep: async () => {},
     now: () => NOW,
   });
+}
+
+/** Mode mémoire déjà synchronisé. */
+async function setup() {
+  const services = memoryServices();
   const [run] = await services.sync.runDue();
   expect(run).toMatchObject({ sourceId: 'faits-publics', status: 'succes', itemsRejected: 0 });
   const source = new MemoryObservationsSource(() => services, () => NOW.getTime());
@@ -118,5 +123,38 @@ describe('MemoryObservationsSource (valorisation des caves sans Supabase)', () =
     expect(await source.findComparables({ nom: 'Cuvée inconnue du référentiel', millesime: '2012' })).toEqual([]);
     expect(await source.findComparables({ nom: 'Louis Roederer Cristal', millesime: '20x2' })).toEqual([]);
     expect(await source.findComparables({ nom: '   ', millesime: '2012' })).toEqual([]);
+  });
+
+  it('instance neuve : attend la première synchronisation au lieu de répondre « données insuffisantes » (#193)', async () => {
+    const services = memoryServices();
+    let pass: Promise<unknown> | undefined;
+    const firstSync = vi.fn(() => (pass ??= services.sync.runDue()));
+    const source = new MemoryObservationsSource(() => services, () => NOW.getTime(), firstSync);
+    const engine = new MarketValuationService([source]);
+    expect((services.store as MemoryMarketStore).observations).toHaveLength(0);
+
+    // Requêtes simultanées (tableau de bord) : une seule passe, attendue par toutes.
+    const [valuation, sales] = await Promise.all([
+      engine.estimate({ nom: 'Louis Roederer Cristal', millesime: '2012' }),
+      source.findComparables({ nom: 'La Rioja Alta Gran Reserva 904', millesime: '2010' }),
+    ]);
+    expect(valuation.basis).toBe('ventes-comparables');
+    expect(sales).toHaveLength(3);
+    expect(firstSync).toHaveBeenCalledTimes(2);
+
+    // Stockage rempli : plus aucune attente.
+    await source.findComparables({ nom: 'Sassicaia', millesime: '2016' });
+    expect(firstSync).toHaveBeenCalledTimes(2);
+  });
+
+  it('instance neuve : attente bornée, sans erreur si la passe échoue ou n’est pas programmée', async () => {
+    const query = { nom: 'Louis Roederer Cristal', millesime: '2012' };
+    const services = memoryServices();
+    const stuck = new MemoryObservationsSource(() => services, () => NOW.getTime(), () => new Promise(() => {}), 5);
+    expect(await stuck.findComparables(query)).toEqual([]);
+    const failed = new MemoryObservationsSource(() => services, () => NOW.getTime(), () => Promise.reject(new Error('réseau')));
+    expect(await failed.findComparables(query)).toEqual([]);
+    const unscheduled = new MemoryObservationsSource(() => services, () => NOW.getTime(), () => null);
+    expect(await unscheduled.findComparables(query)).toEqual([]);
   });
 });

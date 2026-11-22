@@ -5,8 +5,9 @@ import type { MarketSyncService } from './market-sync.service';
 
 /**
  * Synchronisation automatique dans le processus serveur (Nest, ou Next
- * embarqué au premier appel de marché) : une première passe peu après le
- * démarrage, puis toutes les `MARKET_AUTO_SYNC_MINUTES` minutes.
+ * embarqué dès la construction du backend) : une première passe peu après le
+ * démarrage — ou tout de suite si une valorisation l'attend
+ * (`firstAutoSyncRun`) —, puis toutes les `MARKET_AUTO_SYNC_MINUTES` minutes.
  *
  * - Défaut : 60 min en mode mémoire et en développement ; désactivée en
  *   production avec Supabase (la planification reste à la route cron).
@@ -26,13 +27,26 @@ interface AutoSyncState {
   firstTimer: ReturnType<typeof setTimeout> | null;
   interval: ReturnType<typeof setInterval> | null;
   lastRun: Promise<SyncRunSummary[] | null> | null;
+  /** Première passe, une fois partie (minuterie ou `firstAutoSyncRun`). */
+  firstRun: Promise<SyncRunSummary[] | null> | null;
+  /** Lance la première passe sans attendre le délai ; null hors programmation. */
+  startFirstRun: (() => Promise<SyncRunSummary[] | null>) | null;
 }
 
 const STATE_KEY = '__pbMarketAutoSync';
 
 function state(): AutoSyncState {
   const holder = globalThis as typeof globalThis & { [STATE_KEY]?: AutoSyncState };
-  holder[STATE_KEY] ??= { started: false, running: false, origin: null, firstTimer: null, interval: null, lastRun: null };
+  holder[STATE_KEY] ??= {
+    started: false,
+    running: false,
+    origin: null,
+    firstTimer: null,
+    interval: null,
+    lastRun: null,
+    firstRun: null,
+    startFirstRun: null,
+  };
   return holder[STATE_KEY];
 }
 
@@ -85,10 +99,10 @@ export function startMarketAutoSync(
 
   const log = options.log ?? ((message: string) => console.log(message));
   const budgetMs = envInt('MARKET_AUTO_SYNC_BUDGET_MS', DEFAULT_AUTO_SYNC_BUDGET_MS, 10_000, 3_600_000);
-  const run = () => {
-    if (current.running) return current.lastRun;
+  const run = (): Promise<SyncRunSummary[] | null> => {
+    if (current.running && current.lastRun) return current.lastRun;
     current.running = true;
-    current.lastRun = services.sync
+    const pass = services.sync
       .runDue({ triggeredBy: 'cron', budgetMs })
       .then((results) => {
         log(`[market-data] synchronisation automatique (${services.mode}) : ${describe(results)}`);
@@ -101,12 +115,20 @@ export function startMarketAutoSync(
       .finally(() => {
         current.running = false;
       });
-    return current.lastRun;
+    current.lastRun = pass;
+    return pass;
+  };
+  const runFirst = () => {
+    if (current.firstTimer) clearTimeout(current.firstTimer);
+    current.firstTimer = null;
+    current.firstRun ??= run();
+    return current.firstRun;
   };
 
   current.started = true;
   current.origin = options.origin;
-  current.firstTimer = setTimeout(() => void run(), options.delayMs ?? DEFAULT_AUTO_SYNC_DELAY_MS);
+  current.startFirstRun = runFirst;
+  current.firstTimer = setTimeout(() => void runFirst(), options.delayMs ?? DEFAULT_AUTO_SYNC_DELAY_MS);
   current.interval = setInterval(() => void run(), minutes * 60_000);
   // Les minuteries ne retiennent jamais le processus (arrêt propre, outils).
   current.firstTimer.unref?.();
@@ -128,6 +150,19 @@ export function stopMarketAutoSync(): void {
   current.interval = null;
   current.started = false;
   current.origin = null;
+  current.firstRun = null;
+  current.startFirstRun = null;
+}
+
+/**
+ * Première passe de la synchronisation automatique, lancée tout de suite si
+ * sa minuterie n'a pas encore expiré (instance neuve : la valorisation
+ * l'attend au lieu de répondre « données insuffisantes »). Null si aucune
+ * synchronisation n'est programmée dans ce processus (tests, build,
+ * Supabase en production, `MARKET_AUTO_SYNC_MINUTES=0`).
+ */
+export function firstAutoSyncRun(): Promise<SyncRunSummary[] | null> | null {
+  return state().startFirstRun?.() ?? null;
 }
 
 /** Passe en cours (ou dernière passe) de la synchronisation automatique, pour les tests et l'arrêt. */
