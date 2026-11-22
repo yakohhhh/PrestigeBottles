@@ -1,4 +1,5 @@
 import { REALIZED_KINDS } from '../../market-data/contract';
+import { agingMentionCompatible, agingMentionOf } from '../../market-data/aging-mention';
 import { getMarketDataServices, type MarketDataServices } from '../../market-data/create-services';
 import { FUZZY_MATCH_MARGIN, FUZZY_MATCH_THRESHOLD } from '../../market-data/matcher';
 import { MemoryMarketStore } from '../../market-data/memory-store';
@@ -34,7 +35,8 @@ export class MemoryObservationsSource implements MarketSource {
     const { mode, store } = this.services();
     if (mode !== 'memoire' || !(store instanceof MemoryMarketStore)) return [];
 
-    const hits = await store.searchWines(wanted, 5);
+    // Même filtre que SupabaseObservationsSource : une Reserva n'est jamais rattachée à une Gran Reserva (#196).
+    const hits = (await store.searchWines(wanted, 5)).filter((hit) => agingMentionCompatible(wanted, agingMentionOf(hit.wineName)));
     const exact = hits.find((hit) => normalizeWineName(hit.wineName) === wanted);
     const [first, second] = hits;
     const chosen =

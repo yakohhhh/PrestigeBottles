@@ -16,7 +16,8 @@ export const AGING_MENTIONS: readonly AgingMention[] = ['joven', 'roble', 'crian
  * Especial » (Castillo Ygay) reste une Gran Reserva.
  */
 export function agingMentionOf(label: string): AgingMention | null {
-  const key = matchKey(label);
+  // Abréviations des catalogues et des maisons de ventes : « Gr. Rva », « Rva ».
+  const key = matchKey(label).replace(/\b(gran|gr) rva\b/g, 'gran reserva').replace(/\brva\b/g, 'reserva');
   if (/\bgran reserva\b/.test(key)) return 'gran_reserva';
   if (/\breserva\b/.test(key.replace(/\breserva especial\b/g, ' '))) return 'reserva';
   if (/\bcrianza\b/.test(key)) return 'crianza';

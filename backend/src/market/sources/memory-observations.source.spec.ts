@@ -52,6 +52,13 @@ async function setup() {
 }
 
 describe('MemoryObservationsSource (valorisation des caves sans Supabase)', () => {
+  it('une Reserva ne reçoit pas les ventes de la Gran Reserva, sans Supabase non plus (mention de vieillissement, #196)', async () => {
+    const { source } = await setup();
+    expect(await source.findComparables({ nom: 'La Rioja Alta Gran Reserva 904', millesime: '2010' })).toHaveLength(3);
+    expect(await source.findComparables({ nom: 'La Rioja Alta Reserva 904', millesime: '2010' })).toEqual([]);
+    expect(await source.findComparables({ nom: 'La Rioja Alta Rva 904', millesime: '2010' })).toEqual([]);
+  });
+
   it('valorise une bouteille de cave avec les ventes synchronisées en mémoire : même cote que la page Marché', async () => {
     const { source, marketWine } = await setup();
     const engine = new MarketValuationService([source]);

@@ -77,4 +77,9 @@ describe('appariement discriminé par la mention (#196)', () => {
     const matcher = new WineMatcher([legacy], async () => [hit(legacy, 0.82)]);
     expect(await matcher.match({ wineName: 'Viña Tondonia Reserva 2012' })).toBeNull();
   });
+  it('lit les abréviations « Rva » et « Gr. Rva » (catalogues, maisons de ventes)', () => {
+    expect(agingMentionOf('López de Heredia Viña Tondonia Rva 2012')).toBe('reserva');
+    expect(agingMentionOf('La Rioja Alta 904 Gr. Rva 2010')).toBe('gran_reserva');
+    expect(agingMentionOf('CVNE Imperial Gran Rva')).toBe('gran_reserva');
+  });
 });
