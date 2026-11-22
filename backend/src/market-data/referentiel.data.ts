@@ -14,6 +14,7 @@
  */
 
 import type { Region } from '../shared/regions';
+import type { AgingMention } from './aging-mention';
 
 export type ReferentielRegion = Region;
 export type ReferentielWineType = 'vin_rouge' | 'vin_blanc' | 'vin_rose' | 'vin_liquoreux' | 'vin_effervescent' | 'champagne';
@@ -45,6 +46,12 @@ export interface ReferentielWine {
   classification: string | null;
   /** Libellés usuels des catalogues (`wines.metadata.aliases`). */
   aliases: string[];
+  /**
+   * Vins espagnols : mention de vieillissement de l'étiquette
+   * (`wines.metadata.agingMention`), null si elle n'en porte pas ; absent hors
+   * d'Espagne. Discriminante dans l'appariement (#196).
+   */
+  agingMention?: AgingMention | null;
 }
 
 /** Lignes regroupées : le libellé devient le commentaire du SQL généré. */
@@ -148,7 +155,10 @@ export const APPELLATION_GROUPS: ReferentielGroup<ReferentielAppellation>[] = [
       { name: 'Brunello di Montalcino', region: 'Autre', country: 'IT', designation: 'DOCG' },
       { name: 'Ribera del Duero', region: 'RiberaDelDuero', country: 'ES', designation: 'DO' },
       { name: 'Rioja', region: 'Rioja', country: 'ES', designation: 'DOCa' },
-      { name: 'Priorat', region: 'Priorat', country: 'ES', designation: 'DOQ' },
+      // Registre MAPA : « DOCa » (Denominación de Origen Calificada) ; « DOQ »
+      // (Denominació d'Origen Qualificada) en est le nom catalan, voir
+      // docs/referentiel-espagne.md.
+      { name: 'Priorat', region: 'Priorat', country: 'ES', designation: 'DOCa' },
       { name: 'Toro', region: 'Toro', country: 'ES', designation: 'DO' },
       { name: 'Castilla y León', region: 'CastillaYLeon', country: 'ES', designation: 'Vino de la Tierra' },
       { name: 'Barossa Valley', region: 'Autre', country: 'AU', designation: 'GI' },
@@ -1640,6 +1650,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         country: 'ES',
         classification: null,
         aliases: ['Vega Sicilia Unico', 'Unico'],
+        agingMention: null,
       },
       {
         producer: 'Dominio de Pingus',
@@ -1650,6 +1661,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         country: 'ES',
         classification: null,
         aliases: ['Dominio de Pingus'],
+        agingMention: null,
       },
       {
         producer: 'Vega Sicilia',
@@ -1660,6 +1672,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         country: 'ES',
         classification: null,
         aliases: ['Valbuena 5º', 'Valbuena 5', 'Vega Sicilia Valbuena', 'Vega Sicilia Valbuena 5'],
+        agingMention: null,
       },
       {
         producer: 'Vega Sicilia',
@@ -1670,6 +1683,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         country: 'ES',
         classification: null,
         aliases: ['Unico Reserva Especial', 'Vega Sicilia Unico Reserva Especial'],
+        agingMention: null,
       },
       {
         producer: 'Bodegas y Viñedos Alión',
@@ -1680,6 +1694,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         country: 'ES',
         classification: null,
         aliases: ['Alion', 'Bodegas Alion'],
+        agingMention: null,
       },
       {
         producer: 'Dominio de Pingus',
@@ -1689,7 +1704,8 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         region: 'RiberaDelDuero',
         country: 'ES',
         classification: null,
-        aliases: [],
+        aliases: ['Pingus Flor de Pingus', 'Flor de Pingus Ribera del Duero'],
+        agingMention: null,
       },
       {
         producer: 'Tinto Pesquera',
@@ -1700,6 +1716,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         country: 'ES',
         classification: null,
         aliases: ['Janus Gran Reserva', 'Pesquera Janus', 'Alejandro Fernandez Janus'],
+        agingMention: 'gran_reserva',
       },
       {
         producer: 'Bodegas Aalto',
@@ -1710,6 +1727,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         country: 'ES',
         classification: null,
         aliases: ['Aalto Pagos Seleccionados', 'Aalto P.S.'],
+        agingMention: null,
       },
       {
         producer: 'Bodegas Mauro',
@@ -1720,6 +1738,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         country: 'ES',
         classification: null,
         aliases: ['Terreus', 'Bodegas Mauro Terreus'],
+        agingMention: null,
       },
       {
         producer: 'Bodega Teso La Monja',
@@ -1729,7 +1748,8 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         region: 'Toro',
         country: 'ES',
         classification: null,
-        aliases: [],
+        aliases: ['Bodega Teso La Monja', 'Teso La Monja Toro'],
+        agingMention: null,
       },
       {
         producer: 'Bodega Numanthia',
@@ -1740,6 +1760,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         country: 'ES',
         classification: null,
         aliases: ['Termanthia', 'Bodega Numanthia Termanthia'],
+        agingMention: null,
       },
       {
         producer: 'Álvaro Palacios',
@@ -1750,6 +1771,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         country: 'ES',
         classification: null,
         aliases: ['L\'Ermita', 'Alvaro Palacios Ermita', 'Alvaro Palacios L Ermita'],
+        agingMention: null,
       },
       {
         producer: 'Álvaro Palacios',
@@ -1760,6 +1782,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         country: 'ES',
         classification: null,
         aliases: ['Finca Dofi', 'Alvaro Palacios Finca Dofi'],
+        agingMention: null,
       },
       {
         producer: 'Clos i Terrasses',
@@ -1769,7 +1792,8 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         region: 'Priorat',
         country: 'ES',
         classification: null,
-        aliases: [],
+        aliases: ['Clos i Terrasses Erasmus', 'Clos Erasmus Priorat'],
+        agingMention: null,
       },
       {
         producer: 'Clos Mogador',
@@ -1779,7 +1803,8 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         region: 'Priorat',
         country: 'ES',
         classification: null,
-        aliases: [],
+        aliases: ['Clos Mogador Priorat', 'Clos Mogador Priorato'],
+        agingMention: null,
       },
       {
         producer: 'Bodega Contador',
@@ -1790,6 +1815,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         country: 'ES',
         classification: null,
         aliases: ['Benjamin Romeo Contador', 'Bodega Contador Contador'],
+        agingMention: null,
       },
       {
         producer: 'Marqués de Murrieta',
@@ -1800,6 +1826,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         country: 'ES',
         classification: null,
         aliases: ['Castillo Ygay Gran Reserva Especial', 'Castillo Ygay', 'Marques de Murrieta Castillo Ygay'],
+        agingMention: 'gran_reserva',
       },
       {
         producer: 'La Rioja Alta',
@@ -1810,6 +1837,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         country: 'ES',
         classification: null,
         aliases: ['Gran Reserva 890', 'La Rioja Alta 890'],
+        agingMention: 'gran_reserva',
       },
       {
         producer: 'La Rioja Alta',
@@ -1820,6 +1848,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         country: 'ES',
         classification: null,
         aliases: ['Gran Reserva 904', 'La Rioja Alta 904'],
+        agingMention: 'gran_reserva',
       },
       {
         producer: 'R. López de Heredia Viña Tondonia',
@@ -1830,6 +1859,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         country: 'ES',
         classification: null,
         aliases: ['Viña Tondonia Gran Reserva', 'Vina Tondonia Gran Reserva', 'Lopez de Heredia Vina Tondonia Gran Reserva'],
+        agingMention: 'gran_reserva',
       },
       {
         producer: 'Bodegas Roda',
@@ -1840,6 +1870,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         country: 'ES',
         classification: null,
         aliases: ['Cirsion', 'Bodegas Roda Cirsion'],
+        agingMention: null,
       },
       {
         producer: 'Bodegas Muga',
@@ -1850,6 +1881,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         country: 'ES',
         classification: null,
         aliases: ['Bodegas Muga Aro'],
+        agingMention: null,
       },
       {
         producer: 'Bodegas Muga',
@@ -1860,6 +1892,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         country: 'ES',
         classification: null,
         aliases: ['Prado Enea Gran Reserva', 'Muga Prado Enea'],
+        agingMention: 'gran_reserva',
       },
       {
         producer: 'Remírez de Ganuza',
@@ -1870,6 +1903,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         country: 'ES',
         classification: null,
         aliases: ['Remirez de Ganuza Gran Reserva'],
+        agingMention: 'gran_reserva',
       },
       {
         producer: 'CVNE',
@@ -1880,6 +1914,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         country: 'ES',
         classification: null,
         aliases: ['Imperial Gran Reserva', 'Cune Imperial Gran Reserva'],
+        agingMention: 'gran_reserva',
       },
       {
         // Artadi a quitté la DOCa Rioja en 2015 : pas d'appellation, région Rioja
@@ -1892,6 +1927,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         country: 'ES',
         classification: null,
         aliases: ['Viña El Pisón', 'Vina El Pison', 'Artadi El Pison'],
+        agingMention: null,
       },
     ],
   },

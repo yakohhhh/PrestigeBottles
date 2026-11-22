@@ -2,7 +2,8 @@
 /**
  * Génère `supabase/seed/referentiel.sql` depuis la source unique de vérité
  * `backend/src/market-data/referentiel.data.ts` (aussi chargée par le
- * stockage en mémoire quand Supabase n'est pas configuré).
+ * stockage en mémoire quand Supabase n'est pas configuré) et les indications
+ * géographiques espagnoles de `backend/src/market-data/ig-espagne.data.ts`.
  *
  *   node scripts/generate-referentiel-seed.mjs          # écrit le fichier
  *   node scripts/generate-referentiel-seed.mjs --check  # échoue s'il diffère
@@ -15,6 +16,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dataPath = resolve(root, 'backend/src/market-data/referentiel.data.ts');
+const igPath = resolve(root, 'backend/src/market-data/ig-espagne.data.ts');
 const seedPath = resolve(root, 'supabase/seed/referentiel.sql');
 
 // Le backend est en CommonJS : Node signale qu'il relit le module en ESM (sans effet ici).
@@ -25,6 +27,7 @@ process.emitWarning = (warning, ...args) => {
   emitWarning(warning, ...args);
 };
 const { APPELLATION_GROUPS, PRODUCER_GROUPS, WINE_GROUPS } = await import(pathToFileURL(dataPath).href);
+const { IG_ESPAGNE, IG_ESPAGNE_SOURCE } = await import(pathToFileURL(igPath).href);
 
 /** Littéral SQL : chaîne échappée ou `null`. */
 const literal = (value) => (value === null || value === undefined ? 'null' : `'${String(value).replace(/'/g, "''")}'`);
@@ -56,10 +59,12 @@ const sql = `${RULE}
 -- aucun code LWIN (renseigné ensuite par l'import LWIN officiel), aucun
 -- identifiant Wikidata (renseigné par le connecteur Wikidata).
 --
--- FICHIER GÉNÉRÉ depuis backend/src/market-data/referentiel.data.ts
--- (\`node scripts/generate-referentiel-seed.mjs\`) : ne pas éditer à la main.
+-- FICHIER GÉNÉRÉ depuis backend/src/market-data/referentiel.data.ts et
+-- ig-espagne.data.ts (\`node scripts/generate-referentiel-seed.mjs\`) : ne pas
+-- éditer à la main.
 --
--- Idempotent : \`on conflict do nothing\` partout ; rejouable sans effet de bord.
+-- Idempotent : \`on conflict do nothing\` (indications géographiques : mises à
+-- jour depuis le registre) ; rejouable sans effet de bord.
 -- Application : \`psql "$DATABASE_URL" -f supabase/seed/referentiel.sql\`
 -- (ou SQL editor Supabase), après les migrations.
 ${RULE}
@@ -85,10 +90,14 @@ on conflict do nothing;
 -- ─── Vins (cuvées) ──────────────────────────────────────────────────────────
 -- \`aliases\` : libellés usuels des catalogues de ventes, utilisés par
 -- l'appariement exact du pipeline d'ingestion (wines.metadata.aliases).
+-- \`agingMention\` : mention de vieillissement des vins espagnols (joven,
+-- roble, crianza, reserva, gran_reserva), discriminante dans l'appariement
+-- (wines.metadata.agingMention, omise si le vin n'en porte pas).
 
 insert into public.wines (producer_id, appellation_id, name, slug, wine_type, region, country, classification, metadata)
 select p.id, a.id, v.name, public.slugify(v.name), v.wine_type::public.wine_type, v.region::public.wine_region,
-       v.country, v.classification, jsonb_build_object('aliases', v.aliases, 'source', 'seed-referentiel')
+       v.country, v.classification,
+       jsonb_strip_nulls(jsonb_build_object('aliases', v.aliases, 'agingMention', v.aging_mention, 'source', 'seed-referentiel'))
 from (values
 ${valuesBlock(WINE_GROUPS, (w) => [
   literal(w.producer),
@@ -99,11 +108,36 @@ ${valuesBlock(WINE_GROUPS, (w) => [
   literal(w.country),
   literal(w.classification),
   textArray(w.aliases),
+  literal(w.agingMention),
 ])}
-) as v(producer, name, appellation, wine_type, region, country, classification, aliases)
+) as v(producer, name, appellation, wine_type, region, country, classification, aliases, aging_mention)
 join public.producers p on p.slug = public.slugify(v.producer)
 left join public.appellations a on a.slug = public.slugify(v.appellation)
 on conflict do nothing;
+
+-- ─── Indications géographiques espagnoles (vins) ────────────────────────────
+-- ${IG_ESPAGNE.length} AOP / IGP de vin enregistrées (registre eAmbrosia de l'UE), relevé du
+-- ${IG_ESPAGNE_SOURCE.retrievedAt} ; terme traditionnel : liste du MAPA du ${IG_ESPAGNE_SOURCE.mapaUpdatedAt}.
+-- Voir docs/referentiel-espagne.md.
+
+insert into public.geographical_indications
+  (country, name, gi_type, traditional_term, file_number, eambrosia_id, community, source_url, retrieved_at)
+select 'ES', v.name, v.gi_type, v.traditional_term, v.file_number, v.eambrosia_id, v.community,
+       ${literal(IG_ESPAGNE_SOURCE.url)}, date ${literal(IG_ESPAGNE_SOURCE.retrievedAt)}
+from (values
+${valuesBlock([{ label: 'eAmbrosia × MAPA', items: IG_ESPAGNE }], (ig) => [
+  literal(ig.name),
+  literal(ig.type),
+  literal(ig.mapaTerm),
+  literal(ig.fileNumber),
+  literal(ig.eambrosiaId),
+  literal(ig.community),
+])}
+) as v(name, gi_type, traditional_term, file_number, eambrosia_id, community)
+on conflict (file_number) do update
+set name = excluded.name, gi_type = excluded.gi_type, traditional_term = excluded.traditional_term,
+    eambrosia_id = excluded.eambrosia_id, community = excluded.community,
+    source_url = excluded.source_url, retrieved_at = excluded.retrieved_at;
 `;
 
 if (process.argv.includes('--check')) {
@@ -117,6 +151,6 @@ if (process.argv.includes('--check')) {
   writeFileSync(seedPath, sql);
   const count = (groups) => groups.reduce((sum, group) => sum + group.items.length, 0);
   console.log(
-    `supabase/seed/referentiel.sql généré : ${count(APPELLATION_GROUPS)} appellations, ${count(PRODUCER_GROUPS)} producteurs, ${count(WINE_GROUPS)} vins`,
+    `supabase/seed/referentiel.sql généré : ${count(APPELLATION_GROUPS)} appellations, ${count(PRODUCER_GROUPS)} producteurs, ${count(WINE_GROUPS)} vins, ${IG_ESPAGNE.length} indications géographiques espagnoles`,
   );
 }
