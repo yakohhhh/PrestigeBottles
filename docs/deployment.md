@@ -82,7 +82,9 @@ contenir `dub1`.
      sont toujours là ;
    - `GET /api/cron/market-sync` sans jeton → 401 ; le lendemain, une nouvelle
      ligne `sync_runs` (cron quotidien de 05:00 UTC) ;
-   - `x-vercel-id` contient `dub1`.
+   - `curl -sI https://<domaine>/backend-api/health` : dans `x-vercel-id` (forme
+     `<PoP>::<région de la fonction>::<id>`), le **deuxième** segment vaut `dub1`.
+     Le premier est le point de présence le plus proche du client et ne prouve rien.
 
 Sans Supabase (mode mémoire), la première synchronisation de marché part dès
 la construction du backend embarqué et la valorisation l'attend quand le
