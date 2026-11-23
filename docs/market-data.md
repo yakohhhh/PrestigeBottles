@@ -444,10 +444,12 @@ select cron.schedule(
 ## Référentiel de départ
 
 Source unique : `backend/src/market-data/referentiel.data.ts` (idempotent,
-aucun prix) : 64 appellations, 119 producteurs et 155 cuvées notoires
+aucun prix) : 80 appellations, 181 producteurs et 284 cuvées notoires
 (Bordeaux, Bourgogne, Champagne dont non millésimés, Rhône, Loire, Alsace,
-grands vins étrangers dont 26 espagnols : Ribera del Duero, Rioja, Priorat,
-Toro), avec des alias usuels pour l'appariement. Les codes
+grands vins étrangers dont 155 espagnols : Ribera del Duero, Rioja, Priorat,
+Toro, Bierzo, Jerez et Manzanilla, Rías Baixas, Penedès, Cava et Corpinnat,
+autres DO — pilote Espagne, voir `docs/referentiel-espagne.md`), avec des
+alias usuels pour l'appariement. Les codes
 LWIN et identifiants Wikidata sont ajoutés ensuite par leurs connecteurs.
 Le seed contient aussi les 149 indications géographiques espagnoles de vin
 (eAmbrosia × MAPA, `ig-espagne.data.ts`, table `geographical_indications`) :
