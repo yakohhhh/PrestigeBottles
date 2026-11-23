@@ -90,8 +90,14 @@ export function analyserRobots(texte) {
       if (Number.isFinite(secondes) && secondes > 0) courant.crawlDelay = secondes;
     }
   }
-  const groupe = groupes.find((g) => g.agents.some((a) => a.includes(UA_JETON))) ?? groupes.find((g) => g.agents.includes('*'));
-  return { regles: groupe?.regles ?? [], crawlDelayMs: groupe?.crawlDelay ? Math.round(groupe.crawlDelay * 1000) : 0 };
+  // Plusieurs groupes pour le même agent se fusionnent (RFC 9309, § 2.2.1) : la
+  // règle la plus longue l'emporte ensuite (cms.munichwinecompany.eu : « Disallow: / »
+  // puis « Allow: /api/ » → l'API est permise).
+  const propres = groupes.filter((g) => g.agents.some((a) => a.includes(UA_JETON)));
+  const retenus = propres.length ? propres : groupes.filter((g) => g.agents.includes('*'));
+  const regles = retenus.flatMap((g) => g.regles);
+  const crawlDelay = retenus.map((g) => g.crawlDelay).filter(Boolean).sort((a, b) => b - a)[0] ?? null;
+  return { regles, crawlDelayMs: crawlDelay ? Math.round(crawlDelay * 1000) : 0 };
 }
 
 function motifRobots(motif) {

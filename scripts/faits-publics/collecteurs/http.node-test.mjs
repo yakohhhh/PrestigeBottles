@@ -235,3 +235,11 @@ test('pdfTexte : texte des pages séparées par \\f (pdfjs-dist, sans réseau)',
   assert.match(await http.pdfTexte('https://www.bonhams.com/resultats.pdf'), /^Lot 12 .*\fPage deux$/);
   assert.equal(srv.appels.at(-1).init.headers.accept, 'application/pdf');
 });
+
+test('robots.txt : plusieurs groupes du même agent se fusionnent, la règle la plus longue l\'emporte (RFC 9309)', () => {
+  const robots = analyserRobots('User-agent: *\nDisallow: /\n\nUser-agent: *\nAllow: /api/\nCrawl-delay: 3\n');
+  assert.equal(robots.regles.length, 2);
+  assert.equal(robots.crawlDelayMs, 3000);
+  assert.equal(cheminAutorise(robots.regles, '/api/auctions'), true, 'Allow: /api/ plus long que Disallow: /');
+  assert.equal(cheminAutorise(robots.regles, '/en/onlineauction'), false);
+});
