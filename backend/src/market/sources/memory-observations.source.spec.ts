@@ -76,8 +76,9 @@ describe('MemoryObservationsSource (valorisation des caves sans Supabase)', () =
     // Deux cuvées concurrentes du même producteur, chacune avec ses ventes fictives : la Gran Reserva du
     // référentiel et une Reserva ajoutée au stockage (hors référentiel, donc la ligne de `lot()` est
     // renommée), sans alias pour que l'appariement passe par la similarité trigramme.
-    const GRAN_RESERVA = 'López de Heredia Viña Tondonia Gran Reserva';
-    const RESERVA = 'López de Heredia Viña Tondonia Reserva';
+    // Viña Bosconia : la Reserva n'est pas au référentiel (la Tondonia Reserva y est entrée avec l'extension espagnole).
+    const GRAN_RESERVA = 'López de Heredia Viña Bosconia Gran Reserva';
+    const RESERVA = 'López de Heredia Viña Bosconia Reserva';
     const reservaLot = (house: string, day: string, lotNumber: number, price: number) => {
       const row = lot(GRAN_RESERVA, '2012', house, day, lotNumber, price);
       return { ...row, wine_name: RESERVA, url: `${row.url}-reserva`, external_ref: row.external_ref.replace(slugify(GRAN_RESERVA), slugify(RESERVA)) };
@@ -103,12 +104,12 @@ describe('MemoryObservationsSource (valorisation des caves sans Supabase)', () =
     const source = new MemoryObservationsSource(() => services, () => NOW.getTime());
     const prices = async (nom: string) => (await source.findComparables({ nom, millesime: '2012' })).map((sale) => sale.priceEur);
 
-    // Libellé de catalogue sans « Viña » : les deux cuvées en contiennent tous les mots (similarités
-    // 0,87 et 0,77). Sans la mention, le moteur s'abstiendrait et la Reserva perdrait ses propres ventes ;
-    // avec elle, la Gran Reserva est écartée et chaque libellé rejoint sa cuvée.
-    expect(await prices('López de Heredia Tondonia Reserva')).toEqual([65, 62, 60]);
-    expect((await source.matchWine({ nom: 'López de Heredia Tondonia Reserva', millesime: '2012' }))?.wineName).toBe(RESERVA);
-    expect(await prices('López de Heredia Tondonia Gran Reserva')).toEqual([300, 290, 280]);
+    // Libellé de catalogue sans « Viña » : les deux cuvées en contiennent tous les mots. Sans la mention, le
+    // moteur s'abstiendrait et la Reserva perdrait ses propres ventes ; avec elle, la Gran Reserva est
+    // écartée et chaque libellé rejoint sa cuvée.
+    expect(await prices('López de Heredia Bosconia Reserva')).toEqual([65, 62, 60]);
+    expect((await source.matchWine({ nom: 'López de Heredia Bosconia Reserva', millesime: '2012' }))?.wineName).toBe(RESERVA);
+    expect(await prices('López de Heredia Bosconia Gran Reserva')).toEqual([300, 290, 280]);
   });
 
   it('valorise une bouteille de cave avec les ventes synchronisées en mémoire : même cote que la page Marché', async () => {

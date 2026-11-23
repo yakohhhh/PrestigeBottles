@@ -58,7 +58,7 @@ describe('indications géographiques espagnoles (eAmbrosia × MAPA)', () => {
 
 describe('vins espagnols du référentiel', () => {
   it('chaque vin déclare sa mention de vieillissement, cohérente avec son nom et ses alias', () => {
-    expect(spanishWines).toHaveLength(26);
+    expect(spanishWines).toHaveLength(155);
     for (const wine of spanishWines) {
       expect(wine.agingMention, wine.name).not.toBeUndefined();
       expect(agingMentionOf(wine.name), wine.name).toBe(wine.agingMention);
