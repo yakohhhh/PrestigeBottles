@@ -514,7 +514,9 @@ Pingus, Alión, Priorat, Rioja, Toro…), les autres régions ensuite.
    dossier **hors du dépôt**. Le collecteur note le temps passé.
 3. **Tri** : `node scripts/faits-publics/mettre-a-jour.mjs --collecte <dossier> --version AAAA-MM-JJ`
    applique les règles (`scripts/faits-publics/regles.mjs`) et les fiches de
-   légalité, écarte les doublons du jeu existant et écrit, dans
+   légalité, écarte les doublons du jeu existant (au plus 12 lots par vente ;
+   dans ce plafond, les vins espagnols du référentiel passent devant les
+   autres : « Espagne d'abord ») et écrit, dans
    `donnees/collectes/AAAA-MM/` (versionné) :
    - `rapport.json` : volumes (lues, ajoutées, existantes, retirées pour
      légalité), ventes conclues et prix de détail **comptés à part**, motifs
