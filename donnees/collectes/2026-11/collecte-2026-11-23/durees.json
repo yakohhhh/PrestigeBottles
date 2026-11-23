@@ -1,35 +1,35 @@
 {
   "releve": "2026-11-23",
-  "totalMs": 93.2,
+  "totalMs": 265.2,
   "outil": [
     {
       "etape": "lecture",
-      "ms": 25.5,
-      "fichiers": 1,
-      "lignes": 1088
+      "ms": 61.6,
+      "fichiers": 28,
+      "lignes": 7964
     },
     {
       "etape": "regles-et-legalite",
-      "ms": 13.3,
-      "retenues": 1088,
-      "ecartees": 0,
+      "ms": 59,
+      "retenues": 7918,
+      "ecartees": 46,
       "retireesDuJeu": 0
     },
     {
       "etape": "dedoublonnage",
-      "ms": 24.2,
+      "ms": 109.1,
       "ajoutees": 1088
     },
     {
       "etape": "verification",
-      "ms": 2.1,
-      "echantillon": 21,
+      "ms": 0.8,
+      "echantillon": 56,
       "signee": false,
-      "nonConfirmees": 21
+      "nonConfirmees": 56
     },
     {
       "etape": "ecriture",
-      "ms": 27.9,
+      "ms": 34.7,
       "ecrit": false
     }
   ],

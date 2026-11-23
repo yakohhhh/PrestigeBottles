@@ -208,7 +208,9 @@ export function normalizeCandidate(raw, { referentiel, version }) {
   if (row.kind === 'transaction_bourse') row.includes_vat = false;
   if (row.kind === 'prix_marchand') row.includes_vat = true;
   if (!row.license) row.license = `Fait public publié par ${row.venue}, cité avec sa source`;
-  const basis = premiumBasis(row, evidence);
+  // Rejeu des lignes retenues (sans citation, `collecte/retenues.json`) : la base
+  // des frais déjà établie à partir de la citation est conservée telle quelle.
+  const basis = ['publie', 'deduit'].includes(raw.buyer_premium_basis) ? raw.buyer_premium_basis : premiumBasis(row, evidence);
   if (basis) row.buyer_premium_basis = basis;
   const min = minEur75(row.currency);
   if (eur75(row) < min) return { drop: `≈ ${approxEur75(row)} € / 75 cl (sous ${min})` };

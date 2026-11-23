@@ -571,7 +571,8 @@ synchronisation suivante (« Lignes retirées du jeu »).
 
 **2026-11-23, collecte « Espagne d'abord »** (branche `donnees/collecte-2026-11-23`) :
 relevé par agents sur quatre sites autorisés (Bonhams 6 849 lignes lues,
-Baghera/wines 875, Munich Wine Company 64, Hôtel des ventes d'Avignon 176),
+Baghera/wines 875 — vente « Dear pebbles » en EUR d'après l'en-tête du PDF, corrigée
+le jour même —, Munich Wine Company 64, Hôtel des ventes d'Avignon 176),
 trié par l'outil avec le plafond de 12 lots par vente où les vins espagnols
 passent devant : **1 088 lignes ajoutées** (jeu 167 → 1 255), 50 cotes dont 13
 espagnoles (Vega Sicilia Único 1990 à 2010, Reserva Especial, La Rioja Alta 904

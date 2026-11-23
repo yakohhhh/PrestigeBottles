@@ -218,3 +218,16 @@ test('plafond par vente : les vins espagnols du référentiel passent devant, or
   ];
   assert.deepEqual(rows.sort(spanishFirst(keys)).map((r) => r.lot_number), ['3', '1', '2', '4']);
 });
+
+test('rejeu sans citation : la base des frais déjà établie (buyer_premium_basis) est conservée', () => {
+  const base = {
+    wine_name: 'Petrus', producer: 'Petrus', vintage: '2010', kind: 'enchere_frais_inclus', price: 3000, currency: 'EUR', format: 'bouteille',
+    observed_at: '2026-06-01', country: 'FR', venue: 'Maison Test', url: 'https://x.example/lot/1', license: 'test', source_title: 'Vente', source_published_at: '2026-06-02',
+  };
+  const avecCitation = normalizeCandidate({ ...base, evidence: 'Sold for 3,000 EUR inc. premium' }, context);
+  assert.equal(avecCitation.row.buyer_premium_basis, 'publie');
+  const rejeu = normalizeCandidate({ ...base, buyer_premium_basis: 'publie' }, context);
+  assert.equal(rejeu.row.buyer_premium_basis, 'publie', 'sans citation mais avec la base déjà établie');
+  const inconnu = normalizeCandidate({ ...base, buyer_premium_basis: 'autre' }, context);
+  assert.notEqual(inconnu.row.buyer_premium_basis, 'autre', 'une valeur inconnue est ignorée');
+});
