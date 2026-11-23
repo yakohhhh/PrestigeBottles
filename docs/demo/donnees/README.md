@@ -79,6 +79,22 @@ pour le dollar de Taïwan (TWD) : la réponse n'en contient pas, et un prix en
 TWD ne peut pas être converti (motif `taux_change_indisponible` s'il atteint
 la normalisation).
 
+## `taux-bce-backtest-2026-11-12.json`
+
+| | |
+| --- | --- |
+| Source | Taux de référence de la **Banque centrale européenne**, via Frankfurter (https://frankfurter.dev, API v1) |
+| Conditions | Données publiques de la BCE : reproduction fidèle et citation de la BCE comme source (https://www.ecb.europa.eu/home/disclaimer/html/index.en.html) |
+| Capture | 2026-11-12T14:29:55.699Z (champ `capturedAt`) |
+| Requêtes | une série par année civile, celles du connecteur `faits-publics` (`fxSeriesWindows`), liste exacte dans `requests` |
+| Contenu | `rates` : taux du jour ouvré (1 EUR = x devise), tels que renvoyés, de 2010 à 2026-10-30 |
+
+Sert au backtest de la cote (`npm run backtest:cotes`, docs/valuation.md
+« Rejeu à date, backtest et décision ») : le jeu « faits publics » est converti
+au taux BCE du jour de chaque vente, comme en production, sans appel réseau.
+Nouvel instantané : `npm run backtest:cotes -- --capturer` (le plus récent est
+lu, par ordre des noms de fichier).
+
 ## Régénérer
 
 ```bash

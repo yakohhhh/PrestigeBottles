@@ -4,7 +4,6 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { ClientThrottlerGuard } from './common/client-throttler.guard';
 import { OcrModule } from './ocr/ocr.module';
 import { BottlesModule } from './bottles/bottles.module';
-import { ScanAndAddModule } from './scan-and-add/scan-and-add.module';
 import { HealthModule } from './health/health.module';
 import { AuthModule } from './auth/auth.module';
 import { AdminModule } from './admin/admin.module';
@@ -30,7 +29,6 @@ import { isFeatureEnabled } from './common/features';
     OcrModule,
     BottlesModule,
     ProductsModule,
-    ScanAndAddModule,
     HealthModule,
     AuthModule,
     AdminModule,

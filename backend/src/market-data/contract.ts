@@ -48,6 +48,13 @@ export const REALIZED_KINDS: readonly ObservationKind[] = [
 ];
 
 export type SyncStatus = 'en_cours' | 'succes' | 'partiel' | 'echec' | 'ignore';
+
+/**
+ * Base fiscale d'un prix (#199) : `ttc` (taxes comprises), `ht` (hors TVA),
+ * `in_bond` (en entrepôt sous douane, hors droits et TVA), `inconnu`.
+ * Les prix `ht` et `in_bond` n'entrent dans aucune cote.
+ */
+export type PriceTaxBasis = 'ttc' | 'ht' | 'in_bond' | 'inconnu';
 export type ValuationBasis = 'ventes-comparables' | 'donnees-insuffisantes';
 
 export interface Paginated<T> {
@@ -120,6 +127,11 @@ export interface MarketObservation {
   lotNumber: string | null;
   url: string | null;
   provenance: string | null;
+  /** Pays dont la fiscalité s'applique au prix (ISO alpha-2) ; null in bond ou inconnu (#199). */
+  taxCountry: string | null;
+  priceTaxBasis: PriceTaxBasis;
+  /** Accises comprises : vrai, faux (in bond) ou null si inconnu. */
+  includesExcise: boolean | null;
 }
 
 export interface ValuationPoint {
@@ -138,6 +150,11 @@ export interface ValuationPoint {
  */
 export type ExplainableEstimateBasis = 'ventes-conclues' | 'prix-de-detail' | 'donnees-insuffisantes';
 export type EstimateConfidenceLevel = 'faible' | 'moyen' | 'eleve';
+/**
+ * Décision codée sur la cote (#70, `coteDecision` de backend/src/market/cote.ts) :
+ * `abstention` (aucune cote), `indicatif` (confiance < 70) ou `confirmee` (≥ 70).
+ */
+export type EstimateDecision = 'abstention' | 'indicatif' | 'confirmee';
 
 /** Estimation simple et explicable d'un vin × millésime (backend/src/market/explainable-estimate.ts). */
 export interface ExplainableEstimate {
@@ -146,10 +163,15 @@ export interface ExplainableEstimate {
   low: number | null;
   mid: number | null;
   high: number | null;
-  /** Observations retenues pour la fourchette (de la base choisie). */
+  /** Observations retenues pour la fourchette (de la base choisie) : lots vendus pour une cote. */
   observationsCount: number;
+  /**
+   * Ventes distinctes (maison + date + vacation) parmi les lots vendus retenus (#194) :
+   * une cote en exige au moins 3, plusieurs lots d'une même vente comptent pour une.
+   */
+  salesCount?: number;
   sourcesCount: number;
-  /** Lieux de relevé ou de vente distincts parmi les observations retenues. */
+  /** Lieux distincts : maisons de ventes pour une cote, lieux de relevé pour un prix de détail. */
   venuesCount: number;
   /** Première et dernière date d'observation retenue (AAAA-MM-JJ). */
   dateRange: { from: string; to: string } | null;
@@ -157,9 +179,35 @@ export interface ExplainableEstimate {
   updatedAt: string | null;
   computedAt: string;
   confidence: { score: number; level: EstimateConfidenceLevel; reasons: string[] };
+  /** Décision sur la cote (#70) ; `abstention` pour un repère de détail ou sans données. */
+  decision?: EstimateDecision;
+  /**
+   * Repères « prix de détail » retenus (#199), un par fiche : lieu, pays et
+   * régime fiscal ; `foreign` vrai hors de France (fiscalité et marges d'un
+   * autre pays : jamais un prix français). Vide pour une cote.
+   */
+  benchmarks?: RetailBenchmark[];
   /** Étapes du calcul, en clair, avec les chiffres. */
   explanation: string[];
   methodVersion: string;
+}
+
+/** Un repère « prix de détail » de l'estimation explicable (#199). */
+export interface RetailBenchmark {
+  sourceId: string;
+  venue: string | null;
+  /** Pays dont la fiscalité s'applique (ISO alpha-2), null si inconnu. */
+  taxCountry: string | null;
+  priceTaxBasis: PriceTaxBasis;
+  includesExcise: boolean | null;
+  /** Hors de France : fiscalité, accises et marges d'un autre pays. */
+  foreign: boolean;
+  /** « SE, TTC, accises incluses ». */
+  regimeLabel: string;
+  priceEur75cl: number;
+  /** Jour du relevé (AAAA-MM-JJ). */
+  observedAt: string;
+  url: string | null;
 }
 
 export interface MarketWineDetail {
@@ -395,6 +443,14 @@ export interface BottleMarketLookupRequest {
   name: string;
   vintage: string;
   barcode?: string;
+  /**
+   * Millésime du référentiel déjà retenu par le moteur pour cette bouteille
+   * (`BottleInsight.marketMatch`) : la recherche porte alors sur ce vin, sans
+   * second rapprochement par nom (un seul appariement pour la fiche, #220).
+   * `null` : le moteur n'a retenu aucun vin sûr (absent ou à confirmer), la
+   * recherche n'en rapproche pas d'autre. Absent : rapprochement par nom.
+   */
+  wineVintageId?: string | null;
 }
 
 /** Prix publié par Open Prices pour un code-barres (relevé en magasin ou ticket). */
@@ -442,12 +498,18 @@ export interface BottleMarketLookup {
  * `GET /market/wine-profile` (session requise) : bouteille de la cave à décrire.
  * `grapemindsId` : vin choisi par le membre parmi les candidats (pas de recherche).
  */
+/** Langues des fiches grapeminds acceptées (langue de l'utilisateur, `fr` par défaut). */
+export const WINE_PROFILE_LANGUAGES = ['fr', 'en', 'es', 'de', 'it', 'pt'] as const;
+export type WineProfileLanguage = (typeof WINE_PROFILE_LANGUAGES)[number];
+
 export interface WineProfileRequest {
   name: string;
   vintage: string;
   appellation?: string;
   producer?: string;
   grapemindsId?: number;
+  /** Langue des textes demandés à grapeminds (`lang` et `Accept-Language`), `fr` par défaut. */
+  lang?: WineProfileLanguage;
 }
 
 export type WineProfileStatus = 'ok' | 'non-configure' | 'introuvable' | 'quota-epuise' | 'non-autorise' | 'indisponible';

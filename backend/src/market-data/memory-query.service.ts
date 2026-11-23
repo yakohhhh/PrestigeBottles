@@ -232,11 +232,12 @@ export class MemoryMarketQueries implements MarketQueries {
         high: v.estimate_high,
         comparablesCount: v.comparables_count,
       }));
-    const list = this.store.observations
+    const all = this.store.observations
       .filter((o: MemoryObservation) => o.wine_vintage_id === wineVintageId && !o.excluded)
-      .sort((a, b) => b.observed_at.localeCompare(a.observed_at))
-      .slice(0, 500)
+      .sort((a, b) => b.observed_at.localeCompare(a.observed_at) || a.id.localeCompare(b.id))
       .map((o) => mapObservation({ ...o, market_sources: { name: sourceName(o.source_id) } }));
+    // Affichage limité à 500 observations ; l'estimation lit tout, comme la synthèse (#194).
+    const list = all.slice(0, 500);
     const wine = mapMarketWine(row);
     return {
       wine,
@@ -244,7 +245,7 @@ export class MemoryMarketQueries implements MarketQueries {
       sales: list.filter((o) => REALIZED.has(o.kind)),
       offers: list.filter((o) => OFFER_KINDS.has(o.kind)),
       listings: list.filter((o) => o.kind === 'annonce_marketplace'),
-      explainableEstimate: explainableEstimateOf(list, wine.vintage, this.now()),
+      explainableEstimate: explainableEstimateOf(all, wine.vintage, this.now()),
     };
   }
 

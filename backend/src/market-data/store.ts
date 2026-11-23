@@ -1,4 +1,5 @@
-import type { ObservationKind, PipelineStepSummary, SyncStatus, ValuationBasis, WineTypeCode } from './contract';
+import type { ObservationKind, PipelineStepSummary, PriceTaxBasis, SyncStatus, ValuationBasis, WineTypeCode } from './contract';
+import type { DatasetSnapshot, DatasetWithdrawalReport } from './dataset-withdrawal';
 import type { FxRateRecord, ProducerKind, TrackedWine, WineRegionCode } from './types';
 
 /**
@@ -109,6 +110,10 @@ export interface ObservationInsert {
   includes_buyer_premium: boolean | null;
   buyer_premium_pct: number | null;
   includes_vat: boolean | null;
+  /** Base fiscale (#199) ; absente = valeur par défaut de la colonne (`inconnu`). */
+  tax_country?: string | null;
+  price_tax_basis?: PriceTaxBasis;
+  includes_excise?: boolean | null;
   format: string;
   volume_ml: number;
   lot_quantity: number;
@@ -142,6 +147,16 @@ export interface SummaryObservation {
   buyerPremiumPct: number | null;
   /** Statistique publiée par un agrégateur (`avg`, `min`, `max`), sinon null. */
   stat: string | null;
+  // ── Vente distincte (#194) : nom de la vacation, pays et devise publiés ──
+  saleName?: string | null;
+  country?: string | null;
+  currency?: string | null;
+  // ── Base fiscale et fiche (#199) ──
+  url?: string | null;
+  includesVat?: boolean | null;
+  taxCountry?: string | null;
+  priceTaxBasis?: PriceTaxBasis | null;
+  includesExcise?: boolean | null;
 }
 
 /** Ligne de `wine_market_summary` (hors colonne générée `is_eligible`). */
@@ -242,6 +257,15 @@ export abstract class MarketStore {
   // ── Observations & synthèses ─────────────────────────────────────────────
   abstract existingDedupKeys(keys: string[]): Promise<Set<string>>;
   abstract upsertObservations(rows: ObservationInsert[]): Promise<void>;
+  /**
+   * Aligne les observations de `sourceId` sur son jeu complet (#69) : exclut
+   * (`excluded`, motif « retirée du jeu de données… ») celles dont la référence
+   * n'y figure plus, réintègre celles que ce même motif excluait et qui y sont
+   * revenues, et supprime de l'historique des cotes (`wine_valuations`) les
+   * lignes qui citent une observation hors du jeu. Idempotent ; ne lit ni
+   * n'écrit aucune autre source (`dataset-withdrawal.ts`).
+   */
+  abstract reconcileDataset(sourceId: string, snapshot: DatasetSnapshot): Promise<DatasetWithdrawalReport>;
   abstract loadObservations(vintageIds: string[]): Promise<SummaryObservation[]>;
   abstract vintagesWithObservationsSince(sourceId: string, sinceIso: string | null): Promise<string[]>;
   abstract staleSummaryVintages(computedBeforeIso: string, limit: number): Promise<string[]>;

@@ -17,6 +17,15 @@ import {
   WineIndexEntry,
   WineSearchHit,
 } from './store';
+import {
+  planDatasetWithdrawal,
+  valuationCitesWithdrawn,
+  withdrawalReport,
+  type DatasetSnapshot,
+  type DatasetWithdrawalReport,
+  type StoredObservationRef,
+  type ValuationPurge,
+} from './dataset-withdrawal';
 import type { FxRateRecord, TrackedWine, WineRegionCode } from './types';
 
 /** PostgREST plafonne les réponses (1000 lignes par défaut) : lecture par pages. */
@@ -470,6 +479,86 @@ export class SupabaseMarketStore extends MarketStore {
     }
   }
 
+  async reconcileDataset(sourceId: string, snapshot: DatasetSnapshot): Promise<DatasetWithdrawalReport> {
+    const rows = await readAll(
+      (from, to) =>
+        this.db
+          .from('market_observations')
+          .select('id, external_ref, wine_vintage_id, excluded, exclusion_reason')
+          .eq('source_id', sourceId)
+          .order('id')
+          .range(from, to),
+      'market_observations (jeu de données)',
+    );
+    const plan = planDatasetWithdrawal(
+      rows.map((row) => ({
+        id: String(row.id),
+        externalRef: str(row.external_ref),
+        wineVintageId: String(row.wine_vintage_id),
+        excluded: row.excluded === true,
+        exclusionReason: str(row.exclusion_reason),
+      })),
+      snapshot,
+    );
+    // Filtres `source_id` et `excluded` répétés : une ligne modifiée entre la lecture et l'écriture n'est pas touchée.
+    for (const batch of chunk(plan.exclude.map((row) => row.id), IN_BATCH)) {
+      assertDb(
+        await this.db
+          .from('market_observations')
+          .update({ excluded: true, exclusion_reason: plan.reason })
+          .eq('source_id', sourceId)
+          .eq('excluded', false)
+          .in('id', batch),
+        'market_observations (retrait du jeu)',
+      );
+    }
+    for (const batch of chunk(plan.restore.map((row) => row.id), IN_BATCH)) {
+      assertDb(
+        await this.db
+          .from('market_observations')
+          .update({ excluded: false, exclusion_reason: null })
+          .eq('source_id', sourceId)
+          .eq('excluded', true)
+          .in('id', batch),
+        'market_observations (retour dans le jeu)',
+      );
+    }
+    return withdrawalReport(plan, await this.purgeWithdrawnValuations(plan.withdrawn));
+  }
+
+  /**
+   * Supprime de l'historique des cotes (`wine_valuations`, lisible sans compte)
+   * les lignes dont `comparables` cite une observation sortie du jeu : la RLS
+   * cache ces observations, pas leurs copies (revue de #225). Lecture limitée
+   * aux millésimes de ces observations ; filtrage dans le code (pas de
+   * `contains` JSON à échapper), suppression par identifiant. Idempotent :
+   * rejouée à chaque synchronisation, elle reprend une suppression interrompue.
+   */
+  private async purgeWithdrawnValuations(withdrawn: StoredObservationRef[]): Promise<ValuationPurge> {
+    if (withdrawn.length === 0) return { purged: 0, vintageIds: [] };
+    const withdrawnIds = new Set(withdrawn.map((row) => row.id));
+    const cited: { id: string; vintageId: string }[] = [];
+    for (const batch of chunk([...new Set(withdrawn.map((row) => row.wineVintageId))], IN_BATCH)) {
+      const rows = await readAll(
+        (from, to) =>
+          this.db
+            .from('wine_valuations')
+            .select('id, wine_vintage_id, comparables')
+            .in('wine_vintage_id', batch)
+            .order('id')
+            .range(from, to),
+        'wine_valuations (historique des ventes retirées)',
+      );
+      for (const row of rows) {
+        if (valuationCitesWithdrawn(row.comparables, withdrawnIds)) cited.push({ id: String(row.id), vintageId: String(row.wine_vintage_id) });
+      }
+    }
+    for (const batch of chunk(cited.map((row) => row.id), IN_BATCH)) {
+      assertDb(await this.db.from('wine_valuations').delete().in('id', batch), 'wine_valuations (suppression des ventes retirées)');
+    }
+    return { purged: cited.length, vintageIds: [...new Set(cited.map((row) => row.vintageId))] };
+  }
+
   async loadObservations(vintageIds: string[]): Promise<SummaryObservation[]> {
     const out: SummaryObservation[] = [];
     for (const batch of chunk(vintageIds, IN_BATCH)) {
@@ -478,7 +567,7 @@ export class SupabaseMarketStore extends MarketStore {
           this.db
             .from('market_observations')
             .select(
-              'id, wine_vintage_id, source_id, kind, price_eur, price_eur_75cl, format, observed_at, venue, provenance, external_ref, includes_buyer_premium, buyer_premium_pct, raw',
+              'id, wine_vintage_id, source_id, kind, price_eur, price_eur_75cl, format, observed_at, venue, sale_name, country, currency, url, provenance, external_ref, includes_buyer_premium, buyer_premium_pct, includes_vat, tax_country, price_tax_basis, includes_excise, raw',
             )
             .in('wine_vintage_id', batch)
             .eq('excluded', false)
@@ -503,6 +592,14 @@ export class SupabaseMarketStore extends MarketStore {
           includesBuyerPremium: typeof row.includes_buyer_premium === 'boolean' ? row.includes_buyer_premium : null,
           buyerPremiumPct: numOrNull(row.buyer_premium_pct),
           stat: typeof raw.stat === 'string' ? raw.stat : null,
+          saleName: str(row.sale_name),
+          country: str(row.country)?.trim() ?? null,
+          currency: str(row.currency)?.trim() ?? null,
+          url: str(row.url),
+          includesVat: typeof row.includes_vat === 'boolean' ? row.includes_vat : null,
+          taxCountry: str(row.tax_country)?.trim() ?? null,
+          priceTaxBasis: (str(row.price_tax_basis) as SummaryObservation['priceTaxBasis']) ?? null,
+          includesExcise: typeof row.includes_excise === 'boolean' ? row.includes_excise : null,
         });
       }
     }

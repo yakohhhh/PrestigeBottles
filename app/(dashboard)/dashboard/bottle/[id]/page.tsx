@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -34,6 +34,8 @@ import { AlcoholLegalNotice } from "@/components/alcohol-legal-notice";
 import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
 import { ChartPlaceholder, DataNotice, EmptyState } from "@/components/dashboard/template-state";
 import { WineProfileCard } from "@/components/dashboard/wine-profile-card";
+import { RetailBenchmarks } from "@/components/dashboard/retail-benchmarks";
+import { MarketMatchNotice, marketMatchView } from "@/components/dashboard/market-match-notice";
 import {
   OBSERVATION_KIND_LABELS,
   PLACEHOLDER,
@@ -50,7 +52,6 @@ import {
   useBottleInsight,
   useLiveQuery,
   useMarketWine,
-  useMarketWines,
   useValuationHistory,
 } from "@/lib/realtime";
 import {
@@ -60,10 +61,8 @@ import {
   type BottleMarketLookup,
   type BottleInsight,
   type ExplainableEstimate,
-  type ListMarketWinesParams,
   type MarketObservation,
 } from "@/lib/api";
-import { pickMarketWine } from "@/backend/src/market/wine-name";
 
 // ─── Utilitaires ─────────────────────────────────────────────────────────────
 
@@ -324,6 +323,8 @@ function ExplainableEstimateCard({ estimate }: { estimate: ExplainableEstimate }
         </div>
       </dl>
 
+      <RetailBenchmarks benchmarks={estimate.benchmarks} />
+
       {estimate.confidence.reasons.length > 0 && (
         <ul className="mt-4 list-disc space-y-1 pl-4 text-xs leading-relaxed text-slate">
           {estimate.confidence.reasons.map((reason) => (
@@ -355,15 +356,18 @@ const LOOKUP_STATUS: Record<string, { label: string; className: string }> = {
  * du marché, prix relevés pour son code-barres) et dit clairement ce qui a été
  * consulté et pourquoi aucune vente n'apparaît : jamais de prix inventé.
  */
-function BottleLookupCard({ bottle }: { bottle: Bottle }) {
+function BottleLookupCard({ bottle, wineVintageId }: { bottle: Bottle; wineVintageId: string | null | undefined }) {
   // Appels sortants (Open Prices) : pas de rechargement au focus, toutes les 10 min au plus.
+  // Le millésime retenu par le moteur est transmis (null : aucun vin sûr) : même vin que
+  // la cote, sans second rapprochement par nom. Absent (moteur injoignable) : par nom.
   const lookup = useLiveQuery<BottleMarketLookup>({
-    key: `lookup:${bottle.nom}:${bottle.millesime}:${bottle.barcode ?? ""}`,
+    key: `lookup:${bottle.nom}:${bottle.millesime}:${bottle.barcode ?? ""}:${String(wineVintageId)}`,
     fetcher: () =>
       lookupBottleMarket({
         name: bottle.nom,
         vintage: bottle.millesime,
         ...(bottle.barcode ? { barcode: bottle.barcode } : {}),
+        ...(wineVintageId !== undefined ? { wineVintageId } : {}),
       }),
     topics: ["market-sync"],
     pollMs: 600_000,
@@ -479,29 +483,22 @@ export default function BottleDetailPage() {
 
   const bottleQuery = useBottle(id);
   const bottle = bottleQuery.data && bottleQuery.data.id === id ? bottleQuery.data : null;
-  const insightQuery = useBottleInsight(id, bottle?.wineVintageId);
+  // Un seul appariement pour toute la fiche (#220) : le millésime retenu par le
+  // moteur de valorisation (celui dont les ventes font la cote) porte aussi la
+  // section marché. Aucune seconde recherche par nom : jamais la fiche d'un vin voisin.
+  const [confirmedMatch, setConfirmedMatch] = useState<string | null>(null);
+  const insightQuery = useBottleInsight(id, null);
   const historyQuery = useValuationHistory(id);
-
-  // Bouteille non rapprochée du référentiel : recherche par nom et millésime,
-  // puis même règle que la recherche de ventes (nom identique, sinon libellé
-  // partiel sans ambiguïté) : jamais la fiche d'un autre vin.
-  const fallbackParams = useMemo<ListMarketWinesParams | null>(
-    () =>
-      bottle && !bottle.wineVintageId
-        ? { search: bottle.nom, vintage: bottle.millesime, pageSize: 20, eligibleOnly: false }
-        : null,
-    [bottle],
-  );
-  const fallbackQuery = useMarketWines(fallbackParams ?? {}, { enabled: fallbackParams !== null });
-  const fallbackMatch =
-    fallbackParams && bottle ? pickMarketWine(fallbackQuery.data?.items ?? [], bottle.nom, bottle.millesime) : null;
-  const wineVintageId = bottle?.wineVintageId ?? fallbackMatch?.wineVintageId ?? null;
+  const insight = insightQuery.data && insightQuery.data.bottle.id === id ? insightQuery.data : null;
+  const marketMatch = insight?.marketMatch ?? null;
+  const matchConfirmed = marketMatch !== null && confirmedMatch === `${id}:${marketMatch.wineVintageId}`;
+  const { wineVintageId, pending: matchPending } = marketMatchView(marketMatch, matchConfirmed);
 
   const marketQuery = useMarketWine(wineVintageId);
   const market = wineVintageId && marketQuery.data?.wine.wineVintageId === wineVintageId ? marketQuery.data : null;
   const wine = market?.wine ?? null;
-  const insight = insightQuery.data && insightQuery.data.bottle.id === id ? insightQuery.data : null;
-  const valuation = insight?.valuation ?? null;
+  // Rapprochement à confirmer : aucune cote n'est présentée comme celle de la bouteille.
+  const valuation = insight && !matchPending ? insight.valuation : null;
 
   const pricePoints = useMemo(() => {
     const marketPoints: PricePoint[] = (market?.valuationHistory ?? [])
@@ -511,14 +508,15 @@ export default function BottleDetailPage() {
     if (marketPoints.length >= 2) {
       return { points: marketPoints, label: "Cote de marché (ventes comparables, 75 cl)" };
     }
-    const bottlePoints: PricePoint[] = (historyQuery.data ?? [])
+    // Historique des cotes de la bouteille : masqué tant que le rapprochement est à confirmer.
+    const bottlePoints: PricePoint[] = (matchPending ? [] : (historyQuery.data ?? []))
       .map((version) => ({ date: version.recordedAt, price: version.estimatedMid }))
       .sort((a, b) => a.date.localeCompare(b.date));
     if (bottlePoints.length >= 2) {
       return { points: bottlePoints, label: "Historique de valorisation de votre bouteille" };
     }
     return null;
-  }, [market, historyQuery.data]);
+  }, [market, historyQuery.data, matchPending]);
 
   // ─── États globaux ───────────────────────────────────────────────────────
 
@@ -567,7 +565,7 @@ export default function BottleDetailPage() {
   const comparablesCount = valuation?.comparablesUsed.length || wine?.comparablesCount || 0;
   const liquidityScore = wine?.liquidityScore ?? (bottle && bottle.liquidite > 0 ? bottle.liquidite : null);
   const liquidity = liquidityLevel(liquidityScore);
-  const confidence = insight?.confidence ?? null;
+  const confidence = matchPending ? null : (insight?.confidence ?? null);
   const confidenceLevel = confidence ? CONFIDENCE_LEVELS[confidence.level] : null;
   const valuationSources = valuation?.sources ?? [];
   const insufficientReason = valuation?.statusReason ?? valuation?.insufficientReason ?? "";
@@ -576,12 +574,14 @@ export default function BottleDetailPage() {
   const offers = market?.offers ?? [];
   const listings = market?.listings ?? [];
   const marketLoading = Boolean(wineVintageId) && marketQuery.loading;
-  const matching = Boolean(bottle) && !wineVintageId && fallbackQuery.loading;
+  const matching = Boolean(bottle) && !wineVintageId && insightQuery.loading;
   const noMarketDescription = !bottle
     ? undefined
-    : !wineVintageId
-      ? "Cette bouteille n'est pas encore rapprochée d'une référence du marché : aucune vente comparable n'a été trouvée pour ce vin et ce millésime."
-      : "Aucune vente conclue n'a encore été relevée pour cette référence.";
+    : matchPending
+      ? "Rapprochement à confirmer : les ventes de la référence proposée ne sont affichées qu'après votre confirmation."
+      : !wineVintageId
+        ? "Cette bouteille n'est pas encore rapprochée d'une référence du marché : aucune vente comparable n'a été trouvée pour ce vin et ce millésime."
+        : "Aucune vente conclue n'a encore été relevée pour cette référence.";
 
   const indicator = wineVintageId ? marketQuery : bottleQuery;
 
@@ -655,6 +655,15 @@ export default function BottleDetailPage() {
                     title="Estimation indisponible"
                     description={insightQuery.error.message}
                     onRetry={() => void insightQuery.refresh()}
+                  />
+                )}
+                {bottle && (
+                  <MarketMatchNotice
+                    className="mb-4"
+                    match={marketMatch}
+                    bottleName={bottle.nom}
+                    confirmed={matchConfirmed}
+                    onConfirm={() => marketMatch && setConfirmedMatch(`${id}:${marketMatch.wineVintageId}`)}
                   />
                 )}
                 {insufficient && (
@@ -843,7 +852,10 @@ export default function BottleDetailPage() {
           )}
 
           {/* Recherche à la demande dans toutes les sources */}
-          {bottle && <BottleLookupCard key={bottle.id} bottle={bottle} />}
+          {/* Lancée une fois l'appariement du moteur connu, pour chercher le même vin */}
+          {bottle && (insight || insightQuery.error) && (
+            <BottleLookupCard key={bottle.id} bottle={bottle} wineVintageId={insight ? wineVintageId : undefined} />
+          )}
 
           {/* Ventes conclues */}
           <Card className="gap-0 border-surface-border bg-white p-6">

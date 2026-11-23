@@ -18,7 +18,7 @@ async function counterValue(metrics: MetricsService, labels: Record<string, stri
 describe('featureFromRoute', () => {
   it('extrait la feature des routes api/<feature>', () => {
     expect(featureFromRoute('/api/bottles/:id')).toBe('bottles');
-    expect(featureFromRoute('/api/scan-and-add')).toBe('scan-and-add');
+    expect(featureFromRoute('/api/ocr/scan')).toBe('ocr');
     expect(featureFromRoute('unmatched')).toBe('unknown');
   });
 });

@@ -1,6 +1,8 @@
 import { FAITS_PUBLICS, FAITS_PUBLICS_VERSION, type FaitPublic } from '../faits-publics.data';
 import { BudgetExceededError, safeErrorMessage } from '../http';
 import { parseTemplateJson } from '../import-template';
+import { FICHES_LEGALITE } from '../legalite/fiches.data';
+import { verifierSource, type FicheLegalite } from '../legalite/legalite';
 import { isoDay } from '../normalize';
 import { sourceDefinition } from '../registry';
 import type { ConnectorOutput, FxRateRecord, MarketConnector, RawObservation, SyncContext } from '../types';
@@ -57,6 +59,16 @@ export function fxSeriesWindows(observations: Pick<RawObservation, 'currency' | 
  * BCE des dates observées sont demandés en une requête par année plutôt
  * qu'une par date ; en cas d'échec, l'ingestion se replie sur la recherche
  * date par date.
+ *
+ * Légalité vérifiée à chaque synchronisation (#69, revue de #225) : une ligne
+ * dont le site n'a pas, ce jour-là, de fiche `autorisé` valide (12 mois ; fiche
+ * relue par un agent seul : jusqu'au 2026-12-31) est refusée
+ * (`source_sans_fiche_valide`) et sort du jeu déclaré.
+ *
+ * La sortie déclare le jeu complet (`dataset`) : à chaque synchronisation, les
+ * observations `faits-publics` dont la référence a quitté le jeu (ou dont la
+ * fiche n'est plus valide) sont exclues des cotes et leurs millésimes
+ * recalculés (`dataset-withdrawal.ts`).
  */
 export class FaitsPublicsConnector implements MarketConnector {
   readonly id = FAITS_PUBLICS_SOURCE_ID;
@@ -65,6 +77,7 @@ export class FaitsPublicsConnector implements MarketConnector {
   constructor(
     private readonly rows: readonly FaitPublic[] = FAITS_PUBLICS,
     private readonly version: string = FAITS_PUBLICS_VERSION,
+    private readonly fiches: readonly FicheLegalite[] = FICHES_LEGALITE,
   ) {}
 
   isConfigured(): boolean {
@@ -78,7 +91,17 @@ export class FaitsPublicsConnector implements MarketConnector {
   async fetch(ctx: SyncContext): Promise<ConnectorOutput> {
     const source = sourceDefinition(this.id);
     const parsed = parseTemplateJson(this.rows as unknown, { allowedKinds: source?.produces, now: ctx.now() });
-    const observations: RawObservation[] = parsed.observations.map((observation) => {
+    // Fiche de légalité du site, à la date de la synchronisation.
+    const day = isoDay(ctx.now()) ?? '';
+    const legal = this.rows.map((row) => verifierSource(row.url, day, this.fiches));
+    const refused: { reason: string; detail: string; line: number }[] = [];
+    const allowed = parsed.observations.filter((observation) => {
+      const verdict = legal[(observation.line ?? 0) - 1];
+      if (verdict?.ok) return true;
+      refused.push({ reason: 'source_sans_fiche_valide', detail: verdict && 'motif' in verdict ? verdict.motif : 'ligne inconnue', line: observation.line ?? 0 });
+      return false;
+    });
+    const observations: RawObservation[] = allowed.map((observation) => {
       const row = this.rows[(observation.line ?? 0) - 1];
       return {
         ...observation,
@@ -109,7 +132,11 @@ export class FaitsPublicsConnector implements MarketConnector {
       itemsFetched: parsed.total,
       observations,
       fxRates,
-      rejected: parsed.errors.map((error) => ({ reason: 'ligne_invalide', detail: error.reason, line: error.line })),
+      rejected: [...parsed.errors.map((error) => ({ reason: 'ligne_invalide', detail: error.reason, line: error.line })), ...refused].sort(
+        (a, b) => a.line - b.line,
+      ),
+      // Le jeu versionné est complet : une ligne qui en sort (légalité, ayant droit) est exclue en base.
+      dataset: { externalRefs: this.rows.filter((_, index) => legal[index].ok).map((row) => row.external_ref), version: this.version },
       ...(warnings.length ? { warnings } : {}),
     };
   }

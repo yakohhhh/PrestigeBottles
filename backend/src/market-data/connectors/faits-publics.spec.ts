@@ -230,6 +230,20 @@ describe('connecteur faits-publics', () => {
     expect(output.warnings?.[0]).toMatch(/^Taux BCE \d{4}-\d{2}-\d{2}\.\.\d{4}-\d{2}-\d{2} indisponibles, repli date par date/);
   });
 
+  it('vérifie la légalité à la date de synchronisation : fiche provisoire refusée après le 2026-12-31 (revue de #225)', async () => {
+    const { fetchMock } = fakeFrankfurter();
+    const lastDay = await new FaitsPublicsConnector().fetch({ ...context(fetchMock), now: () => new Date('2026-12-31T12:00:00Z') });
+    expect(lastDay.rejected).toEqual([]);
+    expect(lastDay.dataset?.externalRefs).toHaveLength(FAITS_PUBLICS.length);
+
+    const after = await new FaitsPublicsConnector().fetch({ ...context(fetchMock), now: () => new Date('2027-01-01T12:00:00Z') });
+    expect(after.observations).toEqual([]);
+    expect(after.rejected).toHaveLength(FAITS_PUBLICS.length);
+    expect(after.rejected?.every((item) => item.reason === 'source_sans_fiche_valide' && item.detail?.includes('provisoire'))).toBe(true);
+    // Hors du jeu déclaré : les observations déjà écrites seront exclues.
+    expect(after.dataset).toEqual({ externalRefs: [], version: FAITS_PUBLICS_VERSION });
+  });
+
   it('une ligne hors gabarit est refusée avec son numéro, les autres passent', async () => {
     const [first] = FAITS_PUBLICS;
     const rows: FaitPublic[] = [first, { ...first, external_ref: `${first.external_ref}|test`, url: 'http://exemple.org/page' }];
@@ -275,15 +289,47 @@ describe('synchronisation complète (stockage en mémoire, référentiel de dép
     expect(store.observations.filter((o) => o.source_id === 'faits-publics')).toHaveLength(FAITS_PUBLICS.length);
   });
 
-  it('une cote n\'est publiée qu\'avec au moins 3 ventes conclues en 36 mois ; les prix publics restent un contexte', async () => {
+  it('à l’échéance des fiches provisoires, toutes les observations sont exclues et les cotes recalculées', async () => {
+    const store = MemoryMarketStore.withReferentiel();
+    const { fetchMock } = fakeFrankfurter();
+    let now = NOW;
+    const sync = new MarketSyncService(
+      store,
+      [new FaitsPublicsConnector()],
+      new MarketIngestionService(store, new FrankfurterClient({ fetch: fetchMock, sleep: async () => {} })),
+      new MarketSummaryService(store),
+      { fetch: fetchMock, sleep: async () => {}, now: () => now, databaseConfigured: () => true },
+    );
+    await sync.run('faits-publics');
+    const own = () => store.observations.filter((o) => o.source_id === 'faits-publics');
+    expect(own().every((o) => !o.excluded)).toBe(true);
+
+    now = new Date('2027-01-01T12:00:00Z');
+    const [run] = await sync.run('faits-publics');
+    expect(run).toMatchObject({ itemsFetched: FAITS_PUBLICS.length, itemsInserted: 0, itemsRejected: FAITS_PUBLICS.length });
+    expect(run.rejectionReasons).toEqual({ source_sans_fiche_valide: FAITS_PUBLICS.length });
+    expect(own().every((o) => o.excluded && o.exclusion_reason?.startsWith('retirée du jeu de données'))).toBe(true);
+    expect([...store.summaries.values()].filter((summary) => summary.basis === 'ventes-comparables')).toEqual([]);
+  });
+
+  it('une cote n\'est publiée qu\'avec au moins 3 lots de 3 ventes distinctes en 36 mois ; les prix publics restent un contexte', async () => {
     const { store, sync } = setup();
     await sync.runDue();
     const realized = new Set<string>(REALIZED_KINDS);
-    const byVintage = new Map<string, { recentSales: number; retail: number }>();
+    const byVintage = new Map<string, { lots: number; sales: Set<string>; retail: number }>();
     for (const observation of store.observations) {
-      const entry = byVintage.get(observation.wine_vintage_id) ?? { recentSales: 0, retail: 0 };
+      const entry = byVintage.get(observation.wine_vintage_id) ?? { lots: 0, sales: new Set<string>(), retail: 0 };
       const age = NOW.getTime() - Date.parse(observation.observed_at);
-      if (realized.has(observation.kind) && age <= 3 * 365 * DAY) entry.recentSales += 1;
+      // Prix in bond (bourse, hors droits et TVA) : pas dans la cote (#199).
+      const inBond = observation.kind === 'transaction_bourse' && observation.includes_vat === false;
+      if (realized.has(observation.kind) && !inBond && age <= 3 * 365 * DAY) {
+        entry.lots += 1;
+        // Vente distincte, recomptée ici sans le code de production : maison (début du lieu publié),
+        // jour, vacation sans parenthèses ; une bourse = place + jour.
+        const house = (observation.venue ?? '').split(/,|\(| – /)[0].replace(/ (Hong Kong|New York|London|Londres|Paris|Los Angeles)$/, '').trim().toLowerCase();
+        const vacation = observation.kind === 'transaction_bourse' ? '' : (observation.sale_name ?? '').replace(/\([^)]*\)/g, '').trim().toLowerCase();
+        entry.sales.add(`${house}|${observation.observed_at.slice(0, 10)}|${vacation}`);
+      }
       if (observation.kind === 'prix_marchand' && age <= 90 * DAY) entry.retail += 1;
       byVintage.set(observation.wine_vintage_id, entry);
     }
@@ -291,8 +337,9 @@ describe('synchronisation complète (stockage en mémoire, référentiel de dép
     for (const [vintageId, counts] of byVintage) {
       const summary = store.summaries.get(vintageId);
       expect(summary).toBeDefined();
-      expect([vintageId, summary!.basis]).toEqual([vintageId, counts.recentSales >= 3 ? 'ventes-comparables' : 'donnees-insuffisantes']);
-      expect(summary!.comparables_count).toBe(counts.recentSales);
+      const quoted = counts.lots >= 3 && counts.sales.size >= 3;
+      expect([vintageId, summary!.basis]).toEqual([vintageId, quoted ? 'ventes-comparables' : 'donnees-insuffisantes']);
+      expect([vintageId, summary!.comparables_count]).toEqual([vintageId, counts.sales.size]);
       expect(summary!.retail_offers_count).toBe(counts.retail);
     }
   });
