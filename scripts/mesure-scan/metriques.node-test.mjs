@@ -390,14 +390,20 @@ describe('calibration et rapport', () => {
       calibration: calibrer(evaluations, METHODES.seuils),
       piresErreurs: [],
     };
-    rapport.comparaison = comparaisonAvantApres(avant, 'scan-avant.json', rapport);
+    rapport.comparaison = comparaisonAvantApres({ ...avant, langues: 'eng+fra' }, 'scan-avant.json', { ...rapport, langues: 'spa+fra+eng' });
     assert.deepEqual(rapport.comparaison.methodes, { avant: METHODES.seuils, apres: METHODES.seuils, seuilsAvant: { confirmer: 85, corriger: 60 } });
-    const markdown = rendreMarkdown(rapport);
+    assert.deepEqual(rapport.comparaison.langues, { avant: 'eng+fra', apres: 'spa+fra+eng' });
+    const markdown = rendreMarkdown({ ...rapport, langues: 'spa+fra+eng' });
+    assert.match(markdown, /Langues OCR : spa\+fra\+eng\./);
+    assert.match(markdown, /Langues OCR — avant : eng\+fra ; après : spa\+fra\+eng\./);
+    assert.match(markdown, /> Langues OCR différentes/);
     assert.match(markdown, /avant : repli par seuils de confiance \(confirmer ≥ 85, corriger ≥ 60 /);
     assert.match(markdown, /après : repli par seuils de confiance \(confirmer ≥ 90, corriger ≥ 40 /);
     // Rapport « avant » antérieur aux champs `methode` et `seuils` : repli par défaut (80 / 50).
     const ancien = comparaisonAvantApres({ global: avant.global }, 'scan-ancien.json', { ...rapport, methode: METHODES.application });
     assert.deepEqual(ancien.methodes, { avant: METHODES.seuils, apres: METHODES.application, seuilsAvant: { confirmer: 80, corriger: 50 } });
+    assert.deepEqual(ancien.langues, { avant: null, apres: null });
+    assert.match(rendreMarkdown({ ...rapport, comparaison: ancien }), /Langues OCR — avant : non consignées ; après : non consignées\./);
   });
 });
 

@@ -694,6 +694,8 @@ export function comparaisonAvantApres(reference, nomReference, rapport) {
   return {
     reference: nomReference,
     methodes: { avant: reference.methode ?? METHODES.seuils, apres: rapport.methode, seuilsAvant: reference.seuils ?? SEUILS_PAR_DEFAUT },
+    // Langues OCR de chaque passage (null : rapport antérieur au champ `langues`).
+    langues: { avant: reference.langues ?? null, apres: rapport.langues ?? null },
     lignes: comparer(reference.global, rapport.global),
   };
 }
@@ -776,7 +778,7 @@ export function rendreMarkdown(rapport) {
   const lignes = [
     `# Mesure de la reconnaissance d'étiquettes — ${rapport.nom}`,
     '',
-    `Protocole : docs/protocole-mesure-scan.md (#86). Moteur : ${rapport.moteur}. Vérité saisie le ${rapport.veriteSaisieLe ?? 'n/a'}.${rapport.backend ? ` Backend mesuré : ${rapport.backend}.` : ''}`,
+    `Protocole : docs/protocole-mesure-scan.md (#86). Moteur : ${rapport.moteur}. Vérité saisie le ${rapport.veriteSaisieLe ?? 'n/a'}.${rapport.backend ? ` Backend mesuré : ${rapport.backend}.` : ''}${rapport.langues ? ` Langues OCR : ${rapport.langues}.` : ''}`,
     `Corpus : ${g.photos} photos, ${g.bouteilles} bouteilles.`,
     `Décision mesurée : ${libelleMethode(methode, rapport.seuils)}${methode === METHODES.application ? seuilsApplication(rapport) : ''}.`,
     `Vin : ${methode === METHODES.application ? "identifiant renvoyé par l'application (`wineId`, sinon la cuvée unique de `candidates`)" : 'rapprochement exact du nom affiché sur le référentiel'}.`,
@@ -829,6 +831,13 @@ export function rendreMarkdown(rapport) {
           "> Décisions mesurées différemment : l'identification et l'exactitude par champ se comparent directement ; abstention, erreurs graves et mauvais vins confirmés comparent la décision de l'application à son approximation par seuils de confiance.",
           '',
         );
+      }
+    }
+    const langues = rapport.comparaison.langues;
+    if (langues) {
+      lignes.push(`Langues OCR — avant : ${langues.avant ?? 'non consignées'} ; après : ${langues.apres ?? 'non consignées'}.`, '');
+      if (langues.avant && langues.apres && langues.avant !== langues.apres) {
+        lignes.push("> Langues OCR différentes : l'écart mêle l'effet du code et celui des modèles chargés.", '');
       }
     }
     lignes.push('| Indicateur | Avant | Après | Écart |', '|---|---|---|---|');

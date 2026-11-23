@@ -199,6 +199,12 @@ function moduleDuBuild(file) {
 // depuis #208 ; avant, eng+fra codé en dur.
 const tesseractConfig = moduleDuBuild('ocr/tesseract-config.js');
 const langues = tesseractConfig ? tesseractConfig.ocrLangs() : ['eng', 'fra'];
+if (tesseractConfig?.DEFAULT_OCR_LANGS && langues.join('+') !== tesseractConfig.DEFAULT_OCR_LANGS) {
+  console.warn(
+    `⚠️ OCR ${langues.join('+')} (OCR_LANGS) au lieu de ${tesseractConfig.DEFAULT_OCR_LANGS}, langues de l'application : ` +
+      'le rapport le mentionne, il ne mesure pas la configuration de production.',
+  );
+}
 const tessdataConfigure = process.env.TESSDATA_PATH?.trim();
 if (tessdataConfigure && /^https?:/i.test(tessdataConfigure)) arreter('TESSDATA_PATH pointe vers une URL : la mesure exige des modèles locaux.');
 const dossiersModeles = tessdataConfigure ? [resolve(root, tessdataConfigure)] : [join(root, 'backend'), root];
@@ -320,6 +326,7 @@ const rapport = {
   nom: options.nom,
   moteur: options.moteur,
   backend: options['backend-dist'] ?? 'backend/dist',
+  langues: langues.join('+'),
   veriteSaisieLe: lignes.map((ligne) => ligne.saisi_le).sort().at(-1) ?? null,
   methode,
   seuils,

@@ -198,6 +198,8 @@ Gestion des échecs :
 | Empreinte différente de la vérité | Mesure arrêtée. |
 | Ligne de vérité invalide | Mesure arrêtée, ligne et motif affichés. |
 | Modèle Tesseract absent ou vide | Mesure arrêtée avant tout passage (code 1), aucun rapport. |
+| Modèle Tesseract présent mais corrompu | **Non détecté** : Tesseract signale « Failed loading language » et continue avec les autres langues. Les langues demandées sont consignées dans le rapport (`langues`) ; relire la console du passage. |
+| `OCR_LANGS` différent des langues de l'application | Avertissement ; langues consignées dans le rapport et dans le tableau avant / après. |
 | OCR indisponible pendant le passage (`scanData.engine` nul, règle `ocr-indisponible`), ou aucun texte ni code-barres lu sur toutes les photos | Mesure arrêtée (code 1), aucun rapport. |
 | Base de données encore configurée malgré `PB_DISABLE_DATABASE=1` | Mesure arrêtée (code 1). |
 
