@@ -227,6 +227,6 @@ Historique des cotes par millésime : une ligne quand les ventes retenues ou la 
 | `estimate_high` | `numeric(12, 2)` | Haut de la fourchette (P75), € pour 75 cl. |
 | `comparables_count` | `integer` | Ventes conclues retenues. |
 | `sources` | `text[]` | Sources des ventes retenues (identifiants triés). |
-| `comparables` | `jsonb` | Détail des comparables : source, nature, prix, date, format, pondération, référence (50 au plus). |
+| `comparables` | `jsonb` | Détail des comparables : source, nature, prix, date, format, pondération, référence (50 au plus). Lisible par le serveur seul (ni anon ni authenticated) ; les lignes citant une vente retirée du jeu de sa source sont supprimées. |
 | `evidence_hash` | `text` | Empreinte SHA-256 de la méthode et des ventes retenues : une même preuve ne crée pas deux lignes. |
 | `method_version` | `text` | Version de la méthode de calcul. |

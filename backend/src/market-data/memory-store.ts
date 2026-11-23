@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { SyncStatus } from './contract';
-import { planDatasetWithdrawal, withdrawalReport, type DatasetSnapshot, type DatasetWithdrawalReport } from './dataset-withdrawal';
+import { planDatasetWithdrawal, valuationCitesWithdrawn, withdrawalReport, type DatasetSnapshot, type DatasetWithdrawalReport } from './dataset-withdrawal';
 import { matchKey, normalizeWineName, slugify } from './normalize';
 import { REFERENTIEL_APPELLATIONS, REFERENTIEL_PRODUCERS, REFERENTIEL_WINES } from './referentiel.data';
 import { SOURCE_REGISTRY } from './registry';
@@ -465,7 +465,11 @@ export class MemoryMarketStore extends MarketStore {
       if (exclude.has(o.id)) Object.assign(o, { excluded: true, exclusion_reason: plan.reason });
       else if (restore.has(o.id)) Object.assign(o, { excluded: false, exclusion_reason: null });
     }
-    return withdrawalReport(plan);
+    // Historique des cotes : aucune copie des ventes sorties du jeu (comme `SupabaseMarketStore`).
+    const withdrawn = new Set(plan.withdrawn.map((row) => row.id));
+    const purged = new Set(this.valuations.filter((v) => valuationCitesWithdrawn(v.comparables, withdrawn)));
+    if (purged.size) this.valuations = this.valuations.filter((v) => !purged.has(v));
+    return withdrawalReport(plan, { purged: purged.size, vintageIds: [...purged].map((v) => v.wine_vintage_id) });
   }
   async loadObservations(vintageIds: string[]): Promise<SummaryObservation[]> {
     const wanted = new Set(vintageIds);

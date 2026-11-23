@@ -285,8 +285,9 @@ export class MarketIngestionService {
 
   /**
    * 6 bis. Jeu complet déclaré par la source : les observations déjà écrites
-   * qui en sont sorties sont exclues, leurs millésimes s'ajoutent aux
-   * millésimes touchés (synthèses recalculées). Jamais sur une collecte partielle.
+   * qui en sont sorties sont exclues, les lignes d'historique des cotes qui
+   * les citent supprimées, leurs millésimes s'ajoutent aux millésimes touchés
+   * (synthèses recalculées). Jamais sur une collecte partielle.
    * 7. Journalisation : chaque observation reçue a une issue (écrite, fusionnée ou refusée avec motif).
    */
   private async finish(
@@ -302,6 +303,7 @@ export class MarketIngestionService {
       report.affectedVintageIds = [...new Set([...report.affectedVintageIds, ...dataset.vintageIds])];
       journal.detail('stockage', 'exclues_hors_jeu', dataset.excluded);
       journal.detail('stockage', 'reintegrees_au_jeu', dataset.restored);
+      journal.detail('stockage', 'historique_cotes_supprime', dataset.valuationsPurged);
     }
     await journal.time('journalisation', () => {
       journal.count('journalisation', observationsCount, observationsCount);

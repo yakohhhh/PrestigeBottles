@@ -261,8 +261,9 @@ export abstract class MarketStore {
    * Aligne les observations de `sourceId` sur son jeu complet (#69) : exclut
    * (`excluded`, motif « retirée du jeu de données… ») celles dont la référence
    * n'y figure plus, réintègre celles que ce même motif excluait et qui y sont
-   * revenues. Idempotent ; ne lit ni n'écrit aucune autre source
-   * (`dataset-withdrawal.ts`).
+   * revenues, et supprime de l'historique des cotes (`wine_valuations`) les
+   * lignes qui citent une observation hors du jeu. Idempotent ; ne lit ni
+   * n'écrit aucune autre source (`dataset-withdrawal.ts`).
    */
   abstract reconcileDataset(sourceId: string, snapshot: DatasetSnapshot): Promise<DatasetWithdrawalReport>;
   abstract loadObservations(vintageIds: string[]): Promise<SummaryObservation[]>;

@@ -17,7 +17,15 @@ import {
   WineIndexEntry,
   WineSearchHit,
 } from './store';
-import { planDatasetWithdrawal, withdrawalReport, type DatasetSnapshot, type DatasetWithdrawalReport } from './dataset-withdrawal';
+import {
+  planDatasetWithdrawal,
+  valuationCitesWithdrawn,
+  withdrawalReport,
+  type DatasetSnapshot,
+  type DatasetWithdrawalReport,
+  type StoredObservationRef,
+  type ValuationPurge,
+} from './dataset-withdrawal';
 import type { FxRateRecord, TrackedWine, WineRegionCode } from './types';
 
 /** PostgREST plafonne les réponses (1000 lignes par défaut) : lecture par pages. */
@@ -515,7 +523,40 @@ export class SupabaseMarketStore extends MarketStore {
         'market_observations (retour dans le jeu)',
       );
     }
-    return withdrawalReport(plan);
+    return withdrawalReport(plan, await this.purgeWithdrawnValuations(plan.withdrawn));
+  }
+
+  /**
+   * Supprime de l'historique des cotes (`wine_valuations`, lisible sans compte)
+   * les lignes dont `comparables` cite une observation sortie du jeu : la RLS
+   * cache ces observations, pas leurs copies (revue de #225). Lecture limitée
+   * aux millésimes de ces observations ; filtrage dans le code (pas de
+   * `contains` JSON à échapper), suppression par identifiant. Idempotent :
+   * rejouée à chaque synchronisation, elle reprend une suppression interrompue.
+   */
+  private async purgeWithdrawnValuations(withdrawn: StoredObservationRef[]): Promise<ValuationPurge> {
+    if (withdrawn.length === 0) return { purged: 0, vintageIds: [] };
+    const withdrawnIds = new Set(withdrawn.map((row) => row.id));
+    const cited: { id: string; vintageId: string }[] = [];
+    for (const batch of chunk([...new Set(withdrawn.map((row) => row.wineVintageId))], IN_BATCH)) {
+      const rows = await readAll(
+        (from, to) =>
+          this.db
+            .from('wine_valuations')
+            .select('id, wine_vintage_id, comparables')
+            .in('wine_vintage_id', batch)
+            .order('id')
+            .range(from, to),
+        'wine_valuations (historique des ventes retirées)',
+      );
+      for (const row of rows) {
+        if (valuationCitesWithdrawn(row.comparables, withdrawnIds)) cited.push({ id: String(row.id), vintageId: String(row.wine_vintage_id) });
+      }
+    }
+    for (const batch of chunk(cited.map((row) => row.id), IN_BATCH)) {
+      assertDb(await this.db.from('wine_valuations').delete().in('id', batch), 'wine_valuations (suppression des ventes retirées)');
+    }
+    return { purged: cited.length, vintageIds: [...new Set(cited.map((row) => row.vintageId))] };
   }
 
   async loadObservations(vintageIds: string[]): Promise<SummaryObservation[]> {

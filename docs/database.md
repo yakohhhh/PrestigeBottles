@@ -136,7 +136,11 @@ Toutes les tables ont la RLS active (migration 3/4) :
 - rapports : propriétaire ou administrateur en lecture ;
 - annonces : lecture publique des statuts `active`, `reservee`, `vendue`,
   écriture par le vendeur, sans pouvoir poser `vendue`, suppression des
-  brouillons et annonces retirées.
+  brouillons et annonces retirées ;
+- données de marché : lecture publique, sauf les observations exclues
+  (`market_observations`) et le détail des comparables de l'historique des
+  cotes (`wine_valuations.comparables`, lecture retirée à `anon` et
+  `authenticated` par `20261123000400_historique_cotes_comparables_prive.sql`).
 
 Le backend utilise la clé secrète et applique lui-même ces règles ; la RLS
 protège tout accès direct avec la clé publique (navigateur, Realtime).

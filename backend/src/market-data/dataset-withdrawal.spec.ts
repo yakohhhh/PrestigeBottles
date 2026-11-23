@@ -6,6 +6,7 @@ import {
   DATASET_WITHDRAWAL_PREFIX,
   datasetWithdrawalReason,
   planDatasetWithdrawal,
+  valuationCitesWithdrawn,
   type StoredObservationRef,
 } from './dataset-withdrawal';
 import type { FaitPublic } from './faits-publics.data';
@@ -58,6 +59,33 @@ describe('planDatasetWithdrawal', () => {
     const plan = planDatasetWithdrawal([mine, manual], snapshot);
     expect(plan.restore.map((row) => row.id)).toEqual(['1']);
     expect(plan.exclude).toEqual([]);
+  });
+
+  it('retirées : toutes les observations hors du jeu, déjà exclues ou non, quel que soit le motif', () => {
+    const plan = planDatasetWithdrawal(
+      [
+        stored('1', 'a'),
+        stored('2', 'retiree'),
+        stored('3', 'retiree-avant', { excluded: true, exclusionReason: datasetWithdrawalReason('2026-11-01') }),
+        stored('4', 'doublon-retire', { excluded: true, exclusionReason: 'doublon inter-sources' }),
+        stored('5', 'b', { excluded: true, exclusionReason: 'lot mixte' }),
+      ],
+      snapshot,
+    );
+    expect(plan.withdrawn.map((row) => row.id)).toEqual(['2', '3', '4']);
+    expect(plan.exclude.map((row) => row.id)).toEqual(['2']);
+  });
+});
+
+describe('valuationCitesWithdrawn', () => {
+  it('repère une ligne d’historique qui cite une observation retirée (`observationId`)', () => {
+    const withdrawn = new Set(['o2']);
+    expect(valuationCitesWithdrawn([{ observationId: 'o1' }, { observationId: 'o2', reference: 'x' }], withdrawn)).toBe(true);
+    expect(valuationCitesWithdrawn([{ observationId: 'o1' }, { observationId: 'o3' }], withdrawn)).toBe(false);
+    for (const odd of [[], null, undefined, 'o2', { observationId: 'o2' }, [null, 'o2', { observationId: 2 }]]) {
+      expect(valuationCitesWithdrawn(odd, withdrawn)).toBe(false);
+    }
+    expect(valuationCitesWithdrawn([{ observationId: 'o2' }], new Set())).toBe(false);
   });
 });
 
@@ -155,6 +183,52 @@ describe('synchronisation faits-publics : lignes retirées du jeu (revue de #225
     expect(storage?.details).toMatchObject({ exclues_hors_jeu: 1 });
   });
 
+  it('supprime de l’historique des cotes les lignes qui citent une vente retirée ; le recalcul en réécrit un propre', async () => {
+    const { store, connector, sync, sassicaia2019, own } = setup();
+    await sync.run('faits-publics');
+    const cited = () => store.valuations.filter((v) => v.wine_vintage_id === sassicaia2019());
+    expect(cited()).toHaveLength(1);
+    const removed = own().find((o) => o.external_ref === ROWS[2].external_ref)!;
+    expect(cited()[0].comparables.map((c) => c.observationId)).toContain(removed.id);
+    expect(JSON.stringify(cited()[0].comparables)).toContain(ROWS[2].external_ref);
+    // Une ligne d'un autre millésime, sans la vente retirée, est gardée.
+    const unrelated = { ...cited()[0], wine_vintage_id: 'autre-millesime', evidence_hash: 'autre', comparables: [{ observationId: 'autre-observation' }] };
+    store.valuations.push(unrelated);
+
+    connector.rows = [ROWS[0], ROWS[1]];
+    const [run] = await sync.run('faits-publics');
+    expect(run.steps.find((step) => step.name === 'stockage')?.details).toMatchObject({ exclues_hors_jeu: 1, historique_cotes_supprime: 1 });
+    // Plus aucune copie (source, prix, date, maison, référence) de la vente retirée.
+    expect(JSON.stringify(store.valuations)).not.toContain(removed.id);
+    expect(JSON.stringify(store.valuations)).not.toContain(ROWS[2].external_ref);
+    // Le recalcul a réécrit l'historique du millésime avec les 2 ventes restantes.
+    expect(cited()).toHaveLength(1);
+    expect(cited()[0]).toMatchObject({ basis: 'donnees-insuffisantes', comparables_count: 2 });
+    expect(store.valuations).toContain(unrelated);
+
+    // Rejouée : rien à supprimer.
+    const [again] = await sync.run('faits-publics');
+    expect(again.steps.find((step) => step.name === 'stockage')?.details?.historique_cotes_supprime).toBeUndefined();
+  });
+
+  it('reprend une suppression interrompue : une ligne citant une vente déjà exclue est supprimée à la synchronisation suivante', async () => {
+    const { store, connector, sync, sassicaia2019, own } = setup();
+    await sync.run('faits-publics');
+    const before = store.valuations.find((v) => v.wine_vintage_id === sassicaia2019())!;
+    connector.rows = [ROWS[0], ROWS[1]];
+    await sync.run('faits-publics');
+    expect(store.valuations).not.toContain(before);
+    // Ligne réapparue après coup (suppression interrompue, recalcul concurrent) : la vente est déjà exclue.
+    store.valuations.push(before);
+    const removed = own().find((o) => o.external_ref === ROWS[2].external_ref)!;
+    expect(removed.excluded).toBe(true);
+    const [run] = await sync.run('faits-publics');
+    const details = run.steps.find((step) => step.name === 'stockage')?.details;
+    expect(details).toMatchObject({ historique_cotes_supprime: 1 });
+    expect(details?.exclues_hors_jeu).toBeUndefined();
+    expect(store.valuations).not.toContain(before);
+  });
+
   it('est idempotent et réintègre une ligne revenue dans le jeu', async () => {
     const { store, connector, sync, sassicaia2019, own } = setup();
     await sync.run('faits-publics');
@@ -205,11 +279,13 @@ describe('SupabaseMarketStore.reconcileDataset', () => {
       { id: 'o3', external_ref: 'b', wine_vintage_id: 'v3', excluded: true, exclusion_reason: datasetWithdrawalReason('2026-11-01') },
       { id: 'o4', external_ref: 'c', wine_vintage_id: 'v4', excluded: true, exclusion_reason: 'doublon inter-sources' },
     ];
-    const { db, queries } = fakeSupabase((query) => (query.operation === 'select' ? { data: rows } : { data: null }));
+    const { db, queries } = fakeSupabase((query) =>
+      query.operation === 'select' ? { data: query.table === 'market_observations' ? rows : [] } : { data: null },
+    );
     const report = await new SupabaseMarketStore(db).reconcileDataset('faits-publics', { externalRefs: ['a', 'b', 'c'], version: VERSION });
 
-    expect(report).toEqual({ excluded: 1, restored: 1, vintageIds: ['v2', 'v3'] });
-    const [read, exclude, restore] = queries;
+    expect(report).toEqual({ excluded: 1, restored: 1, valuationsPurged: 0, vintageIds: ['v2', 'v3'] });
+    const [read, exclude, restore, history] = queries;
     expect(read.table).toBe('market_observations');
     expect(read.has('eq', 'source_id', 'faits-publics')).toBe(true);
     expect(exclude.call('update')).toEqual([{ excluded: true, exclusion_reason: datasetWithdrawalReason(VERSION) }]);
@@ -218,7 +294,52 @@ describe('SupabaseMarketStore.reconcileDataset', () => {
     expect(restore.call('update')).toEqual([{ excluded: false, exclusion_reason: null }]);
     expect(restore.has('eq', 'excluded', true)).toBe(true);
     expect(restore.call('in')).toEqual(['id', ['o3']]);
-    expect(queries).toHaveLength(3);
+    // Historique des cotes lu pour le seul millésime de l'observation retirée ; aucune ligne ne la cite.
+    expect(history.table).toBe('wine_valuations');
+    expect(history.call('in')).toEqual(['wine_vintage_id', ['v2']]);
+    expect(queries).toHaveLength(4);
+  });
+
+  it('supprime les lignes d’historique (`wine_valuations`) qui citent une observation retirée, même déjà exclue', async () => {
+    const rows = [
+      { id: 'o1', external_ref: 'a', wine_vintage_id: 'v1', excluded: false, exclusion_reason: null },
+      { id: 'o2', external_ref: 'retiree', wine_vintage_id: 'v2', excluded: false, exclusion_reason: null },
+      // Exclue par une synchronisation précédente dont la suppression de l'historique a été interrompue.
+      { id: 'o5', external_ref: 'retiree-avant', wine_vintage_id: 'v5', excluded: true, exclusion_reason: datasetWithdrawalReason('2026-11-01') },
+    ];
+    const valuations = [
+      { id: 'h1', wine_vintage_id: 'v2', comparables: [{ observationId: 'o9' }, { observationId: 'o2', source: 'faits-publics', reference: 'retiree' }] },
+      { id: 'h2', wine_vintage_id: 'v2', comparables: [{ observationId: 'o9' }] },
+      { id: 'h3', wine_vintage_id: 'v5', comparables: [{ observationId: 'o5' }] },
+      { id: 'h4', wine_vintage_id: 'v5', comparables: [] },
+    ];
+    const { db, queries } = fakeSupabase((query) => {
+      if (query.operation !== 'select') return { data: null };
+      if (query.table === 'market_observations') return { data: rows };
+      const vintages = query.call('in')?.[1] as string[];
+      return { data: valuations.filter((v) => vintages.includes(v.wine_vintage_id)) };
+    });
+    const report = await new SupabaseMarketStore(db).reconcileDataset('faits-publics', { externalRefs: ['a'], version: VERSION });
+
+    expect(report).toEqual({ excluded: 1, restored: 0, valuationsPurged: 2, vintageIds: ['v2', 'v5'] });
+    const history = queries.filter((query) => query.table === 'wine_valuations');
+    const [read, purge] = history;
+    expect(read.operation).toBe('select');
+    expect(read.call('select')).toEqual(['id, wine_vintage_id, comparables']);
+    expect(read.call('in')).toEqual(['wine_vintage_id', ['v2', 'v5']]);
+    expect(purge.operation).toBe('delete');
+    expect(purge.call('in')).toEqual(['id', ['h1', 'h3']]);
+    expect(history).toHaveLength(2);
+  });
+
+  it('erreur de suppression de l’historique : la réconciliation échoue (pas de succès silencieux)', async () => {
+    const rows = [{ id: 'o2', external_ref: 'retiree', wine_vintage_id: 'v2', excluded: true, exclusion_reason: datasetWithdrawalReason('2026-11-01') }];
+    const { db } = fakeSupabase((query) => {
+      if (query.table === 'market_observations') return { data: rows };
+      if (query.operation === 'select') return { data: [{ id: 'h1', wine_vintage_id: 'v2', comparables: [{ observationId: 'o2' }] }] };
+      return { error: { message: 'permission denied' } };
+    });
+    await expect(new SupabaseMarketStore(db).reconcileDataset('faits-publics', { externalRefs: [], version: VERSION })).rejects.toThrow(/wine_valuations/);
   });
 
   it('rejouée sans changement, n’écrit rien', async () => {
@@ -227,8 +348,11 @@ describe('SupabaseMarketStore.reconcileDataset', () => {
     expect(await new SupabaseMarketStore(db).reconcileDataset('faits-publics', { externalRefs: ['a'], version: VERSION })).toEqual({
       excluded: 0,
       restored: 0,
+      valuationsPurged: 0,
       vintageIds: [],
     });
     expect(queries.filter((query) => query.operation === 'update')).toEqual([]);
+    // Aucune observation hors du jeu : l'historique des cotes n'est pas lu.
+    expect(queries.filter((query) => query.table === 'wine_valuations')).toEqual([]);
   });
 });

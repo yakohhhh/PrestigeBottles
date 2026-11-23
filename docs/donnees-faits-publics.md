@@ -567,10 +567,16 @@ Le connecteur rend le jeu **complet** à chaque synchronisation
 cotes (`excluded = true`, `exclusion_reason` = « retirée du jeu de données de
 la source (version …) ») et la synthèse de son millésime est recalculée
 (`backend/src/market-data/dataset-withdrawal.ts`, Supabase et mémoire, tests
-`dataset-withdrawal.spec.ts`). Le mécanisme est idempotent, ne lit aucune
-autre source et ne lève jamais une exclusion manuelle ; une ligne revenue
-dans le jeu (fiche de nouveau « autorisé ») est réintégrée. Une collecte
-partielle n'exclut rien.
+`dataset-withdrawal.spec.ts`). L'historique des cotes (`wine_valuations`)
+recopie source, prix, date, maison et référence des ventes retenues : les
+lignes qui citent une observation sortie du jeu sont supprimées à chaque
+synchronisation (une suppression interrompue est reprise à la suivante) et
+le recalcul réécrit le point courant sans elles ; le détail `comparables`
+n'est de toute façon lisible que par le serveur (migration
+`20261123000400_historique_cotes_comparables_prive.sql`). Le mécanisme est
+idempotent, ne lit aucune autre source et ne lève jamais une exclusion
+manuelle ; une ligne revenue dans le jeu (fiche de nouveau « autorisé ») est
+réintégrée. Une collecte partielle n'exclut rien.
 
 Retrait sur demande d'un ayant droit :
 
@@ -580,6 +586,9 @@ Retrait sur demande d'un ayant droit :
 2. Après déploiement, lancer la synchronisation de la source
    (`POST /api/market/sync` avec `{ "sourceId": "faits-publics" }`) ou
    attendre la synchronisation quotidienne : les observations retirées sont
-   exclues et les synthèses recalculées. Aucune requête SQL à écrire.
+   exclues, les lignes d'historique des cotes qui les citent supprimées et
+   les synthèses recalculées. Aucune requête SQL à écrire.
 3. Contrôle : `select exclusion_reason, count(*) from public.market_observations
-   where source_id = 'faits-publics' group by 1;`.
+   where source_id = 'faits-publics' group by 1;`, et la requête sur
+   `wine_valuations` de [l'ordre de déploiement](deployment.md#ordre-de-déploiement--migrations-avant-le-code-225)
+   (étape 4, 0 ligne attendue).
