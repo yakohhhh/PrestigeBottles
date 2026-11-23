@@ -1,11 +1,15 @@
 /**
  * Mesure de la reconnaissance d'étiquettes (#86) : fonctions pures, sans
- * image ni réseau. Lecture de la vérité de référence (CSV), comparaison
- * attendu / prédit par champ, décision par seuils de confiance, agrégats
- * avec intervalle de confiance, calibration des seuils et rendu Markdown.
+ * image ni réseau (seul le contrôle des modèles Tesseract lit le disque). Lecture de la vérité de référence (CSV), comparaison
+ * attendu / prédit par champ, décision mesurée (celle de l'application,
+ * `scanData.decision` ; repli par seuils de confiance pour une version
+ * antérieure à #225), agrégats avec intervalle de confiance, calibration et
+ * rendu Markdown.
  *
  * Protocole : docs/protocole-mesure-scan.md.
  */
+import { statSync } from 'node:fs';
+import { join } from 'node:path';
 
 export const CONDITIONS = ['nette', 'faible_lumiere', 'angle_reflet'];
 export const FACES = ['etiquette', 'contre_etiquette'];
@@ -30,8 +34,35 @@ export const COLONNES = [
 ];
 /** Champs comparés un à un (exactitude par champ). */
 export const CHAMPS = ['vin', 'producteur', 'cuvee', 'millesime', 'appellation', 'format', 'code_barres'];
-/** Seuils provisoires tant que la calibration n'a pas été faite sur le corpus. */
+/**
+ * Seuils de confiance du repli (version mesurée antérieure à #225, sans
+ * `scanData.decision`) : la confiance y était un score additif.
+ */
 export const SEUILS_PAR_DEFAUT = Object.freeze({ confirmer: 80, corriger: 50 });
+/** Décision mesurée : celle rendue par l'application (#209), ou le repli par seuils de confiance. */
+export const METHODES = Object.freeze({ application: 'decision-application', seuils: 'seuils-confiance' });
+/** Objectif des seuils de décision de l'application (docs/scan.md) : au plus 2 % de confirmés faux. */
+export const ERREUR_GRAVE_MAX = 0.02;
+/** Issue de `scanData.decision.outcome` → décision mesurée. */
+const ISSUES = Object.freeze({ confirmer: 'confirmer', corriger: 'corriger', "s'abstenir": 'abstention' });
+
+/** Fichier présent et non vide (un téléchargement interrompu laisse un fichier vide). */
+function fichierNonVide(chemin) {
+  try {
+    return statSync(chemin).size > 0;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Langues dont aucun modèle Tesseract n'est dans `dossier` : ni
+ * `<langue>.traineddata`, ni `<langue>.traineddata.gz` (les deux formats que
+ * lit l'application, backend/src/ocr/tesseract-config.ts), non vide.
+ */
+export function modelesTesseractManquants(dossier, langues, existe = fichierNonVide) {
+  return langues.filter((lang) => !existe(join(dossier, `${lang}.traineddata`)) && !existe(join(dossier, `${lang}.traineddata.gz`)));
+}
 
 /** Même règle que `public.slugify` (Supabase) : « Vega Sicilia Único » → « vega-sicilia-unico ». */
 export function slugify(value) {
@@ -123,6 +154,7 @@ export function lireVerite(text) {
     if (record.sha256 && !/^[0-9a-f]{64}$/i.test(record.sha256)) problemes.push('sha256 invalide (64 caractères hexadécimaux)');
     if (!/^(\d{4}|NV)$/.test(record.millesime)) problemes.push(`millesime « ${record.millesime} » (attendu AAAA ou NV)`);
     if (record.code_barres && !/^\d{8,14}$/.test(record.code_barres)) problemes.push(`code_barres « ${record.code_barres} » non numérique`);
+    if (record.format_cl && !(centilitres(record.format_cl) > 0)) problemes.push(`format_cl « ${record.format_cl} » (attendu une contenance en cl : 75, 150, 37,5)`);
     if (record.prix_reference_eur && !(Number(record.prix_reference_eur) > 0)) problemes.push('prix_reference_eur non positif');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(record.saisi_le)) problemes.push('saisi_le absent (vérité datée AAAA-MM-JJ avant tout passage)');
     if (record.photo_id) ids.add(record.photo_id);
@@ -163,7 +195,11 @@ export function contientExif(octets) {
   return false;
 }
 
-/** confirmer (résultat montré tel quel), corriger (proposé, à valider), abstention (saisie manuelle). */
+/**
+ * Repli par seuils de confiance (version antérieure à #225) : confirmer
+ * (résultat montré tel quel), corriger (proposé, à valider), abstention
+ * (saisie manuelle).
+ */
 export function decision(confiance, seuils = SEUILS_PAR_DEFAUT) {
   if (typeof confiance !== 'number' || Number.isNaN(confiance)) return 'abstention';
   if (confiance >= seuils.confirmer) return 'confirmer';
@@ -181,11 +217,40 @@ function memeMillesime(attendu, predit) {
   return predit !== null && predit !== undefined && String(predit) === attendu;
 }
 
+/** Millésime lu et faux (non lu : l'application le demande, elle n'affirme rien). */
+function millesimeLuFaux(attendu, predit) {
+  return predit !== null && predit !== undefined && !memeMillesime(attendu, predit);
+}
+
+/** « 75 », « 37,5 » → nombre de centilitres (NaN si illisible). */
+function centilitres(value) {
+  return Number(String(value ?? '').trim().replace(',', '.'));
+}
+
+/**
+ * Format exact. `null` (non mesuré) si la version mesurée n'extrait pas le
+ * format ou si la vérité ne le donne pas ; un format non lu compte faux.
+ */
+function memeFormat(attendu, predit) {
+  if (predit === undefined) return null;
+  const cl = centilitres(attendu);
+  if (!(cl > 0)) return null;
+  return typeof predit === 'number' && Math.abs(predit - cl) < 0.05;
+}
+
+/** Erreur grave : confirmé d'office avec un mauvais vin ou un millésime lu faux. */
+function estGrave(choix, evaluation) {
+  return choix === 'confirmer' && (!evaluation.champs.vin || evaluation.millesimeFaux);
+}
+
 /**
  * Compare une photo à sa vérité. `prediction` est la sortie du pipeline
- * ramenée à : vin_id, producteur, cuvee, millesime, appellation, format_cl
- * (`undefined` = champ non extrait par le pipeline), code_barres, confiance,
- * prix_eur. Les durées sont mesurées à part (le rapport reste déterministe).
+ * ramenée par `versPrediction` à : methode, decision (celle de
+ * l'application, `null` avant #225), regle, vin_id, candidats, producteur,
+ * cuvee, millesime, appellation, format_cl (`undefined` = non extrait par la
+ * version mesurée), code_barres, confiance, prix_eur. Sans décision de
+ * l'application, la décision est déduite de la confiance et de `seuils`
+ * (repli). Les durées sont mesurées à part (le rapport reste déterministe).
  */
 export function evaluerPhoto(verite, prediction, seuils = SEUILS_PAR_DEFAUT, { auReferentiel = true } = {}) {
   const codeAttendu = verite.code_barres || null;
@@ -196,11 +261,13 @@ export function evaluerPhoto(verite, prediction, seuils = SEUILS_PAR_DEFAUT, { a
     cuvee: memeTexte(verite.cuvee, prediction.cuvee),
     millesime: memeMillesime(verite.millesime, prediction.millesime),
     appellation: memeTexte(verite.appellation, prediction.appellation),
-    format: prediction.format_cl === undefined ? null : String(prediction.format_cl ?? '') === String(verite.format_cl ?? ''),
+    format: memeFormat(verite.format_cl, prediction.format_cl),
     code_barres: codeAttendu ? codeLu === codeAttendu : codeLu === null,
   };
+  const candidats = prediction.candidats ?? (prediction.vin_id ? [prediction.vin_id] : []);
   const vinEtMillesime = champs.vin && champs.millesime;
-  const choix = decision(prediction.confiance, seuils);
+  const millesimeFaux = millesimeLuFaux(verite.millesime, prediction.millesime);
+  const choix = prediction.decision ?? decision(prediction.confiance, seuils);
   const prixReference = Number(verite.prix_reference_eur) || null;
   const prixPredit = typeof prediction.prix_eur === 'number' && prediction.prix_eur > 0 ? prediction.prix_eur : null;
   return {
@@ -211,19 +278,42 @@ export function evaluerPhoto(verite, prediction, seuils = SEUILS_PAR_DEFAUT, { a
     pays: verite.pays || '?',
     vin_attendu: verite.vin_id,
     vin_predit: prediction.vin_id ?? null,
+    candidats,
     millesime_attendu: verite.millesime,
     millesime_predit: prediction.millesime ?? null,
     confiance: typeof prediction.confiance === 'number' ? prediction.confiance : null,
     champs,
     vinEtMillesime,
-    // Vin hors référentiel : l'identification est impossible, s'abstenir est le bon résultat.
+    millesimeFaux,
+    // Le bon vin est désigné ou figure parmi les cuvées proposées (utile pour « corriger »).
+    bonVinPropose: champs.vin || candidats.includes(verite.vin_id),
+    // Vin hors référentiel : l'identification est impossible, ne rien confirmer est le bon résultat.
     auReferentiel,
+    methode: prediction.methode ?? (prediction.decision ? METHODES.application : METHODES.seuils),
     decision: choix,
-    // Erreur grave : résultat confirmé d'office alors que le vin ou le millésime est faux.
-    erreurGrave: choix === 'confirmer' && !vinEtMillesime,
+    regle: prediction.regle ?? null,
+    // Erreur grave : l'application confirme d'office un mauvais vin ou un millésime lu faux.
+    erreurGrave: estGrave(choix, { champs, millesimeFaux }),
     codeBarres: { attendu: Boolean(codeAttendu), lu: Boolean(codeLu), correct: Boolean(codeAttendu) && codeLu === codeAttendu },
     erreurPrix: prixReference && prixPredit ? Math.abs(prixPredit - prixReference) / prixReference : null,
   };
+}
+
+/** Même photo décidée par d'autres seuils de confiance (repli antérieur à #225 seulement). */
+export function redecider(evaluation, seuils) {
+  const choix = decision(evaluation.confiance, seuils);
+  return { ...evaluation, decision: choix, erreurGrave: estGrave(choix, evaluation) };
+}
+
+/**
+ * Décision mesurée sur l'ensemble du passage : `decision-application`,
+ * `seuils-confiance`, `mixte` (deux versions mêlées) ou `aucune` (tous les
+ * passages ont échoué). Les échecs du pipeline ne comptent pas.
+ */
+export function methodeDuPassage(evaluations) {
+  const methodes = new Set(evaluations.map((item) => item.methode).filter((methode) => methode && methode !== 'echec'));
+  if (methodes.size > 1) return 'mixte';
+  return methodes.size ? [...methodes][0] : 'aucune';
 }
 
 /** Intervalle de Wilson à 95 % : honnête sur de petits effectifs (jamais 0 % ou 100 % « certains »). */
@@ -269,6 +359,7 @@ export function agreger(evaluations) {
     champs[champ] = proportion(compter(mesurees, (item) => item.champs[champ]), mesurees.length);
   }
   const confirmes = evaluations.filter((item) => item.decision === 'confirmer');
+  const corriges = auReferentiel.filter((item) => item.decision === 'corriger');
   const avecCode = evaluations.filter((item) => item.codeBarres.attendu);
   const sansCode = evaluations.filter((item) => !item.codeBarres.attendu);
   const erreursPrix = evaluations.map((item) => item.erreurPrix).filter((value) => value !== null);
@@ -285,7 +376,11 @@ export function agreger(evaluations) {
       abstention: proportion(compter(evaluations, (item) => item.decision === 'abstention'), n),
     },
     erreursGraves: proportion(compter(evaluations, (item) => item.erreurGrave), n),
+    // Objectif des seuils de décision : au plus 2 % de confirmés faux (mauvais vin ou millésime lu faux).
+    mauvaisConfirmes: proportion(compter(confirmes, (item) => item.erreurGrave), confirmes.length),
     justesseConfirmes: proportion(compter(confirmes, (item) => item.vinEtMillesime), confirmes.length),
+    // « corriger » sur un vin du référentiel : le bon vin est-il proposé ?
+    propositionsUtiles: proportion(compter(corriges, (item) => item.bonVinPropose), corriges.length),
     codeBarres: {
       decodage: proportion(compter(avecCode, (item) => item.codeBarres.correct), avecCode.length),
       lecturesFausses: proportion(compter(avecCode, (item) => item.codeBarres.lu && !item.codeBarres.correct), avecCode.length),
@@ -321,17 +416,20 @@ export function partitionParBouteille(evaluations) {
 }
 
 /**
- * Seuils calibrés : `confirmer` est le plus bas seuil pour lequel les
- * résultats confirmés ont au plus `erreurGraveMax` de vin ou millésime faux ;
+ * Repli antérieur à #225 seulement (la confiance était alors un score
+ * additif dont l'application ne tirait aucune décision). Seuils calibrés :
+ * `confirmer` est le plus bas seuil pour lequel les
+ * résultats confirmés ont au plus `erreurGraveMax` d'erreurs graves (mauvais
+ * vin ou millésime lu faux) ;
  * `corriger` le plus bas seuil pour lequel la proposition (entre les deux
  * seuils) désigne le bon vin au moins une fois sur deux (`propositionUtileMin`).
  * Sans seuil satisfaisant : 101 (jamais de confirmation d'office).
  */
-export function calibrerSeuils(evaluations, { erreurGraveMax = 0.02, propositionUtileMin = 0.5, pas = 5, effectifMin = 5 } = {}) {
+export function calibrerSeuils(evaluations, { erreurGraveMax = ERREUR_GRAVE_MAX, propositionUtileMin = 0.5, pas = 5, effectifMin = 5 } = {}) {
   const courbe = [];
   for (let seuil = 0; seuil <= 100; seuil += pas) {
     const retenus = evaluations.filter((item) => item.confiance !== null && item.confiance >= seuil);
-    const faux = compter(retenus, (item) => !item.vinEtMillesime);
+    const faux = compter(retenus, (item) => estGrave('confirmer', item));
     courbe.push({
       seuil,
       couverture: proportion(retenus.length, evaluations.length).taux,
@@ -351,6 +449,73 @@ export function calibrerSeuils(evaluations, { erreurGraveMax = 0.02, proposition
   return { seuils: { confirmer, corriger }, criteres: { erreurGraveMax, propositionUtileMin, pas, effectifMin }, courbe };
 }
 
+/**
+ * Résultats par règle de décision de l'application (`scanData.decision.code` :
+ * `cuvee-exacte`, `code-barres-local`, `nom-court`…), dans l'ordre
+ * alphabétique : c'est ce qui dit quelle règle de `DECISION_THRESHOLDS`
+ * confirme à tort ou propose mal.
+ */
+export function parRegle(evaluations) {
+  const groupes = new Map();
+  for (const item of evaluations) {
+    const regle = item.regle ?? (item.methode === 'echec' ? 'echec-du-pipeline' : 'sans-regle');
+    if (!groupes.has(regle)) groupes.set(regle, []);
+    groupes.get(regle).push(item);
+  }
+  return [...groupes.keys()].sort().map((regle) => {
+    const items = groupes.get(regle);
+    const confirmes = items.filter((item) => item.decision === 'confirmer');
+    const corriges = items.filter((item) => item.decision === 'corriger' && item.auReferentiel !== false);
+    return {
+      regle,
+      decisions: [...new Set(items.map((item) => item.decision))].sort(),
+      photos: items.length,
+      confirmesFaux: proportion(compter(confirmes, (item) => item.erreurGrave), confirmes.length),
+      bonVinPropose: proportion(compter(corriges, (item) => item.bonVinPropose), corriges.length),
+    };
+  });
+}
+
+/**
+ * Objectif « au plus `max` de confirmés faux » : `tenu` si la borne haute de
+ * l'intervalle à 95 % est sous l'objectif, `non contredit` si seul le taux
+ * l'est (effectif trop petit pour le démontrer), `depasse` sinon.
+ */
+export function verdictObjectif(mesure, max = ERREUR_GRAVE_MAX) {
+  if (!mesure?.n) return 'non mesurable';
+  if (mesure.ic95[1] <= max) return 'tenu';
+  return mesure.taux <= max ? 'non contredit' : 'depasse';
+}
+
+/**
+ * Calibration (§5 du protocole), sur une bouteille sur deux ; les chiffres
+ * publiés viennent de l'autre moitié.
+ *
+ * - Décision de l'application : ses seuils (`DECISION_THRESHOLDS`) portent
+ *   sur le texte lu (mots, lettres, cuvées proposées), pas sur la confiance,
+ *   et la mesure ne les rejoue pas. Elle donne, sur la moitié de calibrage,
+ *   les résultats par règle (où régler) et, sur la moitié test, l'objectif
+ *   ≤ 2 % de confirmés faux (si les seuils tiennent).
+ * - Repli (version antérieure à #225) : seuils de confiance calibrés sur la
+ *   moitié de calibrage, appliqués à la moitié test.
+ */
+export function calibrer(evaluations, methode, { erreurGraveMax = ERREUR_GRAVE_MAX } = {}) {
+  const { calibrage, test } = partitionParBouteille(evaluations);
+  const base = { methode, photos: calibrage.length, photosTest: test.length };
+  if (methode === METHODES.application) {
+    const mesureTest = agreger(test);
+    return {
+      ...base,
+      criteres: { erreurGraveMax },
+      regles: parRegle(calibrage),
+      test: mesureTest,
+      verdict: verdictObjectif(mesureTest.mauvaisConfirmes, erreurGraveMax),
+    };
+  }
+  const resultat = calibrerSeuils(calibrage, { erreurGraveMax });
+  return { ...base, ...resultat, test: agreger(test.map((item) => redecider(item, resultat.seuils))) };
+}
+
 /** Référentiel réduit à ce que la mesure compare (`vin_id` = slug du nom du vin, comme en base). */
 export function indexerReferentiel(vins) {
   return vins.map((vin) => ({
@@ -363,8 +528,8 @@ export function indexerReferentiel(vins) {
 }
 
 /**
- * Vin du référentiel désigné par la sortie du scan. Le pipeline ne renvoie
- * pas d'identifiant : on rapproche le nom affiché à l'utilisateur
+ * Repli pour une version antérieure à #225, qui ne renvoie aucun identifiant
+ * du référentiel : on rapproche le nom affiché à l'utilisateur
  * (`detectedDomain`, puis le nom du produit lu par code-barres) d'un nom ou
  * alias du référentiel, à l'identique après normalisation ; un nom de
  * producteur ne désigne un vin que s'il n'en a qu'un. Jamais de rapprochement
@@ -382,29 +547,95 @@ export function resoudreVin(scanData, referentiel) {
   return { vin: null, producteur: absent(scanData.detectedDomain) ? null : scanData.detectedDomain };
 }
 
-/** Sortie `OcrService.scanLabel` → prédiction comparable à la vérité. */
-export function versPrediction(resultat, referentiel) {
-  const { scanData, valuation } = resultat;
-  const { vin, producteur } = resoudreVin(scanData, referentiel);
+/**
+ * Vin désigné par l'application (#209) : `wineId` (slug du référentiel, cuvée
+ * confirmée), sinon l'unique cuvée proposée dans `candidates` ; plusieurs
+ * cuvées proposées : aucune n'est désignée (l'utilisateur choisit), elles
+ * restent dans `candidats`. `null` si la version mesurée ne renvoie ni
+ * `wineId` ni `candidates` (antérieure à #225).
+ */
+export function vinDeLApplication(scanData, referentiel) {
+  const proposes = Array.isArray(scanData.candidates) ? scanData.candidates.filter((candidat) => candidat?.wineId) : null;
+  if (scanData.wineId === undefined && proposes === null) return null;
+  const id = scanData.wineId || (proposes?.length === 1 ? proposes[0].wineId : null);
+  const connu = id ? referentiel.find((vin) => vin.id === id) : null;
+  const propose = id ? proposes?.find((candidat) => candidat.wineId === id) : null;
+  const producteur = connu?.producteur ?? propose?.producer ?? scanData.producer ?? null;
   return {
+    vin: id ? { id, producteur, cuvee: connu?.cuvee ?? propose?.name ?? null } : null,
+    producteur: producteur ?? (absent(scanData.detectedDomain) ? null : scanData.detectedDomain),
+    candidats: [...new Set([...(id ? [id] : []), ...(proposes ?? []).map((candidat) => candidat.wineId)])],
+  };
+}
+
+/** Contenance en centilitres (`scanData.format.volumeMl`) ; `undefined` si la version mesurée ne l'extrait pas. */
+function formatCl(format) {
+  if (format === undefined) return undefined;
+  const ml = Number(format?.volumeMl);
+  return ml > 0 ? Math.round(ml) / 10 : null;
+}
+
+/** Exception du pipeline : comptée en abstention, jamais en réussite. */
+export function predictionEchec() {
+  return {
+    methode: 'echec',
+    decision: 'abstention',
+    regle: null,
+    versionSeuils: null,
+    vin_id: null,
+    candidats: [],
+    producteur: null,
+    cuvee: null,
+    millesime: null,
+    appellation: null,
+    format_cl: undefined,
+    code_barres: null,
+    confiance: null,
+    prix_eur: null,
+  };
+}
+
+/**
+ * Sortie `OcrService.scanLabel` → prédiction comparable à la vérité. La
+ * décision est celle de l'application (`scanData.decision.outcome`) ; sans
+ * elle (version antérieure à #225), `decision` vaut `null` et l'évaluation
+ * retombe sur les seuils de confiance.
+ */
+export function versPrediction(resultat, referentiel) {
+  if (!resultat) return predictionEchec();
+  const { scanData, valuation } = resultat;
+  const issue = ISSUES[scanData.decision?.outcome] ?? null;
+  const application = vinDeLApplication(scanData, referentiel);
+  const repli = application ? null : resoudreVin(scanData, referentiel);
+  const vin = application ? application.vin : repli.vin;
+  return {
+    methode: issue ? METHODES.application : METHODES.seuils,
+    decision: issue,
+    regle: issue ? (scanData.decision.code ?? null) : null,
+    versionSeuils: issue ? (scanData.decision.thresholdsVersion ?? null) : null,
     vin_id: vin?.id ?? null,
-    producteur,
+    candidats: application ? application.candidats : vin ? [vin.id] : [],
+    producteur: application ? application.producteur : repli.producteur,
     cuvee: vin?.cuvee ?? null,
     millesime: scanData.detectedVintage ?? null,
     appellation: absent(scanData.detectedAppellation) ? null : scanData.detectedAppellation,
-    // Le pipeline n'extrait pas le format (75 cl, magnum) : champ non mesuré.
-    format_cl: undefined,
+    format_cl: formatCl(scanData.format),
     code_barres: scanData.barcode ?? null,
+    // Repère d'affichage : depuis #225, dérivé de la décision (ce n'est plus ce qui la fonde).
     confiance: scanData.confidence,
     prix_eur: valuation?.estimatedMid ?? null,
   };
 }
 
+/** Hors référentiel, ne rien confirmer et ne proposer aucun vin du référentiel est le bon résultat. */
+function bonResultatHorsReferentiel(item) {
+  return item.auReferentiel === false && item.decision !== 'confirmer' && !item.vin_predit && !(item.candidats ?? []).length;
+}
+
 /** Les pires erreurs d'abord : confirmées à tort, puis par confiance décroissante. */
 export function piresErreurs(evaluations, limite = 10) {
   return evaluations
-    // Une abstention sur un vin hors référentiel est le bon résultat, pas une erreur.
-    .filter((item) => !item.vinEtMillesime && !(item.auReferentiel === false && item.decision === 'abstention'))
+    .filter((item) => !item.vinEtMillesime && !bonResultatHorsReferentiel(item))
     .sort((a, b) => Number(b.erreurGrave) - Number(a.erreurGrave) || (b.confiance ?? -1) - (a.confiance ?? -1) || a.photo_id.localeCompare(b.photo_id))
     .slice(0, limite);
 }
@@ -415,8 +646,18 @@ const INDICATEURS = [
   ...CHAMPS.map((champ) => [`Exactitude ${champ}`, (r) => r.champs[champ].taux]),
   ['Abstention', (r) => r.decisions.abstention.taux],
   ['Erreurs graves (confirmé à tort)', (r) => r.erreursGraves.taux],
+  // Absents des rapports produits avant ces indicateurs : « n/a ».
+  ['Confirmés faux (parmi les confirmés)', (r) => r.mauvaisConfirmes?.taux ?? null],
+  ['Bon vin proposé (corriger)', (r) => r.propositionsUtiles?.taux ?? null],
   ['Décodage code-barres', (r) => r.codeBarres.decodage.taux],
 ];
+
+/** Libellé de la décision mesurée (rapport, comparaison). */
+export function libelleMethode(methode, seuils = SEUILS_PAR_DEFAUT) {
+  if (methode === METHODES.application) return "décision de l'application (`scanData.decision`)";
+  if (methode === METHODES.seuils) return `repli par seuils de confiance (confirmer ≥ ${seuils.confirmer}, corriger ≥ ${seuils.corriger} ; version sans \`scanData.decision\`, antérieure à #225)`;
+  return methode === 'mixte' ? 'mixte (versions mêlées : passage à refaire)' : 'aucune (tous les passages ont échoué)';
+}
 
 export function comparer(avant, apres) {
   return INDICATEURS.map(([indicateur, lire]) => {
@@ -446,14 +687,67 @@ function tableauAgregats(titre, groupes) {
   return lignes;
 }
 
+const VERDICTS = {
+  tenu: 'tenu',
+  'non contredit': 'non contredit (effectif trop petit pour le démontrer)',
+  depasse: 'dépassé',
+  'non mesurable': 'non mesurable (aucune confirmation)',
+};
+
+function seuilsApplication(rapport) {
+  const seuils = rapport.seuilsApplication;
+  if (!seuils) return '';
+  const valeurs = Object.entries(seuils)
+    .filter(([cle]) => cle !== 'version')
+    .map(([cle, valeur]) => `${cle} ${valeur}`)
+    .join(', ');
+  return `, seuils \`DECISION_THRESHOLDS\` version \`${seuils.version ?? '?'}\`${valeurs ? ` (${valeurs})` : ''}`;
+}
+
+function sectionCalibration(rapport) {
+  const c = rapport.calibration;
+  if (c.methode === METHODES.application) {
+    return [
+      "## Seuils de décision de l'application",
+      '',
+      "La mesure ne recalcule pas la décision : c'est celle de l'application. Ses seuils (`DECISION_THRESHOLDS`, backend/src/ocr/scan-decision.ts) portent sur le texte lu (mots et lettres d'un libellé, cuvées proposées), pas sur la confiance : ils se règlent dans le code (nouvelle `version`) d'après la moitié de calibrage, puis se vérifient par une nouvelle mesure sur la moitié test.",
+      '',
+      `Moitié de calibrage : ${c.photos} photos (une bouteille sur deux), résultats par règle.`,
+      '',
+      '| Règle (`decision.code`) | Décision | Photos | Confirmés faux | Bon vin proposé (corriger) |',
+      '|---|---|---|---|---|',
+      ...c.regles.map((r) => `| ${r.regle} | ${r.decisions.join(', ')} | ${r.photos} | ${cellule(r.confirmesFaux)} | ${cellule(r.bonVinPropose)} |`),
+      '',
+      `Moitié test : ${c.photosTest} photos. Confirmés faux ${cellule(c.test.mauvaisConfirmes)}, objectif ≤ ${pourcent(c.criteres.erreurGraveMax)} : **${VERDICTS[c.verdict] ?? c.verdict}**. Abstention ${cellule(c.test.decisions.abstention)}, bon vin proposé ${cellule(c.test.propositionsUtiles)}.`,
+      '',
+    ];
+  }
+  return [
+    '## Calibration des seuils de confiance (repli)',
+    '',
+    "Version mesurée sans décision : les seuils de confiance remplacent la décision de l'application.",
+    `Calibrés sur ${c.photos} photos (une bouteille sur deux), mesurés sur les ${c.photosTest} autres.`,
+    `Seuils proposés : confirmer ≥ ${c.seuils.confirmer}, corriger ≥ ${c.seuils.corriger} (erreur grave max ${pourcent(c.criteres.erreurGraveMax)}, proposition utile min ${pourcent(c.criteres.propositionUtileMin)}).`,
+    `Sur la moitié test avec ces seuils : erreurs graves ${cellule(c.test.erreursGraves)}, abstention ${cellule(c.test.decisions.abstention)}.`,
+    '',
+    '| Seuil | Couverture | Retenues | Mauvais vin ou millésime lu faux |',
+    '|---|---|---|---|',
+    ...c.courbe.filter((point) => point.seuil % 10 === 0).map((point) => `| ${point.seuil} | ${pourcent(point.couverture)} | ${point.retenus} | ${pourcent(point.tauxFaux)} |`),
+    '',
+  ];
+}
+
 /** Rapport Markdown déterministe (aucune date d'exécution ni durée : deux passages identiques donnent le même texte). */
 export function rendreMarkdown(rapport) {
   const g = rapport.global;
+  const methode = rapport.methode ?? METHODES.seuils;
   const lignes = [
     `# Mesure de la reconnaissance d'étiquettes — ${rapport.nom}`,
     '',
-    `Protocole : docs/protocole-mesure-scan.md (#86). Moteur : ${rapport.moteur}. Vérité saisie le ${rapport.veriteSaisieLe ?? 'n/a'}.`,
-    `Corpus : ${g.photos} photos, ${g.bouteilles} bouteilles. Seuils appliqués : confirmer ≥ ${rapport.seuils.confirmer}, corriger ≥ ${rapport.seuils.corriger}.`,
+    `Protocole : docs/protocole-mesure-scan.md (#86). Moteur : ${rapport.moteur}. Vérité saisie le ${rapport.veriteSaisieLe ?? 'n/a'}.${rapport.backend ? ` Backend mesuré : ${rapport.backend}.` : ''}`,
+    `Corpus : ${g.photos} photos, ${g.bouteilles} bouteilles.`,
+    `Décision mesurée : ${libelleMethode(methode, rapport.seuils)}${methode === METHODES.application ? seuilsApplication(rapport) : ''}.`,
+    `Vin : ${methode === METHODES.application ? "identifiant renvoyé par l'application (`wineId`, sinon la cuvée unique de `candidates`)" : 'rapprochement exact du nom affiché sur le référentiel'}.`,
     '',
     '> Effectifs petits : lire chaque taux avec son intervalle de confiance à 95 % (Wilson). Aucun résultat ne se généralise au-delà du corpus mesuré.',
     '',
@@ -462,12 +756,14 @@ export function rendreMarkdown(rapport) {
     '| Indicateur | Valeur |',
     '|---|---|',
     `| Identification vin + millésime | ${cellule(g.identificationVinMillesime)} |`,
-    ...CHAMPS.map((champ) => `| Exactitude ${champ} | ${g.champs[champ].n ? cellule(g.champs[champ]) : 'n/a (champ non extrait par le pipeline)'} |`),
+    ...CHAMPS.map((champ) => `| Exactitude ${champ} | ${g.champs[champ].n ? cellule(g.champs[champ]) : 'n/a (champ non extrait par la version mesurée)'} |`),
     `| Confirmé d'office | ${cellule(g.decisions.confirmer)} |`,
     `| Proposé à corriger | ${cellule(g.decisions.corriger)} |`,
     `| Abstention | ${cellule(g.decisions.abstention)} |`,
-    `| Erreurs graves (confirmé avec vin ou millésime faux) | ${cellule(g.erreursGraves)} |`,
-    `| Justesse des résultats confirmés | ${cellule(g.justesseConfirmes)} |`,
+    `| Erreurs graves (confirmé avec mauvais vin ou millésime lu faux) | ${cellule(g.erreursGraves)} |`,
+    `| Confirmés faux (parmi les confirmés) | ${cellule(g.mauvaisConfirmes)} |`,
+    `| Justesse des résultats confirmés (vin et millésime exacts) | ${cellule(g.justesseConfirmes)} |`,
+    `| Bon vin proposé (corriger, vins du référentiel) | ${cellule(g.propositionsUtiles)} |`,
     `| Décodage code-barres (code visible) | ${cellule(g.codeBarres.decodage)} |`,
     `| Code-barres lu faux | ${cellule(g.codeBarres.lecturesFausses)} |`,
     `| Code-barres lu sans code attendu | ${cellule(g.codeBarres.lecturesFantomes)} |`,
@@ -476,16 +772,7 @@ export function rendreMarkdown(rapport) {
     ...tableauAgregats('Par condition', rapport.parCondition),
     ...tableauAgregats('Par pays', rapport.parPays),
     ...tableauAgregats('Par face', rapport.parFace),
-    '## Calibration des seuils',
-    '',
-    `Calibrés sur ${rapport.calibration.photos} photos (une bouteille sur deux), mesurés sur les ${rapport.calibration.photosTest} autres.`,
-    `Seuils proposés : confirmer ≥ ${rapport.calibration.seuils.confirmer}, corriger ≥ ${rapport.calibration.seuils.corriger} (erreur grave max ${pourcent(rapport.calibration.criteres.erreurGraveMax)}, proposition utile min ${pourcent(rapport.calibration.criteres.propositionUtileMin)}).`,
-    `Sur la moitié test avec ces seuils : erreurs graves ${cellule(rapport.calibration.test.erreursGraves)}, abstention ${cellule(rapport.calibration.test.decisions.abstention)}.`,
-    '',
-    '| Seuil | Couverture | Retenues | Vin ou millésime faux |',
-    '|---|---|---|---|',
-    ...rapport.calibration.courbe.filter((point) => point.seuil % 10 === 0).map((point) => `| ${point.seuil} | ${pourcent(point.couverture)} | ${point.retenus} | ${pourcent(point.tauxFaux)} |`),
-    '',
+    ...sectionCalibration(rapport),
     `## Pires erreurs (${rapport.piresErreurs.length}, au plus 10)`,
     '',
   ];
@@ -493,7 +780,7 @@ export function rendreMarkdown(rapport) {
     lignes.push('| Photo | Condition | Attendu | Prédit | Confiance | Décision |', '|---|---|---|---|---|---|');
     for (const item of rapport.piresErreurs) {
       lignes.push(
-        `| ${item.photo_id} | ${item.condition} | ${item.vin_attendu} ${item.millesime_attendu} | ${item.vin_predit ?? '—'} ${item.millesime_predit ?? '—'} | ${item.confiance ?? 'n/a'} | ${item.decision}${item.erreurGrave ? ' (grave)' : ''} |`,
+        `| ${item.photo_id} | ${item.condition} | ${item.vin_attendu} ${item.millesime_attendu} | ${item.vin_predit ?? '—'} ${item.millesime_predit ?? '—'} | ${item.confiance ?? 'n/a'} | ${item.decision}${item.regle ? ` · ${item.regle}` : ''}${item.erreurGrave ? ' (grave)' : ''} |`,
       );
     }
   } else lignes.push('Aucune erreur d\'identification.');
@@ -501,7 +788,18 @@ export function rendreMarkdown(rapport) {
     lignes.push('', '## Photos écartées', '', ...rapport.ecartees.map((item) => `- ${item.photo_id} : ${item.raison}`));
   }
   if (rapport.comparaison) {
-    lignes.push('', `## Avant / après (référence : ${rapport.comparaison.reference})`, '', '| Indicateur | Avant | Après | Écart |', '|---|---|---|---|');
+    const { methodes } = rapport.comparaison;
+    lignes.push('', `## Avant / après (référence : ${rapport.comparaison.reference})`, '');
+    if (methodes) {
+      lignes.push(`Décision mesurée — avant : ${libelleMethode(methodes.avant)} ; après : ${libelleMethode(methodes.apres)}.`, '');
+      if (methodes.avant !== methodes.apres) {
+        lignes.push(
+          "> Décisions mesurées différemment : l'identification et l'exactitude par champ se comparent directement ; abstention, erreurs graves et confirmés faux comparent la décision de l'application à son approximation par seuils de confiance.",
+          '',
+        );
+      }
+    }
+    lignes.push('| Indicateur | Avant | Après | Écart |', '|---|---|---|---|');
     for (const row of rapport.comparaison.lignes) {
       lignes.push(`| ${row.indicateur} | ${pourcent(row.avant)} | ${pourcent(row.apres)} | ${row.delta === null ? 'n/a' : `${row.delta > 0 ? '+' : ''}${(row.delta * 100).toFixed(1)} pts`} |`);
     }
