@@ -49,6 +49,85 @@ L'API `/api/embedded/*` est désactivée quand un backend externe est configuré
 - `REPORT_EXPERT_THRESHOLD` : seuil de revue des rapports, 10 000 EUR par défaut.
 - `METRICS_TOKEN` : Bearer exigé par `GET /metrics` (Prometheus). Obligatoire en
   production, sinon l'endpoint est refusé. Voir [le monitoring](monitoring.md).
+- `CRON_SECRET` : Bearer de `GET /api/cron/market-sync`. Obligatoire en
+  production (503 sans lui, 401 pour un appel sans jeton).
+
+La liste complète, avec les variables obligatoires en production marquées
+`[PROD OBLIGATOIRE]` (dont `TESSDATA_PATH`), est dans [`.env.example`](../.env.example).
+
+## Production du pilote (#193)
+
+Les fonctions Vercel tournent à Dublin (`"regions": ["dub1"]` dans
+`vercel.json`), à côté du projet Supabase (eu-west-1, Irlande) : données et
+traitements restent dans l'UE. L'en-tête `x-vercel-id` d'une réponse doit
+contenir `dub1`.
+
+### Procédure (dans cet ordre)
+
+1. **Restaurer Supabase.** Un projet gratuit inactif est mis en pause
+   ([free project pausing](https://supabase.com/docs/guides/platform/free-project-pausing)) :
+   tableau de bord Supabase → projet → *Restore*. Attendre l'état *Active*,
+   puis lire les advisors (sécurité et performance) et corriger les alertes
+   bloquantes avant d'ouvrir le service.
+2. **Appliquer les migrations** de `supabase/migrations/` :
+   `supabase link --project-ref <ref>` puis `supabase db push`
+   (voir [la base de données](database.md#appliquer-les-migrations)).
+   Vérifier avec `supabase migration list` que toutes sont appliquées.
+3. **Renseigner les variables Vercel** (environnement Production, et Preview si
+   utile) : toutes celles marquées `[PROD OBLIGATOIRE]` dans `.env.example`
+   (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`,
+   `SUPABASE_SECRET_KEY`, `AUTH_SECRET`, `NEXT_PUBLIC_SITE_URL`, `CRON_SECRET`,
+   `TESSDATA_PATH=https://tessdata.projectnaptha.com/4.0.0`, celle-ci en
+   Production et en Preview : sans elle, l'OCR est indisponible et tous les
+   scans s'abstiennent, voir plus haut), plus les clés facultatives des sources
+   (`GRAPEMINDS_API_KEY`…). Côté GitHub,
+   définir la variable de dépôt `PRODUCTION_URL` (domaine public de production,
+   voir [CI/CD](ci-cd.md)).
+4. **Déployer** : redéployer la production (les variables sont lues au
+   runtime mais n'entrent en vigueur qu'au déploiement suivant).
+5. **Première synchronisation** : appeler le cron une fois à la main
+   (`curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://<domaine>/api/cron/market-sync`,
+   voir [données de marché](market-data.md)), puis vérifier la ligne
+   `sync_runs` correspondante.
+6. **Contrôles** :
+   - `GET /backend-api/market/overview` → `databaseConfigured: true`,
+     `storage: "supabase"` (le workflow « Deployment checks » échoue sinon) ;
+   - créer un compte et une bouteille de cave, redéployer, vérifier qu'ils
+     sont toujours là ;
+   - `GET /api/cron/market-sync` sans jeton → 401 ; le lendemain, une nouvelle
+     ligne `sync_runs` (cron quotidien de 05:00 UTC) ;
+   - `curl -sI https://<domaine>/backend-api/health` : dans `x-vercel-id` (forme
+     `<PoP>::<région de la fonction>::<id>`), le **deuxième** segment vaut `dub1`.
+     Le premier est le point de présence le plus proche du client et ne prouve rien.
+
+Sans Supabase (mode mémoire), la première synchronisation de marché part dès
+la construction du backend embarqué et la valorisation l'attend quand le
+stockage est vide ; ce mode reste réservé aux démonstrations (données perdues
+à chaque redémarrage d'instance).
+
+### Règle de fusion actuelle sur `main`
+
+- Ruleset « Protect main branch » : contrôles **Lint**, **Test** et **Build**
+  obligatoires sur une branche **à jour** avec `main` (politique stricte), pas
+  de force-push ; aucun contournement déclaré.
+- Protection de branche : mêmes contrôles plus **CI gate**, **1 revue
+  approbatrice** d'un autre membre, appliquée aussi aux administrateurs (pas de
+  fusion administrateur en contournement).
+- Vercel (offre Hobby) ne déploie que les commits du titulaire du
+  compte : un commit poussé par un autre membre n'est pas déployé (7 blocages
+  constatés le 19/10/2026). En pratique, la production ne suit `main` que si
+  le commit de fusion est fait par ce titulaire.
+
+### Décision à prendre : blocage de l'offre Hobby
+
+| Option | Effet | Coût |
+| --- | --- | --- |
+| Vercel Pro | Collaboration d'équipe (rôles Owner/Member), déploiement des commits de tous les membres, logs d'exécution d'un jour, durée de fonction configurable | Offre affichée à 20 $ US/mois avec 20 $ de crédit d'usage inclus ([vercel.com/pricing](https://vercel.com/pricing)) ; siège développeur à 20 $ US par utilisateur et par mois, sièges lecteurs gratuits ([offre Hobby](https://vercel.com/docs/plans/hobby)) ; hors taxes. Total selon le nombre de membres qui déploient : à chiffrer (inclusion du premier siège dans le forfait à confirmer) |
+| Autre hébergeur (conteneur Next + NestJS, région UE) | Plus de dépendance au compte titulaire ; backend NestJS hébergeable en processus long (plus de mode embarqué) | À chiffrer |
+| Déploiement depuis GitHub Actions (`vercel deploy --prebuilt` avec un jeton du compte titulaire) | Garde Hobby ; chaque fusion sur `main` déploie, quel que soit l'auteur | 0 € en plus ; à vérifier : conformité avec les conditions d'utilisation de l'offre Hobby et gestion du jeton en secret d'environnement GitHub |
+
+Recommandation à valider par l'équipe : décision écrite ici (option retenue,
+date, responsable) avant l'ouverture du pilote.
 
 ## Ordre de déploiement : migrations avant le code (#225)
 

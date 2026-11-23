@@ -34,14 +34,19 @@ async function fakeFrankfurter(url: string): Promise<Response> {
  * jeu « faits publics » complété de ventes fictives (les scénarios reposaient
  * sur les lignes de Waddington's, retirées du jeu : `testing/faits-publics-fictifs.ts`).
  */
-async function setup() {
-  const services = createMarketDataServices({
+function memoryServices() {
+  return createMarketDataServices({
     databaseConfigured: () => false,
     connectors: [connecteurAvecVentesFictives()],
     fetch: fakeFrankfurter,
     sleep: async () => {},
     now: () => NOW,
   });
+}
+
+/** Mode mémoire déjà synchronisé. */
+async function setup() {
+  const services = memoryServices();
   const [run] = await services.sync.runDue();
   expect(run).toMatchObject({ sourceId: 'faits-publics', status: 'succes', itemsRejected: 0 });
   const source = new MemoryObservationsSource(() => services, () => NOW.getTime());
@@ -155,5 +160,69 @@ describe('MemoryObservationsSource (valorisation des caves sans Supabase)', () =
     expect(await source.findComparables({ nom: 'Cuvée inconnue du référentiel', millesime: '2012' })).toEqual([]);
     expect(await source.findComparables({ nom: 'Louis Roederer Cristal', millesime: '20x2' })).toEqual([]);
     expect(await source.findComparables({ nom: '   ', millesime: '2012' })).toEqual([]);
+  });
+
+  it('instance neuve : attend la première synchronisation au lieu de répondre « données insuffisantes » (#193)', async () => {
+    const services = memoryServices();
+    let pass: Promise<unknown> | undefined;
+    const firstSync = vi.fn(() => (pass ??= services.sync.runDue()));
+    const source = new MemoryObservationsSource(() => services, () => NOW.getTime(), firstSync);
+    const engine = new MarketValuationService([source]);
+    expect((services.store as MemoryMarketStore).observations).toHaveLength(0);
+
+    // Requêtes simultanées (tableau de bord) : une seule passe, attendue par toutes.
+    const [valuation, sales] = await Promise.all([
+      engine.estimate({ nom: 'Dominus', millesime: '2013' }, { asOf: NOW }),
+      source.findComparables({ nom: 'Louis Roederer Cristal Rosé', millesime: '2012' }),
+    ]);
+    expect(valuation.basis).toBe('ventes-comparables');
+    expect(sales).toHaveLength(6);
+    expect(firstSync).toHaveBeenCalledTimes(2);
+
+    // Stockage rempli : plus aucune attente.
+    await source.findComparables({ nom: 'Sassicaia', millesime: '2016' });
+    expect(firstSync).toHaveBeenCalledTimes(2);
+  });
+
+  it('instance neuve : le rapprochement (matchWine, fiche bouteille et recherche) attend aussi la première synchronisation (#193)', async () => {
+    const services = memoryServices();
+    let pass: Promise<unknown> | undefined;
+    const firstSync = vi.fn(() => (pass ??= services.sync.runDue()));
+    const source = new MemoryObservationsSource(() => services, () => NOW.getTime(), firstSync);
+    expect((services.store as MemoryMarketStore).observations).toHaveLength(0);
+
+    // Appelé seul (InsightsService, en parallèle de la cote) : sans attente, le
+    // référentiel serait encore vide et la fiche perdrait son rapprochement.
+    const match = await source.matchWine({ nom: 'Dominus', millesime: '2013' });
+    expect(firstSync).toHaveBeenCalledTimes(1);
+    expect(match).toMatchObject({ wineName: 'Dominus', vintage: '2013', method: 'exact', confidence: 1 });
+    const page = await services.query.listWines({ search: 'Dominus', vintage: '2013', eligibleOnly: false, pageSize: 20 });
+    expect(match?.wineVintageId).toBe(page.items.find((item) => item.wineName === 'Dominus' && item.vintage === '2013')?.wineVintageId);
+  });
+
+  it('instance neuve : attente bornée, sans erreur si la passe échoue ou n’est pas programmée', async () => {
+    const query = { nom: 'Louis Roederer Cristal Rosé', millesime: '2012' };
+    const services = memoryServices();
+    const stuck = new MemoryObservationsSource(() => services, () => NOW.getTime(), () => new Promise(() => {}), 5);
+    expect(await stuck.findComparables(query)).toEqual([]);
+    const failed = new MemoryObservationsSource(() => services, () => NOW.getTime(), () => Promise.reject(new Error('réseau')));
+    expect(await failed.findComparables(query)).toEqual([]);
+    const unscheduled = new MemoryObservationsSource(() => services, () => NOW.getTime(), () => null);
+    expect(await unscheduled.findComparables(query)).toEqual([]);
+  });
+
+  it('instance neuve : l’échéance est partagée, une cave valorisée bouteille par bouteille n’attend pas N fois (#193)', async () => {
+    // Durée mesurée : horloge réelle (l'échéance est calculée sur Date.now).
+    vi.useRealTimers();
+    const services = memoryServices();
+    const stuck = new Promise<unknown>(() => {});
+    const source = new MemoryObservationsSource(() => services, () => NOW.getTime(), () => stuck, 60);
+    const engine = new MarketValuationService([source]);
+    const started = performance.now();
+    for (const nom of ['Louis Roederer Cristal Rosé', 'Sassicaia', 'Dominus']) {
+      await engine.estimate({ nom, millesime: '2013' });
+    }
+    // Une seule attente de 60 ms pour les trois bouteilles (et non 3 × 60 ms).
+    expect(performance.now() - started).toBeLessThan(150);
   });
 });

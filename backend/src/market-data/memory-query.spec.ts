@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { autoSyncBlockedReason, autoSyncIntervalMinutes, lastAutoSyncRun, startMarketAutoSync, stopMarketAutoSync } from './auto-sync';
+import { autoSyncBlockedReason, autoSyncIntervalMinutes, firstAutoSyncRun, lastAutoSyncRun, startMarketAutoSync, stopMarketAutoSync } from './auto-sync';
 import { FrankfurterClient } from './connectors/frankfurter.connector';
 import type { SyncRunSummary } from './contract';
 import { createMarketDataServices, marketStorageMode } from './create-services';
@@ -235,6 +235,25 @@ describe('synchronisation automatique', () => {
     stopMarketAutoSync();
     await vi.advanceTimersByTimeAsync(60 * 60_000);
     expect(s.runDue).toHaveBeenCalledTimes(2);
+  });
+
+  it('première passe attendue par une valorisation : lancée sans délai, une seule fois (#193)', async () => {
+    vi.useFakeTimers();
+    vi.stubEnv('VITEST', '');
+    vi.stubEnv('NODE_ENV', 'production');
+    expect(firstAutoSyncRun()).toBeNull();
+    const s = services();
+    expect(startMarketAutoSync(s, { origin: 'next', log: () => {} })).toBe(true);
+    const first = firstAutoSyncRun();
+    expect(s.runDue).toHaveBeenCalledTimes(1);
+    expect(firstAutoSyncRun()).toBe(first);
+    await expect(first).resolves.toEqual([]);
+    // La minuterie de la première passe est annulée : pas de seconde passe immédiate.
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(s.runDue).toHaveBeenCalledTimes(1);
+    expect(firstAutoSyncRun()).toBe(first);
+    stopMarketAutoSync();
+    expect(firstAutoSyncRun()).toBeNull();
   });
 
   it('mode « aucun » ou intervalle nul : rien n’est programmé', () => {
