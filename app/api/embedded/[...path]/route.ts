@@ -27,6 +27,7 @@ import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS, SessionUser, verifySessionToke
 import { getTrustedClientIp } from '@/lib/auth/client-ip';
 import { requestAccessToken } from '@/lib/supabase/server';
 import { handleMarketRoute } from '@/lib/server/market-routes';
+import { isFrozenApiPath } from '@/lib/features';
 import { usesSupabaseAuth, updateSupabaseProfile, changeSupabasePassword } from '@/backend/src/auth/supabase-auth';
 
 export const runtime = 'nodejs';
@@ -110,6 +111,11 @@ function errorToResponse(error: unknown): NextResponse {
 }
 
 async function dispatch(request: NextRequest, segments: string[]): Promise<NextResponse> {
+  const method = request.method.toUpperCase();
+  const path = segments.join('/');
+  // Module gelé (#210) : même réponse qu'une route inexistante, sans charger le backend.
+  if (isFrozenApiPath(path)) return json({ statusCode: 404, message: `Cannot ${method} /api/${path}` }, 404);
+
   // Import dynamique : si la configuration est invalide (ex. AUTH_SECRET
   // manquant en production), on renvoie une indisponibilité explicite plutôt que de
   // casser tout le déploiement.
@@ -122,8 +128,6 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
     return json({ ...EMBEDDED_CONFIG_ERROR }, 503);
   }
 
-  const method = request.method.toUpperCase();
-  const path = segments.join('/');
   const user = await getSessionUser(request);
 
   const requireUser = (): SessionUser | NextResponse =>
@@ -151,7 +155,7 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
     }
     if (method === 'POST' && path === 'auth/register') {
       const body = await validateDto(RegisterDto, await readJsonBody(request));
-      return json(await backend.auth.register(body.email, body.password, body.name), 201);
+      return json(await backend.auth.register(body.email, body.password, body.name, body), 201);
     }
     if (method === 'GET' && path === 'auth/me') {
       const u = requireUser();

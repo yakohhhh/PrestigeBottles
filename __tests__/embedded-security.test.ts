@@ -62,7 +62,7 @@ describe('embedded API security', () => {
     expect(await quoted.json()).toMatchObject({ wineId: 'vega-sicilia-unico', format: 'magnum', formatFactor: 2 });
   });
   it('keeps the refreshed JWT in the HttpOnly cookie for browser profile updates', async () => {
-    const registered = await request('auth/register', 'POST', { email: 'profile-owner@example.test', password: 'password-123', name: 'Avant' });
+    const registered = await request('auth/register', 'POST', { email: 'profile-owner@example.test', password: 'password-123', name: 'Avant', adultDeclaration: true });
     expect(registered.status).toBe(201);
     const { accessToken } = await registered.json();
     const profile = (headers: Record<string, string>, name: string) => handle(new NextRequest('http://localhost/api/embedded/auth/profile', {

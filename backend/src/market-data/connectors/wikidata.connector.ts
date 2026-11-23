@@ -45,11 +45,13 @@ export function mapWikidataBindings(bindings: SparqlBinding[]): ProducerRecord[]
     if (!id || !name || /^Q\d+$/.test(name) || name.length > 200) continue;
     const country = binding.countryCode?.value?.toUpperCase();
     const hints = [binding.adminLabel?.value, binding.description?.value, name].filter(Boolean).join(' ');
-    const region = country === 'FR' ? regionFromText(hints) : 'Autre';
+    // Sans pays, aucune région : un indice français ne suffit pas à classer un producteur.
+    const region = country ? regionFromText(hints, country) : 'Autre';
+    const unrecognized = country ? regionFromText(null, country) : 'Autre';
     const existing = byId.get(id);
     if (existing) {
       // Plusieurs P131 : on garde la première région reconnue.
-      if (existing.region === 'Autre' && region !== 'Autre') existing.region = region;
+      if (existing.region === unrecognized && region !== unrecognized) existing.region = region;
       continue;
     }
     byId.set(id, {

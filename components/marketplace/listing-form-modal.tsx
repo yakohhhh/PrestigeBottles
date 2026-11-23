@@ -16,9 +16,9 @@ import {
   type WineTypeCode,
 } from "@/lib/api";
 import { formatEur, regionLabel, WINE_TYPE_LABELS } from "@/components/dashboard/format";
+import { COUNTRY_LABELS, REGION_COUNTRIES, regionsOfCountry } from "@/backend/src/shared/regions";
 import { ModalShell } from "./modal-shell";
 import {
-  ALL_REGIONS,
   ALL_WINE_TYPES,
   COMMISSION_RATE,
   deriveWineType,
@@ -193,11 +193,16 @@ export function ListingFormModal({
                     onChange={(e) => setRegion(e.target.value as Region)}
                     className={selectClass}
                   >
-                    {ALL_REGIONS.map((r) => (
-                      <option key={r} value={r}>
-                        {regionLabel(r)}
-                      </option>
+                    {REGION_COUNTRIES.map((country) => (
+                      <optgroup key={country} label={COUNTRY_LABELS[country].fr}>
+                        {regionsOfCountry(country).map((r) => (
+                          <option key={r} value={r}>
+                            {regionLabel(r)}
+                          </option>
+                        ))}
+                      </optgroup>
                     ))}
+                    <option value="Autre">{regionLabel("Autre")}</option>
                   </select>
                 </div>
               </div>

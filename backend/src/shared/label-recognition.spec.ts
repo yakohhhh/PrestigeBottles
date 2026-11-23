@@ -67,6 +67,12 @@ describe('matchTerms', () => {
     expect(wineIdsOf('CHÂTEAU MARGAUX\nMARGAUX\nGRAND CRU CLASSÉ\n2015')).toEqual(['chateau-margaux']);
   });
 
+  it('reconnaît un vin espagnol et sa région (#197)', () => {
+    expect(wineIdsOf('LA RIOJA ALTA S.A.\nGRAN RESERVA 904\n2010')).toEqual(['la-rioja-alta-gran-reserva-904']);
+    expect(index.wines.get('la-rioja-alta-gran-reserva-904')).toMatchObject({ region: 'Rioja', country: 'ES' });
+    expect(index.byProducer.get('vega sicilia')?.every((wine) => wine.region === 'RiberaDelDuero')).toBe(true);
+  });
+
   it('tolère les erreurs OCR typiques (U/V) sur un nom long', () => {
     expect(wineIdsOf('CHATEAV MARGAVX 2015', 'approchee')).toContain('chateau-margaux');
   });

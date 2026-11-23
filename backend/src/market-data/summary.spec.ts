@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MarketSummaryService } from './market-summary.service';
-import type { SummaryObservation } from './store';
+import type { SummaryObservation, SummaryRow } from './store';
 import { computeSummary, liquidityScore, realizedPriceEur, trend12mPct } from './summary';
 import { MemoryMarketStore } from './testing/memory-store';
 
@@ -103,6 +103,23 @@ describe('synthèse de marché par millésime', () => {
     expect(sparse).toBeGreaterThan(0);
     expect(sparse).toBeLessThan(30);
     expect(regular).toBe(100);
+  });
+
+  it('indices : PB-ES et régions espagnoles à partir de 3 cotes seulement (#197)', async () => {
+    const store = new MemoryMarketStore();
+    const cote = (region: string, name: string, price: number) => {
+      const wine = store.addWine({ name, producer: name, vintages: ['2015'] });
+      wine.region = region;
+      store.summaries.set(wine.vintages[0].id, { wine_vintage_id: wine.vintages[0].id, basis: 'ventes-comparables', estimate_mid: price } as SummaryRow);
+    };
+    cote('Rioja', 'La Rioja Alta Gran Reserva 904', 120);
+    cote('Rioja', 'Contador', 300);
+    cote('RiberaDelDuero', 'Vega Sicilia Único', 450);
+    cote('Bordeaux', 'Château Margaux', 900);
+    await store.refreshIndices(new Date('2026-11-17T00:00:00Z'));
+    const constituents = Object.fromEntries(store.indexPoints.map((p) => [p.indexCode, p.constituents]));
+    // PB-RIOJA (2 cotes) et PB-RIBERADELDUERO (1) attendent leur 3e cote ; PB-BORDEAUX ne change pas.
+    expect(constituents).toEqual({ 'PB-ALL': 4, 'PB-ES': 3, 'PB-BORDEAUX': 1 });
   });
 
   it('écrit synthèses, historique (si ventes) et rafraîchit les indices', async () => {

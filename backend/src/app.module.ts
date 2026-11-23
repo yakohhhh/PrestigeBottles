@@ -19,6 +19,7 @@ import { MetricsModule } from './metrics/metrics.module';
 import { ProductsModule } from './products/products.module';
 import { CartModule } from './cart/cart.module';
 import { ListingsModule } from './listings/listings.module';
+import { isFeatureEnabled } from './common/features';
 
 @Module({
   imports: [
@@ -37,11 +38,12 @@ import { ListingsModule } from './listings/listings.module';
     ReportsModule,
     AnalyticsModule,
     AlertsModule,
-    StorageModule,
     AiModule,
     MetricsModule,
-    CartModule,
-    ListingsModule,
+    // Modules gelés (#210) : non montés en production, leurs routes répondent 404.
+    ...(isFeatureEnabled('storage') ? [StorageModule] : []),
+    ...(isFeatureEnabled('cart') ? [CartModule] : []),
+    ...(isFeatureEnabled('marketplace') ? [ListingsModule] : []),
   ],
   providers: [{ provide: APP_GUARD, useClass: ClientThrottlerGuard }],
 })

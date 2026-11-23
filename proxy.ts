@@ -6,6 +6,7 @@ import { boundedCookieOptions, createSupabaseServerClient } from "./lib/supabase
 import type { CookieOptions } from '@supabase/ssr';
 import type { SessionUser } from './lib/auth/session';
 import { RESET_PASSWORD_PATH } from "./lib/safe-callback-url";
+import { isFrozenPage } from "./lib/features";
 
 // /reset-password : session de récupération ouverte par le lien reçu par e-mail (#24).
 const PROTECTED_PREFIXES = ["/dashboard", "/admin", RESET_PASSWORD_PATH];
@@ -54,6 +55,11 @@ export async function proxy(request: NextRequest) {
 
   const { pathname, search } = request.nextUrl;
   const isAuthPage = pathname === "/login" || pathname === "/register";
+
+  // Module gelé (#210) : page redirigée.
+  if (isFrozenPage(pathname)) {
+    return secure(NextResponse.redirect(new URL(underPrefix(pathname, "/dashboard") ? "/dashboard" : "/", request.url)));
+  }
 
   // Session Supabase résolue seulement là où elle sert : pages protégées, pages de
   // connexion et API. Les pages publiques n'appellent pas Supabase (ni rafraîchissement

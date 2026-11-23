@@ -21,7 +21,7 @@ Les mêmes services, DTO et règles d'accès sont utilisés par le backend NestJ
 | `volume` | entier | contenance en mL, de 187 à 30 000 |
 | `alcoholPercentage` | nombre | % vol., 1 décimale, 22 maximum (au-delà : spiritueux, exclu) |
 | `vintage` | texte | millésime sur 4 chiffres ou `NV` |
-| `region` | énumération | `Bordeaux`, `Bourgogne`, `Champagne`, `Rhone`, `Loire`, `Alsace`, `Languedoc`, `Provence`, `Autre` |
+| `region` | énumération | un code de `backend/src/shared/regions.ts` (`Bordeaux`, `Rioja`, `RiberaDelDuero`…, `Autre`) |
 | `stock` | entier ≥ 0 | |
 | `isActive` | booléen | `true` par défaut ; une référence inactive n'est visible que par les administrateurs |
 | `createdAt`, `updatedAt` | date ISO | attribuées par le serveur |

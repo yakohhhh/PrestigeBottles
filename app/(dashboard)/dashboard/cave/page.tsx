@@ -27,11 +27,12 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { deleteBottle as apiDeleteBottle, Bottle, Region } from "@/lib/api";
+import { COUNTRY_LABELS, REGION_COUNTRIES, regionCountry, regionsOfCountry, type RegionCountry } from "@/backend/src/shared/regions";
 import { useCellar } from "@/lib/realtime";
 import { ScanBottleDialog } from "@/components/dashboard/ScanBottleDialog";
 import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
 import { DataNotice, EmptyState } from "@/components/dashboard/template-state";
-import { formatEur, formatNumber, formatPct, PLACEHOLDER, regionLabel } from "@/components/dashboard/format";
+import { formatEur, formatNumber, formatPct, PLACEHOLDER, regionBadgeStyle, regionLabel } from "@/components/dashboard/format";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -45,16 +46,11 @@ type SortDirection = "asc" | "desc";
 // Constants
 // ---------------------------------------------------------------------------
 
-const regions: Region[] = [
-  "Bordeaux",
-  "Bourgogne",
-  "Champagne",
-  "Rhone",
-  "Loire",
-  "Alsace",
-  "Languedoc",
-  "Provence",
-  "Autre",
+// Filtre « pays, puis région » (#197). « Autres régions » = la région `Autre`, sans pays.
+const countryFilters: { key: RegionCountry | null | "Tous"; label: string }[] = [
+  { key: "Tous", label: "Tous" },
+  ...REGION_COUNTRIES.map((country) => ({ key: country, label: COUNTRY_LABELS[country].fr })),
+  { key: null, label: regionLabel("Autre") },
 ];
 
 const sortOptions: { value: SortField; label: string }[] = [
@@ -65,18 +61,6 @@ const sortOptions: { value: SortField; label: string }[] = [
   { value: "liquidite", label: "Score de liquidité" },
   { value: "tendance", label: "Tendance 12 mois" },
 ];
-
-const regionStyles: Record<string, string> = {
-  Bordeaux: "bg-wine/10 text-wine border-wine/20",
-  Bourgogne: "bg-gold/10 text-gold-muted border-gold/20",
-  Champagne: "bg-olive/10 text-olive border-olive/20",
-  Rhone: "bg-status-sell/10 text-status-sell border-status-sell/20",
-  Loire: "bg-blue-50 text-blue-600 border-blue-200",
-  Alsace: "bg-purple-50 text-purple-600 border-purple-200",
-  Languedoc: "bg-orange-50 text-orange-600 border-orange-200",
-  Provence: "bg-pink-50 text-pink-600 border-pink-200",
-  Autre: "bg-slate/10 text-slate border-slate/20",
-};
 
 // ---------------------------------------------------------------------------
 // Export CSV
@@ -145,6 +129,24 @@ function ScoreBar({ score, label }: { score: number; label: string }) {
         {score}
       </span>
     </div>
+  );
+}
+
+function FilterChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        "px-3 py-1 text-xs font-medium rounded-full border transition-all",
+        active
+          ? "bg-wine text-white border-wine shadow-sm"
+          : "bg-white text-slate border-surface-border hover:border-wine/30 hover:text-charcoal",
+      )}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -231,7 +233,8 @@ function CaveContent() {
   const searchParams = useSearchParams();
   const { data, error, loading, status, updatedAt, refresh, mutate } = useCellar();
   const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
-  const [activeRegion, setActiveRegion] = useState<Region | "Tous">("Tous");
+  const [activeCountry, setActiveCountry] = useState<RegionCountry | null | "Tous">("Tous");
+  const [activeRegion, setActiveRegion] = useState<Region | "Toutes">("Toutes");
   const [sortField, setSortField] = useState<SortField>("valeur");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
@@ -274,7 +277,10 @@ function CaveContent() {
       );
     }
 
-    if (activeRegion !== "Tous") {
+    if (activeCountry !== "Tous") {
+      result = result.filter((b) => regionCountry(b.region) === activeCountry);
+    }
+    if (activeRegion !== "Toutes") {
       result = result.filter((b) => b.region === activeRegion);
     }
 
@@ -304,7 +310,7 @@ function CaveContent() {
     });
 
     return result;
-  }, [bottles, search, activeRegion, sortField, sortDirection]);
+  }, [bottles, search, activeCountry, activeRegion, sortField, sortDirection]);
 
   function handleSort(field: SortField) {
     if (sortField === field) {
@@ -350,7 +356,7 @@ function CaveContent() {
     },
   ];
 
-  const filtersActive = Boolean(search.trim()) || activeRegion !== "Tous";
+  const filtersActive = Boolean(search.trim()) || activeCountry !== "Tous";
 
   return (
     <div className="flex flex-col overflow-hidden h-full">
@@ -383,7 +389,7 @@ function CaveContent() {
           {error && <DataNotice kind="error" onRetry={() => void refresh()} />}
 
           {/* Action bar */}
-          <div className="flex flex-col lg:flex-row lg:items-center gap-4">
+          <div className="flex flex-col lg:flex-row lg:flex-wrap lg:items-center gap-4">
             {/* Search */}
             <div className="relative flex-1 max-w-md">
               <label htmlFor="cave-search" className="sr-only">
@@ -400,28 +406,36 @@ function CaveContent() {
               />
             </div>
 
-            {/* Region filter buttons */}
-            <div className="flex items-center gap-1.5 flex-wrap" role="group" aria-label="Filtrer par région">
-              <span className="text-xs text-slate font-medium mr-1 flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
-                Région :
-              </span>
-              {(["Tous", ...regions] as const).map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  aria-pressed={activeRegion === r}
-                  onClick={() => setActiveRegion(r)}
-                  className={cn(
-                    "px-3 py-1 text-xs font-medium rounded-full border transition-all",
-                    activeRegion === r
-                      ? "bg-wine text-white border-wine shadow-sm"
-                      : "bg-white text-slate border-surface-border hover:border-wine/30 hover:text-charcoal",
-                  )}
-                >
-                  {r === "Tous" ? r : regionLabel(r)}
-                </button>
-              ))}
+            {/* Filtre pays, puis région du pays choisi : sa propre ligne, sous les actions */}
+            <div className="flex flex-col gap-2 lg:order-last lg:basis-full">
+              <div className="flex items-center gap-1.5 flex-wrap" role="group" aria-label="Filtrer par pays">
+                <span className="text-xs text-slate font-medium mr-1 flex items-center gap-1">
+                  <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
+                  Pays :
+                </span>
+                {countryFilters.map(({ key, label }) => (
+                  <FilterChip
+                    key={String(key)}
+                    active={activeCountry === key}
+                    onClick={() => {
+                      setActiveCountry(key);
+                      setActiveRegion("Toutes");
+                    }}
+                  >
+                    {label}
+                  </FilterChip>
+                ))}
+              </div>
+              {activeCountry !== "Tous" && activeCountry !== null && (
+                <div className="flex items-center gap-1.5 flex-wrap" role="group" aria-label="Filtrer par région">
+                  <span className="text-xs text-slate font-medium mr-1">Région :</span>
+                  {(["Toutes", ...regionsOfCountry(activeCountry)] as const).map((r) => (
+                    <FilterChip key={r} active={activeRegion === r} onClick={() => setActiveRegion(r)}>
+                      {r === "Toutes" ? r : regionLabel(r)}
+                    </FilterChip>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Sort dropdown */}
@@ -581,7 +595,8 @@ function CaveContent() {
                               label: "Réinitialiser les filtres",
                               onClick: () => {
                                 setSearch("");
-                                setActiveRegion("Tous");
+                                setActiveCountry("Tous");
+                                setActiveRegion("Toutes");
                               },
                             }}
                           />
@@ -601,10 +616,8 @@ function CaveContent() {
                         <td className="px-4 py-3">
                           <Badge
                             variant="outline"
-                            className={cn(
-                              "text-[11px] font-medium",
-                              regionStyles[bottle.region] ?? "bg-slate/10 text-slate border-slate/20",
-                            )}
+                            className="text-[11px] font-medium text-charcoal"
+                            style={regionBadgeStyle(bottle.region)}
                           >
                             {regionLabel(bottle.region)}
                           </Badge>

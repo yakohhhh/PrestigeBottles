@@ -10,6 +10,7 @@ import { useRecommendations } from "@/lib/realtime";
 import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
 import { DataNotice, EmptyState } from "@/components/dashboard/template-state";
 import { formatEur, PLACEHOLDER } from "@/components/dashboard/format";
+import { isFeatureEnabled } from "@/lib/features";
 
 const ACTION_LABELS: Record<RecommendationAction, string> = {
   vendre: "Vendre",
@@ -153,7 +154,7 @@ export default function RecommandationsPage() {
                           ))}
                         </ul>
                       </div>
-                      {item.action === "vendre" && (
+                      {item.action === "vendre" && isFeatureEnabled("marketplace") && (
                         <Link
                           href={item.marketplacePath ?? "/dashboard/marketplace"}
                           className="inline-flex items-center gap-1 text-sm font-medium text-wine hover:underline"

@@ -2,6 +2,7 @@
  * API client for the NestJS backend.
  */
 
+import type { Region } from '@/backend/src/shared/regions';
 import { getApiBase } from './api-base';
 import { notifyDataChanged } from './realtime/invalidation';
 import type {
@@ -105,7 +106,7 @@ async function requestJson<T>(path: string, init: RequestInit & { json?: unknown
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
-export type Region = 'Bordeaux' | 'Bourgogne' | 'Champagne' | 'Rhone' | 'Loire' | 'Alsace' | 'Languedoc' | 'Provence' | 'Autre';
+export type { Region };
 export type MarketTrend = 'up' | 'down' | 'stable';
 
 export interface Bottle {

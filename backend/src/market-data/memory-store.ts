@@ -21,6 +21,7 @@ import {
 } from './store';
 import { summaryIsEligible } from './summary';
 import type { FxRateRecord, TrackedWine, WineRegionCode } from './types';
+import { REGION_INFO, regionsOfCountry } from '../shared/regions';
 
 export interface MemoryProducer extends ProducerRow {
   kind?: string;
@@ -508,7 +509,8 @@ export class MemoryMarketStore extends MarketStore {
   /**
    * Équivalent TypeScript de `refresh_market_indices()` : moyenne des
    * estimations médianes des synthèses éligibles fondées sur des ventes
-   * conclues (PB-ALL et une série par région), base 100 au premier point.
+   * conclues (PB-ALL, une série par région, PB-ES), base 100 au premier point.
+   * PB-ES et les régions espagnoles : pas d'indice sous 3 cotes (#197).
    */
   async refreshIndices(at: Date = new Date()): Promise<number> {
     this.indexRefreshes += 1;
@@ -525,10 +527,12 @@ export class MemoryMarketStore extends MarketStore {
       add('PB-ALL', summary.estimate_mid);
       const region = this.regionOfVintage(summary.wine_vintage_id);
       if (region) add(`PB-${region.toUpperCase()}`, summary.estimate_mid);
+      if (region && REGION_INFO[region].country === 'ES') add('PB-ES', summary.estimate_mid);
     }
+    const spanish = new Set(['PB-ES', ...regionsOfCountry('ES').map((region) => `PB-${region.toUpperCase()}`)]);
     let upserted = 0;
     for (const [indexCode, { sum, count }] of levels) {
-      if (count === 0) continue;
+      if (count === 0 || (spanish.has(indexCode) && count < 3)) continue;
       const rawLevel = sum / count;
       const base = this.indexPoints.filter((p) => p.indexCode === indexCode).sort((a, b) => a.pointDate.localeCompare(b.pointDate))[0]?.rawLevel ?? rawLevel;
       const point: MemoryIndexPoint = {

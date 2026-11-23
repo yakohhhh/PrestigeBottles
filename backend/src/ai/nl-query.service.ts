@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { BottlesService } from '../bottles/bottles.service';
 import { InsightsService } from '../insights/insights.service';
 import { Bottle, REGIONS, Region, WineColor } from '../shared/types';
+import { regionLabel } from '../shared/regions';
 import { RecommendationAction } from '../market/recommendation';
 
 export interface QueryInterpretation {
@@ -67,7 +68,7 @@ export class NlQueryService {
     const filters: QueryInterpretation['filters'] = {};
 
     for (const region of REGIONS) {
-      if (text.includes(normalize(region))) {
+      if (text.includes(normalize(region)) || text.includes(normalize(regionLabel(region)))) {
         filters.region = region;
         break;
       }
