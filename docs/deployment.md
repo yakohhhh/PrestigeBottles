@@ -38,13 +38,56 @@ L'API `/api/embedded/*` est désactivée quand un backend externe est configuré
 - `OLLAMA_SCAN_MODEL` (ou `OLLAMA_MODEL`) : modèle Ollama du scan ; sans
   modèle explicite, aucun appel Ollama (plus de modèle par défaut).
 - `OCR_LANGS` : langues Tesseract, `spa+fra+eng` par défaut.
-- `TESSDATA_PATH` : dossier ou URL des modèles Tesseract. En production, sans
-  cette variable ni modèles déployés, l'OCR est indisponible (aucun
-  téléchargement silencieux) : voir [le scan](scan.md) et
-  [les modèles OCR](repository.md#modèles-ocr).
+- `TESSDATA_PATH` : dossier ou URL des modèles Tesseract. **Production (Vercel) :
+  `TESSDATA_PATH=https://tessdata.projectnaptha.com/4.0.0`** (modèles `spa`,
+  `fra`, `eng` de `OCR_LANGS`), dans les environnements Production et Preview.
+  Avec une URL, les modèles sont mis en cache dans `os.tmpdir()` (`/tmp`, seul
+  dossier inscriptible sur Vercel) : un téléchargement par instance, pas par
+  scan. Sans cette variable ni modèles déployés, l'OCR est indisponible en
+  production (aucun téléchargement silencieux) et tous les scans s'abstiennent :
+  voir [le scan](scan.md) et [les modèles OCR](repository.md#modèles-ocr).
 - `REPORT_EXPERT_THRESHOLD` : seuil de revue des rapports, 10 000 EUR par défaut.
 - `METRICS_TOKEN` : Bearer exigé par `GET /metrics` (Prometheus). Obligatoire en
   production, sinon l'endpoint est refusé. Voir [le monitoring](monitoring.md).
+
+## Ordre de déploiement : migrations avant le code (#225)
+
+Le code de #225 lit et écrit des colonnes créées par trois migrations. Elles
+doivent être **appliquées à la base de production avant le déploiement du
+code** (`supabase db push`, voir [la base de données](database.md)) :
+
+| Migration | Colonnes | Si le code arrive avant |
+| --- | --- | --- |
+| `20261123000100_observations_base_fiscale.sql` | `market_observations.tax_country`, `price_tax_basis`, `includes_excise` | les lectures d'observations (cave, page Marché, synthèses) échouent ou tombent en « données insuffisantes » pour toutes les cotes |
+| `20261123000200_dictionnaire_colonnes.sql` | commentaires de colonnes, notes de licence des sources (aucune colonne) | sans effet sur le code, mais le dictionnaire de la base ne correspond plus à la doc |
+| `20261123000300_cave_decision_scan.sql` | `cellar_bottles.scan_decision`, `scan_decision_reason`, `scan_wine_id`, `scan_engine`, `scan_corrected` et leurs contraintes | l'ajout d'une bouteille scannée à la cave échoue (colonnes inconnues) |
+
+Elles sont numérotées après `20261117000300_indice_espagne.sql`, dernière
+migration déjà appliquée en production : `supabase db push` refuse une
+migration plus ancienne que la dernière jouée. Toutes sont idempotentes.
+
+Ordre à suivre :
+
+1. Appliquer les migrations 20261123000100 à 20261123000300 (`supabase db push`
+   sur le projet de production), puis vérifier les colonnes :
+   `select column_name from information_schema.columns where table_name in
+   ('market_observations', 'cellar_bottles') and (column_name like 'scan_%' or
+   column_name in ('tax_country', 'price_tax_basis', 'includes_excise'));`
+   (8 lignes attendues).
+2. Définir `TESSDATA_PATH=https://tessdata.projectnaptha.com/4.0.0` sur Vercel
+   (Production et Preview).
+3. Déployer le code (fusion sur `main`).
+4. Lancer la synchronisation de la source `faits-publics`
+   (`POST /api/market/sync` avec `{ "sourceId": "faits-publics" }`, compte
+   administrateur) sans attendre le cron quotidien : les observations des
+   lignes retirées du jeu (sites non autorisés, dont Waddington's) passent à
+   `excluded` et les synthèses sont recalculées. Contrôle :
+   `select exclusion_reason, count(*) from public.market_observations where
+   source_id = 'faits-publics' group by 1;`.
+5. Les fiches de légalité relues par l'agent seul sont provisoires jusqu'au
+   **2026-12-31** : sans relecture humaine nommée d'ici là (#69, #207), la
+   synchronisation suivante exclut toutes les observations `faits-publics`
+   (voir [les faits publics](donnees-faits-publics.md#sources-et-légalité-69)).
 
 ## Erreur 503 au démarrage embarqué
 

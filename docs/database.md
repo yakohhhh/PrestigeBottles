@@ -153,7 +153,11 @@ Dans l'ordre des préfixes :
 
 Avec la CLI Supabase : `supabase link --project-ref <ref>` puis
 `supabase db push`. En local : `supabase start` puis `supabase db reset`.
-Les migrations sont idempotentes (`if not exists`, `on conflict`).
+Les migrations sont idempotentes (`if not exists`, `on conflict`). Une
+nouvelle migration doit être datée après la dernière migration appliquée en
+production (`supabase db push` refuse une version plus ancienne) ; quand le
+code lit ses colonnes, elle est jouée **avant** le déploiement du code (voir
+[l'ordre de déploiement](deployment.md#ordre-de-déploiement--migrations-avant-le-code-225)).
 
 Aucune référence produit n'est insérée par les migrations : le catalogue est
 alimenté par les administrateurs (`POST /api/products`).
