@@ -59,7 +59,7 @@ Vins (cuvée d'un producteur) du référentiel ; source unique : backend/src/mar
 | `country` | `text` | Pays, code ISO 3166-1 alpha-2. |
 | `classification` | `text` | Classement officiel quand il existe (« 1er Grand Cru Classé »), sinon null. |
 | `is_tracked` | `boolean` | Faux : la référence est conservée mais n'est plus synchronisée. |
-| `metadata` | `jsonb` | Métadonnées JSON : aliases (libellés usuels des catalogues, appariement exact), nv_allowed (cuvée vendue sans millésime), source. |
+| `metadata` | `jsonb` | Métadonnées JSON : aliases (libellés usuels des catalogues, appariement exact), agingMention (mention de vieillissement espagnole : joven, roble, crianza, reserva, gran_reserva ; absente si l'étiquette n'en porte pas), nv_allowed (cuvée vendue sans millésime), source. |
 | `created_at` | `timestamptz` | Date de création de la ligne. |
 | `updated_at` | `timestamptz` | Date de dernière modification (déclencheur touch_updated_at). |
 

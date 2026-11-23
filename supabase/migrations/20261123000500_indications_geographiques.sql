@@ -12,6 +12,8 @@
 --    « DOQ » (nom catalan) à « DOCa », les vins espagnols reçoivent leur
 --    mention de vieillissement (`metadata.agingMention`) et les 4 vins sans
 --    alias leurs libellés usuels, comme dans referentiel.data.ts.
+-- 3. Dictionnaire des données : le commentaire de `wines.metadata`
+--    (20261123000200) cite aussi la clé `agingMention`.
 --
 -- Documentation : docs/referentiel-espagne.md.
 -- Idempotent : rejouable sans effet de bord.
@@ -72,3 +74,7 @@ from (values
 ) as v(name, aliases)
 where w.slug = public.slugify(v.name) and w.country = 'ES'
   and coalesce(jsonb_array_length(w.metadata -> 'aliases'), 0) = 0;
+
+-- ─── Dictionnaire des données (docs/dictionnaire-donnees.md) ────────────────
+
+comment on column public.wines.metadata is 'Métadonnées JSON : aliases (libellés usuels des catalogues, appariement exact), agingMention (mention de vieillissement espagnole : joven, roble, crianza, reserva, gran_reserva ; absente si l''étiquette n''en porte pas), nv_allowed (cuvée vendue sans millésime), source.';
