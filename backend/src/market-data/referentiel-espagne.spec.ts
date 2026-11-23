@@ -18,6 +18,7 @@ describe('indications géographiques espagnoles (eAmbrosia × MAPA)', () => {
     expect(IG_ESPAGNE_SOURCE.url).toBe('https://ec.europa.eu/agriculture/eambrosia/geographical-indications-register/');
     expect(IG_ESPAGNE_SOURCE.retrievedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(IG_ESPAGNE_SOURCE.mapaUrl).toMatch(/^https:\/\/www\.mapa\.gob\.es\//);
+    expect(IG_ESPAGNE_SOURCE.mapaUpdatedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
   it('identifiants uniques, cohérents avec le type, sans coordonnées de groupement', () => {
@@ -32,11 +33,16 @@ describe('indications géographiques espagnoles (eAmbrosia × MAPA)', () => {
     }
   });
 
-  it('sont semées en base avec leur source (supabase/seed/referentiel.sql)', () => {
+  it('sont semées en base avec leurs deux sources datées (supabase/seed/referentiel.sql)', () => {
     const seed = readFileSync(resolve(__dirname, '../../../supabase/seed/referentiel.sql'), 'utf8');
     const section = seed.slice(seed.indexOf('insert into public.geographical_indications'));
     expect(section.match(/^ {2}\('.+', 'P(DO|GI)', '(DOCa|DO|VP|VC|VT)', 'P(DO|GI)-ES-[A-Z0-9]+', 'EUGI\d{11}', '.+'\),?$/gm)).toHaveLength(149);
     expect(section).toContain(`'${IG_ESPAGNE_SOURCE.url}', date '${IG_ESPAGNE_SOURCE.retrievedAt}'`);
+    // Le terme traditionnel et la communauté viennent du MAPA : son lien et sa date de mise à jour sont semés avec eux.
+    expect(section).toContain(`'${IG_ESPAGNE_SOURCE.mapaUrl}', date '${IG_ESPAGNE_SOURCE.mapaUpdatedAt}'`);
+    expect(section).toContain('national_list_url = excluded.national_list_url, national_list_updated_at = excluded.national_list_updated_at');
+    const migration = readFileSync(resolve(__dirname, '../../../supabase/migrations/20261123000500_indications_geographiques.sql'), 'utf8');
+    expect(migration).toMatch(/^ {2}national_list_url text,\n {2}national_list_updated_at date,$/m);
   });
 
   it('les appellations espagnoles du référentiel suivent le registre MAPA (Priorat : DOCa)', () => {

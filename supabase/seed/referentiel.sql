@@ -427,9 +427,11 @@ on conflict do nothing;
 -- Voir docs/referentiel-espagne.md.
 
 insert into public.geographical_indications
-  (country, name, gi_type, traditional_term, file_number, eambrosia_id, community, source_url, retrieved_at)
+  (country, name, gi_type, traditional_term, file_number, eambrosia_id, community, source_url, retrieved_at,
+   national_list_url, national_list_updated_at)
 select 'ES', v.name, v.gi_type, v.traditional_term, v.file_number, v.eambrosia_id, v.community,
-       'https://ec.europa.eu/agriculture/eambrosia/geographical-indications-register/', date '2026-11-22'
+       'https://ec.europa.eu/agriculture/eambrosia/geographical-indications-register/', date '2026-11-22',
+       'https://www.mapa.gob.es/es/dam/jcr%3Af9643333-ef75-4a2f-8864-afd1ade63fd1/02_vinos.pdf', date '2026-07-02'
 from (values
   -- eAmbrosia × MAPA
   ('3 Riberas', 'PGI', 'VT', 'PGI-ES-A0128', 'EUGI00000004885', 'Navarra'),
@@ -585,4 +587,5 @@ from (values
 on conflict (file_number) do update
 set name = excluded.name, gi_type = excluded.gi_type, traditional_term = excluded.traditional_term,
     eambrosia_id = excluded.eambrosia_id, community = excluded.community,
-    source_url = excluded.source_url, retrieved_at = excluded.retrieved_at;
+    source_url = excluded.source_url, retrieved_at = excluded.retrieved_at,
+    national_list_url = excluded.national_list_url, national_list_updated_at = excluded.national_list_updated_at;

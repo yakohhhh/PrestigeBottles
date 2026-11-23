@@ -51,8 +51,19 @@ Fiches de légalité `eambrosia` et `mapa`
 2026-11-23) : `autorisé`, mais **provisoires** comme toutes les fiches du
 registre, car relues par un agent seul. Elles ne valent que jusqu'au
 2026-12-31 sans relecture par une personne nommée (#69) et restent à valider
-par un juriste (#207). Tout affichage de ces données doit citer la source et
-sa date (`source_url` et `retrieved_at` de `geographical_indications`).
+par un juriste (#207). Tout affichage de ces données doit citer chacune des
+deux sources avec sa date, toutes deux stockées dans chaque ligne de
+`geographical_indications` :
+
+- eAmbrosia (nom, type, dossier, identifiant) : `source_url` et
+  `retrieved_at` (date de relevé) ;
+- MAPA (terme traditionnel et communauté) : `national_list_url` et
+  `national_list_updated_at` (date de mise à jour du PDF, exigée par le
+  RD 1495/2011, art. 7), valeurs de `IG_ESPAGNE_SOURCE.mapaUrl` et
+  `mapaUpdatedAt`.
+
+Une contrainte interdit un terme traditionnel ou une communauté sans lien
+et date de la liste nationale.
 
 ### Effectif : 149 et non 152
 

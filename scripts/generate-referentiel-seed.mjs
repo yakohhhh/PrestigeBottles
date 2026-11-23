@@ -124,9 +124,11 @@ on conflict do nothing;
 -- Voir docs/referentiel-espagne.md.
 
 insert into public.geographical_indications
-  (country, name, gi_type, traditional_term, file_number, eambrosia_id, community, source_url, retrieved_at)
+  (country, name, gi_type, traditional_term, file_number, eambrosia_id, community, source_url, retrieved_at,
+   national_list_url, national_list_updated_at)
 select 'ES', v.name, v.gi_type, v.traditional_term, v.file_number, v.eambrosia_id, v.community,
-       ${literal(IG_ESPAGNE_SOURCE.url)}, date ${literal(IG_ESPAGNE_SOURCE.retrievedAt)}
+       ${literal(IG_ESPAGNE_SOURCE.url)}, date ${literal(IG_ESPAGNE_SOURCE.retrievedAt)},
+       ${literal(IG_ESPAGNE_SOURCE.mapaUrl)}, date ${literal(IG_ESPAGNE_SOURCE.mapaUpdatedAt)}
 from (values
 ${valuesBlock([{ label: 'eAmbrosia × MAPA', items: IG_ESPAGNE }], (ig) => [
   literal(ig.name),
@@ -140,7 +142,8 @@ ${valuesBlock([{ label: 'eAmbrosia × MAPA', items: IG_ESPAGNE }], (ig) => [
 on conflict (file_number) do update
 set name = excluded.name, gi_type = excluded.gi_type, traditional_term = excluded.traditional_term,
     eambrosia_id = excluded.eambrosia_id, community = excluded.community,
-    source_url = excluded.source_url, retrieved_at = excluded.retrieved_at;
+    source_url = excluded.source_url, retrieved_at = excluded.retrieved_at,
+    national_list_url = excluded.national_list_url, national_list_updated_at = excluded.national_list_updated_at;
 `;
 
 if (process.argv.includes('--check')) {

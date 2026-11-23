@@ -4,7 +4,9 @@
 --
 -- 1. Table `geographical_indications` : AOP / IGP du registre eAmbrosia de la
 --    Commission, avec le terme traditionnel national (MAPA pour l'Espagne :
---    DOCa, DO, VP, VC, VT), la source et la date de relevé. Faits publics
+--    DOCa, DO, VP, VC, VT). Chaque source est datée : eAmbrosia (lien et date
+--    de relevé) et la liste nationale dont viennent le terme et la communauté
+--    (lien et date de mise à jour), à citer toutes deux. Faits publics
 --    seulement : aucune coordonnée des groupements de producteurs. Lignes :
 --    supabase/seed/referentiel.sql, généré depuis
 --    backend/src/market-data/ig-espagne.data.ts.
@@ -32,9 +34,18 @@ create table if not exists public.geographical_indications (
   eambrosia_id text unique,
   -- Communauté autonome (Espagne) ou région administrative.
   community text,
+  -- Registre eAmbrosia : lien et date de relevé.
   source_url text not null,
   retrieved_at date not null,
-  created_at timestamptz not null default now()
+  -- Liste nationale dont viennent traditional_term et community (Espagne :
+  -- PDF du MAPA) : lien et date de mise à jour publiée, à citer avec eux.
+  national_list_url text,
+  national_list_updated_at date,
+  created_at timestamptz not null default now(),
+  constraint geographical_indications_national_list_check check (
+    (national_list_url is null) = (national_list_updated_at is null)
+    and (national_list_url is not null or (traditional_term is null and community is null))
+  )
 );
 
 create index if not exists geographical_indications_country_idx on public.geographical_indications (country);
