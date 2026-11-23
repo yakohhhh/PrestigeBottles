@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // Script de tri du jeu « faits publics » : même calcul que le moteur (cote.ts).
 import { quotedVintages, renderRemovedCotes } from '../../../scripts/faits-publics/regles.mjs';
 import { createMarketDataServices } from '../market-data/create-services';
@@ -58,6 +58,15 @@ async function setup() {
 }
 
 describe('cote unique : parité cave / synthèse / fiche marché / script de tri (données réelles et ventes fictives)', () => {
+  // Horloge figée à NOW : sans elle, les lectures de l'horloge murale (fiche, moteur sans `asOf`)
+  // font sortir les ventes fictives de la fenêtre de 36 mois et le test casse à date fixe.
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('même base, même fourchette et mêmes ventes distinctes pour chaque vin × millésime du jeu', async () => {
     const services = await setup();
     const store = services.store as MemoryMarketStore;

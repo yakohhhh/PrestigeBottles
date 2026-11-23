@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMarketDataServices } from '../../market-data/create-services';
 import { FAITS_PUBLICS_VERSION } from '../../market-data/faits-publics.data';
 import { sourceName } from '../../market-data/registry';
@@ -56,6 +56,15 @@ async function setup() {
 }
 
 describe('MemoryObservationsSource (valorisation des caves sans Supabase)', () => {
+  // Horloge figée à NOW : le moteur appelé sans `asOf` lit l'horloge murale ; sans elle,
+  // les ventes fictives sortent de la fenêtre de 36 mois et le test casse à date fixe.
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('valorise une bouteille de cave avec les ventes synchronisées en mémoire : même cote que la page Marché', async () => {
     const { source, marketWine } = await setup();
     const engine = new MarketValuationService([source]);

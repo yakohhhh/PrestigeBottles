@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seedTestCellar, TEST_OWNER_ID } from '../bottles/testing/cellar.fixture';
 import { NotFoundException } from '@nestjs/common';
 import { BottlesService } from '../bottles/bottles.service';
@@ -150,6 +150,14 @@ describe('InsightsService (#69/#70/#73/#81)', () => {
 describe('InsightsService : un seul appariement pour la cote et le marché (#220)', () => {
   const DAY = 86_400_000;
   const NOW = new Date(`${FAITS_PUBLICS_VERSION}T12:00:00Z`);
+  // Horloge figée à NOW : InsightsService appelle le moteur sans `asOf` (horloge murale) ;
+  // sans elle, les ventes fictives sortent de la fenêtre de 36 mois et le test casse à date fixe.
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   const FAKE_RATES: Record<string, number> = {
     USD: 1.1, GBP: 0.85, CHF: 0.95, HKD: 8.6, SGD: 1.45, JPY: 160, AUD: 1.65, CAD: 1.5, CNY: 7.8, SEK: 11.4, NOK: 11.7, DKK: 7.46, NZD: 1.8, KRW: 1480, ZAR: 20,
   };
