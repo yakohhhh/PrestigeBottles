@@ -13,8 +13,9 @@
  * passent les règles de `regles.mjs`, puis sont dédoublonnées contre le jeu existant.
  *
  * Légalité (#69) : une ligne n'entre que si l'hôte de sa page a une fiche
- * `autorisé` de moins de 12 mois (`backend/src/market-data/legalite/`) ; les
- * lignes existantes dont la fiche ne l'est pas (ou plus) sont retirées à
+ * `autorisé` valide à la date `--jour` : 12 mois, ou jusqu'au 2026-12-31 pour
+ * une fiche provisoire relue par un agent seul (`backend/src/market-data/legalite/`) ;
+ * les lignes existantes dont la fiche ne l'est pas (ou plus) sont retirées à
  * l'écriture et listées dans les rejets.
  *
  * Artefacts versionnés (#200) dans `donnees/collectes/AAAA-MM/` (mois du relevé,

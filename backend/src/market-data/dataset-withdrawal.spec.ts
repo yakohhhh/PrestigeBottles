@@ -10,6 +10,8 @@ import {
 } from './dataset-withdrawal';
 import type { FaitPublic } from './faits-publics.data';
 import { MarketIngestionService } from './ingestion.service';
+import { FICHES_LEGALITE } from './legalite/fiches.data';
+import type { FicheLegalite } from './legalite/legalite';
 import { MarketSummaryService } from './market-summary.service';
 import { MarketSyncService } from './market-sync.service';
 import type { ObservationInsert } from './store';
@@ -84,6 +86,16 @@ const sale = (n: number, overrides: Partial<FaitPublic> = {}): FaitPublic => ({
   ...overrides,
 });
 const ROWS = [sale(1), sale(2), sale(3)];
+/** Fiches « autorisé », relues par une personne, des maisons fictives du test. */
+const FICHES: FicheLegalite[] = [1, 2, 3].map((n) => ({
+  ...FICHES_LEGALITE.find((fiche) => fiche.id === 'bonhams')!,
+  id: `maison-${n}`,
+  hotes: [`maison-${n}.example`],
+  decision: 'autorisé',
+  relecteur: 'Relectrice Test',
+  typeRelecteur: 'humain',
+  revue: '2026-11-01',
+}));
 
 /** Connecteur `faits-publics` dont le jeu change d'une synchronisation à l'autre. */
 class MutableFaitsPublics implements MarketConnector {
@@ -98,7 +110,7 @@ class MutableFaitsPublics implements MarketConnector {
     return [];
   }
   async fetch(ctx: Parameters<MarketConnector['fetch']>[0]): Promise<ConnectorOutput> {
-    const output = await new FaitsPublicsConnector(this.rows, VERSION).fetch(ctx);
+    const output = await new FaitsPublicsConnector(this.rows, VERSION, FICHES).fetch(ctx);
     return this.partial ? { ...output, partial: true } : output;
   }
 }

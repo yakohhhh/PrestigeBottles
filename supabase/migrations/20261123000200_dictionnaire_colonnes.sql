@@ -216,7 +216,7 @@ update public.market_sources
  where id = 'idealwine';
 
 update public.market_sources
-   set license_note = 'Faits publiés relevés par des agents de recherche puis relus, chacun avec sa page source : résultats annoncés par les maisons de ventes ou la presse, prix publics des monopoles d''État. Le jeu ne garde que les lignes des sites dont la fiche de légalité est « autorisé » (legalite/fiches.data.ts) ; une ligne qui en sort reste en base, exclue des cotes à la synchronisation suivante (excluded, motif « retirée du jeu de données de la source »). Aucun texte ni image reproduits, quelques lots par vente ; retrait sur demande d''un ayant droit.'
+   set license_note = 'Faits publiés relevés par des agents de recherche puis relus, chacun avec sa page source : résultats annoncés par les maisons de ventes ou la presse, prix publics des monopoles d''État. Le jeu ne garde que les lignes des sites dont la fiche de légalité est « autorisé » et valide le jour de la synchronisation (legalite/fiches.data.ts ; fiche relue par un agent seul : provisoire, jusqu''au 2026-12-31) ; une ligne qui en sort reste en base, exclue des cotes à la synchronisation suivante (excluded, motif « retirée du jeu de données de la source »). Aucun texte ni image reproduits, quelques lots par vente ; retrait sur demande d''un ayant droit.'
  where id = 'faits-publics';
 
 -- Base fiscale des observations (#199, migration 20261123000100).

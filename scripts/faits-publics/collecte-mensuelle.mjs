@@ -33,7 +33,7 @@ export function corpsDuTicket(mois) {
     '',
     'Rien n’est fusionné automatiquement : la PR de cette branche exige la relecture d’un responsable des données (CODEOWNERS).',
     '',
-    '- [ ] **Fiches de légalité** : revoir toute fiche de plus de 11 mois (`backend/src/market-data/legalite/fiches.data.ts`) ; aucun site sans fiche « autorisé ».',
+    '- [ ] **Fiches de légalité** : revoir toute fiche de plus de 11 mois et toute fiche provisoire (relue par un agent seul, valable jusqu’au 2026-12-31 : relecture par une personne nommée, #69, #207) (`backend/src/market-data/legalite/fiches.data.ts`) ; aucun site sans fiche « autorisé ».',
     '- [ ] **Collecte** (hors du dépôt) : relever les ventes publiées depuis le dernier relevé, au format de collecte, en notant le temps passé.',
     `- [ ] **Tri** : \`node scripts/faits-publics/mettre-a-jour.mjs --collecte <dossier> --version AAAA-MM-JJ --sortie ${dossier}\` (rapport, rejets, échantillon, gabarit de vérification, durées).`,
     `- [ ] **Vérification** par une personne qui n’a pas collecté : remplir et signer \`${dossier}/verification.json\` (statut « signé », nom, date) ; plus de 25 % non confirmé arrête l’outil (code 3).`,

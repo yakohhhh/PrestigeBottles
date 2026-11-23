@@ -1,31 +1,50 @@
 import { describe, expect, it } from 'vitest';
-import { FAITS_PUBLICS } from '../faits-publics.data';
+import { FAITS_PUBLICS, FAITS_PUBLICS_VERSION } from '../faits-publics.data';
 import { SOURCE_REGISTRY, sourceDefinition } from '../registry';
 import { FICHES_LEGALITE } from './fiches.data';
-import { ficheDeHote, finDeValidite, hoteDe, problemesFiche, verifierSource, type FicheLegalite, type VerdictSource } from './legalite';
+import {
+  estProvisoire,
+  ficheDeHote,
+  FIN_PROVISOIRE,
+  finDeValidite,
+  finDeValiditeFiche,
+  hoteDe,
+  problemesFiche,
+  verifierSource,
+  type FicheLegalite,
+  type VerdictSource,
+} from './legalite';
 
 /** Motif d'un refus (null si la source est acceptée). */
 const motif = (verdict: VerdictSource) => ('motif' in verdict ? verdict.motif : null);
 
-const today = () => new Date().toISOString().slice(0, 10);
+/**
+ * Date de contrôle du jeu : sa version (date du relevé), jamais l'horloge
+ * murale, pour que la CI ne casse pas le jour où une fiche expire. Le refus
+ * des fiches périmées à la date réelle est testé avec des dates fixes
+ * (`verifierSource`) et appliqué par l'outil et par le connecteur.
+ */
+const JOUR_DU_JEU = FAITS_PUBLICS_VERSION;
 const fiche = (overrides: Partial<FicheLegalite> = {}): FicheLegalite => ({
   ...FICHES_LEGALITE.find((f) => f.id === 'bonhams')!,
   ...overrides,
 });
+/** Fiche relue par une personne nommée : vaut 12 mois. */
+const humaine = (overrides: Partial<FicheLegalite> = {}) => fiche({ relecteur: 'Relectrice Nommée (juriste)', typeRelecteur: 'humain', ...overrides });
 
 describe('fiches de légalité des sources (#69)', () => {
-  it('chaque hôte du jeu faits-publics a une fiche « autorisé » de moins de 12 mois', () => {
+  it('chaque hôte du jeu faits-publics a une fiche « autorisé » valide à la date du jeu', () => {
     const hosts = [...new Set(FAITS_PUBLICS.map((row) => hoteDe(row.url)!))].sort();
     expect(hosts.length).toBeGreaterThan(0);
     const problems = hosts.flatMap((host) => {
-      const verdict = verifierSource(`https://${host}/`, today(), FICHES_LEGALITE);
+      const verdict = verifierSource(`https://${host}/`, JOUR_DU_JEU, FICHES_LEGALITE);
       return verdict.ok ? [] : [`${host} : ${motif(verdict)}`];
     });
     expect(problems).toEqual([]);
   });
 
   it('chaque ligne du jeu passe le contrôle de légalité', () => {
-    const refused = FAITS_PUBLICS.filter((row) => !verifierSource(row.url, today(), FICHES_LEGALITE).ok).map((row) => row.external_ref);
+    const refused = FAITS_PUBLICS.filter((row) => !verifierSource(row.url, JOUR_DU_JEU, FICHES_LEGALITE).ok).map((row) => row.external_ref);
     expect(refused).toEqual([]);
   });
 
@@ -96,7 +115,7 @@ describe('fiches de légalité des sources (#69)', () => {
 });
 
 describe('verifierSource', () => {
-  const fiches = [fiche({ revue: '2026-01-15' }), fiche({ id: 'refus', hotes: ['refus.example'], decision: 'refusé', prochaineEtape: 'aucune' })];
+  const fiches = [humaine({ revue: '2026-01-15' }), fiche({ id: 'refus', hotes: ['refus.example'], decision: 'refusé', prochaineEtape: 'aucune' })];
 
   it('accepte un hôte couvert, avec ou sans www., pendant 12 mois', () => {
     expect(verifierSource('https://www.bonhams.com/auction/1/lot/2', '2026-11-12', fiches).ok).toBe(true);
@@ -117,6 +136,34 @@ describe('verifierSource', () => {
     expect(verifierSource('pas une url', '2026-11-12', fiches).ok).toBe(false);
   });
 
+  it('fiche relue par un agent seul : provisoire, valable jusqu’au 2026-12-31 inclus, puis refusée', () => {
+    const agent = [fiche({ revue: '2026-11-12' })];
+    expect(FIN_PROVISOIRE).toBe('2026-12-31');
+    expect(estProvisoire(agent[0])).toBe(true);
+    expect(finDeValiditeFiche(agent[0])).toBe('2027-01-01');
+    expect(verifierSource('https://www.bonhams.com/x', '2026-12-31', agent).ok).toBe(true);
+    const expired = verifierSource('https://www.bonhams.com/x', '2027-01-01', agent);
+    expect(expired).toMatchObject({ ok: false });
+    expect(motif(expired)).toBe("fiche bonhams provisoire (relue par un agent seul), valable jusqu'au 2026-12-31 : relecture humaine à faire (#69, #207)");
+    // Relue par une personne nommée : 12 mois à compter de la revue.
+    const human = [humaine({ revue: '2026-11-12' })];
+    expect(estProvisoire(human[0])).toBe(false);
+    expect(finDeValiditeFiche(human[0])).toBe('2027-11-12');
+    expect(verifierSource('https://www.bonhams.com/x', '2027-11-11', human).ok).toBe(true);
+    expect(motif(verifierSource('https://www.bonhams.com/x', '2027-11-12', human))).toContain('plus de 12 mois');
+    // Une revue d'agent plus ancienne garde la limite des 12 mois si elle tombe avant.
+    expect(finDeValiditeFiche(fiche({ revue: '2025-12-01' }))).toBe('2026-12-01');
+  });
+
+  it('toutes les fiches du registre sont relues par l’agent seul : provisoires, aucune ne vaut 12 mois (#69, #207)', () => {
+    for (const f of FICHES_LEGALITE) {
+      expect([f.id, f.typeRelecteur]).toEqual([f.id, 'agent']);
+      expect([f.id, finDeValiditeFiche(f)]).toEqual([f.id, '2027-01-01']);
+    }
+    // Au lendemain de la fin provisoire, plus aucune ligne du jeu n'est acceptée.
+    expect(FAITS_PUBLICS.filter((row) => verifierSource(row.url, '2027-01-01', FICHES_LEGALITE).ok)).toEqual([]);
+  });
+
   it('trouve la fiche d’un hôte', () => {
     expect(ficheDeHote('WWW.Bonhams.com', fiches)?.id).toBe('bonhams');
     expect(ficheDeHote('', fiches)).toBeNull();
@@ -128,5 +175,9 @@ describe('verifierSource', () => {
     expect(problemesFiche(fiche({ reserveTdm: { constat: 'tdmrep', reserve: true } }))).toContain('autorisé malgré une réserve TDM non levée');
     expect(problemesFiche(fiche({ decision: 'à demander', prochaineEtape: null }))).toContain('prochaine étape manquante');
     expect(problemesFiche(fiche({ hotes: ['www.bonhams.com'] }))).toContain('hôte non normalisé');
+    // « humain » exige une personne nommée : un agent ou une relecture « à faire » restent provisoires.
+    expect(problemesFiche(fiche({ typeRelecteur: 'humain' }))).toContain('relecteur humain non nommé');
+    expect(problemesFiche(humaine())).toEqual([]);
+    expect(problemesFiche(fiche({ typeRelecteur: 'personne' as FicheLegalite['typeRelecteur'] }))).toContain('type de relecteur');
   });
 });

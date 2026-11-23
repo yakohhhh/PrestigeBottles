@@ -182,9 +182,26 @@ Chaque site d'où vient une ligne a une **fiche de légalité**
 lecture, clause citée dans sa langue), robots.txt, réserve de fouille de
 textes et de données (`/.well-known/tdmrep.json`, en-tête et balise
 `tdm-reservation`, clause des conditions), volume, mode de collecte, données
-personnelles, réaffichage, décision, relecteur et date de revue. Lectures du
-2026-11-12 par un agent (texte des pages extrait puis recherché mot pour mot) ;
-**relecture humaine à faire** et décisions **à valider par un juriste**.
+personnelles, réaffichage, décision, relecteur (et son type) et date de revue.
+Lectures du 2026-11-12 par un agent (texte des pages extrait puis recherché mot
+pour mot) ; **relecture humaine à faire** et décisions **à valider par un
+juriste**.
+
+**Fiches provisoires** (revue de #225). Une fiche relue par un agent seul
+(`typeRelecteur: 'agent'` : toutes les fiches au 2026-11-23) ne vaut pas
+12 mois : elle est **provisoire** et ne vaut que jusqu'au **2026-12-31**
+inclus (`FIN_PROVISOIRE`, `finDeValiditeFiche` dans `legalite.ts`).
+`verifierSource` la refuse ensuite (« fiche … provisoire (relue par un agent
+seul) ») dans l'outil (`mettre-a-jour.mjs`) comme à chaque synchronisation :
+le connecteur `faits-publics` contrôle chaque ligne à la date du jour, refuse
+celles dont la fiche n'est plus valide (`source_sans_fiche_valide`) et les
+retire du jeu déclaré, ce qui exclut leurs observations en base (« Lignes
+retirées du jeu »). Sans relecture humaine d'ici là, **toutes** les lignes
+sortent des cotes le 2027-01-01. Une fiche ne vaut 12 mois qu'une fois relue
+par une personne nommée dans `relecteur` (`typeRelecteur: 'humain'`, refusé par
+`problemesFiche` si le relecteur est un agent ou « à faire »), idéalement avec
+l'avis d'un juriste : relecture assignée dans #69 (registre des sources) et
+#207 (validation par un juriste).
 
 Règle de décision (`legalite.ts`) : `autorisé` si les conditions ont été lues
 (ou leur absence constatée) sans clause interdisant la collecte automatisée,
@@ -193,9 +210,11 @@ les pages lues et s'il n'y a pas de réserve TDM ; `à demander` si les
 conditions sont illisibles, si ces usages sont soumis à autorisation, ou en
 cas de réserve TDM ; `refusé` si une clause les interdit sans voie
 d'autorisation ; `exclu` par choix du projet. Une fiche `autorisé` vaut
-12 mois ; ensuite, `mettre-a-jour.mjs` refuse le site jusqu'à une nouvelle
-revue. Le test `legalite.spec.ts` échoue si une ligne du jeu vient d'un site
-sans fiche `autorisé` valide.
+12 mois (provisoire : jusqu'au 2026-12-31) ; ensuite, `mettre-a-jour.mjs` et
+le connecteur refusent le site jusqu'à une nouvelle revue. Le test
+`legalite.spec.ts` échoue si une ligne du jeu vient d'un site sans fiche
+`autorisé` valide **à la date du jeu** (`FAITS_PUBLICS_VERSION`) : la CI ne
+dépend pas de l'horloge ; l'échéance des fiches est testée à dates fixes.
 
 Les 24 sites du relevé du 2026-11-01 (546 lignes) :
 

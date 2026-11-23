@@ -24,10 +24,18 @@
  *   n'est plus une source de vin).
  *
  * Une fiche `autorisé` vaut 12 mois à compter de sa revue : au-delà, la
- * source est refusée par l'outil de collecte jusqu'à une nouvelle revue.
+ * source est refusée par l'outil de collecte et par le connecteur jusqu'à une
+ * nouvelle revue.
+ *
+ * Une fiche relue par un agent seul (`typeRelecteur: 'agent'`) est
+ * PROVISOIRE : elle ne vaut pas 12 mois mais au plus jusqu'au
+ * `FIN_PROVISOIRE` (2026-12-31) inclus, le temps de la relecture par une
+ * personne nommée (#69, #207). `verifierSource` la refuse ensuite.
  */
 
 export type DecisionLegalite = 'autorisé' | 'à demander' | 'refusé' | 'exclu';
+/** Qui a relu la fiche : un agent seul (fiche provisoire) ou une personne nommée. */
+export type TypeRelecteur = 'agent' | 'humain';
 export type ModeCollecte = 'manuel' | 'agent' | 'API' | 'flux';
 /** Usage de la source dans le produit. */
 export type PerimetreSource = 'faits-publics' | 'connecteur' | 'referentiel' | 'espagne';
@@ -84,13 +92,26 @@ export interface FicheLegalite {
   /** Prochaine étape et tickets liés (#195 : demandes d'accès). */
   prochaineEtape: string | null;
   relecteur: string;
-  /** Date de la revue (AAAA-MM-JJ) : une fiche `autorisé` vaut 12 mois. */
+  /** `agent` : relecture par un agent seul, fiche provisoire (`FIN_PROVISOIRE`) ; `humain` : personne nommée dans `relecteur`. */
+  typeRelecteur: TypeRelecteur;
+  /** Date de la revue (AAAA-MM-JJ) : une fiche `autorisé` vaut 12 mois (provisoire : jusqu'au `FIN_PROVISOIRE`). */
   revue: string;
   validationJuridique: 'à valider par un juriste' | 'validé';
 }
 
 /** Durée de validité d'une fiche `autorisé`, en mois. */
 export const VALIDITE_MOIS = 12;
+
+/**
+ * Dernier jour de validité d'une fiche relue par un agent seul (revue de
+ * #225) : la relecture humaine est attendue avant (tickets #69 et #207).
+ */
+export const FIN_PROVISOIRE = '2026-12-31';
+
+/** Fiche provisoire : relue par un agent seul, sans personne nommée. */
+export function estProvisoire(fiche: Pick<FicheLegalite, 'typeRelecteur'>): boolean {
+  return fiche.typeRelecteur !== 'humain';
+}
 
 /** Hôte normalisé (minuscules, sans « www. ») d'une URL ou d'un nom d'hôte. */
 export function hoteDe(urlOuHote: string): string | null {
@@ -109,17 +130,37 @@ export function ficheDeHote(hote: string, fiches: readonly FicheLegalite[]): Fic
   return fiches.find((fiche) => fiche.hotes.includes(wanted)) ?? null;
 }
 
-/** Date de fin de validité d'une revue (revue + 12 mois). */
+/** Date de fin de validité d'une revue (revue + 12 mois) : premier jour où elle ne vaut plus. */
 export function finDeValidite(revue: string): string {
   const [year, month, day] = revue.split('-').map(Number);
   return new Date(Date.UTC(year, month - 1 + VALIDITE_MOIS, day)).toISOString().slice(0, 10);
+}
+
+/** Lendemain d'un jour AAAA-MM-JJ. */
+function lendemain(jour: string): string {
+  const [year, month, day] = jour.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+}
+
+/**
+ * Premier jour où la fiche ne vaut plus : revue + 12 mois ; fiche provisoire,
+ * au plus tard le lendemain du `FIN_PROVISOIRE`.
+ */
+export function finDeValiditeFiche(fiche: Pick<FicheLegalite, 'revue' | 'typeRelecteur'>): string {
+  const douzeMois = finDeValidite(fiche.revue);
+  if (!estProvisoire(fiche)) return douzeMois;
+  const provisoire = lendemain(FIN_PROVISOIRE);
+  return douzeMois < provisoire ? douzeMois : provisoire;
 }
 
 export type VerdictSource = { ok: true; fiche: FicheLegalite } | { ok: false; motif: string; fiche: FicheLegalite | null };
 
 /**
  * Une page peut-elle entrer dans le jeu à la date `jour` (AAAA-MM-JJ) ? Il
- * faut une fiche `autorisé` couvrant son hôte, revue depuis moins de 12 mois.
+ * faut une fiche `autorisé` couvrant son hôte, revue depuis moins de 12 mois
+ * et, si elle n'a été relue que par un agent, au plus tard le `FIN_PROVISOIRE`.
+ * Appelée par l'outil de collecte (`mettre-a-jour.mjs`) et, à chaque
+ * synchronisation, par le connecteur `faits-publics` (date du jour).
  */
 export function verifierSource(url: string, jour: string, fiches: readonly FicheLegalite[]): VerdictSource {
   const hote = hoteDe(url);
@@ -128,6 +169,9 @@ export function verifierSource(url: string, jour: string, fiches: readonly Fiche
   if (!fiche) return { ok: false, motif: `aucune fiche de légalité pour ${hote}`, fiche: null };
   if (fiche.decision !== 'autorisé') return { ok: false, motif: `fiche ${fiche.id} : ${fiche.decision}`, fiche };
   if (jour >= finDeValidite(fiche.revue)) return { ok: false, motif: `fiche ${fiche.id} revue le ${fiche.revue}, plus de ${VALIDITE_MOIS} mois`, fiche };
+  if (jour >= finDeValiditeFiche(fiche)) {
+    return { ok: false, motif: `fiche ${fiche.id} provisoire (relue par un agent seul), valable jusqu'au ${FIN_PROVISOIRE} : relecture humaine à faire (#69, #207)`, fiche };
+  }
   return { ok: true, fiche };
 }
 
@@ -137,6 +181,9 @@ export function problemesFiche(fiche: FicheLegalite): string[] {
   const day = /^\d{4}-\d{2}-\d{2}$/;
   if (!/^[a-z0-9-]+$/.test(fiche.id)) out.push('id');
   if (!fiche.nom || !fiche.editeur || !fiche.pays || !fiche.nature || !fiche.motif || !fiche.relecteur) out.push('champ vide');
+  if (fiche.typeRelecteur !== 'agent' && fiche.typeRelecteur !== 'humain') out.push('type de relecteur');
+  // Une relecture humaine nomme la personne : un agent ou un « à faire » laisse la fiche provisoire.
+  if (fiche.typeRelecteur === 'humain' && /agent|claude|à faire/i.test(fiche.relecteur)) out.push('relecteur humain non nommé');
   if (!day.test(fiche.revue) || !day.test(fiche.cgu.lu)) out.push('date');
   if (fiche.cgu.url !== null && !/^https:\/\//.test(fiche.cgu.url)) out.push('URL des conditions');
   if (fiche.hotes.some((hote) => hote !== hoteDe(hote))) out.push('hôte non normalisé');
