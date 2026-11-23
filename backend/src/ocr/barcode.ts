@@ -2,9 +2,12 @@ import sharp from 'sharp';
 import {
   BarcodeFormat,
   BinaryBitmap,
+  ChecksumException,
   DecodeHintType,
+  FormatException,
   HybridBinarizer,
   MultiFormatReader,
+  NotFoundException,
   RGBLuminanceSource,
 } from '@zxing/library';
 
@@ -20,8 +23,22 @@ export function isValidGtin(code: string): boolean {
   return (10 - (sum % 10)) % 10 === check;
 }
 
-/** Exceptions « normales » de zxing : aucun code, clé ou format invalide dans la variante. */
-const READER_EXCEPTIONS = new Set(['NotFoundException', 'ChecksumException', 'FormatException']);
+/**
+ * Exceptions « normales » de zxing : aucun code, clé ou format invalide dans la
+ * variante. Reconnues par leur genre (`static kind`, lu par `getKind()`), une
+ * chaîne écrite dans la bibliothèque : `error.name` et le nom des classes sont
+ * raccourcis par la minification, et `instanceof` échoue déjà dans zxing 0.23
+ * (d'où cet avertissement « non-ReaderException »).
+ */
+const READER_EXCEPTION_KINDS = new Set([NotFoundException.kind, ChecksumException.kind, FormatException.kind]);
+
+/** Genre zxing d'une erreur (`getKind()`, à défaut `kind` de sa classe), sinon null. */
+export function zxingKind(error: unknown): string | null {
+  if (!(error instanceof Error)) return null;
+  const getKind = (error as { getKind?: unknown }).getKind;
+  const kind = typeof getKind === 'function' ? getKind.call(error) : (error.constructor as { kind?: unknown } | undefined)?.kind;
+  return typeof kind === 'string' ? kind : null;
+}
 
 /**
  * Avertissement émis par @zxing/library 0.23 (`MultiFormatReader.decodeInternal`)
@@ -34,8 +51,7 @@ export function isZxingNotFoundWarning(args: unknown[]): boolean {
   return (
     typeof message === 'string' &&
     message.startsWith('MultiFormatReader: non-ReaderException from reader') &&
-    error instanceof Error &&
-    READER_EXCEPTIONS.has(error.name)
+    READER_EXCEPTION_KINDS.has(zxingKind(error) ?? '')
   );
 }
 

@@ -1,6 +1,7 @@
 import sharp from 'sharp';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { decodeBarcode, isValidGtin, isZxingNotFoundWarning, withoutZxingNotFoundWarnings } from './barcode';
+import { ChecksumException, NotFoundException } from '@zxing/library';
+import { decodeBarcode, isValidGtin, isZxingNotFoundWarning, withoutZxingNotFoundWarnings, zxingKind } from './barcode';
 import { ean13Modules, renderEan13 } from './testing/ean13';
 
 /** Clé de contrôle GS1 ajoutée à 12 chiffres. */
@@ -44,7 +45,7 @@ describe('decodeBarcode — avertissements de @zxing/library 0.23 (#224)', () =>
 
   it('laisse passer les autres avertissements émis pendant le décodage', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const notFound = Object.assign(new Error('aucun code'), { name: 'NotFoundException' });
+    const notFound = new NotFoundException('aucun code');
     withoutZxingNotFoundWarnings(() => {
       console.warn('MultiFormatReader: non-ReaderException from reader:', notFound);
       console.warn('autre journal applicatif');
@@ -64,11 +65,24 @@ describe('decodeBarcode — avertissements de @zxing/library 0.23 (#224)', () =>
   });
 
   it('ne reconnaît que le message précis de zxing', () => {
-    const notFound = Object.assign(new Error(''), { name: 'NotFoundException' });
+    const notFound = new NotFoundException();
     expect(isZxingNotFoundWarning(['MultiFormatReader: non-ReaderException from reader:', notFound])).toBe(true);
+    expect(isZxingNotFoundWarning(['MultiFormatReader: non-ReaderException from reader:', new ChecksumException()])).toBe(true);
     expect(isZxingNotFoundWarning(['Autre message', notFound])).toBe(false);
     expect(isZxingNotFoundWarning(['MultiFormatReader: non-ReaderException from reader:', new RangeError('x')])).toBe(false);
     expect(isZxingNotFoundWarning(['MultiFormatReader: non-ReaderException from reader:'])).toBe(false);
+  });
+
+  it('reconnaît le genre zxing, pas le nom de l’erreur que la minification raccourcit (revue de #225)', () => {
+    const minified = new NotFoundException();
+    Object.defineProperty(minified, 'name', { value: 'e' });
+    expect(zxingKind(minified)).toBe('NotFoundException');
+    expect(isZxingNotFoundWarning(['MultiFormatReader: non-ReaderException from reader:', minified])).toBe(true);
+    // Une erreur qui porte seulement le nom, sans genre zxing, reste journalisée.
+    const impostor = Object.assign(new Error('x'), { name: 'NotFoundException' });
+    expect(zxingKind(impostor)).toBeNull();
+    expect(isZxingNotFoundWarning(['MultiFormatReader: non-ReaderException from reader:', impostor])).toBe(false);
+    expect(zxingKind('NotFoundException')).toBeNull();
   });
 });
 
