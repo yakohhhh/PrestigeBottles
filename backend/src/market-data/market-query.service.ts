@@ -162,7 +162,7 @@ export function mapObservation(row: Row): MarketObservation {
     lotNumber: str(row.lot_number),
     url: str(row.url),
     provenance: str(row.provenance),
-    // Base fiscale (#199) : colonnes de la migration 20261112000100, sinon déduite (lignes antérieures).
+    // Base fiscale (#199) : colonnes de la migration 20261123000100, sinon déduite (lignes antérieures).
     ...taxRegimeOf({
       kind: String(row.kind),
       includesVat: typeof row.includes_vat === 'boolean' ? row.includes_vat : null,

@@ -117,7 +117,7 @@ La bouteille n'est enregistrée qu'après validation dans le formulaire ;
 l'ajout direct `/scan-and-add` a été retiré. La décision, sa raison, le vin
 retenu, le moteur de lecture et le fait que l'utilisateur a corrigé la
 proposition sont gardés sur la bouteille (`cellar_bottles.scan_*`,
-migration `20261112000300_cave_decision_scan.sql`) pour mesurer les erreurs
+migration `20261123000300_cave_decision_scan.sql`) pour mesurer les erreurs
 sur des scans réels.
 
 ### Calibrage provisoire (corpus synthétique)

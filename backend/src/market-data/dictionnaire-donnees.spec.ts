@@ -10,7 +10,7 @@ const migrations = readdirSync(join(root, 'supabase/migrations'))
   .sort()
   .map((name) => readFileSync(join(root, 'supabase/migrations', name), 'utf8'));
 const doc = readFileSync(join(root, 'docs/dictionnaire-donnees.md'), 'utf8');
-const dictionary = readFileSync(join(root, 'supabase/migrations/20261112000200_dictionnaire_colonnes.sql'), 'utf8');
+const dictionary = readFileSync(join(root, 'supabase/migrations/20261123000200_dictionnaire_colonnes.sql'), 'utf8');
 
 /** Tables couvertes : celles qui portent un `comment on table` dans la migration du dictionnaire. */
 const covered = [...dictionary.matchAll(/comment on table public\.([a-z0-9_]+) is/g)].map((m) => m[1]);

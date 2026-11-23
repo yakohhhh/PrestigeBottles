@@ -35,7 +35,7 @@ export interface CellarBottleRow {
   barcode?: string | null;
   condition: BottleCondition | null;
   custody: BottleCustody | null;
-  /** Trace du scan (#209, migration 20261112000300). */
+  /** Trace du scan (#209, migration 20261123000300). */
   scan_decision?: ScanOutcome | null;
   scan_decision_reason?: string | null;
   scan_wine_id?: string | null;
@@ -120,7 +120,7 @@ export function bottleToRow(bottle: Bottle): CellarBottleRow {
     condition: bottle.condition ?? null,
     custody: bottle.custody ?? null,
     // Colonnes du scan écrites seulement quand elles sont renseignées : une
-    // base sans la migration 20261112000300 accepte toujours les saisies manuelles.
+    // base sans la migration 20261123000300 accepte toujours les saisies manuelles.
     ...(bottle.scanDecision ? { scan_decision: bottle.scanDecision } : {}),
     ...(bottle.scanDecisionReason ? { scan_decision_reason: bottle.scanDecisionReason } : {}),
     ...(bottle.scanWineId ? { scan_wine_id: bottle.scanWineId } : {}),

@@ -111,7 +111,7 @@ reports/                       # rapports + contre-signature expert (#78)
 - **Champs** : chaque observation porte `tax_country` (pays dont la fiscalité
   s'applique, lieu de vente ; null in bond), `price_tax_basis` (`ttc`, `ht`,
   `in_bond` — hors droits et TVA —, `inconnu`) et `includes_excise`
-  (migration `20261112000100_observations_base_fiscale.sql`, reprise des
+  (migration `20261123000100_observations_base_fiscale.sql`, reprise des
   lignes existantes depuis `includes_vat`). Règle unique `taxRegimeOf`
   (`cote.ts`), appliquée au schéma canonique, à l'API (`MarketObservation`)
   et aux lignes antérieures à la migration.

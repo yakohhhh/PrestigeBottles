@@ -219,7 +219,7 @@ update public.market_sources
    set license_note = 'Faits publiés relevés par des agents de recherche puis relus, chacun avec sa page source : résultats annoncés par les maisons de ventes ou la presse, prix publics des monopoles d''État. Seulement depuis les sites dont la fiche de légalité est « autorisé » (legalite/fiches.data.ts) ; aucun texte ni image reproduits, quelques lots par vente ; retrait sur demande d''un ayant droit.'
  where id = 'faits-publics';
 
--- Base fiscale des observations (#199, migration 20261112000100).
+-- Base fiscale des observations (#199, migration 20261123000100).
 comment on column public.market_observations.tax_country is 'Pays dont la fiscalité s''applique au prix (lieu de vente, ISO 3166-1 alpha-2) ; null : inconnu.';
 comment on column public.market_observations.price_tax_basis is 'Base fiscale du prix : ttc, ht, in_bond ou inconnu. Seuls les prix TTC entrent dans la cote (#199).';
 comment on column public.market_observations.includes_excise is 'Accises comprises dans le prix ? (prix de détail TTC : oui ; in bond : non ; null : non publié).';

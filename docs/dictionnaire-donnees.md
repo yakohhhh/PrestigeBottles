@@ -4,7 +4,7 @@
 
 Tables principales du référentiel et des données de marché, telles que les décrivent les
 commentaires `comment on table` / `comment on column` des migrations
-(`supabase/migrations/20261112000200_dictionnaire_colonnes.sql` pour l’essentiel).
+(`supabase/migrations/20261123000200_dictionnaire_colonnes.sql` pour l’essentiel).
 Pour modifier une description : changer le commentaire dans une nouvelle migration, puis
 relancer le script ; `backend/src/market-data/dictionnaire-donnees.spec.ts` échoue si une
 colonne n’est pas commentée ou si cette page diffère des commentaires.
