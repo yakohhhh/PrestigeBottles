@@ -1,6 +1,7 @@
+import * as os from 'os';
 import * as path from 'path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_OCR_LANGS, ocrLangs, REMOTE_TESSDATA, resolveTessdata } from './tesseract-config';
+import { DEFAULT_OCR_LANGS, isRemoteTessdata, ocrLangs, REMOTE_TESSDATA, resolveTessdata } from './tesseract-config';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -32,6 +33,29 @@ describe('resolveTessdata', () => {
   it('utilise TESSDATA_PATH explicite (URL)', () => {
     expect(resolveTessdata(langs, { env: { TESSDATA_PATH: REMOTE_TESSDATA, NODE_ENV: 'production' }, localDirs: [], exists: () => false }))
       .toMatchObject({ available: 'oui', langPath: REMOTE_TESSDATA, gzip: true, source: 'configuree' });
+  });
+
+  it('accepte l’URL de production sur Vercel et met les modèles en cache dans le dossier temporaire (revue de #225)', () => {
+    const env = { TESSDATA_PATH: 'https://tessdata.projectnaptha.com/4.0.0', VERCEL: '1', NODE_ENV: 'production' };
+    expect(REMOTE_TESSDATA).toBe('https://tessdata.projectnaptha.com/4.0.0');
+    expect(resolveTessdata(langs, { env, localDirs: ['/var/task'], exists: () => false, tmpdir: () => '/tmp' })).toEqual({
+      available: 'oui',
+      langPath: 'https://tessdata.projectnaptha.com/4.0.0',
+      cachePath: '/tmp',
+      gzip: true,
+      source: 'configuree',
+    });
+    // Par défaut, le dossier temporaire du système (`/tmp` sur Vercel), jamais le répertoire courant.
+    const resolution = resolveTessdata(langs, { env, localDirs: [], exists: () => false });
+    expect(resolution).toMatchObject({ cachePath: os.tmpdir() });
+    expect(resolution).not.toMatchObject({ cachePath: process.cwd() });
+  });
+
+  it('URL avec barre finale ou en http : même source, cache temporaire', () => {
+    expect(resolveTessdata(langs, { env: { TESSDATA_PATH: ' https://tessdata.projectnaptha.com/4.0.0/ ' }, localDirs: [], tmpdir: () => '/tmp' }))
+      .toMatchObject({ langPath: 'https://tessdata.projectnaptha.com/4.0.0', cachePath: '/tmp' });
+    expect(isRemoteTessdata('HTTP://miroir.example/tessdata')).toBe(true);
+    expect(isRemoteTessdata('/opt/tessdata')).toBe(false);
   });
 
   it('utilise TESSDATA_PATH explicite (dossier de .traineddata)', () => {

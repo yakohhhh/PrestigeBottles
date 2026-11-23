@@ -28,7 +28,7 @@ et propose une fiche à vérifier avant l'ajout en cave. Code : `backend/src/ocr
 | Variable | Rôle |
 | --- | --- |
 | `OCR_LANGS` | Langues Tesseract, défaut `spa+fra+eng`. Valeur invalide : défaut. |
-| `TESSDATA_PATH` | Dossier ou URL des modèles `.traineddata` : choix explicite de la source. |
+| `TESSDATA_PATH` | Dossier ou URL des modèles `.traineddata` : choix explicite de la source. Production : `https://tessdata.projectnaptha.com/4.0.0` (spa, fra, eng) ; une URL met les modèles en cache dans `os.tmpdir()` (`/tmp` sur Vercel). |
 | `OLLAMA_SCAN_MODEL` / `OLLAMA_MODEL` | Modèle Ollama du scan. **Sans l'une de ces variables, aucun appel Ollama.** Il n'y a plus de modèle par défaut (`kimi-k2.5:cloud`, retiré le 31/07/2026). |
 | `OLLAMA_URL` | Adresse Ollama ; obligatoire sur Vercel pour utiliser Ollama. |
 
@@ -36,7 +36,13 @@ Modèles Tesseract : voir [fichiers versionnés](repository.md#modèles-ocr).
 En production (`NODE_ENV=production` ou Vercel), sans `TESSDATA_PATH` ni
 modèles locaux, **aucun téléchargement silencieux au démarrage à froid** :
 Tesseract est déclaré indisponible (journal d'erreur explicite), le scan
-revient sans texte et la fiche reste à saisir.
+revient sans texte et la fiche reste à saisir. Avec une URL
+(`TESSDATA_PATH=https://tessdata.projectnaptha.com/4.0.0`, valeur de
+production), chaque modèle est téléchargé une fois par instance puis lu dans
+`os.tmpdir()` : le système de fichiers de Vercel n'est inscriptible que dans
+`/tmp`, et sans ce cache tesseract.js retéléchargerait les modèles à chaque
+scan (`tesseract-config.ts`, tests `tesseract-config.spec.ts` et
+`ocr.tesseract.spec.ts`).
 
 ## Étiquettes espagnoles (#208)
 
