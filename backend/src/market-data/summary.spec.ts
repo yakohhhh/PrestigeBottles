@@ -56,7 +56,7 @@ describe('synthèse de marché par millésime', () => {
       last_sale_eur: 900,
       auction_results_12m: 1,
     });
-    expect(summary.insufficient_reason).toMatch(/1 vente\(s\) conclue\(s\).*minimum 3/);
+    expect(summary.insufficient_reason).toMatch(/1 lot vendu d'une seule vente.*minimum 3 lots et 3 ventes distinctes/);
     expect(valuation.comparables_count).toBe(1);
   });
 

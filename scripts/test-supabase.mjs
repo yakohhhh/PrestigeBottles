@@ -86,7 +86,18 @@ async function confirmationLink(email) {
   throw new Error('Local confirmation email was not captured');
 }
 
+/** Valuation history (#225 review): comparables copy sale facts; only the server (secret key) may read them. */
+async function assertValuationComparablesHidden(client, who) {
+  const hidden = await client.from('wine_valuations').select('comparables').limit(1);
+  assert.equal(hidden.error?.code, '42501', `wine_valuations.comparables must not be readable by ${who}`);
+  const visible = await client.from('wine_valuations').select('id, as_of, basis, estimate_mid, comparables_count, sources').limit(1);
+  assert.equal(visible.error, null, `wine_valuations public columns must stay readable by ${who}`);
+}
+
 try {
+  await assertValuationComparablesHidden(createClient(local.API_URL, key, { auth: { persistSession: false, autoRefreshToken: false } }), 'anon');
+  assert.equal((await admin.from('wine_valuations').select('comparables').limit(1)).error, null, 'The server must still read comparables');
+
   for (const mode of ['embedded', 'nest']) {
     await start(mode);
     const page = browser();
@@ -126,6 +137,7 @@ try {
     // User-writable metadata cannot turn a member into an administrator.
     const authenticated = createClient(local.API_URL, key, { auth: { persistSession: false, autoRefreshToken: false } });
     assert.equal((await authenticated.auth.setSession({ access_token: page.session().access_token, refresh_token: page.session().refresh_token })).error, null);
+    await assertValuationComparablesHidden(authenticated, 'a member');
     assert.equal((await authenticated.auth.updateUser({ data: { role: 'admin' } })).error, null);
     assert.equal((await page.request('/backend-api/admin/stats')).status, 403);
 

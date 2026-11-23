@@ -1,5 +1,12 @@
 import type { WineFlavorProfile, WineProfile, WineProfileCandidate, WineProfileRequest, WineProfileStatus } from './contract';
-import { GrapemindsClient, grapemindsTextLanguage, type GrapemindsSearchItem, type GrapemindsText, type GrapemindsWine } from './connectors/grapeminds';
+import {
+  GRAPEMINDS_DEFAULT_LANG,
+  GrapemindsClient,
+  grapemindsTextLanguage,
+  type GrapemindsSearchItem,
+  type GrapemindsText,
+  type GrapemindsWine,
+} from './connectors/grapeminds';
 import { pickGrapemindsMatch } from './connectors/grapeminds-match';
 
 const ATTRIBUTION = { label: 'Données grapeminds', url: 'https://grapeminds.eu' } as const;
@@ -13,20 +20,20 @@ const STATUS_MESSAGES: Record<Exclude<WineProfileStatus, 'ok'>, string> = {
   indisponible: 'grapeminds est momentanément indisponible : réessayez plus tard.',
 };
 
-/** Textes grapeminds : chaîne, objet `{ text, language }` ou tableau de ces objets (français préféré). */
-function textsOf(value: GrapemindsText | GrapemindsText[] | undefined): string[] {
+/** Textes grapeminds : chaîne, objet `{ text, language }` ou tableau de ces objets (langue demandée préférée). */
+function textsOf(value: GrapemindsText | GrapemindsText[] | undefined, lang: string): string[] {
   if (value === null || value === undefined) return [];
   const items = Array.isArray(value) ? value : [value];
-  const french = items.filter((item) => typeof item === 'object' && item !== null && item.language === 'fr');
-  const chosen = french.length > 0 ? french : items;
+  const preferred = items.filter((item) => typeof item === 'object' && item !== null && item.language === lang);
+  const chosen = preferred.length > 0 ? preferred : items;
   return chosen
     .map((item) => (typeof item === 'string' ? item : (item?.text ?? item?.text_long ?? '')))
     .map((text) => (typeof text === 'string' ? text.trim() : ''))
     .filter(Boolean);
 }
 
-function firstText(value: GrapemindsText | GrapemindsText[] | undefined): string | null {
-  return textsOf(value)[0] ?? null;
+function firstText(value: GrapemindsText | GrapemindsText[] | undefined, lang: string): string | null {
+  return textsOf(value, lang)[0] ?? null;
 }
 
 function flavorProfileOf(wine: GrapemindsWine): WineFlavorProfile | null {
@@ -58,6 +65,8 @@ export class WineProfileService {
 
   async profile(request: WineProfileRequest): Promise<WineProfile> {
     if (!this.client.configured()) return this.empty('non-configure');
+    // Langue de l'utilisateur : textes, fenêtre et cache grapeminds dans cette langue.
+    const lang = request.lang ?? GRAPEMINDS_DEFAULT_LANG;
 
     let candidates: WineProfileCandidate[] = [];
     let wineId: number;
@@ -68,7 +77,7 @@ export class WineProfileService {
       confidence = 'choisi';
     } else {
       const query = [request.producer, request.name].filter((part) => part && part.trim()).join(' ');
-      const search = await this.client.search(query, 10);
+      const search = await this.client.search(query, 10, lang);
       if (search.status !== 'ok') return this.empty(search.status, search.message);
       const match = pickGrapemindsMatch({ name: request.name, producer: request.producer, appellation: request.appellation }, search.data ?? []);
       candidates = match.candidates.map(({ item }) => candidateOf(item));
@@ -86,17 +95,20 @@ export class WineProfileService {
       confidence = match.confidence;
     }
 
-    const wine = await this.client.wine(wineId);
+    const wine = await this.client.wine(wineId, lang);
     if (wine.status !== 'ok' || !wine.data) {
       return { ...this.empty(wine.status === 'ok' ? 'introuvable' : wine.status, wine.message), candidates };
     }
     const data = wine.data;
-    const { drinkWindow, drinkWindowNote } = await this.drinkWindow(data.id, request.vintage);
+    const { drinkWindow, drinkWindowNote } = await this.drinkWindow(data.id, request.vintage, lang);
 
     return {
       source: 'grapeminds',
       status: 'ok',
-      message: confidence === 'incertain' ? 'Rapprochement incertain : vérifiez que ce vin correspond à votre bouteille.' : null,
+      message:
+        confidence === 'incertain'
+          ? 'Rapprochement à confirmer : ce vin n\'est peut-être pas celui de votre bouteille (cuvée, couleur ou mention différente possible).'
+          : null,
       match: {
         id: data.id,
         displayName: data.display_name,
@@ -111,10 +123,10 @@ export class WineProfileService {
       },
       candidates,
       grapes: (data.grapes ?? []).map((grape) => grape?.name).filter((name): name is string => typeof name === 'string' && name.trim() !== ''),
-      description: firstText(data.description),
-      tastingNotes: firstText(data.tasting_notes),
-      contentLanguage: grapemindsTextLanguage(data.description),
-      pairings: textsOf(data.pairing),
+      description: firstText(data.description, lang),
+      tastingNotes: firstText(data.tasting_notes, lang),
+      contentLanguage: grapemindsTextLanguage(data.description, lang),
+      pairings: textsOf(data.pairing, lang),
       flavorProfile: flavorProfileOf(data),
       drinkWindow,
       drinkWindowNote,
@@ -125,7 +137,7 @@ export class WineProfileService {
   }
 
   /** Fenêtre grapeminds (années après millésime) convertie en années civiles. */
-  private async drinkWindow(wineId: number, vintage: string): Promise<Pick<WineProfile, 'drinkWindow' | 'drinkWindowNote'>> {
+  private async drinkWindow(wineId: number, vintage: string, lang: string): Promise<Pick<WineProfile, 'drinkWindow' | 'drinkWindowNote'>> {
     const year = /^\d{4}$/.test(vintage) ? Number(vintage) : null;
     if (year === null) {
       return {
@@ -133,7 +145,7 @@ export class WineProfileService {
         drinkWindowNote: "Vin non millésimé : grapeminds compte sa fenêtre en années après le millésime, elle ne s'applique pas ici.",
       };
     }
-    const period = await this.client.drinkingPeriod(wineId);
+    const period = await this.client.drinkingPeriod(wineId, lang);
     if (period.status === 'introuvable' && period.generating) {
       return {
         drinkWindow: { fromYear: null, toYear: null, statement: null, generating: true },

@@ -29,7 +29,6 @@ import { SuccessionNarrativeService } from '@/backend/src/ai/succession-narrativ
 import { OcrService } from '@/backend/src/ocr/ocr.service';
 import { ProductsService } from '@/backend/src/products/products.service';
 import { ReportsService } from '@/backend/src/reports/reports.service';
-import { ScanAndAddService } from '@/backend/src/scan-and-add/scan-and-add.service';
 import { StorageService } from '@/backend/src/storage/storage.service';
 
 export interface EmbeddedBackend {
@@ -47,7 +46,6 @@ export interface EmbeddedBackend {
   nlQuery: NlQueryService;
   narrative: SuccessionNarrativeService;
   ocr: OcrService;
-  scanAndAdd: ScanAndAddService;
   admin: AdminService;
   cart: CartService;
   listings: ListingsService;
@@ -63,9 +61,11 @@ function build(): EmbeddedBackend {
   const bottles = new BottlesService();
   const products = new ProductsService();
   // Mêmes sources que MarketModule : jeu local + ventes ingérées quand la base est configurée.
-  const market = new MarketValuationService(createMarketSources());
+  const sources = createMarketSources();
+  const market = new MarketValuationService(sources);
   const history = new ValuationHistoryService();
-  const insights = new InsightsService(bottles, market, history);
+  // Mêmes sources que le moteur : la fiche bouteille reçoit le millésime qui a fait la cote.
+  const insights = new InsightsService(bottles, market, history, sources);
   const analytics = new AnalyticsService(bottles, market);
   const alerts = new AlertsService(bottles, market);
   const storage = new StorageService(bottles);
@@ -73,14 +73,13 @@ function build(): EmbeddedBackend {
   const nlQuery = new NlQueryService(bottles, insights);
   const narrative = new SuccessionNarrativeService();
   const ocr = new OcrService(market);
-  const scanAndAdd = new ScanAndAddService(ocr, bottles);
   const admin = new AdminService(bottles, users);
   const cart = new CartService();
   const listings = new ListingsService(bottles);
 
   return {
     users, auth, bottles, products, market, history, insights, analytics, alerts,
-    storage, reports, nlQuery, narrative, ocr, scanAndAdd, admin, cart, listings,
+    storage, reports, nlQuery, narrative, ocr, admin, cart, listings,
   };
 }
 

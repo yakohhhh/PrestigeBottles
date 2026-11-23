@@ -1,5 +1,7 @@
+import { taxRegimeOf } from '../market/cote';
 import { FORMAT_VOLUMES_ML, formatFromVolume, looksLikeSpirit, type BottleFormatName } from '../shared/eligibility';
-import type { MarketObservation, ObservationKind, WineTypeCode } from './contract';
+import type { MarketObservation, ObservationKind, PriceTaxBasis, WineTypeCode } from './contract';
+import { EXTERNAL_REF_MAX_LENGTH } from './dataset-withdrawal';
 import { isoDay, normalizeCountry, normalizeCurrency, parseVintage, round2 } from './normalize';
 import type { RawObservation } from './types';
 
@@ -99,6 +101,13 @@ export interface CanonicalObservation {
   currency: string | null;
   buyerPremium: { status: BuyerPremiumStatus; pct: number | null };
   vat: VatStatus;
+  // ── Base fiscale (#199) ───────────────────────────────────────────────
+  /** Pays dont la fiscalité s'applique au prix (lieu de vente) ; null in bond ou inconnu. */
+  taxCountry: string | null;
+  /** `ttc`, `ht`, `in_bond` (hors droits et TVA) ou `inconnu`. */
+  priceTaxBasis: PriceTaxBasis;
+  /** Accises comprises dans le prix : vrai (détail TTC), faux (in bond), null si inconnu. */
+  includesExcise: boolean | null;
   /** Renseignés à la normalisation. */
   fx: FxQuote | null;
   priceEur: number | null;
@@ -201,12 +210,13 @@ export function toCanonical(raw: RawObservation, sourceId: string, now: Date = n
     currency: normalizeCurrency(raw.currency),
     buyerPremium: buyerPremiumStatus(raw),
     vat: vatStatus(raw.kind, raw.includesVat),
+    ...taxRegimeOf({ kind: raw.kind, includesVat: raw.includesVat, country: normalizeCountry(raw.country) }),
     fx: null,
     priceEur: null,
     priceEur75cl: null,
     netComparableEur75cl: null,
     license: (raw.license ?? '').slice(0, 500),
-    externalRef: clean(raw.externalRef, 200),
+    externalRef: clean(raw.externalRef, EXTERNAL_REF_MAX_LENGTH),
     url: raw.url && /^https:\/\/\S+$/.test(raw.url) ? raw.url.slice(0, 2000) : null,
     venue: clean(raw.venue, 200),
     country: normalizeCountry(raw.country),
@@ -301,6 +311,9 @@ export function canonicalFromMarketObservation(observation: MarketObservation, v
     currency: observation.currency,
     buyerPremium,
     vat: vatStatus(observation.kind, null),
+    taxCountry: observation.taxCountry ?? null,
+    priceTaxBasis: observation.priceTaxBasis ?? 'inconnu',
+    includesExcise: observation.includesExcise ?? null,
     fx: null,
     priceEur: observation.priceEur,
     priceEur75cl: observation.priceEur75cl,

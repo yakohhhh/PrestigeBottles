@@ -84,7 +84,9 @@ export function createMarketDataServices(options: MarketDataServicesOptions = {}
     // Écritures possibles : base configurée, ou stockage en mémoire.
     databaseConfigured: memory ? () => true : mode === 'supabase' ? isConfigured : () => false,
   });
-  const query = new MarketQueryService(undefined, mode === 'supabase' ? isConfigured : () => false, memory ? new MemoryMarketQueries(memory) : null);
+  // Même horloge que la synchronisation : l'estimation explicable de la fiche
+  // marché (mode mémoire) est calculée à la date injectée, pas à l'horloge murale.
+  const query = new MarketQueryService(undefined, mode === 'supabase' ? isConfigured : () => false, memory ? new MemoryMarketQueries(memory, options.now) : null);
   return {
     mode: memory ? 'memoire' : mode === 'supabase' ? 'supabase' : 'aucun',
     store,

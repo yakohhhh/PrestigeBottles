@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
-import type { WineProfileRequest } from '../contract';
+import { IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { WINE_PROFILE_LANGUAGES, type WineProfileLanguage, type WineProfileRequest } from '../contract';
 
 /** `GET /market/wine-profile` : bouteille de la cave à décrire (grapeminds, à la demande). */
 export class WineProfileQueryDto {
@@ -29,6 +29,11 @@ export class WineProfileQueryDto {
   @Min(1)
   @Max(2_147_483_647)
   id?: number;
+
+  /** Langue de l'utilisateur pour les textes grapeminds (`fr` par défaut). */
+  @IsOptional()
+  @IsIn(WINE_PROFILE_LANGUAGES, { message: `lang doit valoir ${WINE_PROFILE_LANGUAGES.join(', ')}` })
+  lang?: WineProfileLanguage;
 }
 
 export function toWineProfileRequest(dto: WineProfileQueryDto): WineProfileRequest {
@@ -38,5 +43,6 @@ export function toWineProfileRequest(dto: WineProfileQueryDto): WineProfileReque
     ...(dto.appellation?.trim() ? { appellation: dto.appellation.trim() } : {}),
     ...(dto.producer?.trim() ? { producer: dto.producer.trim() } : {}),
     ...(dto.id ? { grapemindsId: dto.id } : {}),
+    lang: dto.lang ?? 'fr',
   };
 }
