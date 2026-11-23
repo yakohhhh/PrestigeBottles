@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { renderCoverage, renderDataModule } from './mettre-a-jour.mjs';
-import { externalRef, isWithdrawnShelfPrice, mergeIdenticalLots, normalizeCandidate, premiumBasis, quotedVintages, renderRemovedCotes, sameFact } from './regles.mjs';
+import { externalRef, isWithdrawnShelfPrice, mergeIdenticalLots, normalizeCandidate, premiumBasis, quotedVintages, renderRemovedCotes, reportCounters, sameFact } from './regles.mjs';
 
 const referentiel = [
   { name: 'Petrus', producer: 'Petrus', wineType: 'vin_rouge' },
   { name: 'Vega Sicilia Único', producer: 'Vega Sicilia', wineType: 'vin_rouge' },
   { name: 'Vega Sicilia Único Reserva Especial', producer: 'Vega Sicilia', wineType: 'vin_rouge' },
   { name: 'Krug Grande Cuvée', producer: 'Krug', wineType: 'champagne' },
+  { name: 'González Byass Tío Pepe Fino', producer: 'González Byass', wineType: 'vin_mute' },
 ];
 const context = { referentiel, version: '2026-10-19' };
 const sale = (overrides = {}) => ({
@@ -60,6 +61,33 @@ test('format présumé, date au semestre, vin hors référentiel ou tranquille s
   assert.match(reason(sale({ vintage: 'NV' })), /sans millésime/);
   assert.equal(keep(sale({ wine_name: 'Vega Sicilia Único Reserva Especial', producer: 'Vega Sicilia', vintage: 'NV' })).vintage, 'NV');
   assert.equal(keep(sale({ wine_name: 'Krug Grande Cuvée', producer: 'Krug', vintage: 'NV' })).wine_type, 'champagne');
+  // Jerez : vin muté, non millésimé par nature (#198).
+  assert.equal(keep(sale({ wine_name: 'González Byass Tío Pepe Fino', producer: 'González Byass', vintage: 'NV' })).wine_type, 'vin_mute');
+});
+
+test('seuil de 50 € / 75 cl exact en euros, marge de change seulement hors euro (#198)', () => {
+  const spain = { kind: 'enchere_frais_inclus', currency: 'EUR', country: 'ES', venue: 'Subastas Segre', lot_quantity: 1 };
+  assert.equal(keep(sale({ ...spain, price: 55 })).price, 55);
+  assert.equal(keep(sale({ ...spain, price: 50 })).price, 50);
+  assert.equal(keep(sale({ ...spain, price: 100, format: 'magnum' })).format, 'magnum');
+  assert.match(reason(sale({ ...spain, price: 49.6 })), /sous 50/);
+  assert.match(reason(sale({ ...spain, price: 99, format: 'magnum' })), /sous 50/);
+  // Hors euro, le taux approximatif garde sa marge : ≈ 53 € écarté, ≈ 65 € gardé.
+  assert.match(reason(sale({ ...spain, currency: 'USD', price: 60 })), /≈ 53 € \/ 75 cl \(sous 60\)/);
+  assert.equal(keep(sale({ ...spain, currency: 'GBP', price: 55 })).currency, 'GBP');
+});
+
+test('rapport mensuel : compteurs Espagne, euros et lignes sous le seuil de 50 € (#198)', () => {
+  const spain = { kind: 'enchere_frais_inclus', currency: 'EUR', country: 'ES', venue: 'Subastas Segre', lot_quantity: 1 };
+  const raws = [sale({ ...spain, price: 55 }), sale({ ...spain, price: 40, country: 'es' }), sale({ currency: 'EUR', country: 'FR' }), sale(), null];
+  const added = [];
+  const dropped = [];
+  raws.forEach((raw, index) => {
+    const result = normalizeCandidate(raw, context);
+    if ('drop' in result) dropped.push({ line: index + 1, reason: result.drop });
+    else added.push(result.row);
+  });
+  assert.deepEqual(reportCounters(raws, added, dropped), { lues: { ES: 2, EUR: 3 }, ajoutees: { ES: 1, EUR: 2 }, sousSeuil: 1 });
 });
 
 test('prix marteau : seulement avec le taux de frais publié, et jamais avec TVA en sus', () => {
@@ -68,6 +96,10 @@ test('prix marteau : seulement avec le taux de frais publié, et jamais avec TVA
   assert.equal(row.includes_buyer_premium, false);
   assert.equal(row.buyer_premium_basis, 'publie');
   assert.match(reason(sale({ kind: 'enchere_marteau', buyer_premium_pct: 25, notes: 'Lot TVA RECUPERABLE.' })), /TVA/);
+  // Commission publiée HT + IVA 21 % (Espagne) : taux ramené TTC, 1 000 € marteau → 1 242 € payés (#198).
+  const spanish = keep(sale({ kind: 'enchere_marteau', currency: 'EUR', price: 1000, buyer_premium_pct: 20, buyer_premium_vat_pct: 21, evidence: 'Remate 1.000 €' }));
+  assert.equal(spanish.buyer_premium_pct, 24.2);
+  assert.equal(Math.round(spanish.price * (1 + spanish.buyer_premium_pct / 100)), 1242);
 });
 
 test('jéroboam : 3 L classé double-magnum, 4,5 L gardé, 5 L ou contenance inconnue écartés', () => {

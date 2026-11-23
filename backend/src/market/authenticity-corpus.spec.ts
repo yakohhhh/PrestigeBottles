@@ -22,6 +22,8 @@ const COLOR: Record<ReferentielWine['wineType'], WineColor> = {
   vin_blanc: 'Blanc',
   vin_rose: 'Rose',
   vin_liquoreux: 'Blanc',
+  // Aucun vin muté au référentiel pour l'instant ; porto (rouge) en premier visé, un fino serait blanc.
+  vin_mute: 'Rouge',
   vin_effervescent: 'Effervescent',
   champagne: 'Effervescent',
 };

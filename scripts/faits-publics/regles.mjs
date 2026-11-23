@@ -26,9 +26,15 @@ export const FORMAT_ML = { 'demi-bouteille': 375, bouteille: 750, magnum: 1500, 
 export const KINDS = new Set(['enchere_frais_inclus', 'enchere_marteau', 'transaction_bourse', 'prix_marchand']);
 /** Au plus 12 lots par vente : quelques lots, jamais le tableau de résultats d'une vente. */
 export const MAX_PER_SALE = 12;
-/** Marge sous laquelle un prix est écarté (seuil du pipeline : 50 € / 75 cl, au taux du jour). */
-export const MIN_EUR_75CL = 60;
+/** Seuil du pipeline : 50 € / 75 cl, appliqué tel quel à un prix en euros. */
+export const MIN_EUR_75CL = 50;
+/**
+ * Seuil hors euro : le taux approximatif peut s'écarter du taux BCE du jour de
+ * la vente, la marge évite de garder une ligne que le pipeline refuserait.
+ */
+export const MIN_EUR_75CL_HORS_EURO = 60;
 
+const NV_WINE_TYPES = new Set(['champagne', 'vin_effervescent', 'vin_mute']);
 const FORBIDDEN_HOSTS = [/(^|\.)vivino\.com$/, /(^|\.)cellartracker\.com$/];
 const PRIMARY_HOSTS = /sothebys|christies|acker|zachys|hdhwine|bonhams|baghera|liv-ex|systembolaget|vinmonopolet|alko|saq|lcbo|drouot|millon|waddingtons|straussart/;
 
@@ -48,9 +54,19 @@ export const slug = (value) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
-/** Prix approximatif en € pour 75 cl (contrôle de vraisemblance seulement). */
+/** Prix en € pour 75 cl, exact en euros, approximatif hors euro (contrôle de vraisemblance seulement). */
+export function eur75(row) {
+  return ((row.price / APPROX_RATES[row.currency]) * 750) / FORMAT_ML[row.format];
+}
+
+/** Prix approximatif en € pour 75 cl, arrondi à l'euro (affichage). */
 export function approxEur75(row) {
-  return Math.round(((row.price / APPROX_RATES[row.currency]) * 750) / FORMAT_ML[row.format]);
+  return Math.round(eur75(row));
+}
+
+/** Seuil appliqué à une ligne : 50 € exacts en euros, marge de change seulement hors euro. */
+export function minEur75(currency) {
+  return currency === 'EUR' ? MIN_EUR_75CL : MIN_EUR_75CL_HORS_EURO;
 }
 
 /**
@@ -112,7 +128,13 @@ export function normalizeCandidate(raw, { referentiel, version }) {
     source_published_at: text(raw.source_published_at)?.slice(0, 10),
     notes: text(raw.notes),
   };
-  if (typeof raw.buyer_premium_pct === 'number') row.buyer_premium_pct = raw.buyer_premium_pct;
+  if (typeof raw.buyer_premium_pct === 'number') {
+    // Taux TTC ; publié HT avec sa TVA (Espagne : commission + IVA 21 %), il est ramené TTC.
+    const vat = typeof raw.buyer_premium_vat_pct === 'number' ? raw.buyer_premium_vat_pct : 0;
+    // Même borne que le gabarit d'import : une saisie « 121 » au lieu de 21 ne doit pas passer.
+    if (vat < 0 || vat > 30) return { drop: `TVA de la commission hors bornes (0 à 30 %) : ${vat}` };
+    row.buyer_premium_pct = Math.round(raw.buyer_premium_pct * (1 + vat / 100) * 100) / 100;
+  }
   const evidence = text(raw.evidence);
   const notes = row.notes ?? '';
 
@@ -125,7 +147,8 @@ export function normalizeCandidate(raw, { referentiel, version }) {
 
   if (!/^(\d{4}|NV)$/.test(row.vintage ?? '')) return { drop: `millésime ${row.vintage}` };
   if (row.vintage !== 'NV' && Number(row.vintage) < 1800) return { drop: 'millésime antérieur à 1800 (refusé par le pipeline)' };
-  if (row.vintage === 'NV' && row.wine_type !== 'champagne' && row.wine_type !== 'vin_effervescent' && !/Reserva Especial/.test(row.wine_name)) {
+  // Non millésimés par nature : champagne, effervescent, vin muté (Jerez, porto) ; éditions de Reserva Especial.
+  if (row.vintage === 'NV' && !NV_WINE_TYPES.has(row.wine_type) && !/Reserva Especial/.test(row.wine_name)) {
     return { drop: 'vin tranquille sans millésime lisible' };
   }
   if (!KINDS.has(row.kind)) return { drop: `nature ${row.kind}` };
@@ -187,7 +210,8 @@ export function normalizeCandidate(raw, { referentiel, version }) {
   if (!row.license) row.license = `Fait public publié par ${row.venue}, cité avec sa source`;
   const basis = premiumBasis(row, evidence);
   if (basis) row.buyer_premium_basis = basis;
-  if (approxEur75(row) < MIN_EUR_75CL) return { drop: `≈ ${approxEur75(row)} € / 75 cl (sous ${MIN_EUR_75CL})` };
+  const min = minEur75(row.currency);
+  if (eur75(row) < min) return { drop: `≈ ${approxEur75(row)} € / 75 cl (sous ${min})` };
   return { row, evidence };
 }
 
@@ -272,6 +296,19 @@ export function compareRows(a, b) {
 /** Champs dans l'ordre du fichier, sans champ vide ni champ de travail. */
 export function cleanRow(row) {
   return Object.fromEntries(FIELD_ORDER.filter((key) => row[key] !== undefined && row[key] !== null).map((key) => [key, row[key]]));
+}
+
+/**
+ * Compteurs du rapport mensuel pour suivre l'ouverture à l'Espagne : lignes
+ * lues et ajoutées vendues en Espagne (`ES`) ou en euros (`EUR`), et lignes
+ * écartées sous le seuil de 50 € / 75 cl (marge de change comprise hors euro).
+ */
+export function reportCounters(raws, added, dropped) {
+  const tally = (rows) => ({
+    ES: rows.filter((row) => text(row?.country)?.toUpperCase() === 'ES').length,
+    EUR: rows.filter((row) => text(row?.currency)?.toUpperCase() === 'EUR').length,
+  });
+  return { lues: tally(raws), ajoutees: tally(added), sousSeuil: dropped.filter((item) => item.reason.startsWith('≈ ')).length };
 }
 
 /**

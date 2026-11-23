@@ -89,6 +89,12 @@ describe('Open Prices : produits à code-barres', () => {
     expect(classifyBarcodeProduct(['en:spirits', 'en:whisky'], 'Lagavulin 16')).toMatchObject({ isWine: false, isExcluded: true });
     expect(classifyBarcodeProduct(['en:wines', 'en:aromatized-wines'], 'Sangria')).toMatchObject({ isExcluded: true });
     expect(classifyBarcodeProduct(['en:beverages'], 'Chartreuse')).toMatchObject({ isWine: false });
+    // Vins mutés (#198) : Jerez par catégorie ou par nom ; le ron reste un spiritueux.
+    expect(classifyBarcodeProduct(['en:wines', 'en:fortified-wines', 'en:sherries'], 'Tio Pepe')).toMatchObject({ isWine: true, wineType: 'vin_mute' });
+    expect(classifyBarcodeProduct(['en:wines'], 'Lustau Oloroso Jerez')).toMatchObject({ isWine: true, wineType: 'vin_mute' });
+    // Porto-Vecchio (AOC corse) reste un vin tranquille, typé par son nom.
+    expect(classifyBarcodeProduct(['en:wines'], 'Torraccia Corse Porto-Vecchio rosé')).toMatchObject({ isWine: true, wineType: 'vin_rose' });
+    expect(classifyBarcodeProduct(['en:wines'], 'Ron añejo Reserva')).toMatchObject({ isWine: false, isExcluded: true });
   });
 
   it('construit un nom de cuvée lisible sans répéter la marque', () => {

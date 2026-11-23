@@ -63,7 +63,7 @@ Toute source est ramenée au même enregistrement typé
 | `observedAt` | Date d'observation | ISO 8601, pas dans le futur | `date` du prix | `observed_at` |
 | `nature`, `kind` | Nature de l'observation | `vente-conclue`, `prix-de-detail`, `offre`, `annonce` (tableau ci-dessous) | `prix-de-detail` (`prix_marchand`) | `kind` |
 | `rawPrice`, `currency` | Prix brut et devise | Prix d'UNE bouteille du format, devise ISO 4217 | `price`, `currency` | `price`, `currency` (EUR par défaut) |
-| `buyerPremium` | Frais acheteur | `inclus`, `ajoutes`, `inconnus`, `sans-objet` + taux | `sans-objet` | `includes_buyer_premium`, `buyer_premium_pct` |
+| `buyerPremium` | Frais acheteur | `inclus`, `ajoutes`, `inconnus`, `sans-objet` + taux **TTC** | `sans-objet` | `includes_buyer_premium`, `buyer_premium_pct` (TTC ; publié HT : `buyer_premium_vat_pct`, ramené TTC à l'import) |
 | `vat` | TVA | `ttc`, `ht`, `inconnue` ; prix de détail = `ttc` | `ttc` | `ttc` si `prix_marchand`, sinon `inconnue` |
 | `fx` | Taux BCE appliqué | Taux (1 EUR = x devise) **et date de publication** | Rempli à la normalisation | idem |
 | `priceEur`, `priceEur75cl` | Prix converti, et ramené à 75 cl | `prix / taux`, puis `× 750 / volume` | idem | idem |

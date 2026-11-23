@@ -123,7 +123,13 @@ describe('LWIN', () => {
       region: 'Bordeaux',
     });
     expect(mapLwinRow({ ...row, region: 'Champagne', sub_type: 'Sparkling', colour: 'White' })).toMatchObject({ wineType: 'champagne', region: 'Champagne' });
-    expect(mapLwinRow({ ...row, type: 'Fortified Wine', country: 'Portugal' })).toMatchObject({ wineType: 'vin_liquoreux', region: 'Autre', country: 'PT' });
+    expect(mapLwinRow({ ...row, type: 'Fortified Wine', country: 'Portugal' })).toMatchObject({ wineType: 'vin_mute', region: 'Autre', country: 'PT' });
+    // Jerez : vin muté, pas liquoreux ni spiritueux (#198).
+    expect(mapLwinRow({ ...row, type: 'Fortified Wine', country: 'Spain', region: 'Andalucia', sub_region: 'Jerez-Xeres-Sherry', colour: 'White' })).toMatchObject({
+      wineType: 'vin_mute',
+      region: 'Jerez',
+      country: 'ES',
+    });
     // Espagne : la sous-région (DO) précise la région administrative (#197).
     expect(mapLwinRow({ ...row, country: 'Spain', region: 'Castilla y Leon', sub_region: 'Ribera del Duero' })).toMatchObject({
       region: 'RiberaDelDuero',
@@ -146,6 +152,30 @@ describe('LWIN', () => {
     const output = await new LwinConnector().fetch(context(() => new Response(csv, { headers: { 'content-type': 'text/csv' } })));
     expect(output).toMatchObject({ itemsFetched: 2, createProducers: false, rejected: [{ reason: 'pays_inconnu' }] });
     expect(output.wines).toHaveLength(1);
+  });
+
+  it('applique LWIN_COUNTRIES avant le plafond LWIN_MAX_ROWS (#198)', async () => {
+    vi.stubEnv('LWIN_CSV_URL', 'https://example.com/lwin.csv');
+    vi.stubEnv('LWIN_COUNTRIES', 'España');
+    vi.stubEnv('LWIN_MAX_ROWS', '1');
+    const csv = [
+      'LWIN,STATUS,DISPLAY_NAME,PRODUCER_TITLE,PRODUCER_NAME,WINE,COUNTRY,REGION,SUB_REGION,COLOUR,TYPE,SUB_TYPE,DESIGNATION,CLASSIFICATION',
+      '1012316,Live,"Chateau Margaux, Margaux",Chateau,Margaux,,France,Bordeaux,Margaux,Red,Wine,Still,AOP,',
+      '1012781,Live,"Vega Sicilia, Unico",,Vega Sicilia,Unico,Spain,Castilla y Leon,Ribera del Duero,Red,Wine,Still,DO,',
+      '1100537,Live,"Lustau, Oloroso",,Lustau,Oloroso,Spain,Andalucia,Jerez-Xeres-Sherry,White,Fortified Wine,,DO,',
+    ].join('\n');
+    const output = await new LwinConnector().fetch(context(() => new Response(csv, { headers: { 'content-type': 'text/csv' } })));
+    expect(output.wines.map((wine) => [wine.name, wine.country])).toEqual([['Vega Sicilia Unico', 'ES']]);
+    expect(output.rejected).toEqual([{ reason: 'pays_non_retenu' }]);
+    // Deux vins espagnols pour un plafond d'un : import partiel signalé.
+    expect(output.partial).toBe(true);
+  });
+
+  it('refuse une valeur illisible de LWIN_COUNTRIES au lieu de désactiver le filtre (#198)', async () => {
+    vi.stubEnv('LWIN_CSV_URL', 'https://example.com/lwin.csv');
+    vi.stubEnv('LWIN_COUNTRIES', 'ES,Espagna');
+    const connector = new LwinConnector();
+    await expect(connector.fetch(context(() => new Response('LWIN\n', { headers: { 'content-type': 'text/csv' } })))).rejects.toThrow(/Espagna/);
   });
 });
 

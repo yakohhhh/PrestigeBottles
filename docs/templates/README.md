@@ -24,17 +24,17 @@ lot de 12 bouteilles adjugé 12 000 €, indiquer `price=1000`, `lot_quantity=12
 | `producer` | non | Producteur. Avec `wine_type`, permet de créer le vin s'il est absent du référentiel (imports et flux licenciés uniquement). |
 | `vintage` | oui | Année sur 4 chiffres, ou `NV` pour un non millésimé. |
 | `region` | non | Région ou appellation libre (« Pauillac », « Bourgogne »), sert à classer un vin créé. |
-| `wine_type` | non | `vin_rouge`, `vin_blanc`, `vin_rose`, `vin_liquoreux`, `vin_effervescent`, `champagne`. |
+| `wine_type` | non | `vin_rouge`, `vin_blanc`, `vin_rose`, `vin_liquoreux`, `vin_effervescent`, `champagne`, `vin_mute` (vin muté : Jerez, porto, madère). |
 | `kind` | oui | Nature du prix (voir ci-dessous). Chaque source n'accepte que ses natures (`market_sources.produces`). |
 | `price` | oui | Prix d'une bouteille du format, dans la devise. `1 234,50` et `1234.50` sont acceptés. |
 | `currency` | non | Code ISO 4217 (`EUR` par défaut). Conversion au taux BCE du jour de `observed_at`. |
-| `format` | non | `demi-bouteille`, `bouteille` (défaut), `magnum`, `double-magnum`, `jeroboam`, `rehoboam`, `mathusalem`, `imperiale`, ou un volume (`150cl`). |
+| `format` | non | `demi-bouteille`, `bouteille` (défaut), `magnum`, `double-magnum`, `jeroboam`, `rehoboam`, `mathusalem`, `imperiale`, ou un volume (`150cl`). Libellés espagnols reconnus : `botella`, `media botella`, `mágnum`, `doble magnum`. |
 | `volume_ml` | non | Contenance réelle si elle n'est pas standard (500 ml, 620 ml). Prime sur `format` pour l'équivalent 75 cl. |
 | `lot_quantity` | non | Nombre de bouteilles du lot (1 par défaut), informatif. |
 | `includes_buyer_premium` | non | `true` / `false` : le prix inclut-il la commission acheteur ? |
-| `buyer_premium_pct` | non | Taux de commission acheteur (0-60), enchères uniquement. |
+| `buyer_premium_pct` | non | Taux de commission acheteur (0-60), enchères uniquement. **TTC par défaut** (taux réellement payé par l'acheteur). |
 | `observed_at` | oui | Date de la vente ou de l'observation, ISO 8601 (`2026-06-12`). Jamais dans le futur. |
-| `country` | non | Pays du lieu de vente, ISO 3166 à 2 lettres. |
+| `country` | non | Pays du lieu de vente, ISO 3166 à 2 lettres, ou nom usuel (`France`, `Espagne`, `España`…). |
 | `venue` | non | Maison de ventes, marchand ou plateforme. |
 | `sale_name` | non | Nom de la vacation. |
 | `lot_number` | non | Numéro de lot. |
@@ -47,6 +47,7 @@ lot de 12 bouteilles adjugé 12 000 €, indiquer `price=1000`, `lot_quantity=12
 | `condition_ullage` | non | Niveau publié (« base du goulot », « haute épaule »). |
 | `condition_label` | non | État de l'étiquette publié (« légèrement tachée »). |
 | `condition_capsule` | non | État de la capsule publié. Sans aucune des trois colonnes d'état : « non renseigné », jamais « parfait ». |
+| `buyer_premium_vat_pct` | non | TVA sur la commission (0-30) quand `buyer_premium_pct` est publié **HT** (Espagne : commission + IVA 21 %). Le taux est alors ramené TTC à l'import : 20 % HT + IVA 21 % → 24,2 % ; un marteau de 1 000 € donne 1 242 € frais compris. Exige `buyer_premium_pct`. |
 
 ## Natures (`kind`)
 

@@ -35,7 +35,7 @@
 
 export type FaitPublicKind = 'enchere_frais_inclus' | 'enchere_marteau' | 'transaction_bourse' | 'prix_marchand';
 export type FaitPublicFormat = 'demi-bouteille' | 'bouteille' | 'magnum' | 'double-magnum' | 'jeroboam' | 'rehoboam' | 'mathusalem' | 'imperiale';
-export type FaitPublicWineType = 'vin_rouge' | 'vin_blanc' | 'vin_rose' | 'vin_liquoreux' | 'vin_effervescent' | 'champagne';
+export type FaitPublicWineType = 'vin_rouge' | 'vin_blanc' | 'vin_rose' | 'vin_liquoreux' | 'vin_mute' | 'vin_effervescent' | 'champagne';
 
 /** Une ligne du gabarit d'import, plus la référence de la page source (gardée dans `raw`). */
 export interface FaitPublic {

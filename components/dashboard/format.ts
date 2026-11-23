@@ -93,6 +93,7 @@ export const WINE_TYPE_LABELS: Record<string, string> = {
   vin_liquoreux: "Liquoreux",
   vin_effervescent: "Effervescent",
   champagne: "Champagne",
+  vin_mute: "Muté",
 };
 
 /** Libellés des natures d'observation de marché. */

@@ -18,7 +18,11 @@ import type { RawObservation } from './types';
  * livraison, converti en euros au taux BCE du jour d'observation et ramené à
  * une bouteille de 75 cl.
  * - enchère « frais inclus » : prix publié (frais acheteur déjà compris) ;
- * - prix marteau + taux de frais acheteur connu : prix × (1 + taux) ;
+ * - prix marteau + taux de frais acheteur connu : prix × (1 + taux) ; le taux
+ *   (`buyer_premium_pct`) est TTC par défaut ; une maison qui publie un taux
+ *   HT + TVA (Espagne : commission + IVA 21 %) le donne avec
+ *   `buyer_premium_vat_pct`, ramené à un taux TTC à l'import
+ *   (`buyerPremiumPctInclVat`) ;
  * - prix marteau sans taux connu : prix marteau, signalé `inconnus` (borne basse) ;
  * - prix de détail (rayon, ticket, caviste) : prix affiché au consommateur,
  *   TTC par obligation d'affichage (directive 98/6/CE) ;
@@ -143,6 +147,15 @@ function clean(value: string | null | undefined, max = 500): string | null {
 /** Contenance publiée plausible (187 ml à 30 l), arrondie au ml. */
 function plausibleVolume(volumeMl: number | null | undefined): number | null {
   return typeof volumeMl === 'number' && volumeMl >= 187 && volumeMl <= 30_000 ? Math.round(volumeMl) : null;
+}
+
+/**
+ * Taux de frais acheteur TTC depuis un taux publié HT et la TVA sur ces frais
+ * (IVA espagnole : 20 % HT + IVA 21 % → 24,2 % TTC). Sans TVA, le taux est
+ * déjà TTC. Arrondi à 2 décimales (colonne `numeric(5, 2)`).
+ */
+export function buyerPremiumPctInclVat(pct: number, vatPct: number | null | undefined): number {
+  return round2(pct * (1 + (vatPct ?? 0) / 100));
 }
 
 /** Statut des frais acheteur d'après la nature et ce que publie la source. */

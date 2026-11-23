@@ -19,7 +19,7 @@
  * l'écriture et listées dans les rejets.
  *
  * Artefacts versionnés (#200) dans `donnees/collectes/AAAA-MM/` (mois du relevé,
- * ou --sortie) : `rapport.json` (volumes, motifs, cotes, couverture espagnole),
+ * ou --sortie) : `rapport.json` (volumes, motifs, compteurs Espagne / euros / sous le seuil de 50 €, cotes, couverture espagnole),
  * `rejets.json` (lignes écartées ou retirées, avec motif), `echantillon.json`
  * (lignes à relire, sans citation), `verification.json` (gabarit « à signer » par
  * un vérificateur qui n'a pas collecté), `durees.json` (durée de chaque étape).
@@ -50,6 +50,7 @@ import {
   mergeIdenticalLots,
   normalizeCandidate,
   quotedVintages,
+  reportCounters,
   saleKey,
   sameFact,
 } from './regles.mjs';
@@ -310,6 +311,7 @@ async function main() {
   const legal = appliquerLegalite(FAITS_PUBLICS.map((row) => ({ ...row })), options.jour, verifier);
   const existing = legal.kept;
   const dropped = [];
+  const raws = lus.flatMap(({ list }) => list);
   let candidates = [];
   for (const { file, list } of lus) {
     list.forEach((raw, index) => {
@@ -402,6 +404,7 @@ async function main() {
     total: finalRows.length,
     ecartees: dropped.length,
     motifs: reasons,
+    compteurs: reportCounters(raws, added, dropped),
     motifsLegalite: Object.fromEntries(
       [...legal.removed.reduce((map, { motif }) => map.set(motif, (map.get(motif) ?? 0) + 1), new Map())].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
     ),

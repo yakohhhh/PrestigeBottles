@@ -25,6 +25,7 @@ export const WINE_TYPE_CODES: readonly WineTypeCode[] = [
   'vin_liquoreux',
   'vin_effervescent',
   'champagne',
+  'vin_mute',
 ];
 
 /** Abréviations fréquentes des catalogues de ventes (« Ch. », « Dom. », « DRC »). */
@@ -76,13 +77,13 @@ const FORMAT_ALIASES: [RegExp, BottleFormatName][] = [
   [/\b(mathusalem|methuselah)\b/, 'mathusalem'],
   [/\brehoboam\b/, 'rehoboam'],
   [/\bjeroboam\b/, 'jeroboam'],
-  [/\b(double magnum|doublemagnum)\b/, 'double-magnum'],
+  [/\b(double magnum|doublemagnum|doble magnum)\b/, 'double-magnum'],
   [/\bmagnum\b/, 'magnum'],
-  [/\b(demi bouteille|demibouteille|half bottle|halfbottle|demie)\b/, 'demi-bouteille'],
-  [/\b(bouteille|bottle|btl|bt)\b/, 'bouteille'],
+  [/\b(demi bouteille|demibouteille|half bottle|halfbottle|demie|media botella)\b/, 'demi-bouteille'],
+  [/\b(bouteille|bottle|btl|bt|botella)\b/, 'bouteille'],
 ];
 
-/** Format normalisé depuis un libellé libre (« Magnum », « 150cl », « 1,5 L »). */
+/** Format normalisé depuis un libellé libre (« Magnum », « mágnum », « botella », « 150cl », « 1,5 L »). */
 export function parseFormat(value: string | null | undefined): BottleFormatName | null {
   if (!value) return null;
   const text = normalizeWineName(value.replace(/[-_]/g, ' '));
@@ -104,14 +105,17 @@ export function parseVolumeMl(value: string | null | undefined): number | null {
   return ml >= 187 && ml <= 30_000 ? Math.round(ml) : null;
 }
 
-/** Nombre de bouteilles d'un lot annoncé dans un titre (« x6 », « 6 bouteilles », « caisse de 12 »). */
+/**
+ * Nombre de bouteilles d'un lot annoncé dans un titre (« x6 », « 6 bouteilles »,
+ * « caisse de 12 », « 6 botellas », « caja de 6 »).
+ */
 export function lotQuantityFromTitle(title: string): number {
   const text = title.toLowerCase();
   const patterns = [
     /\b(?:x|×)\s?(\d{1,3})\b/,
     /\b(\d{1,3})\s?(?:x|×)\s?(?:75|150|37[.,]5)\s?cl\b/,
-    /\b(\d{1,3})\s?(?:bouteilles|bottles|btls|bts)\b/,
-    /\b(?:lot|caisse|case|carton|owc|cb)\s(?:de|of)\s(\d{1,3})\b/,
+    /\b(\d{1,3})\s?(?:bouteilles|bottles|btls|bts|botellas)\b/,
+    /\b(?:lot|caisse|case|carton|owc|cb|caja|lote)\s(?:de|of)\s(\d{1,3})\b/,
   ];
   for (const pattern of patterns) {
     const match = text.match(pattern);
@@ -150,16 +154,23 @@ export function normalizeCountry(value: unknown): string | null {
   return /^[A-Z]{2}$/.test(code) ? code : (COUNTRY_NAMES[normalizeWineName(value)] ?? null);
 }
 
-/** Noms de pays usuels (anglais / français) → ISO 3166-1 alpha-2. */
+/**
+ * Noms de pays usuels (anglais / français / espagnol) → ISO 3166-1 alpha-2.
+ * Clés déjà normalisées (`normalizeWineName` : minuscules, sans accents).
+ */
 const COUNTRY_NAMES: Record<string, string> = {
   france: 'FR',
+  francia: 'FR',
   italy: 'IT',
   italie: 'IT',
+  italia: 'IT',
   spain: 'ES',
   espagne: 'ES',
+  espana: 'ES',
   portugal: 'PT',
   germany: 'DE',
   allemagne: 'DE',
+  alemania: 'DE',
   austria: 'AT',
   autriche: 'AT',
   switzerland: 'CH',
@@ -171,10 +182,12 @@ const COUNTRY_NAMES: Record<string, string> = {
   'united states': 'US',
   usa: 'US',
   'etats unis': 'US',
+  'estados unidos': 'US',
   'united kingdom': 'GB',
   england: 'GB',
   angleterre: 'GB',
   'royaume uni': 'GB',
+  'reino unido': 'GB',
   australia: 'AU',
   australie: 'AU',
   'new zealand': 'NZ',
@@ -250,6 +263,18 @@ export function regionFromText(value: string | null | undefined, country?: strin
   const text = normalizeWineName(value.replace(/[-'’]/g, ' '));
   for (const [pattern, region] of REGION_HINTS) if (candidate(region) && pattern.test(text)) return region;
   return fallback;
+}
+
+// « porto » seul : ni l'AOC corse Porto-Vecchio, ni le domaine grec Porto Carras (vins tranquilles).
+const FORTIFIED_PATTERN =
+  /\b(jerez|xeres|sherry|manzanilla|fino|amontillado|oloroso|palo cortado|porto(?! (vecchio|carras)\b)|madeira|madere|marsala)\b/;
+
+/**
+ * Vin muté (fortifié) reconnu à son libellé : Jerez et ses styles (fino,
+ * manzanilla, amontillado, oloroso, palo cortado), porto, madère, marsala.
+ */
+export function looksLikeFortifiedWine(value: string | null | undefined): boolean {
+  return !!value && FORTIFIED_PATTERN.test(normalizeWineName(value.replace(/[-'’]/g, ' ')));
 }
 
 export function isWineTypeCode(value: unknown): value is WineTypeCode {

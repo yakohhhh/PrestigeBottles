@@ -171,7 +171,17 @@ Règles de tri appliquées à la collecte (version 2026-10-19) :
   inférieur aux prix frais inclus et fausserait la cote. Les lots vendus
   « TVA récupérable » (TVA en sus du marteau) sont écartés.
 - **Millésimes** : antérieurs à 1800, ils sont refusés par le pipeline et ne
-  sont pas relevés.
+  sont pas relevés. Sans millésime (`NV`), seuls sont gardés les champagnes,
+  les effervescents, les vins mutés (`vin_mute` : Jerez, porto) et les
+  éditions de Reserva Especial.
+- **Seuil de 50 € / 75 cl** : appliqué exactement à un prix en euros (une
+  ligne à 55 € est gardée) ; hors euro, le contrôle se fait au taux
+  approximatif avec une marge (60 €), le taux BCE du jour de la vente pouvant
+  s'en écarter.
+- **Frais acheteur HT** (Espagne : commission + IVA 21 %) : le taux
+  `buyer_premium_pct` est TTC par défaut ; un taux publié HT se ramène TTC
+  avant l'import (20 % HT + IVA 21 % → 24,2 %, voir `buyer_premium_vat_pct`
+  dans [templates/README.md](templates/README.md)).
 - **Prix publics** : seulement des prix TTC d'un jour connu (la liste
   mensuelle de BC Liquor, hors taxes, est écartée).
 
@@ -452,7 +462,9 @@ Pingus, Alión, Priorat, Rioja, Toro…), les autres régions ensuite.
    `donnees/collectes/AAAA-MM/` (versionné) :
    - `rapport.json` : volumes (lues, ajoutées, existantes, retirées pour
      légalité), ventes conclues et prix de détail **comptés à part**, motifs
-     de rejet, cotes, couverture espagnole (cuvées et couples à 3 ventes
+     de rejet, `compteurs` (lignes lues et ajoutées vendues en Espagne `ES`
+     ou en euros `EUR`, lignes écartées sous le seuil de 50 € / 75 cl), cotes,
+     couverture espagnole (cuvées et couples à 3 ventes
      distinctes sur 36 mois), état de la vérification ;
    - `rejets.json` : chaque ligne écartée ou retirée, avec son motif ;
    - `echantillon.json` : 20 lignes tirées (graine fixe), sans citation ;
