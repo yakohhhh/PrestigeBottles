@@ -40,6 +40,11 @@ audit-results/
 .expo/
 .vercel/
 
+# Corpus photo de mesure du scan (#86) : images hors git, seule la vérité
+# de référence est versionnable (docs/protocole-mesure-scan.md)
+/corpus-scan/*
+!/corpus-scan/verite.csv
+
 # Modèles OCR téléchargés et mis en cache à l'exécution
 *.traineddata
 *.traineddata.gz

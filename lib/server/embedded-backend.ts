@@ -21,6 +21,8 @@ import { BottlesService } from '@/backend/src/bottles/bottles.service';
 import { CartService } from '@/backend/src/cart/cart.service';
 import { InsightsService } from '@/backend/src/insights/insights.service';
 import { ListingsService } from '@/backend/src/listings/listings.service';
+import { startMarketAutoSync } from '@/backend/src/market-data/auto-sync';
+import { getMarketDataServices } from '@/backend/src/market-data/create-services';
 import { MarketValuationService } from '@/backend/src/market/market-valuation.service';
 import { ValuationHistoryService } from '@/backend/src/market/valuation-history.service';
 import { createMarketSources } from '@/backend/src/market/sources';
@@ -76,6 +78,10 @@ function build(): EmbeddedBackend {
   const admin = new AdminService(bottles, users);
   const cart = new CartService();
   const listings = new ListingsService(bottles);
+  // Mode mémoire : la première synchronisation de marché part dès la
+  // construction, sans attendre un appel /market ; la valorisation l'attend
+  // si le stockage est encore vide (MemoryObservationsSource, #193).
+  startMarketAutoSync(getMarketDataServices(), { origin: 'next' });
 
   return {
     users, auth, bottles, products, market, history, insights, analytics, alerts,

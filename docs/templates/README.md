@@ -68,3 +68,10 @@ Chaque ligne refusée est renvoyée avec son numéro (1 = première ligne de
 données) et son motif : champ invalide, `spiritueux`, `prix_inferieur_seuil`
 (moins de 50 € pour l'équivalent 75 cl), `vin_non_apparie` (vin absent du
 référentiel et non créable), `taux_change_indisponible`.
+
+## Vérité de référence du scan
+
+`corpus-scan.csv` : modèle de la vérité de référence du corpus photo de
+mesure du scan (#86), une ligne par photo. Les deux lignes `exemple=oui` sont
+ignorées par `npm run eval:scan`. Colonnes et règles de saisie :
+[protocole-mesure-scan.md](../protocole-mesure-scan.md#2-vérité-de-référence).

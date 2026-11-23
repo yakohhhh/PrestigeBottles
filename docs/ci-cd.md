@@ -67,10 +67,18 @@ sont suivies. Une preview redirigée vers Vercel Authentication est explicitemen
 signalée comme privée : les contrôles HTTP applicatifs et Lighthouse distants
 ne sont pas exécutés. Le job Build audite systématiquement le build de production
 sur localhost, avec les mêmes seuils Lighthouse, indépendamment de Vercel.
-Une protection d'authentification sur un déploiement Production, une erreur HTTP
-ou une redirection externe inattendue reste un échec. Aucune clé de contournement
-n'est exposée et la page de connexion Vercel n'est jamais auditée comme si elle
-était l'application.
+Quand Vercel Authentication protège l'URL d'un déploiement Production, les
+contrôles (santé HTTP, stockage, Lighthouse) portent sur le domaine public de
+production, lu dans la variable de dépôt GitHub `PRODUCTION_URL` (Settings →
+Secrets and variables → Actions → Variables : domaine `*.vercel.app` du projet
+ou domaine personnalisé, en HTTPS) ;
+le contrôle n'échoue que si ni le déploiement ni ce domaine ne sont accessibles.
+En production, `/backend-api/market/overview` doit répondre
+`databaseConfigured: true` et `storage: "supabase"` : un stockage en mémoire
+d'instance (`memoire`) ou absent (`aucun`) fait échouer le contrôle (#193).
+Une erreur HTTP ou une redirection externe inattendue reste un échec. Aucune clé
+de contournement n'est exposée et la page de connexion Vercel n'est jamais
+auditée comme si elle était l'application.
 
 Le backend n'a pas d'hébergement distant configuré dans ce dépôt : le proxy
 Next.js pointe actuellement sur `127.0.0.1:3001`. Les contrôles locaux testent ce
