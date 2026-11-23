@@ -1,0 +1,8 @@
+{
+  "statut": "à signer",
+  "releve": "2026-11-01",
+  "consigne": "À remplir par un vérificateur qui n'a pas collecté : relire chaque ligne sur sa page (vin, millésime, prix ramené à la bouteille, devise, format, date, vente conclue), verdict « confirmé », « infirmé » ou « non vérifiable », puis statut « signé », nom et date.",
+  "verificateur": null,
+  "date": null,
+  "lignes": []
+}

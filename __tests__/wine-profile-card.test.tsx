@@ -74,7 +74,7 @@ describe("WineProfileCard", () => {
 
     expect(await screen.findByText("Domaine du Vallon, Saint-Joseph Terres de Schistes")).toBeInTheDocument();
     expect(fetchProfile).toHaveBeenCalledTimes(1);
-    expect(fetchProfile).toHaveBeenCalledWith({ name: "Terres de Schistes", vintage: "2018", appellation: "Saint-Joseph" });
+    expect(fetchProfile).toHaveBeenCalledWith({ name: "Terres de Schistes", vintage: "2018", appellation: "Saint-Joseph", lang: "fr" });
     expect(screen.getByText("Rapprochement probable")).toBeInTheDocument();
     expect(screen.getByText("Syrah")).toBeInTheDocument();
     expect(screen.getByText("Agneau rôti.")).toBeInTheDocument();
@@ -85,7 +85,7 @@ describe("WineProfileCard", () => {
     expect(screen.getByText(/200 consultations grapeminds restantes/)).toBeInTheDocument();
   });
 
-  it("rapprochement incertain : avertit et recharge avec l'id du candidat choisi", async () => {
+  it("rapprochement incertain : « à confirmer », jamais affiché comme le vin, puis recharge avec l'id du candidat choisi", async () => {
     const fetchProfile = vi
       .spyOn(api, "fetchWineProfile")
       .mockResolvedValueOnce(profile({ match: { ...profile().match!, confidence: "incertain" } }))
@@ -97,11 +97,17 @@ describe("WineProfileCard", () => {
       );
     render(<WineProfileCard bottle={bottle} />);
 
-    expect(await screen.findByText("Rapprochement incertain : vérifiez")).toBeInTheDocument();
+    expect(await screen.findByText("À confirmer")).toBeInTheDocument();
+    expect(screen.getByText(/Vin proposé/)).toBeInTheDocument();
+    // Ni fiche ni badge « probable » : le vin proposé n'est pas présenté comme celui de la bouteille.
+    expect(screen.queryByText("Rapprochement probable")).not.toBeInTheDocument();
+    expect(screen.queryByText("Syrah")).not.toBeInTheDocument();
+    expect(screen.queryByText("Syrah de coteaux schisteux.")).not.toBeInTheDocument();
+    expect(screen.queryByText(/2021 – 2030/)).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Ce n'est pas ce vin ?"), { target: { value: "100" } });
 
     expect(await screen.findByText("Vin choisi")).toBeInTheDocument();
-    expect(fetchProfile).toHaveBeenLastCalledWith({ name: "Terres de Schistes", vintage: "2018", appellation: "Saint-Joseph", id: 100 });
+    expect(fetchProfile).toHaveBeenLastCalledWith({ name: "Terres de Schistes", vintage: "2018", appellation: "Saint-Joseph", id: 100, lang: "fr" });
     // Les candidats de la première recherche restent proposés.
     expect(screen.getByLabelText("Ce n'est pas ce vin ?")).toHaveValue("100");
     expect(screen.getAllByRole("option")).toHaveLength(2);
@@ -136,6 +142,44 @@ describe("WineProfileCard", () => {
     expect(await screen.findByText(/en cours de génération, réessayez dans 30 s/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Réessayer/ }));
     await waitFor(() => expect(fetchProfile).toHaveBeenCalledTimes(2));
+  });
+
+  it("rapprochement incertain confirmé par le membre : rechargé comme vin choisi, fiche affichée", async () => {
+    const fetchProfile = vi
+      .spyOn(api, "fetchWineProfile")
+      .mockResolvedValueOnce(profile({ match: { ...profile().match!, confidence: "incertain" }, message: "Rapprochement à confirmer." }))
+      .mockResolvedValueOnce(profile({ match: { ...profile().match!, confidence: "choisi" } }));
+    render(<WineProfileCard bottle={bottle} />);
+
+    expect(await screen.findByText("À confirmer")).toBeInTheDocument();
+    expect(screen.getByText(/Rapprochement à confirmer\./)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "C'est bien ce vin" }));
+
+    expect(await screen.findByText("Vin choisi")).toBeInTheDocument();
+    expect(screen.getByText("Syrah")).toBeInTheDocument();
+    expect(screen.queryByText("À confirmer")).not.toBeInTheDocument();
+    expect(fetchProfile).toHaveBeenLastCalledWith({ name: "Terres de Schistes", vintage: "2018", appellation: "Saint-Joseph", id: 101, lang: "fr" });
+  });
+
+  it("demande les textes dans la langue de l'utilisateur (prop, sinon attribut lang du document)", async () => {
+    const fetchProfile = vi.spyOn(api, "fetchWineProfile").mockResolvedValue(profile({ contentLanguage: "es" }));
+    const { unmount } = render(<WineProfileCard bottle={bottle} lang="es" />);
+    expect(await screen.findByText("Syrah")).toBeInTheDocument();
+    expect(fetchProfile).toHaveBeenLastCalledWith(expect.objectContaining({ lang: "es" }));
+    // Texte déjà dans la langue demandée : aucun avertissement de traduction.
+    expect(screen.queryByText(/pas encore traduit/)).not.toBeInTheDocument();
+    unmount();
+
+    const previous = document.documentElement.lang;
+    document.documentElement.lang = "es-ES";
+    try {
+      render(<WineProfileCard bottle={{ ...bottle, id: "b2", nom: "Vega Sicilia Único" }} />);
+      await waitFor(() =>
+        expect(fetchProfile).toHaveBeenLastCalledWith(expect.objectContaining({ name: "Vega Sicilia Único", lang: "es" })),
+      );
+    } finally {
+      document.documentElement.lang = previous;
+    }
   });
 
   it("texte pas encore traduit : le signale", async () => {

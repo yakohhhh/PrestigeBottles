@@ -2,6 +2,7 @@ import { eligibilityRejection } from '../shared/eligibility';
 import { normalizeCanonical, toCanonical, validateCanonical, type CanonicalObservation } from './canonical';
 import type { PipelineStepSummary } from './contract';
 import { FrankfurterClient } from './connectors/frankfurter.connector';
+import type { DatasetWithdrawalReport } from './dataset-withdrawal';
 import { dedupKey } from './dedup';
 import { FxService } from './fx';
 import { WineMatcher } from './matcher';
@@ -52,6 +53,8 @@ export interface IngestReport {
   reference: ReferenceReport | null;
   /** Journal par étape (import → journalisation), persisté dans `sync_runs.steps`. */
   steps: PipelineStepSummary[];
+  /** Alignement sur le jeu complet de la source (`ConnectorOutput.dataset`), sinon null. */
+  dataset: DatasetWithdrawalReport | null;
 }
 
 const AUCTION_KINDS = new Set(['enchere_marteau', 'enchere_frais_inclus']);
@@ -98,6 +101,7 @@ export class MarketIngestionService {
       criticScoresUpdated: 0,
       reference: null,
       steps: [],
+      dataset: null,
     };
     const reject = (step: Parameters<PipelineJournal['reject']>[0], reason: RejectionReason, line?: number | null, detail?: string, count = 1) => {
       report.rejected += count;
@@ -125,7 +129,7 @@ export class MarketIngestionService {
     const needsIndex = Boolean(
       output.producers?.length || output.wines?.length || output.barcodeProducts?.length || output.criticScores?.length || observations.length,
     );
-    if (!needsIndex) return this.finish(report, journal, observations.length);
+    if (!needsIndex) return this.finish(report, journal, observations.length, output, options);
 
     // ── 4a. Rapprochement : index, référentiel, produits à code-barres ──────
     const { matcher, writer } = await journal.time('rapprochement', async () => {
@@ -190,7 +194,7 @@ export class MarketIngestionService {
       journal.detail('stockage', 'notes_mises_a_jour', report.criticScoresUpdated);
     }
 
-    if (!observations.length) return this.finish(report, journal, observations.length);
+    if (!observations.length) return this.finish(report, journal, observations.length, output, options);
 
     // ── 2. Nettoyage : schéma canonique puis contrôles ──────────────────────
     let items = await journal.time('nettoyage', () => {
@@ -276,11 +280,31 @@ export class MarketIngestionService {
     journal.detail('stockage', 'inserees', report.inserted);
     journal.detail('stockage', 'mises_a_jour', report.updated);
 
-    return this.finish(report, journal, observations.length);
+    return this.finish(report, journal, observations.length, output, options);
   }
 
-  /** 7. Journalisation : chaque observation reçue a une issue (écrite, fusionnée ou refusée avec motif). */
-  private async finish(report: IngestReport, journal: PipelineJournal, observationsCount: number): Promise<IngestReport> {
+  /**
+   * 6 bis. Jeu complet déclaré par la source : les observations déjà écrites
+   * qui en sont sorties sont exclues, les lignes d'historique des cotes qui
+   * les citent supprimées, leurs millésimes s'ajoutent aux millésimes touchés
+   * (synthèses recalculées). Jamais sur une collecte partielle.
+   * 7. Journalisation : chaque observation reçue a une issue (écrite, fusionnée ou refusée avec motif).
+   */
+  private async finish(
+    report: IngestReport,
+    journal: PipelineJournal,
+    observationsCount: number,
+    output: ConnectorOutput,
+    options: IngestOptions,
+  ): Promise<IngestReport> {
+    if (output.dataset && !output.partial) {
+      const dataset = await journal.time('stockage', () => this.store.reconcileDataset(options.sourceId, output.dataset!));
+      report.dataset = dataset;
+      report.affectedVintageIds = [...new Set([...report.affectedVintageIds, ...dataset.vintageIds])];
+      journal.detail('stockage', 'exclues_hors_jeu', dataset.excluded);
+      journal.detail('stockage', 'reintegrees_au_jeu', dataset.restored);
+      journal.detail('stockage', 'historique_cotes_supprime', dataset.valuationsPurged);
+    }
     await journal.time('journalisation', () => {
       journal.count('journalisation', observationsCount, observationsCount);
       journal.detail('journalisation', 'motifs_distincts', Object.keys(report.reasons).length);
@@ -360,6 +384,9 @@ export class MarketIngestionService {
       includes_buyer_premium: isAuction ? c.buyerPremium.status === 'inclus' : (raw.includesBuyerPremium ?? null),
       buyer_premium_pct: isAuction ? c.buyerPremium.pct : null,
       includes_vat: raw.includesVat ?? null,
+      tax_country: c.taxCountry,
+      price_tax_basis: c.priceTaxBasis,
+      includes_excise: c.includesExcise,
       format: c.format!,
       volume_ml: c.volumeMl!,
       lot_quantity: c.lotQuantity,

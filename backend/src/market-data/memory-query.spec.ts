@@ -173,6 +173,14 @@ describe('services : mode de stockage', () => {
   it('Supabase configuré : mode supabase', () => {
     expect(marketStorageMode(() => true)).toBe('supabase');
   });
+
+  it('mémoire : la fiche marché (estimation explicable) suit l’horloge injectée, comme la synchronisation', async () => {
+    const at = new Date('2031-05-04T08:00:00Z');
+    const services = createMarketDataServices({ databaseConfigured: () => false, connectors: [], now: () => at });
+    const store = services.store as MemoryMarketStore;
+    const vintageId = await store.ensureVintage(store.wines[0].wineId, '2015');
+    expect((await services.query.wineDetail(vintageId)).explainableEstimate.computedAt).toBe(at.toISOString());
+  });
 });
 
 describe('synchronisation automatique', () => {

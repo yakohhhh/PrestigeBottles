@@ -74,7 +74,7 @@ describe('MarketValuationService (#69)', () => {
     expect(result.estimatedMid).toBeNull();
     expect(result.estimatedHigh).toBeNull();
     expect(result.insufficientReason).toContain('Données insuffisantes');
-    expect(result.insufficientReason).toContain('aucune vente comparable');
+    expect(result.insufficientReason).toContain('aucune vente conclue');
     expect(result.comparablesUsed).toHaveLength(0);
     expect(result.sources).toHaveLength(0);
     expect(result.stats.comparablesCount).toBe(0);
@@ -106,7 +106,7 @@ describe('MarketValuationService (#69)', () => {
     expect(result.estimatedMid).toBeNull();
     expect(result.comparablesUsed).toHaveLength(2);
     expect(result.stats.comparablesCount).toBe(2);
-    expect(result.insufficientReason).toContain('2 ventes comparables');
+    expect(result.insufficientReason).toContain('2 lots vendus de 2 ventes distinctes');
   });
 
   it('deux bouteilles identiques d\'état différent ont des valeurs différentes (#71)', async () => {

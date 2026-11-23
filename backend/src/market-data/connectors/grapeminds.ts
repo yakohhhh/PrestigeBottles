@@ -29,9 +29,11 @@ const DEFAULT_TTL_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_MAX_ENTRIES = 500;
 const DEFAULT_MIN_REMAINING = 5;
 const DEFAULT_TIMEOUT_MS = 8_000;
+/** Langue par défaut des fiches (site en français). */
+export const GRAPEMINDS_DEFAULT_LANG = 'fr';
 /**
- * Fiche reçue sans texte français (grapeminds génère les traductions à la
- * demande) : gardée moins longtemps pour récupérer la version française.
+ * Fiche reçue sans texte dans la langue demandée (grapeminds génère les
+ * traductions à la demande) : gardée moins longtemps pour récupérer la traduction.
  */
 const SHORT_TTL_MS = 15 * 60 * 1000;
 /** Au-delà, un 429 n'est pas réessayé (chaque essai consomme du quota). */
@@ -124,13 +126,22 @@ interface CacheEntry {
   value: GrapemindsResult<unknown>;
 }
 
-/** Langue d'un texte grapeminds (français préféré dans un tableau), null si inconnue. */
-export function grapemindsTextLanguage(value: GrapemindsText | GrapemindsText[] | undefined): string | null {
+/** Langue d'un texte grapeminds (langue demandée préférée dans un tableau), null si inconnue. */
+export function grapemindsTextLanguage(
+  value: GrapemindsText | GrapemindsText[] | undefined,
+  preferred: string = GRAPEMINDS_DEFAULT_LANG,
+): string | null {
   const items = Array.isArray(value) ? value : [value];
   const languages = items
     .map((item) => (item && typeof item === 'object' && typeof item.language === 'string' ? item.language.toLowerCase() : null))
     .filter((language): language is string => language !== null);
-  return languages.includes('fr') ? 'fr' : (languages[0] ?? null);
+  return languages.includes(preferred) ? preferred : (languages[0] ?? null);
+}
+
+/** Code de langue sûr pour une URL et un en-tête (2 lettres minuscules), sinon la langue par défaut. */
+function safeLang(lang: string | undefined): string {
+  const code = (lang ?? '').trim().toLowerCase();
+  return /^[a-z]{2}$/.test(code) ? code : GRAPEMINDS_DEFAULT_LANG;
 }
 
 function headerInt(response: Response, name: string): number | null {
@@ -177,41 +188,44 @@ export class GrapemindsClient {
     return { monthlyLimit: this.quotaState.monthlyLimit, monthlyRemaining: this.quotaState.monthlyRemaining };
   }
 
-  search(query: string, limit = 10): Promise<GrapemindsResult<GrapemindsSearchItem[]>> {
+  /** `lang` : langue de l'utilisateur, transmise en `Accept-Language` (et dans la clé de cache). */
+  search(query: string, limit = 10, lang: string = GRAPEMINDS_DEFAULT_LANG): Promise<GrapemindsResult<GrapemindsSearchItem[]>> {
     const q = query.trim().slice(0, 255);
     if (q.length < 3) return Promise.resolve({ status: 'introuvable', data: null, message: 'Recherche trop courte (3 caractères minimum)' });
     const params = new URLSearchParams({ q, limit: String(Math.min(100, Math.max(1, Math.round(limit)))) });
-    return this.get<GrapemindsSearchResponse>(`/wines/search?${params.toString()}`).then((result) => ({
+    return this.get<GrapemindsSearchResponse>(`/wines/search?${params.toString()}`, safeLang(lang)).then((result) => ({
       ...result,
       data: result.data ? (Array.isArray(result.data.data) ? result.data.data : []) : null,
     }));
   }
 
-  wine(id: number): Promise<GrapemindsResult<GrapemindsWine>> {
-    const notFrench = (body: { data: GrapemindsWine }) => {
-      const language = grapemindsTextLanguage(body?.data?.description);
-      return language !== null && language !== 'fr';
+  wine(id: number, lang: string = GRAPEMINDS_DEFAULT_LANG): Promise<GrapemindsResult<GrapemindsWine>> {
+    const language = safeLang(lang);
+    const untranslated = (body: { data: GrapemindsWine }) => {
+      const found = grapemindsTextLanguage(body?.data?.description, language);
+      return found !== null && found !== language;
     };
-    return this.get<{ data: GrapemindsWine }>(`/wines/${Math.trunc(id)}`, notFrench).then((result) => ({
+    return this.get<{ data: GrapemindsWine }>(`/wines/${Math.trunc(id)}`, language, untranslated).then((result) => ({
       ...result,
       data: result.data?.data ?? null,
       status: result.status === 'ok' && !result.data?.data ? 'introuvable' : result.status,
     }));
   }
 
-  drinkingPeriod(wineId: number): Promise<GrapemindsResult<GrapemindsDrinkingPeriod>> {
-    return this.get<GrapemindsDrinkingPeriod>(`/drinking-periods/${Math.trunc(wineId)}?lang=fr`);
+  drinkingPeriod(wineId: number, lang: string = GRAPEMINDS_DEFAULT_LANG): Promise<GrapemindsResult<GrapemindsDrinkingPeriod>> {
+    const language = safeLang(lang);
+    return this.get<GrapemindsDrinkingPeriod>(`/drinking-periods/${Math.trunc(wineId)}?lang=${language}`, language);
   }
 
   private now(): number {
     return this.options.now ? this.options.now() : Date.now();
   }
 
-  private async get<T>(path: string, shortCache?: (data: T) => boolean): Promise<GrapemindsResult<T>> {
+  private async get<T>(path: string, lang: string, shortCache?: (data: T) => boolean): Promise<GrapemindsResult<T>> {
     const key = envValue(GRAPEMINDS_KEY_ENV);
     if (!key) return { status: 'non-configure', data: null, message: `${GRAPEMINDS_KEY_ENV} non défini` };
 
-    const cacheKey = `${path}|fr`;
+    const cacheKey = `${path}|${lang}`;
     const now = this.now();
     const hit = this.cache.get(cacheKey);
     if (hit && hit.expires > now) {
@@ -230,7 +244,7 @@ export class GrapemindsClient {
       return { status: 'quota-epuise', data: null, message: `Quota mensuel grapeminds presque épuisé (${remaining} appel(s) restant(s))` };
     }
 
-    const request = this.call<T>(path, key)
+    const request = this.call<T>(path, key, lang)
       .then((result) => {
         // Seules les réponses stables sont gardées : pas les erreurs passagères ni « en génération ».
         if (result.status === 'ok' || (result.status === 'introuvable' && !result.generating)) {
@@ -268,7 +282,7 @@ export class GrapemindsClient {
   }
 
   /** Un appel, au plus une nouvelle tentative sur 429 si `Retry-After` ≤ 2 s. */
-  private async call<T>(path: string, key: string): Promise<GrapemindsResult<T>> {
+  private async call<T>(path: string, key: string, lang: string): Promise<GrapemindsResult<T>> {
     const url = `${envUrl('GRAPEMINDS_API_URL', GRAPEMINDS_DEFAULT_URL)}${path}`;
     const fetchImpl = this.options.fetch ?? ((input: string, init?: RequestInit) => fetch(input, init));
     const sleep = this.options.sleep ?? defaultSleep;
@@ -280,7 +294,7 @@ export class GrapemindsClient {
         this.callsMade += 1;
         response = await fetchImpl(url, {
           method: 'GET',
-          headers: { Authorization: `Bearer ${key}`, Accept: 'application/json', 'Accept-Language': 'fr' },
+          headers: { Authorization: `Bearer ${key}`, Accept: 'application/json', 'Accept-Language': lang },
           cache: 'no-store',
           signal: AbortSignal.timeout(timeoutMs),
         });

@@ -288,3 +288,55 @@ describe('SupabaseBottlesRepository', () => {
     expect(queries).toHaveLength(0);
   });
 });
+
+describe('trace du scan enregistrée avec la bouteille (#209)', () => {
+  const SCAN = {
+    scanDecision: 'corriger' as const,
+    scanDecisionReason: 'Producteur Vega Sicilia : 3 cuvées au référentiel, choisissez la vôtre.',
+    scanWineId: 'vega-sicilia-valbuena-5',
+    scanEngine: 'tesseract',
+    scanCorrected: true,
+  };
+  const INPUT = { nom: 'Vega Sicilia Valbuena 5º', appellation: 'Ribera del Duero', region: 'RiberaDelDuero' as const, millesime: '2012', quantite: 1, valeurUnitaire: 0, confiance: 0, liquidite: 0, tendance12m: 0 };
+
+  it('conserve décision, raison, vin retenu, moteur et correction (mémoire)', async () => {
+    const service = new BottlesService();
+    const created = await service.createBottle({ ...INPUT, ...SCAN }, OWNER_ID);
+    expect(created).toMatchObject(SCAN);
+    expect(await service.getBottleById(created.id, OWNER_ID)).toMatchObject(SCAN);
+  });
+
+  it('borne la raison à 500 caractères et n’ajoute rien hors scan', async () => {
+    const service = new BottlesService();
+    const long = await service.createBottle({ ...INPUT, scanDecision: "s'abstenir", scanDecisionReason: 'x'.repeat(800) }, OWNER_ID);
+    expect(long.scanDecisionReason).toHaveLength(500);
+    const manual = await service.createBottle(INPUT, OWNER_ID);
+    for (const key of Object.keys(SCAN)) expect(manual).not.toHaveProperty(key);
+  });
+
+  it('écrit et relit les colonnes scan_* (Supabase)', async () => {
+    const service = new BottlesService();
+    const created = await service.createBottle({ ...INPUT, ...SCAN }, OWNER_ID);
+    const row = bottleToRow(created);
+    expect(row).toMatchObject({
+      scan_decision: 'corriger',
+      scan_decision_reason: SCAN.scanDecisionReason,
+      scan_wine_id: 'vega-sicilia-valbuena-5',
+      scan_engine: 'tesseract',
+      scan_corrected: true,
+    });
+    expect(bottleFromRow(row)).toMatchObject(SCAN);
+    // Saisie manuelle : aucune colonne du scan envoyée (base sans la migration acceptée).
+    expect(Object.keys(bottleToRow(await service.createBottle(INPUT, OWNER_ID))).filter((key) => key.startsWith('scan_'))).toEqual([]);
+    expect(bottleFromRow({ ...ROW, scan_decision: null, scan_corrected: false })).toMatchObject({ scanCorrected: false });
+    expect(bottleFromRow({ ...ROW, scan_decision: null })).not.toHaveProperty('scanDecision');
+  });
+
+  it('insère la trace du scan dans cellar_bottles', async () => {
+    const { db, queries } = fakeSupabase([{ data: { ...ROW, scan_decision: 'confirmer', scan_wine_id: 'chateau-margaux', scan_engine: 'ollama:modele' } }]);
+    const service = new BottlesService(new SupabaseBottlesRepository(db));
+    const created = await service.createBottle({ ...INPUT, scanDecision: 'confirmer', scanWineId: 'chateau-margaux', scanEngine: 'ollama:modele' }, OWNER_ID);
+    expect(queries[0].call('insert')?.[0]).toMatchObject({ scan_decision: 'confirmer', scan_wine_id: 'chateau-margaux', scan_engine: 'ollama:modele' });
+    expect(created).toMatchObject({ scanDecision: 'confirmer', scanWineId: 'chateau-margaux', scanEngine: 'ollama:modele' });
+  });
+});

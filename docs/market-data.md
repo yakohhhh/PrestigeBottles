@@ -520,6 +520,9 @@ la valorisation des caves (`computeComparableStats`) :
   `coalesce(estimate_mid, retail_avg_eur, listings_min_eur, last_sale_eur, 0) ≥ 50`.
 - **Historique** (`wine_valuations`) : une ligne par jeu de preuves (empreinte
   SHA-256 des ventes retenues), uniquement s'il existe au moins une vente.
+  Le détail `comparables` (source, prix, date, maison, référence de chaque
+  vente) n'est lisible que par le serveur ; une ligne qui cite une vente
+  retirée du jeu de sa source est supprimée (`dataset-withdrawal.ts`).
 - **Indices** (`refresh_market_indices()`, ou son équivalent TypeScript en
   mode mémoire) : PB-ALL et par région, base 100 au premier point, à partir des
   synthèses éligibles `ventes-comparables` (aucun indice tant qu'aucune vente

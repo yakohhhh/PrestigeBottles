@@ -13,7 +13,7 @@ import {
   toPage,
   unwrap,
 } from '../database/postgrest';
-import { Bottle, BottleCondition, BottleCustody, Region, WineColor } from '../shared/types';
+import { Bottle, BottleCondition, BottleCustody, Region, ScanOutcome, WineColor } from '../shared/types';
 import type { BottleListQuery, BottlePatch, BottlesRepository, PlatformCellarSummary } from './bottles.repository';
 import type { BottleSortField } from './dto/list-bottles-query.dto';
 
@@ -35,6 +35,12 @@ export interface CellarBottleRow {
   barcode?: string | null;
   condition: BottleCondition | null;
   custody: BottleCustody | null;
+  /** Trace du scan (#209, migration 20261123000300). */
+  scan_decision?: ScanOutcome | null;
+  scan_decision_reason?: string | null;
+  scan_wine_id?: string | null;
+  scan_engine?: string | null;
+  scan_corrected?: boolean | null;
   added_at: string;
   updated_at?: string;
 }
@@ -57,6 +63,11 @@ export function bottleFromRow(row: CellarBottleRow): Bottle {
     ...(row.barcode ? { barcode: row.barcode } : {}),
     ...(row.condition ? { condition: row.condition } : {}),
     ...(row.custody ? { custody: row.custody } : {}),
+    ...(row.scan_decision ? { scanDecision: row.scan_decision } : {}),
+    ...(row.scan_decision_reason ? { scanDecisionReason: row.scan_decision_reason } : {}),
+    ...(row.scan_wine_id ? { scanWineId: row.scan_wine_id } : {}),
+    ...(row.scan_engine ? { scanEngine: row.scan_engine } : {}),
+    ...(typeof row.scan_corrected === 'boolean' ? { scanCorrected: row.scan_corrected } : {}),
   };
 }
 
@@ -74,6 +85,11 @@ const COLUMNS: Record<keyof BottlePatch, keyof CellarBottleRow> = {
   barcode: 'barcode',
   condition: 'condition',
   custody: 'custody',
+  scanDecision: 'scan_decision',
+  scanDecisionReason: 'scan_decision_reason',
+  scanWineId: 'scan_wine_id',
+  scanEngine: 'scan_engine',
+  scanCorrected: 'scan_corrected',
 };
 
 /** Champs fournis seulement ; `null` efface la colonne. */
@@ -103,6 +119,13 @@ export function bottleToRow(bottle: Bottle): CellarBottleRow {
     barcode: bottle.barcode ?? null,
     condition: bottle.condition ?? null,
     custody: bottle.custody ?? null,
+    // Colonnes du scan écrites seulement quand elles sont renseignées : une
+    // base sans la migration 20261123000300 accepte toujours les saisies manuelles.
+    ...(bottle.scanDecision ? { scan_decision: bottle.scanDecision } : {}),
+    ...(bottle.scanDecisionReason ? { scan_decision_reason: bottle.scanDecisionReason } : {}),
+    ...(bottle.scanWineId ? { scan_wine_id: bottle.scanWineId } : {}),
+    ...(bottle.scanEngine ? { scan_engine: bottle.scanEngine } : {}),
+    ...(typeof bottle.scanCorrected === 'boolean' ? { scan_corrected: bottle.scanCorrected } : {}),
     added_at: bottle.addedAt,
   };
 }
