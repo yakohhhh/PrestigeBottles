@@ -29,16 +29,30 @@ Aucune coordonnée des groupements de producteurs n'est reprise : les champs
 
 - **eAmbrosia** (registre des IG de l'Union) :
   <https://ec.europa.eu/agriculture/eambrosia/geographical-indications-register/>.
-  Réutilisation autorisée avec citation de la source (décision 2011/833/UE de
-  la Commission). Relevé du **2026-11-22**.
+  Relevé du **2026-11-22**. Réutilisation : eAmbrosia n'a pas d'avis propre,
+  son lien « Legal notice » mène à l'avis juridique de la Commission
+  (<https://commission.europa.eu/legal-notice_fr>), qui place les contenus de
+  l'UE sous licence CC BY 4.0 ; la décision 2011/833/UE permet la
+  réutilisation des documents de la Commission, y compris commerciale, et la
+  décision C(2019) 1655 adopte CC BY 4.0. Conditions : citer la source,
+  indiquer les modifications, ne pas suggérer un soutien de la Commission.
 - **MAPA**, « Listado de denominaciones de origen protegidas e indicaciones
   geográficas protegidas de vinos registradas en la Unión Europea » :
   <https://www.mapa.gob.es/es/dam/jcr%3Af9643333-ef75-4a2f-8864-afd1ade63fd1/02_vinos.pdf>
   (mis à jour le **2026-07-02**). Sert au terme traditionnel et à la
-  communauté autonome, rapprochés par numéro de dossier.
-  Réutilisation : régime espagnol de réutilisation des informations du
-  secteur public (Ley 37/2007) ; les conditions de l'avis légal du MAPA sont
-  à confirmer dans la fiche de légalité de la source (#69).
+  communauté autonome, rapprochés par numéro de dossier. Réutilisation : son
+  aviso legal permet d'utiliser les informations du portail sans autorisation
+  expresse en citant la source, sous le régime de la Ley 37/2007 (fins
+  commerciales comprises) ; conditions générales du RD 1495/2011, art. 7 :
+  citer la source et la date de mise à jour, ne pas dénaturer l'information.
+
+Fiches de légalité `eambrosia` et `mapa`
+(`backend/src/market-data/legalite/fiches.data.ts`, conditions lues le
+2026-11-23) : `autorisé`, mais **provisoires** comme toutes les fiches du
+registre, car relues par un agent seul. Elles ne valent que jusqu'au
+2026-12-31 sans relecture par une personne nommée (#69) et restent à valider
+par un juriste (#207). Tout affichage de ces données doit citer la source et
+sa date (`source_url` et `retrieved_at` de `geographical_indications`).
 
 ### Effectif : 149 et non 152
 

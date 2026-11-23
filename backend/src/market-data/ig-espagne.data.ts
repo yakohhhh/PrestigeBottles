@@ -4,9 +4,11 @@
  * espagnol (#196).
  *
  * - liste, type et numéro de dossier : registre eAmbrosia de la Commission
- *   (réutilisation autorisée avec citation de la source, décision 2011/833/UE) ;
+ *   (CC BY 4.0, source citée : décisions 2011/833/UE et C(2019) 1655, fiche
+ *   de légalité `eambrosia`) ;
  * - terme traditionnel (DOCa, DO, VP, VC, VT) et communauté autonome : liste
- *   publique du MAPA, rapprochée par numéro de dossier (à défaut par nom).
+ *   publique du MAPA (aviso legal, source citée : fiche `mapa`), rapprochée
+ *   par numéro de dossier (à défaut par nom).
  *
  * Faits publics seulement : aucune coordonnée des groupements de producteurs.
  * Procédure de mise à jour : docs/referentiel-espagne.md.

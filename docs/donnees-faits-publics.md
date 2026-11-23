@@ -185,8 +185,8 @@ textes et de données (`/.well-known/tdmrep.json`, en-tête et balise
 `tdm-reservation`, clause des conditions), volume, mode de collecte, données
 personnelles, réaffichage, décision, relecteur (et son type) et date de revue.
 Lectures du 2026-11-12 par un agent (texte des pages extrait puis recherché mot
-pour mot) ; **relecture humaine à faire** et décisions **à valider par un
-juriste**.
+pour mot ; eAmbrosia et MAPA le 2026-11-23, #196) ; **relecture humaine à
+faire** et décisions **à valider par un juriste**.
 
 **Fiches provisoires** (revue de #225). Une fiche relue par un agent seul
 (`typeRelecteur: 'agent'` : toutes les fiches au 2026-11-23) ne vaut pas
@@ -264,7 +264,8 @@ autorisée ; les demandes d'accès sont suivies dans #195.
 | Bodeboca | non vérifié | `à demander` : 403 | lecture dans un navigateur |
 | Uvinum | plus une source de vin | `exclu` | aucune |
 | INE | statistiques | `autorisé` : CC BY 4.0, source citée | contexte de marché seulement |
-| eAmbrosia (UE) | registre des AOP / IGP | `à demander` : avis propre non lu (l'avis général de la Commission est CC BY 4.0) | lire l'avis, référentiel des DO (#196) |
+| eAmbrosia (UE) | registre des AOP / IGP | `autorisé` : pas d'avis propre, son lien « Legal notice » mène à l'avis de la Commission (CC BY 4.0 ; décisions 2011/833/UE et C(2019) 1655, usage commercial compris), source citée | référentiel des DO (#196), relecture humaine (#69, #207) |
+| MAPA (Espagne) | liste des DOP / IGP de vins | `autorisé` : aviso legal, utilisation sans autorisation expresse en citant la source (Ley 37/2007, fins commerciales comprises) | terme traditionnel et communauté du référentiel des DO (#196), relecture humaine (#69, #207) |
 
 Autres fiches : **eBay** `exclu` des cotes (licence API, section 9 :
 « Use eBay Content, either alone or in combination with third-party

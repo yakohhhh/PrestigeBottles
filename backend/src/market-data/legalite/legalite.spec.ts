@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FAITS_PUBLICS, FAITS_PUBLICS_VERSION } from '../faits-publics.data';
+import { IG_ESPAGNE_SOURCE } from '../ig-espagne.data';
 import { SOURCE_REGISTRY, sourceDefinition } from '../registry';
 import { FICHES_LEGALITE } from './fiches.data';
 import {
@@ -74,7 +75,7 @@ describe('fiches de légalité des sources (#69)', () => {
 
   it('reporte les sources espagnoles avec leur statut et leur prochaine étape', () => {
     const spanish = FICHES_LEGALITE.filter((f) => f.perimetre === 'espagne');
-    for (const id of ['setdart', 'idealwine', 'catawiki', 'ansorena', 'lavinia', 'decantalo', 'eambrosia', 'ine']) {
+    for (const id of ['setdart', 'idealwine', 'catawiki', 'ansorena', 'lavinia', 'decantalo', 'eambrosia', 'mapa', 'ine']) {
       const f = spanish.find((x) => x.id === id);
       expect(f, id).toBeDefined();
       if (f!.decision !== 'autorisé') expect(f!.prochaineEtape, id).toBeTruthy();
@@ -105,6 +106,28 @@ describe('fiches de légalité des sources (#69)', () => {
     expect(lwin.decision).toBe('autorisé');
     expect(lwin.cgu.constat).toContain('creativecommons.org/licenses/by/4.0');
     expect(sourceDefinition('lwin')?.licenseNote).toContain('CC BY 4.0');
+  });
+
+  it('eAmbrosia et MAPA (référentiel des IG espagnoles, #196) : réutilisation autorisée, fiches provisoires, clauses courtes', () => {
+    const eambrosia = FICHES_LEGALITE.find((f) => f.id === 'eambrosia')!;
+    const mapa = FICHES_LEGALITE.find((f) => f.id === 'mapa')!;
+    expect(eambrosia.cgu.url).toBe('https://commission.europa.eu/legal-notice_en');
+    expect(eambrosia.cgu.clauses.map((c) => c.texte).join(' ')).toContain('(CC BY 4.0)');
+    expect(eambrosia.cgu.clauses.map((c) => c.sujet).join(' ')).toContain('2011/833/UE');
+    expect(mapa.cgu.url).toBe('https://www.mapa.gob.es/es/atencion-al-ciudadano/aviso-legal');
+    expect(mapa.cgu.clauses.map((c) => c.texte).join(' ')).toContain('sin necesidad de autorización expresa');
+    expect(mapa.cgu.clauses.map((c) => c.sujet).join(' ')).toContain('Ley 37/2007');
+    for (const f of [eambrosia, mapa]) {
+      expect([f.id, f.decision, f.typeRelecteur, f.revue]).toEqual([f.id, 'autorisé', 'agent', '2026-11-23']);
+      expect(estProvisoire(f), f.id).toBe(true);
+      // Citations courtes : 15 mots au plus.
+      for (const clause of f.cgu.clauses) expect(clause.texte.split(/\s+/).length, clause.texte).toBeLessThanOrEqual(15);
+    }
+    // Les URL du relevé (registre, API, PDF du MAPA) sont couvertes jusqu'à la fin provisoire, pas au-delà.
+    for (const url of [IG_ESPAGNE_SOURCE.url, IG_ESPAGNE_SOURCE.api, IG_ESPAGNE_SOURCE.mapaUrl]) {
+      expect(verifierSource(url, '2026-12-31', FICHES_LEGALITE).ok, url).toBe(true);
+      expect(verifierSource(url, '2027-01-01', FICHES_LEGALITE).ok, url).toBe(false);
+    }
   });
 
   it('chaque fiche citée par le registre existe', () => {
