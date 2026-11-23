@@ -2,13 +2,15 @@ import type {
   BottleMarketLookup,
   BottleMarketLookupRequest,
   LookupSourceResult,
+  MarketWine,
   MarketWineDetail,
   ObservedShelfPrice,
 } from './contract';
 import { envUrl, envValue } from './env';
 import { requestJson, safeErrorMessage } from './http';
 import type { MarketQueryService } from './market-query.service';
-import { pickMarketWine } from '../market/wine-name';
+import { pickMarketWine, type KnownWine } from '../market/wine-name';
+import { REFERENTIEL_WINES } from './referentiel.data';
 import { MIN_BOTTLE_PRICE_EUR } from '../shared/eligibility';
 import type { FetchLike } from './types';
 
@@ -22,6 +24,16 @@ interface OpenPricesBarcodeItem {
   location?: { osm_name?: string | null; osm_address_city?: string | null; osm_address_country_code?: string | null } | null;
   proof?: { type?: string | null } | null;
 }
+
+/** Référentiel de départ (noms, alias, producteurs) : les vins voisins que la recherche doit écarter. */
+const REFERENTIEL_KNOWN: readonly KnownWine[] = REFERENTIEL_WINES.map((wine) => ({
+  name: wine.name,
+  aliases: wine.aliases,
+  producer: wine.producer,
+}));
+/** Taille des pages lues pour réunir TOUS les vins du millésime (jamais une page tronquée). */
+const LOOKUP_PAGE_SIZE = 100;
+const LOOKUP_MAX_PAGES = 10;
 
 /** Sources de prix payantes ou sous licence : citées pour dire ce qui n'a pas pu être consulté. */
 const LICENSED_SOURCES = new Set(['wine-searcher', 'liv-ex', 'ebay', 'idealwine', 'sothebys', 'christies', 'acker', 'zachys', 'hart-davis-hart', 'bonhams', 'baghera', 'drouot', 'winebid']);
@@ -55,7 +67,9 @@ export class BottleMarketLookupService {
         results: sales + offers,
         note: match
           ? `Rapprochée de « ${match.wine.wineName} ${match.wine.vintage} » : ${sales} vente(s) conclue(s), ${offers} offre(s).`
-          : `Aucune référence correspondante parmi les vins suivis (≥ ${MIN_BOTTLE_PRICE_EUR} € la bouteille).`,
+          : request.wineVintageId === null
+            ? 'Aucune référence retenue pour cette bouteille : rapprochement absent ou à confirmer sur la fiche.'
+            : `Aucune référence correspondante parmi les vins suivis (≥ ${MIN_BOTTLE_PRICE_EUR} € la bouteille).`,
       },
       {
         id: 'open-prices',
@@ -116,10 +130,36 @@ export class BottleMarketLookupService {
     return parts.join(' ');
   }
 
-  /** Même vin et même millésime dans le référentiel, y compris sous le seuil d'éligibilité (`pickMarketWine`). */
+  /**
+   * Même vin et même millésime dans le référentiel, y compris sous le seuil
+   * d'éligibilité. Millésime déjà retenu par le moteur (fiche bouteille) : ce
+   * vin-là, s'il porte bien le millésime demandé ; `null` : le moteur n'a rien
+   * retenu de sûr, aucun second rapprochement. Sinon `pickMarketWine` sur
+   * TOUS les vins du millésime trouvés par la recherche (pas une page
+   * tronquée), en écartant les vins voisins connus du référentiel.
+   */
   private async findMarketWine(request: BottleMarketLookupRequest): Promise<MarketWineDetail | null> {
-    const page = await this.query.listWines({ search: request.name, eligibleOnly: false, pageSize: 20 });
-    const best = pickMarketWine(page.items, request.name, request.vintage);
+    if (request.wineVintageId === null) return null;
+    if (request.wineVintageId) {
+      const detail = await this.query.wineDetail(request.wineVintageId);
+      return detail.wine.vintage === request.vintage ? detail : null;
+    }
+    const sameVintage: MarketWine[] = [];
+    for (let page = 1; page <= LOOKUP_MAX_PAGES; page += 1) {
+      const result = await this.query.listWines({
+        search: request.name,
+        vintage: request.vintage,
+        eligibleOnly: false,
+        pageSize: LOOKUP_PAGE_SIZE,
+        page,
+      });
+      sameVintage.push(...result.items);
+      if (result.items.length < LOOKUP_PAGE_SIZE || sameVintage.length >= result.total) break;
+    }
+    // Autres millésimes : noms des vins proches présents au marché (voisins à écarter).
+    const allVintages = await this.query.listWines({ search: request.name, eligibleOnly: false, pageSize: LOOKUP_PAGE_SIZE });
+    const known: KnownWine[] = [...REFERENTIEL_KNOWN, ...allVintages.items.map((item) => ({ name: item.wineName, producer: item.producerName }))];
+    const best = pickMarketWine(sameVintage, request.name, request.vintage, { known });
     return best ? this.query.wineDetail(best.wineVintageId) : null;
   }
 

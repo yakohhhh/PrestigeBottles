@@ -113,3 +113,34 @@ describe('ListBottlesQueryDto (filtres/pagination #26)', () => {
     expect(await validationErrors(dto)).toContain('sortBy');
   });
 });
+
+describe('trace du scan (#209)', () => {
+  const SCAN = {
+    scanDecision: "s'abstenir",
+    scanDecisionReason: 'Aucun vin ni producteur identifiable (mentions légales seulement) : saisissez la bouteille.',
+    scanWineId: 'vega-sicilia-unico',
+    scanEngine: 'ollama:modele-test',
+    scanCorrected: false,
+  };
+
+  it('accepte les champs du scan à la création', async () => {
+    expect(await validate(plainToInstance(CreateBottleDto, { ...VALID_PAYLOAD, ...SCAN }))).toHaveLength(0);
+    expect(await validate(plainToInstance(CreateBottleDto, { ...VALID_PAYLOAD, scanEngine: 'tesseract', scanDecision: 'confirmer' }))).toHaveLength(0);
+  });
+
+  it.each([
+    ['scanDecision', 'peut-etre'],
+    ['scanDecisionReason', 'x'.repeat(501)],
+    ['scanWineId', 'Vega Sicilia'],
+    ['scanEngine', 'kimi'],
+    ['scanCorrected', 'oui'],
+  ])('rejette %s invalide', async (field, value) => {
+    expect(await validationErrors(plainToInstance(CreateBottleDto, { ...VALID_PAYLOAD, [field]: value }))).toContain(field);
+  });
+
+  it('la modification ne réécrit jamais la trace du scan', async () => {
+    const dto = plainToInstance(UpdateBottleDto, { quantite: 3, ...SCAN });
+    const errors = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
+    expect(errors.map((e) => e.property).sort()).toEqual(Object.keys(SCAN).sort());
+  });
+});

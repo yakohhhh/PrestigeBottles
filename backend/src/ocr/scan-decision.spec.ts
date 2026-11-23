@@ -1,0 +1,206 @@
+import { describe, expect, it } from 'vitest';
+import { REFERENTIEL_WINES } from '../market-data/referentiel.data';
+import { slugify } from '../market-data/normalize';
+import { compatibleAppellation, DECISION_THRESHOLDS, identifyWine, sameAppellation, type IdentificationInput } from './scan-decision';
+import { decideText } from './testing/decision-corpus';
+
+const SPANISH_WINES = REFERENTIEL_WINES.filter((wine) => wine.country === 'ES');
+
+function input(overrides: Partial<IdentificationInput>): IdentificationInput {
+  return { text: '', appellation: null, producerLine: null, barcode: null, barcodeWine: null, product: null, outOfScope: false, engine: 'tesseract', ...overrides };
+}
+
+describe('décision du scan — critères d’acceptation (#209)', () => {
+  it('« Vega Sicilia » propose ses 3 cuvées, sans en choisir aucune', () => {
+    const result = decideText('VEGA SICILIA\nRIBERA DEL DUERO\nCOSECHA 2010');
+    expect(result.decision).toMatchObject({ outcome: 'corriger', code: 'producteur-multi-cuvees' });
+    expect(result.confirmed).toBe(false);
+    expect(result.wine).toBeNull();
+    expect(result.candidates.map((c) => c.wineId).sort()).toEqual([
+      'vega-sicilia-unico',
+      'vega-sicilia-unico-reserva-especial',
+      'vega-sicilia-valbuena-5',
+    ]);
+    expect(result.candidates.every((c) => c.match === 'producteur')).toBe(true);
+    expect(result.decision.reason).toContain('choisissez');
+  });
+
+  it('le référentiel compte bien 26 vins espagnols', () => {
+    expect(SPANISH_WINES).toHaveLength(26);
+  });
+
+  it.each(SPANISH_WINES.map((wine) => [wine.name, wine] as const))('reconnaît « %s » (étiquette espagnole)', (_name, wine) => {
+    const text = [
+      'CONTIENE SULFITOS',
+      wine.name.toUpperCase(),
+      ...(wine.appellation ? [wine.appellation.toUpperCase(), 'Denominación de Origen'] : []),
+      'COSECHA 2015',
+      'Embotellado en la propiedad',
+      'Producto de España',
+    ].join('\n');
+    const result = decideText(text);
+    expect(result.decision.outcome).toBe('confirmer');
+    expect(result.wine?.wineId).toBe(slugify(wine.name));
+  });
+
+  it.each([
+    'Contiene Sulfitos',
+    'CONTIENE SULFITOS\nEMBOTELLADO EN LA PROPIEDAD\nPRODUCTO DE ESPAÑA',
+    'Contiene Sulfitos\nRioja\nGran Reserva\nCosecha 2012',
+    'Contiene Sulfitos\nDenominación de Origen Calificada',
+    'CONTIENE SULFITOS\nBODEGAS EJEMPLO\nRIOJA',
+  ])('« Contiene Sulfitos » ne donne jamais « confirmer » (%j)', (text) => {
+    const result = decideText(text);
+    expect(result.decision.outcome).not.toBe('confirmer');
+    expect(result.displayName?.toLowerCase() ?? '').not.toContain('sulfitos');
+  });
+
+  it('« RIO JALON » ne devient pas Salon', () => {
+    const result = decideText('BODEGAS RIO JALON\nCALATAYUD\n2016');
+    expect(result.candidates.map((c) => c.wineId)).not.toContain('salon-blanc-de-blancs-le-mesnil');
+    expect(result.decision.outcome).not.toBe('confirmer');
+  });
+
+  it('Opus One : reconnu avec son appellation américaine', () => {
+    const result = decideText('OPUS ONE\nNAPA VALLEY\n2018');
+    expect(result.decision.outcome).toBe('confirmer');
+    expect(result.wine).toMatchObject({ wineId: 'opus-one', appellation: 'Oakville', country: 'US' });
+  });
+});
+
+describe('décision du scan — règles', () => {
+  it('s’abstient pour un spiritueux', () => {
+    expect(identifyWine(input({ text: 'CHATEAU MARGAUX', outOfScope: true })).decision).toMatchObject({ outcome: "s'abstenir", code: 'hors-perimetre' });
+  });
+
+  it('s’abstient sans texte, en distinguant OCR indisponible et image illisible', () => {
+    expect(identifyWine(input({ text: '', engine: null })).decision.code).toBe('ocr-indisponible');
+    expect(identifyWine(input({ text: '  ', engine: 'tesseract' })).decision.code).toBe('texte-illisible');
+  });
+
+  it('confirme un code-barres connu de l’index local', () => {
+    const result = identifyWine(input({ text: '', barcode: '3760093623957', barcodeWine: { wineId: 'pingus', name: 'Pingus', producer: 'Dominio de Pingus' } }));
+    expect(result.decision).toMatchObject({ outcome: 'confirmer', code: 'code-barres-local' });
+    expect(result.wine).toMatchObject({ wineId: 'pingus', appellation: 'Ribera del Duero' });
+    expect(result.decision.reason).toContain('3760093623957');
+  });
+
+  it('confirme un vin hors référentiel connu par son code-barres (données de marché)', () => {
+    const result = identifyWine(input({ barcode: '8410000000001', barcodeWine: { wineId: 'vin-importe', name: 'Vin Importé', producer: 'Producteur' } }));
+    expect(result).toMatchObject({ confirmed: true, wine: { wineId: 'vin-importe', name: 'Vin Importé' } });
+  });
+
+  it('corrige quand l’étiquette contredit le code-barres', () => {
+    const result = identifyWine(input({
+      text: 'FLOR DE PINGUS\nRibera del Duero',
+      appellation: 'Ribera del Duero',
+      barcode: '3760093623957',
+      barcodeWine: { wineId: 'contador', name: 'Contador', producer: 'Bodega Contador' },
+    }));
+    expect(result.decision).toMatchObject({ outcome: 'corriger', code: 'code-barres-contredit' });
+    expect(result.candidates.map((c) => c.wineId)).toEqual(['contador', 'flor-de-pingus']);
+  });
+
+  it.each([
+    ['nom complet', 'VEGA SICILIA ÚNICO\n2010', null],
+    ['producteur', 'VEGA SICILIA\nÚNICO\n2010', null],
+    ['appellation', 'PINGUS\n2015', 'Ribera del Duero'],
+  ])('confirme une cuvée exacte corroborée (%s)', (_proof, text, appellation) => {
+    const result = identifyWine(input({ text, appellation }));
+    expect(result.decision).toMatchObject({ outcome: 'confirmer', code: 'cuvee-exacte' });
+  });
+
+  it('corrige un nom court sans producteur ni appellation', () => {
+    const result = identifyWine(input({ text: 'PINGUS' }));
+    expect(result.decision).toMatchObject({ outcome: 'corriger', code: 'nom-court' });
+    expect(result.candidates.map((c) => c.wineId)).toEqual(['pingus']);
+    expect(result.confirmed).toBe(false);
+  });
+
+  it('corrige quand l’appellation lue n’est pas celle du vin', () => {
+    const result = identifyWine(input({ text: 'PINGUS\nRIOJA', appellation: 'Rioja' }));
+    expect(result.decision).toMatchObject({ outcome: 'corriger', code: 'appellation-contraire' });
+  });
+
+  it('corrige une cuvée ambiguë (nom plus long lu de façon approchée)', () => {
+    const result = decideText('PAV1LLON R0UGE DU CHATEAU MARGAUX\nMARGAUX\n2015');
+    expect(result.decision).toMatchObject({ outcome: 'corriger', code: 'cuvee-ambigue' });
+    expect(result.candidates.map((c) => c.wineId)).toEqual(['chateau-margaux', 'pavillon-rouge-du-chateau-margaux']);
+  });
+
+  it('corrige quand plusieurs cuvées d’un producteur sont lues', () => {
+    const result = decideText('CHÂTEAU LATOUR\nLES FORTS DE LATOUR\nPauillac');
+    expect(result.decision).toMatchObject({ outcome: 'corriger', code: 'plusieurs-cuvees' });
+    expect(result.candidates).toHaveLength(2);
+  });
+
+  it('producteur à cuvée unique au référentiel : proposition à valider, jamais confirmée', () => {
+    const result = decideText('BODEGAS MAURO\nVENDIMIA SELECCIONADA\nCastilla y León');
+    expect(result.decision).toMatchObject({ outcome: 'corriger', code: 'producteur-cuvee-unique' });
+    expect(result.candidates.map((c) => c.wineId)).toEqual(['mauro-terreus']);
+  });
+
+  it('lecture approchée : proposition à vérifier', () => {
+    const result = decideText('CHATEAV MARGAVX\n2015');
+    expect(result.decision).toMatchObject({ outcome: 'corriger', code: 'lecture-approchee' });
+    expect(result.candidates[0].wineId).toBe('chateau-margaux');
+  });
+
+  it('nom composé contenant un nom connu : à vérifier', () => {
+    const result = decideText('CHÂTEAU LATOUR-MARTILLAC\nPessac-Léognan\n2016');
+    expect(result.decision).toMatchObject({ outcome: 'corriger', code: 'nom-compose' });
+  });
+
+  it('vin hors référentiel : nom lu proposé, sans cuvée', () => {
+    const result = decideText('CONTIENE SULFITOS\nBODEGAS Y VIÑEDOS EJEMPLO\nRIBERA DEL DUERO');
+    expect(result.decision).toMatchObject({ outcome: 'corriger', code: 'hors-referentiel' });
+    expect(result.displayName).toBe('Bodegas y Viñedos Ejemplo');
+    expect(result.candidates).toEqual([]);
+  });
+
+  it('mentions légales seules : s’abstenir', () => {
+    expect(decideText('Contiene sulfitos\nProducto de España').decision).toMatchObject({ outcome: "s'abstenir", code: 'rien-de-fiable' });
+  });
+
+  it('la fiche Open Food Facts corrobore une cuvée courte', () => {
+    const result = identifyWine(input({ text: 'PINGUS', product: { name: 'Pingus 2015', brand: 'Dominio de Pingus' } }));
+    expect(result.decision.outcome).toBe('confirmer');
+  });
+
+  it('chaque décision porte sa raison et la version des seuils', () => {
+    for (const text of ['VEGA SICILIA', 'PINGUS', 'Contiene sulfitos', 'CHÂTEAU MARGAUX']) {
+      const { decision } = decideText(text);
+      expect(decision.reason.length).toBeGreaterThan(10);
+      expect(decision.thresholdsVersion).toBe(DECISION_THRESHOLDS.version);
+    }
+  });
+});
+
+describe('sameAppellation', () => {
+  it.each([
+    ['Saint-Émilion Grand Cru', 'Saint-Emilion', true],
+    ['Ribera del Duero', 'RIBERA DEL DUERO', true],
+    ['Rioja', 'Ribera del Duero', false],
+  ])('%s / %s → %s', (a, b, expected) => {
+    expect(sameAppellation(a, b)).toBe(expected);
+  });
+});
+
+describe('compatibleAppellation', () => {
+  it.each([
+    ['Napa Valley', { appellation: 'Oakville', region: 'Autre' }, true],
+    ['Bourgogne', { appellation: 'Chambertin', region: 'Bourgogne' }, true],
+    ['Margaux', { appellation: 'Margaux', region: 'Bordeaux' }, true],
+    ['Rioja', { appellation: 'Ribera del Duero', region: 'RiberaDelDuero' }, false],
+    ['Autre', { appellation: 'Barolo', region: 'Autre' }, false],
+    ['Rioja', { appellation: null, region: 'Rioja' }, true],
+    // Taxonomie des régions (#197) : libellé de la région admis, jamais « Autre » ni « EspagneAutre ».
+    ['Vallée du Rhône', { appellation: 'Hermitage', region: 'Rhone' }, true],
+    ['Castilla y León', { appellation: 'Ribera del Duero', region: 'RiberaDelDuero' }, false],
+    ['EspagneAutre', { appellation: 'Rueda', region: 'EspagneAutre' }, false],
+    ["Autres régions d'Espagne", { appellation: 'Rueda', region: 'EspagneAutre' }, false],
+    ['Autres régions', { appellation: 'Barolo', region: 'Autre' }, false],
+  ] as const)('%s / %o → %s', (read, wine, expected) => {
+    expect(compatibleAppellation(read, wine)).toBe(expected);
+  });
+});

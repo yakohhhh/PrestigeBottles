@@ -1,0 +1,44 @@
+[
+  {
+    "external_ref": "vinmonopolet:2026-11-01:vente:marques-de-murrieta-castillo-ygay-gran-reserva-especial:2012:magnum",
+    "url": "https://vinmonopolet.no/Land/Spania/Castillo-Ygay-Gran-Reserva-Especial-2010/p/773105",
+    "wine": "Marqués de Murrieta Castillo Ygay Gran Reserva Especial 2012",
+    "claim": "prix_marchand 6999.9 NOK par magnum (lot de 1 au total) le 2026-11-01, Vinmonopolet",
+    "notes": "Fiche affichant « Castillo Ygay Gran Reserva Especial 2012 », årgang 2012 (slug d'URL 2010 ignoré), magnum 150 cl. Disponibilité : « Post/Levering: Kan bestilles », « Kan bestilles til alle butikker »."
+  },
+  {
+    "external_ref": "vinmonopolet:2026-11-01:vente:la-rioja-alta-gran-reserva-904:2016:magnum",
+    "url": "https://www.vinmonopolet.no/Land/Spania/Rioja/La-Rioja-Alta-Gran-Reserva-904-2016/p/4317805",
+    "wine": "La Rioja Alta Gran Reserva 904 2016",
+    "claim": "prix_marchand 1849.9 NOK par magnum (lot de 1 au total) le 2026-11-01, Vinmonopolet",
+    "notes": "Magnum 150 cl, årgang 2016. Disponibilité : « Post/Levering: Kan bestilles », « Kan bestilles til alle butikker »."
+  },
+  {
+    "external_ref": "vinmonopolet:2026-11-01:vente:aalto-ps:2023:bouteille",
+    "url": "https://www.vinmonopolet.no/Land/Spania/Castilla-y-Le%C3%B3n/Ribera-del-Duero/Bod-Aalto-PS-2022/p/9433201",
+    "wine": "Aalto PS 2023",
+    "claim": "prix_marchand 1199.9 NOK par bouteille (lot de 1 au total) le 2026-11-01, Vinmonopolet",
+    "notes": "Fiche affichant « Bod. Aalto PS 2023 », årgang 2023 (slug d'URL 2022 ignoré), 75 cl ; réserve de millésime affichée par Vinmonopolet. Disponibilité : « Post/Levering: Kan bestilles », « Kan bestilles til alle butikker »."
+  },
+  {
+    "external_ref": "vinmonopolet:2026-11-01:vente:muga-prado-enea-gran-reserva:2019:magnum",
+    "url": "https://www.vinmonopolet.no/Land/Spania/Rioja/Prado-Enea-Gran-Reserva-2019/p/9587205",
+    "wine": "Muga Prado Enea Gran Reserva 2019",
+    "claim": "prix_marchand 1799.9 NOK par magnum (lot de 1 au total) le 2026-11-01, Vinmonopolet",
+    "notes": "Magnum 150 cl, årgang 2019, producteur « Bod. Muga ». Disponibilité : « Post/Levering: Kan bestilles », « Kan bestilles til alle butikker », « Ikke på lager i noen butikker »."
+  },
+  {
+    "external_ref": "vinmonopolet:2026-11-01:vente:la-rioja-alta-gran-reserva-890:2011:bouteille",
+    "url": "https://www.vinmonopolet.no/Land/Spania/Rioja/La-Rioja-Alta-Gran-Reserva-890-2011/p/5030101",
+    "wine": "La Rioja Alta Gran Reserva 890 2011",
+    "claim": "prix_marchand 2199.9 NOK par bouteille (lot de 1 au total) le 2026-11-01, Vinmonopolet",
+    "notes": "75 cl, årgang 2011. Disponibilité : « Post/Levering: Kan bestilles », « Kan bestilles til alle butikker »."
+  },
+  {
+    "external_ref": "vinmonopolet:2026-11-01:vente:mauro-terreus:2022:bouteille",
+    "url": "https://www.vinmonopolet.no/Land/Spania/Castilla-y-Le%C3%B3n/Terreus-2021/p/5834201",
+    "wine": "Mauro Terreus 2022",
+    "claim": "prix_marchand 1189.9 NOK par bouteille (lot de 1 au total) le 2026-11-01, Vinmonopolet",
+    "notes": "Fiche affichant « Terreus 2022 », producteur « Bod. Mauro », årgang 2022 (slug d'URL 2021 ignoré), 75 cl. Disponibilité : « Post/Levering: Kan bestilles », « Kan bestilles til alle butikker »."
+  }
+]
