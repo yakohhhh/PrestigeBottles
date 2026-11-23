@@ -18,7 +18,7 @@ Pour chaque source : ce qu'elle apporte réellement, son mode d'accès, son coû
 | **BCE via [Frankfurter](https://frankfurter.dev)** | Taux de change | Gratuit, sans clé | Données publiques | **Intégré** |
 | **Wikidata** | Producteurs et maisons | Gratuit (SPARQL) | CC0 | **Intégré** |
 | **eBay** ([Browse API](https://developer.ebay.com/api-docs/buy/browse/overview.html)) | Annonces en cours ; ventes conclues via Marketplace Insights, accès accordé par eBay sur demande | Compte développeur gratuit | Conditions eBay ; Insights soumis à approbation | **Connecteur prêt**, clés à créer |
-| **LWIN** (Liv-ex) | Identifiants de vins | Fichier CSV | Creative Commons (variante à confirmer) | **Connecteur prêt**, fichier à fournir |
+| **LWIN** (Liv-ex) | Identifiants de vins | Fichier CSV | CC BY 4.0 (lue le 2026-11-23) | **Connecteur prêt**, fichier public (`latest/LWINdatabase.csv`) |
 
 ## Sources de prix ou de ventes à obtenir
 
