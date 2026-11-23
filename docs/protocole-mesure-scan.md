@@ -168,8 +168,8 @@ face**.
 | Exactitude par champ | `vin`, `producteur`, `cuvee`, `millesime`, `appellation`, `code_barres` : égalité exacte après normalisation (casse, accents, ponctuation). `format` : contenance lue (`scanData.format.volumeMl` / 10) égale à `format_cl` ; un format non lu compte faux (l'application suppose alors 75 cl et le signale) ; « n/a » pour une version qui n'extrait pas le format (antérieure à #225) ou une ligne sans `format_cl`. |
 | Décision | **Celle de l'application** (`scanData.decision.outcome`, #209) : `confirmer`, `corriger` (proposé, à valider ou à choisir), `s'abstenir` (comptée en abstention : saisie manuelle), avec sa règle (`decision.code`). Repli pour une version antérieure à #225, sans `scanData.decision` : confirmer si la confiance atteint le seuil haut, corriger entre les seuils, abstention sous le seuil bas (`--seuils`, défaut 80 / 50). Le rapport dit laquelle des deux a été mesurée. |
 | Taux d'abstention | Part des photos en abstention, échecs du pipeline compris. |
-| Erreurs graves | Part des photos que l'application **confirme** avec un mauvais vin ou un millésime lu faux : c'est l'erreur qui coûte (un faux vin, donc un faux prix, présenté comme sûr). Un millésime non lu n'en est pas une : l'application le demande avant toute cote. |
-| Confirmés faux | Les mêmes erreurs, parmi les seules photos confirmées : objectif ≤ 2 % des seuils de décision (§5). |
+| Erreurs graves | Part des photos que l'application **confirme** avec un mauvais vin ou un millésime lu faux : c'est l'erreur qui coûte (un faux vin ou un faux millésime, donc un faux prix, présenté comme sûr). Un millésime non lu n'en est pas une : l'application le demande avant toute cote. Indicateur distinct de l'objectif des seuils de décision (ligne suivante). |
+| Mauvais vin confirmé | Parmi les seules photos confirmées, part dont le vin désigné n'est pas le bon (vin hors référentiel compris). C'est l'objectif de `DECISION_THRESHOLDS` : **≤ 2 % de mauvais vins parmi les « confirmer »** ([scan.md](scan.md)). Un millésime lu faux n'y entre pas : la décision ne lit pas le millésime (il vient de `detectVintage`), il reste compté dans les erreurs graves. |
 | Justesse des confirmés | Part des confirmations avec vin et millésime exacts. |
 | Bon vin proposé | Parmi les photos « corriger » d'un vin du référentiel : le bon vin est désigné ou figure parmi les cuvées proposées. |
 | Décodage code-barres | Sur les photos où un code est visible : code lu exact. Aussi publiés : code lu faux, code lu alors qu'aucun n'est attendu. |
@@ -221,14 +221,19 @@ décision. Elle permet :
 2. Sur la moitié de calibrage, de voir **quelle règle se trompe** : pour
    chaque règle (`decision.code` : `cuvee-exacte`, `code-barres-local`,
    `nom-court`, `producteur-multi-cuvees`, `lecture-approchee`…), les
-   confirmés faux et le bon vin proposé. Exemple : des confirmations
-   `cuvee-exacte` fausses sur photo réelle disent qu'un libellé de 2 mots et
-   8 lettres est trop court pour confirmer. Le réglage se fait dans le code
-   (`DECISION_THRESHOLDS` ou la règle), avec une nouvelle `version`.
-3. Sur la moitié test, de vérifier l'**objectif ≤ 2 % de confirmés faux**
-   (mauvais vin ou millésime lu faux), publié avec son intervalle à 95 % et
-   un verdict : tenu (borne haute ≤ 2 %), non contredit (taux ≤ 2 %, borne
-   haute au-dessus : effectif trop petit pour le démontrer), dépassé.
+   mauvais vins confirmés et le bon vin proposé. Exemple : des confirmations
+   `cuvee-exacte` d'un mauvais vin sur photo réelle disent qu'un libellé de
+   2 mots et 8 lettres est trop court pour confirmer. Le réglage se fait dans
+   le code (`DECISION_THRESHOLDS` ou la règle), avec une nouvelle `version`.
+   Un millésime lu faux n'est imputé à aucune règle : il se corrige dans la
+   lecture du millésime (`detectVintage`), pas dans ces seuils.
+3. Sur la moitié test, de vérifier l'**objectif ≤ 2 % de mauvais vins
+   parmi les « confirmer »** (celui de [scan.md](scan.md) ; millésime
+   exclu), publié avec son intervalle à 95 % et un verdict : tenu (borne
+   haute ≤ 2 %), non contredit (taux ≤ 2 %, borne haute au-dessus : effectif
+   trop petit pour le démontrer), dépassé. Les erreurs graves de la moitié
+   test (mauvais vin ou millésime lu faux) sont publiées à côté, hors
+   objectif.
 4. Les seuils sont **versionnés avant** chaque mesure (la version est dans
    le rapport, `decision.thresholdsVersion`). Un réglage décidé sur la
    moitié de calibrage est vérifié par une nouvelle mesure, sans
@@ -243,17 +248,18 @@ Repli pour une version antérieure à #225 (mesure « avant », §6) : cette
 version ne décidait rien ; la confiance y était un score additif (20 à 98).
 La décision est approchée par deux seuils de confiance (provisoires :
 confirmer ≥ 80, corriger ≥ 50, `--seuils`) et la calibration d'origine reste
-calculée pour cette version seulement : `confirmer` est le plus bas seuil tel
+calculée pour cette version seulement, avec son propre critère (ce n'est pas
+l'objectif de `DECISION_THRESHOLDS`) : `confirmer` est le plus bas seuil tel
 que les photos retenues ont **au plus 2 % d'erreurs graves** (au moins 5
 photos retenues), `corriger` le plus bas seuil tel que la proposition entre
 les deux seuils désigne le bon vin au moins une fois sur deux ; sans seuil
 satisfaisant, rien n'est confirmé d'office (seuil 101). Le rapport donne la
 courbe seuil → couverture → taux faux.
 
-Ordre de grandeur : avec environ 90 photos de calibrage et zéro erreur, la
-borne haute de l'intervalle à 95 % reste vers 4 % ; le corpus ne peut donc
-pas démontrer un taux d'erreurs graves inférieur à 2 %, seulement ne pas le
-contredire.
+Ordre de grandeur : avec environ 90 photos confirmées et aucun mauvais vin,
+la borne haute de l'intervalle à 95 % reste vers 4 % ; le corpus ne peut
+donc pas démontrer un taux de mauvais vins confirmés inférieur à 2 %,
+seulement ne pas le contredire.
 
 ## 6. Rapport et comparaison avant / après
 
@@ -297,7 +303,8 @@ même vérité, avec `--comparer docs/mesures/scan-apres-225.json`.
 La décision « avant » n'est qu'une approximation par seuils de confiance (le
 rapport le signale) : identification, exactitude par champ et décodage du
 code-barres se comparent directement ; abstention, erreurs graves et
-confirmés faux comparent la décision réelle de `main` à cette approximation.
+mauvais vins confirmés comparent la décision réelle de `main` à cette
+approximation. Le rapport donne les seuils de repli de chaque côté.
 
 Le rapport contient : indicateurs globaux, découpages par condition, pays et
 face, calibration, **les 10 pires erreurs** (confirmées à tort d'abord) et,
@@ -309,7 +316,7 @@ avec `--comparer`, le tableau :
 | Exactitude par champ | … | … | … pts |
 | Abstention | … | … | … pts |
 | Erreurs graves (confirmé à tort) | … | … | … pts |
-| Confirmés faux (parmi les confirmés) | … | … | … pts |
+| Mauvais vin confirmé (parmi les confirmés) | … | … | … pts |
 | Bon vin proposé (corriger) | … | … | … pts |
 | Décodage code-barres | … | … | … pts |
 
