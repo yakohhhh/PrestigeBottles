@@ -54,7 +54,7 @@ Vins (cuvée d'un producteur) du référentiel ; source unique : backend/src/mar
 | `name` | `text` | Nom affiché complet de la cuvée (« Château Margaux », « Vega Sicilia Único »). |
 | `slug` | `text` | Forme normalisée et unique du nom (public.slugify). |
 | `lwin7` | `text` | Code LWIN-7 (Liv-ex, licence CC BY 4.0), renseigné par l'import LWIN ; null si inconnu. |
-| `wine_type` | `public.wine_type` | Type de vin : vin_rouge, vin_blanc, vin_rose, vin_liquoreux, vin_effervescent, champagne. |
+| `wine_type` | `public.wine_type` | Type de vin : vin_rouge, vin_blanc, vin_rose, vin_liquoreux, vin_effervescent, champagne, vin_mute (vin muté : jerez, porto, madère). |
 | `region` | `public.wine_region` | Région viticole (enum wine_region) ; un champagne est toujours en Champagne. |
 | `country` | `text` | Pays, code ISO 3166-1 alpha-2. |
 | `classification` | `text` | Classement officiel quand il existe (« 1er Grand Cru Classé »), sinon null. |
@@ -154,7 +154,7 @@ Observations de prix traçables : une ligne par vente, transaction, prix affich�
 | `price_eur` | `numeric(14, 2)` | Prix d'une bouteille du format, converti en euros. |
 | `price_eur_75cl` | `public.prix_eligible` | Équivalent bouteille 75 cl en euros ; porte le seuil d'éligibilité de 50 € (domaine prix_eligible). |
 | `includes_buyer_premium` | `boolean` | Enchères : le prix publié inclut-il la commission acheteur ? null hors enchères. |
-| `buyer_premium_pct` | `numeric(5, 2)` | Enchères : taux de commission acheteur publié (0 à 60 %), ajouté à un prix marteau pour la cote. |
+| `buyer_premium_pct` | `numeric(5, 2)` | Enchères : taux de commission acheteur TTC (0 à 60 %), ajouté à un prix marteau pour la cote ; un taux publié HT est majoré à l'import de la TVA sur la commission (20 % HT + IVA 21 % → 24,2 %). |
 | `includes_vat` | `boolean` | Le prix inclut-il la TVA ? (prix de monopole : oui ; bourse in bond : non ; null : non publié). |
 | `format` | `public.bottle_format` | Format de bouteille (enum bottle_format). |
 | `volume_ml` | `integer` | Contenance de la bouteille, en millilitres. |
