@@ -57,6 +57,10 @@ export function fxSeriesWindows(observations: Pick<RawObservation, 'currency' | 
  * BCE des dates observées sont demandés en une requête par année plutôt
  * qu'une par date ; en cas d'échec, l'ingestion se replie sur la recherche
  * date par date.
+ *
+ * La sortie déclare le jeu complet (`dataset`) : à chaque synchronisation, les
+ * observations `faits-publics` dont la référence a quitté le jeu sont exclues
+ * des cotes et leurs millésimes recalculés (`dataset-withdrawal.ts`).
  */
 export class FaitsPublicsConnector implements MarketConnector {
   readonly id = FAITS_PUBLICS_SOURCE_ID;
@@ -110,6 +114,8 @@ export class FaitsPublicsConnector implements MarketConnector {
       observations,
       fxRates,
       rejected: parsed.errors.map((error) => ({ reason: 'ligne_invalide', detail: error.reason, line: error.line })),
+      // Le jeu versionné est complet : une ligne qui en sort (légalité, ayant droit) est exclue en base.
+      dataset: { externalRefs: this.rows.map((row) => row.external_ref), version: this.version },
       ...(warnings.length ? { warnings } : {}),
     };
   }

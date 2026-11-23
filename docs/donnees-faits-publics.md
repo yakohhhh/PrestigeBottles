@@ -519,18 +519,27 @@ Après déploiement, la synchronisation quotidienne écrit les nouvelles lignes 
 un administrateur peut la lancer tout de suite
 (`POST /api/market/sync` avec `{ "sourceId": "faits-publics" }`).
 
-## Retrait sur demande d'un ayant droit
+## Lignes retirées du jeu (légalité, ayant droit)
+
+Le connecteur rend le jeu **complet** à chaque synchronisation
+(`ConnectorOutput.dataset` : toutes les `external_ref`). Une observation
+`faits-publics` déjà écrite dont la référence n'y figure plus est exclue des
+cotes (`excluded = true`, `exclusion_reason` = « retirée du jeu de données de
+la source (version …) ») et la synthèse de son millésime est recalculée
+(`backend/src/market-data/dataset-withdrawal.ts`, Supabase et mémoire, tests
+`dataset-withdrawal.spec.ts`). Le mécanisme est idempotent, ne lit aucune
+autre source et ne lève jamais une exclusion manuelle ; une ligne revenue
+dans le jeu (fiche de nouveau « autorisé ») est réintégrée. Une collecte
+partielle n'exclut rien.
+
+Retrait sur demande d'un ayant droit :
 
 1. Supprimer les lignes concernées de `faits-publics.data.ts` (filtrer par
-   `venue` ou par domaine d'`url`).
-2. Exclure les observations déjà écrites (elles ne sont plus réécrites, mais
-   restent en base tant qu'on ne les exclut pas) :
-
-   ```sql
-   update public.market_observations
-      set excluded = true, exclusion_reason = 'retrait à la demande de l''ayant droit'
-    where source_id = 'faits-publics' and url like 'https://www.exemple-maison.com/%';
-   ```
-
-3. Les synthèses des millésimes touchés se recalculent à la synchronisation
-   suivante (ou via la synchronisation forcée de la source).
+   `venue` ou par domaine d'`url`), ou passer la fiche du site à
+   `à demander` / `refusé` et relancer `mettre-a-jour.mjs --ecrire`.
+2. Après déploiement, lancer la synchronisation de la source
+   (`POST /api/market/sync` avec `{ "sourceId": "faits-publics" }`) ou
+   attendre la synchronisation quotidienne : les observations retirées sont
+   exclues et les synthèses recalculées. Aucune requête SQL à écrire.
+3. Contrôle : `select exclusion_reason, count(*) from public.market_observations
+   where source_id = 'faits-publics' group by 1;`.

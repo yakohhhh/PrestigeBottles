@@ -171,8 +171,8 @@ Observations de prix traçables : une ligne par vente, transaction, prix affich�
 | `license` | `text` | Référence du droit d'usage (contrat, licence, conditions de l'API, fait public cité avec sa source). |
 | `raw` | `jsonb` | Données brutes utiles à l'audit (titre et date de la page source, origine des frais acheteur…), JSON. |
 | `dedup_key` | `text` | Clé unique anti-doublon : source + référence externe, ou empreinte de la vente. |
-| `excluded` | `boolean` | Exclusion manuelle (doublon inter-sources, lot mixte, retrait d'un ayant droit) : hors des cotes. |
-| `exclusion_reason` | `text` | Motif de l'exclusion, obligatoire si excluded. |
+| `excluded` | `boolean` | Hors des cotes : exclusion manuelle (doublon inter-sources, lot mixte) ou automatique, ligne retirée du jeu complet de sa source (faits-publics : légalité, ayant droit ; dataset-withdrawal.ts). |
+| `exclusion_reason` | `text` | Motif de l'exclusion, obligatoire si excluded ; « retirée du jeu de données de la source (version …) » : levée si la ligne revient dans le jeu. |
 | `ingested_at` | `timestamptz` | Date d'écriture de l'observation. |
 | `tax_country` | `char(2)` | Pays dont la fiscalité s'applique au prix (lieu de vente, ISO 3166-1 alpha-2) ; null : inconnu. |
 | `price_tax_basis` | `text` | Base fiscale du prix : ttc, ht, in_bond ou inconnu. Seuls les prix TTC entrent dans la cote (#199). |

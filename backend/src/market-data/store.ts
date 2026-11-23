@@ -1,4 +1,5 @@
 import type { ObservationKind, PipelineStepSummary, SyncStatus, ValuationBasis, WineTypeCode } from './contract';
+import type { DatasetSnapshot, DatasetWithdrawalReport } from './dataset-withdrawal';
 import type { FxRateRecord, ProducerKind, TrackedWine, WineRegionCode } from './types';
 
 /**
@@ -256,6 +257,14 @@ export abstract class MarketStore {
   // ── Observations & synthèses ─────────────────────────────────────────────
   abstract existingDedupKeys(keys: string[]): Promise<Set<string>>;
   abstract upsertObservations(rows: ObservationInsert[]): Promise<void>;
+  /**
+   * Aligne les observations de `sourceId` sur son jeu complet (#69) : exclut
+   * (`excluded`, motif « retirée du jeu de données… ») celles dont la référence
+   * n'y figure plus, réintègre celles que ce même motif excluait et qui y sont
+   * revenues. Idempotent ; ne lit ni n'écrit aucune autre source
+   * (`dataset-withdrawal.ts`).
+   */
+  abstract reconcileDataset(sourceId: string, snapshot: DatasetSnapshot): Promise<DatasetWithdrawalReport>;
   abstract loadObservations(vintageIds: string[]): Promise<SummaryObservation[]>;
   abstract vintagesWithObservationsSince(sourceId: string, sinceIso: string | null): Promise<string[]>;
   abstract staleSummaryVintages(computedBeforeIso: string, limit: number): Promise<string[]>;

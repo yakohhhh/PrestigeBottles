@@ -222,7 +222,7 @@ export const SOURCE_REGISTRY: readonly SourceDefinition[] = [
     requiredEnv: [],
     produces: ['enchere_frais_inclus', 'enchere_marteau', 'transaction_bourse', 'prix_marchand'],
     licenseNote:
-      "Faits publiés relevés par des agents de recherche puis relus, chacun avec sa page source : résultats annoncés par les maisons de ventes ou la presse, prix publics des monopoles d'État. Seulement depuis les sites dont la fiche de légalité est « autorisé » (legalite/fiches.data.ts) ; aucun texte ni image reproduits, quelques lots par vente ; retrait sur demande d'un ayant droit.",
+      "Faits publiés relevés par des agents de recherche puis relus, chacun avec sa page source : résultats annoncés par les maisons de ventes ou la presse, prix publics des monopoles d'État. Le jeu ne garde que les lignes des sites dont la fiche de légalité est « autorisé » (legalite/fiches.data.ts) ; une ligne qui en sort reste en base, exclue des cotes à la synchronisation suivante (excluded, motif « retirée du jeu de données de la source »). Aucun texte ni image reproduits, quelques lots par vente ; retrait sur demande d'un ayant droit.",
     syncIntervalMinutes: 1440,
   },
   {

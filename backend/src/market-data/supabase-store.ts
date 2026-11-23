@@ -17,6 +17,7 @@ import {
   WineIndexEntry,
   WineSearchHit,
 } from './store';
+import { planDatasetWithdrawal, withdrawalReport, type DatasetSnapshot, type DatasetWithdrawalReport } from './dataset-withdrawal';
 import type { FxRateRecord, TrackedWine, WineRegionCode } from './types';
 
 /** PostgREST plafonne les réponses (1000 lignes par défaut) : lecture par pages. */
@@ -468,6 +469,53 @@ export class SupabaseMarketStore extends MarketStore {
     for (const batch of chunk(rows, WRITE_BATCH)) {
       assertDb(await this.db.from('market_observations').upsert(batch, { onConflict: 'dedup_key' }), 'market_observations (écriture)');
     }
+  }
+
+  async reconcileDataset(sourceId: string, snapshot: DatasetSnapshot): Promise<DatasetWithdrawalReport> {
+    const rows = await readAll(
+      (from, to) =>
+        this.db
+          .from('market_observations')
+          .select('id, external_ref, wine_vintage_id, excluded, exclusion_reason')
+          .eq('source_id', sourceId)
+          .order('id')
+          .range(from, to),
+      'market_observations (jeu de données)',
+    );
+    const plan = planDatasetWithdrawal(
+      rows.map((row) => ({
+        id: String(row.id),
+        externalRef: str(row.external_ref),
+        wineVintageId: String(row.wine_vintage_id),
+        excluded: row.excluded === true,
+        exclusionReason: str(row.exclusion_reason),
+      })),
+      snapshot,
+    );
+    // Filtres `source_id` et `excluded` répétés : une ligne modifiée entre la lecture et l'écriture n'est pas touchée.
+    for (const batch of chunk(plan.exclude.map((row) => row.id), IN_BATCH)) {
+      assertDb(
+        await this.db
+          .from('market_observations')
+          .update({ excluded: true, exclusion_reason: plan.reason })
+          .eq('source_id', sourceId)
+          .eq('excluded', false)
+          .in('id', batch),
+        'market_observations (retrait du jeu)',
+      );
+    }
+    for (const batch of chunk(plan.restore.map((row) => row.id), IN_BATCH)) {
+      assertDb(
+        await this.db
+          .from('market_observations')
+          .update({ excluded: false, exclusion_reason: null })
+          .eq('source_id', sourceId)
+          .eq('excluded', true)
+          .in('id', batch),
+        'market_observations (retour dans le jeu)',
+      );
+    }
+    return withdrawalReport(plan);
   }
 
   async loadObservations(vintageIds: string[]): Promise<SummaryObservation[]> {

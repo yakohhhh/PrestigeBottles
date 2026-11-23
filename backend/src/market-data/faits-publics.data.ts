@@ -27,7 +27,8 @@
  * Ajouter une ligne : mêmes règles, `external_ref` unique et stable, URL de la
  * page lue, puis `npm test -- faits-publics` (champs, référentiel, gabarit,
  * ingestion complète). Retrait sur demande d'un ayant droit : supprimer ses
- * lignes ici et exclure les observations déjà écrites (procédure dans la doc).
+ * lignes ici ; à la synchronisation suivante, les observations déjà écrites
+ * sont exclues des cotes (`dataset-withdrawal.ts`, procédure dans la doc).
  *
  * Fichier sans import ni syntaxe TypeScript non effaçable (lisible par Node).
  */

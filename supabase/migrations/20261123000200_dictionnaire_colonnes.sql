@@ -150,8 +150,8 @@ comment on column public.market_observations.provenance is 'Provenance publiée 
 comment on column public.market_observations.license is 'Référence du droit d''usage (contrat, licence, conditions de l''API, fait public cité avec sa source).';
 comment on column public.market_observations.raw is 'Données brutes utiles à l''audit (titre et date de la page source, origine des frais acheteur…), JSON.';
 comment on column public.market_observations.dedup_key is 'Clé unique anti-doublon : source + référence externe, ou empreinte de la vente.';
-comment on column public.market_observations.excluded is 'Exclusion manuelle (doublon inter-sources, lot mixte, retrait d''un ayant droit) : hors des cotes.';
-comment on column public.market_observations.exclusion_reason is 'Motif de l''exclusion, obligatoire si excluded.';
+comment on column public.market_observations.excluded is 'Hors des cotes : exclusion manuelle (doublon inter-sources, lot mixte) ou automatique, ligne retirée du jeu complet de sa source (faits-publics : légalité, ayant droit ; dataset-withdrawal.ts).';
+comment on column public.market_observations.exclusion_reason is 'Motif de l''exclusion, obligatoire si excluded ; « retirée du jeu de données de la source (version …) » : levée si la ligne revient dans le jeu.';
 comment on column public.market_observations.ingested_at is 'Date d''écriture de l''observation.';
 
 -- ─── wine_market_summary ────────────────────────────────────────────────────
@@ -216,7 +216,7 @@ update public.market_sources
  where id = 'idealwine';
 
 update public.market_sources
-   set license_note = 'Faits publiés relevés par des agents de recherche puis relus, chacun avec sa page source : résultats annoncés par les maisons de ventes ou la presse, prix publics des monopoles d''État. Seulement depuis les sites dont la fiche de légalité est « autorisé » (legalite/fiches.data.ts) ; aucun texte ni image reproduits, quelques lots par vente ; retrait sur demande d''un ayant droit.'
+   set license_note = 'Faits publiés relevés par des agents de recherche puis relus, chacun avec sa page source : résultats annoncés par les maisons de ventes ou la presse, prix publics des monopoles d''État. Le jeu ne garde que les lignes des sites dont la fiche de légalité est « autorisé » (legalite/fiches.data.ts) ; une ligne qui en sort reste en base, exclue des cotes à la synchronisation suivante (excluded, motif « retirée du jeu de données de la source »). Aucun texte ni image reproduits, quelques lots par vente ; retrait sur demande d''un ayant droit.'
  where id = 'faits-publics';
 
 -- Base fiscale des observations (#199, migration 20261123000100).
