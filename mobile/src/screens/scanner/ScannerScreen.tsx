@@ -16,15 +16,25 @@ import { Feather } from '@expo/vector-icons';
 import { colors, typography, spacing, radius, shadows } from '../../design-system/tokens';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
-import { useAppStore } from '../../store';
 import { formatCurrency } from '../../utils/format';
 import { Bottle } from '../../types';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const SCAN_AREA_SIZE = SCREEN_WIDTH * 0.7;
 
-// Mock wine database for demo -- simulates barcode lookup
-const WINE_DATABASE: Record<string, Partial<Bottle>> = {
+type RecognizedWine = Pick<
+  Bottle,
+  | 'name'
+  | 'appellation'
+  | 'region'
+  | 'vintage'
+  | 'unitValue'
+  | 'confidenceScore'
+  | 'liquidityScore'
+>;
+
+// Fixed demo data. It is never used as a fallback for an unknown code.
+const WINE_DATABASE: Record<string, RecognizedWine> = {
   '3500610033407': {
     name: 'Chateau Margaux 2015',
     appellation: 'Margaux',
@@ -54,19 +64,26 @@ const WINE_DATABASE: Record<string, Partial<Bottle>> = {
   },
 };
 
-type ScanState = 'scanning' | 'found' | 'not_found' | 'manual';
+type ScanState = 'scanning' | 'found' | 'not_found';
 
 type NavProps = { navigation: { navigate: (screen: string, params?: Record<string, unknown>) => void; goBack: () => void } };
+
+function DemoBanner() {
+  return (
+    <View style={styles.demoBanner}>
+      <Feather name="alert-triangle" size={15} color={colors.gold[900]} />
+      <Text style={styles.demoBannerText}>Démo — données fictives</Text>
+    </View>
+  );
+}
 
 export function ScannerScreen({ navigation }: NavProps) {
   const [permission, requestPermission] = useCameraPermissions();
   const [scanState, setScanState] = useState<ScanState>('scanning');
-  const [scannedWine, setScannedWine] = useState<Partial<Bottle> | null>(null);
+  const [scannedWine, setScannedWine] = useState<RecognizedWine | null>(null);
   const [torchOn, setTorchOn] = useState(false);
   const [scanLineAnim] = useState(() => new Animated.Value(0));
   const [resultSlideAnim] = useState(() => new Animated.Value(300));
-  const bottles = useAppStore((s) => s.bottles);
-
   // Scan line animation
   useEffect(() => {
     if (scanState === 'scanning') {
@@ -115,18 +132,8 @@ export function ScannerScreen({ navigation }: NavProps) {
       setScannedWine(wine);
       setScanState('found');
     } else {
-      // Demo: pick a random bottle from the store
-      const demoBottle = bottles[Math.floor(Math.random() * bottles.length)];
-      setScannedWine({
-        name: demoBottle.name,
-        appellation: demoBottle.appellation,
-        region: demoBottle.region,
-        vintage: demoBottle.vintage,
-        unitValue: demoBottle.unitValue,
-        confidenceScore: demoBottle.confidenceScore,
-        liquidityScore: demoBottle.liquidityScore,
-      });
-      setScanState('found');
+      setScannedWine(null);
+      setScanState('not_found');
     }
   };
 
@@ -136,32 +143,10 @@ export function ScannerScreen({ navigation }: NavProps) {
   };
 
   const handleManualEntry = () => {
-    setScanState('manual');
-    // Demo: simulate finding a wine after manual entry
-    setTimeout(() => {
-      const demoBottle = bottles[0];
-      setScannedWine({
-        name: demoBottle.name,
-        appellation: demoBottle.appellation,
-        region: demoBottle.region,
-        vintage: demoBottle.vintage,
-        unitValue: demoBottle.unitValue,
-        confidenceScore: demoBottle.confidenceScore,
-        liquidityScore: demoBottle.liquidityScore,
-      });
-      setScanState('found');
-    }, 1500);
-  };
-
-  const handleAddToCellar = () => {
-    if (Platform.OS !== 'web') {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    }
     Alert.alert(
-      'Bouteille ajoutee',
-      `${scannedWine?.name} a ete ajoutee a votre cave.`,
-      [{ text: 'Voir ma cave', onPress: () => { handleReset(); navigation.navigate('CaveTab'); } },
-       { text: 'Scanner une autre', onPress: handleReset }]
+      'Saisie manuelle indisponible',
+      'La saisie manuelle sera disponible après le branchement au pilote web.',
+      [{ text: 'Compris' }]
     );
   };
 
@@ -169,6 +154,7 @@ export function ScannerScreen({ navigation }: NavProps) {
   if (!permission) {
     return (
       <SafeAreaView style={styles.container}>
+        <DemoBanner />
         <View style={styles.permissionContainer}>
           <View style={styles.permissionIconContainer}>
             <Feather name="camera" size={40} color={colors.wine[700]} />
@@ -185,6 +171,7 @@ export function ScannerScreen({ navigation }: NavProps) {
   if (!permission.granted) {
     return (
       <SafeAreaView style={styles.container}>
+        <DemoBanner />
         <View style={styles.permissionContainer}>
           <View style={styles.permissionIconContainer}>
             <Feather name="camera-off" size={40} color={colors.text.tertiary} />
@@ -239,6 +226,7 @@ export function ScannerScreen({ navigation }: NavProps) {
       <View style={styles.overlay}>
         {/* Top bar */}
         <SafeAreaView>
+          <DemoBanner />
           <View style={styles.topBar}>
             <TouchableOpacity
               style={styles.topBarButton}
@@ -281,8 +269,6 @@ export function ScannerScreen({ navigation }: NavProps) {
           <Text style={styles.scanHint}>
             {scanState === 'scanning'
               ? 'Placez le code-barres ou l\'etiquette dans le cadre'
-              : scanState === 'manual'
-              ? 'Recherche en cours...'
               : ''}
           </Text>
         </View>
@@ -301,25 +287,11 @@ export function ScannerScreen({ navigation }: NavProps) {
                 </View>
                 <Text style={styles.bottomActionText}>Saisie manuelle</Text>
               </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.bottomActionButton}
-                onPress={() => {
-                  // Demo: simulate a scan
-                  handleBarCodeScanned({ data: '3500610033407' });
-                }}
-                activeOpacity={0.7}
-              >
-                <View style={[styles.bottomActionIcon, { backgroundColor: colors.wine[700] }]}>
-                  <Feather name="search" size={20} color={colors.white} />
-                </View>
-                <Text style={styles.bottomActionText}>Demo scan</Text>
-              </TouchableOpacity>
             </View>
           )}
 
           {/* Result card */}
-          {(scanState === 'found' || scanState === 'not_found') && scannedWine && (
+          {scanState !== 'scanning' && (
             <Animated.View
               style={[
                 styles.resultCard,
@@ -328,51 +300,57 @@ export function ScannerScreen({ navigation }: NavProps) {
             >
               <View style={styles.resultHandle} />
 
-              <View style={styles.resultHeader}>
-                <View style={styles.resultWineIcon}>
-                  <Feather name="circle" size={22} color={colors.wine[700]} />
-                </View>
-                <View style={styles.resultInfo}>
-                  <Text style={styles.resultName} numberOfLines={1}>
-                    {scannedWine.name}
-                  </Text>
-                  <Text style={styles.resultMeta}>
-                    {scannedWine.appellation} -- {scannedWine.vintage}
-                  </Text>
-                </View>
-                <Badge label={scannedWine.region ?? ''} variant="wine" />
-              </View>
+              {scanState === 'found' && scannedWine ? (
+                <>
+                  <View style={styles.resultHeader}>
+                    <View style={styles.resultWineIcon}>
+                      <Feather name="circle" size={22} color={colors.wine[700]} />
+                    </View>
+                    <View style={styles.resultInfo}>
+                      <Text style={styles.resultName} numberOfLines={1}>
+                        {scannedWine.name}
+                      </Text>
+                      <Text style={styles.resultMeta}>
+                        {scannedWine.appellation} -- {scannedWine.vintage}
+                      </Text>
+                    </View>
+                    <Badge label={scannedWine.region} variant="wine" />
+                  </View>
 
-              <View style={styles.resultValues}>
-                <View style={styles.resultValueCol}>
-                  <Text style={styles.resultValueLabel}>Estimation</Text>
-                  <Text style={styles.resultValueAmount}>
-                    {formatCurrency(scannedWine.unitValue ?? 0)}
+                  <View style={styles.resultValues}>
+                    <View style={styles.resultValueCol}>
+                      <Text style={styles.resultValueLabel}>Estimation</Text>
+                      <Text style={styles.resultValueAmount}>
+                        {formatCurrency(scannedWine.unitValue)}
+                      </Text>
+                    </View>
+                    <View style={styles.resultValueCol}>
+                      <Text style={styles.resultValueLabel}>Confiance</Text>
+                      <Text style={styles.resultValueScore}>
+                        {scannedWine.confidenceScore}/100
+                      </Text>
+                    </View>
+                    <View style={styles.resultValueCol}>
+                      <Text style={styles.resultValueLabel}>Liquidite</Text>
+                      <Text style={styles.resultValueScore}>
+                        {scannedWine.liquidityScore}/100
+                      </Text>
+                    </View>
+                  </View>
+                </>
+              ) : (
+                <View style={styles.unknownResult}>
+                  <View style={styles.unknownResultIcon}>
+                    <Feather name="help-circle" size={24} color={colors.gold[800]} />
+                  </View>
+                  <Text style={styles.resultName}>Bouteille non reconnue</Text>
+                  <Text style={styles.unknownResultText}>
+                    Aucune estimation n’est disponible pour ce code.
                   </Text>
                 </View>
-                <View style={styles.resultValueCol}>
-                  <Text style={styles.resultValueLabel}>Confiance</Text>
-                  <Text style={styles.resultValueScore}>
-                    {scannedWine.confidenceScore}/100
-                  </Text>
-                </View>
-                <View style={styles.resultValueCol}>
-                  <Text style={styles.resultValueLabel}>Liquidite</Text>
-                  <Text style={styles.resultValueScore}>
-                    {scannedWine.liquidityScore}/100
-                  </Text>
-                </View>
-              </View>
+              )}
 
               <View style={styles.resultActions}>
-                <Button
-                  title="Ajouter a ma cave"
-                  variant="wine"
-                  size="lg"
-                  fullWidth
-                  onPress={handleAddToCellar}
-                  icon={<Feather name="plus" size={18} color={colors.white} />}
-                />
                 <Button
                   title="Scanner une autre"
                   variant="ghost"
@@ -398,6 +376,20 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.charcoal,
+  },
+  demoBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    backgroundColor: colors.gold[100],
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  demoBannerText: {
+    fontFamily: typography.families.bodyMedium,
+    fontSize: typography.sizes.caption,
+    color: colors.gold[900],
   },
 
   // Permission
@@ -635,5 +627,24 @@ const styles = StyleSheet.create({
   },
   resultActions: {
     gap: spacing.sm,
+  },
+  unknownResult: {
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.md,
+  },
+  unknownResultIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.full,
+    backgroundColor: colors.gold[100],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  unknownResultText: {
+    fontFamily: typography.families.body,
+    fontSize: typography.sizes.bodySm,
+    color: colors.text.tertiary,
+    textAlign: 'center',
   },
 });

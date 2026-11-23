@@ -42,7 +42,7 @@ const PLAN_OPTIONS = [
     price: '89',
     features: [
       'Tout Premium',
-      'Mode B2B Notaire',
+      'Gestion multi-utilisateurs',
       'Multi-clients',
       'API acces',
       'Account manager dedie',
@@ -52,7 +52,6 @@ const PLAN_OPTIONS = [
 
 const USER_TYPES = [
   { key: 'particulier' as const, label: 'Particulier', icon: 'user' as const },
-  { key: 'notaire' as const, label: 'Notaire', icon: 'briefcase' as const },
   { key: 'gestionnaire' as const, label: 'Gestionnaire', icon: 'bar-chart' as const },
 ];
 

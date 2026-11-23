@@ -20,7 +20,7 @@
 **2. Offre Patrimoine – 59 €/an**
 - **Cible :** Particuliers qui héritent ou veulent assurer leur cave.
 - **Prix :** 59 €/an.
-- **Inclus :** Bouteilles illimitées dans 1 cave, Scan mobile + OCR, Valorisation multi-sources, Score de confiance, Rapport PDF succession/assurance, Recommandations, 1 mise à jour / an.
+- **Inclus :** Bouteilles illimitées dans 1 cave, Inventaire depuis le pilote web, Valorisation multi-sources, Score de confiance, Rapport PDF succession/assurance, Recommandations, 1 mise à jour / an.
 - **Pourquoi c'est cohérent :** Offre le document exact (rapport PDF) prêt à être envoyé au notaire ou assureur.
 
 **3. Offre Expert – 149 €/an**
