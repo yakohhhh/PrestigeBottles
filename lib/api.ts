@@ -189,7 +189,7 @@ export interface ScanData {
   agingMention?: string | null;
   /** Niveau d'origine lu (DO, DOCa, VP, VC, IGP, AOP). */
   originLevel?: string | null;
-  /** Mention de vieillissement sans millésime lisible : millésime à saisir, jamais « NV ». */
+  /** Crianza, Reserva ou Gran Reserva sans millésime lisible : millésime à saisir, jamais « NV » (Joven, Roble : non). */
   vintageRequired?: boolean;
   /** Contenance lue ; null si absente (cote pour 75 cl). */
   format?: { format: string | null; volumeMl: number; source: 'etiquette' | 'code-barres' } | null;

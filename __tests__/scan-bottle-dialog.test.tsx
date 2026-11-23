@@ -171,6 +171,16 @@ describe("ScanBottleDialog — décision du scan (#209)", () => {
     expect(screen.getByPlaceholderText("2018 ou NV")).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByRole("button", { name: /Ajouter a ma cave/ })).toBeDisabled();
   });
+
+  it.each(["Joven", "Roble"])("mention « %s » : pas de millésime imposé, « NV » accepté", async (mention) => {
+    await scan({
+      ...VEGA_SICILIA,
+      scanData: { ...VEGA_SICILIA.scanData, detectedVintage: null, agingMention: mention, vintageRequired: false },
+    });
+    expect(screen.queryByText(/« NV » impossible/)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText("2018 ou NV"), { target: { value: "NV" } });
+    expect(screen.getByPlaceholderText("2018 ou NV")).toHaveAttribute("aria-invalid", "false");
+  });
 });
 
 describe("utilitaires du dialogue de scan", () => {

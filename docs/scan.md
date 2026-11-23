@@ -66,10 +66,12 @@ Vocabulaire versionné (`SPANISH_VOCABULARY_VERSION`, renvoyé dans
 - **Millésime** ancré sur « Cosecha », « Añada », « Vendimia » (et
   « Collita », « Millésime », « Vintage ») : « FUNDADA EN 1970 … COSECHA
   2015 » → 2015 ; les années de fondation (« fundada en », « desde »,
-  « since »…) sont écartées. Une mention de vieillissement sans millésime
-  lisible laisse le millésime **vide, jamais NV** (`vintageRequired`, RD
-  1363/2011 art. 23 cité par #208) : aucune cote n'est calculée tant qu'il
-  n'est pas saisi, et « NV » est refusé dans le formulaire.
+  « since »…) sont écartées. Une mention Crianza, Reserva ou Gran Reserva
+  sans millésime lisible laisse le millésime **vide, jamais NV**
+  (`vintageRequired`, RD 1363/2011 art. 23 cité par #208) : aucune cote n'est
+  calculée tant qu'il n'est pas saisi, et « NV » est refusé dans le
+  formulaire. Joven et Roble n'imposent pas de millésime
+  (`mentionRequiresVintage`, `shared/types.ts`) : « NV » reste possible.
 - **Format** (`scanData.format`) : « 75 cl », « 750 ml », « 1,5 L »,
   « Magnum », « 37,5 cl », « Media botella »… à défaut la contenance de la
   fiche Open Food Facts. La cote du moteur (équivalent 75 cl) est multipliée

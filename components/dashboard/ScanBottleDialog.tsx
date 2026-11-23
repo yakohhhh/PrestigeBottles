@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { mentionRequiresVintage } from "@/backend/src/shared/types";
 import {
   scanLabel,
   createBottle,
@@ -231,8 +232,9 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
     if (file) processFile(file);
   };
 
-  // Mention de vieillissement (Crianza, Reserva…) : vin millésimé, « NV » refusé.
-  const millesimePattern = scanResult?.scanData.agingMention ? /^\d{4}$/ : /^(\d{4}|NV)$/i;
+  // Crianza, Reserva, Gran Reserva : vin millésimé, « NV » refusé (Joven et Roble : NV permis).
+  const vintageMandatory = mentionRequiresVintage(scanResult?.scanData.agingMention);
+  const millesimePattern = vintageMandatory ? /^\d{4}$/ : /^(\d{4}|NV)$/i;
   const draftMillesimeInvalid = draft.millesime.trim() !== "" && !millesimePattern.test(draft.millesime.trim());
   const declaredValue = parseDeclaredValue(valeurDeclaree);
   const draftComplete =
@@ -646,7 +648,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
               </fieldset>
               {!scanResult.scanData.detectedVintage && (
                 <p className="-mt-2 text-[11px] text-amber-700">
-                  {scanResult.scanData.agingMention
+                  {vintageMandatory
                     ? `Mention « ${scanResult.scanData.agingMention} » : ce vin est millésimé. Saisissez le millésime de l'étiquette (« NV » impossible).`
                     : "Millésime non lu sur l'étiquette : saisissez-le (ou « NV » pour un non millésimé)."}
                 </p>

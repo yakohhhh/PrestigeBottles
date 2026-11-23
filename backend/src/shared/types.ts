@@ -78,11 +78,23 @@ export type QualityTier =
 export type ScanEngine = 'tesseract' | `ollama:${string}`;
 
 /**
- * Mentions de vieillissement espagnoles (Ley 24/2003 de la Viña y del Vino) :
- * un vin qui en porte une est millésimé.
+ * Mentions de vieillissement espagnoles lues sur l'étiquette (Ley 24/2003 de
+ * la Viña y del Vino). « Joven » et « Roble » ne sont pas des mentions de
+ * vieillissement réglementées et n'imposent pas de millésime.
  */
 export const AGING_MENTIONS = ['Joven', 'Roble', 'Crianza', 'Reserva', 'Gran Reserva'] as const;
 export type AgingMention = (typeof AGING_MENTIONS)[number];
+
+/**
+ * Mentions qui imposent l'année de récolte (RD 1363/2011, art. 23 : « crianza »,
+ * « reserva », « gran reserva ») : avec elles, « NV » est refusé.
+ */
+export const VINTAGE_REQUIRING_MENTIONS: readonly AgingMention[] = ['Crianza', 'Reserva', 'Gran Reserva'];
+
+/** La mention impose-t-elle un millésime ? (Joven, Roble : non.) */
+export function mentionRequiresVintage(mention: string | null | undefined): boolean {
+  return !!mention && (VINTAGE_REQUIRING_MENTIONS as readonly string[]).includes(mention);
+}
 
 /**
  * Niveau de l'indication d'origine lue : DOCa (Rioja, Priorat), DO, Vino de

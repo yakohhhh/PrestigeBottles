@@ -193,6 +193,17 @@ describe('OcrService — étiquettes espagnoles (#208)', () => {
     expect(valuation.insufficientReason).not.toMatch(/\bNV\b/);
   });
 
+  it.each(['JOVEN', 'ROBLE'])('mention « %s » sans millésime : pas de millésime imposé, « NV » possible (revue de #225)', async (mention) => {
+    const { market, estimate } = stubMarket(100);
+    const { scanData, valuation } = await ocrWithText(market, `MUGA PRADO ENEA\nRioja\n${mention}`).scanLabel(await photoWithGps());
+    expect(scanData.agingMention?.toUpperCase()).toBe(mention);
+    expect(scanData.detectedVintage).toBeNull();
+    expect(scanData.vintageRequired).toBe(false);
+    expect(estimate).not.toHaveBeenCalled();
+    expect(valuation.insufficientReason).toContain('« NV »');
+    expect(valuation.insufficientReason).not.toContain('jamais non millésimé');
+  });
+
   it('région d’une DO espagnole hors référentiel : « Autres régions d’Espagne », jamais « Autre » (#197)', async () => {
     const { market } = stubMarket();
     const { scanData } = await ocrWithText(market, 'BODEGAS EJEMPLO\nDenominación de Origen Rueda\nCOSECHA 2022').scanLabel(await photoWithGps());

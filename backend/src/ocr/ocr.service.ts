@@ -4,7 +4,7 @@ import { MetricsService } from '../metrics/metrics.service';
 import axios from 'axios';
 import sharp from 'sharp';
 import { createWorker, PSM } from 'tesseract.js';
-import { ScanData, ScanEngine, ScanFormat, ScanOutcome, ScanResult, ScanValuation, Region, QualityTier, REGIONS } from '../shared/types';
+import { mentionRequiresVintage, ScanData, ScanEngine, ScanFormat, ScanOutcome, ScanResult, ScanValuation, Region, QualityTier, REGIONS } from '../shared/types';
 import { regionLabel } from '../shared/regions';
 import { regionFromText } from '../market-data/normalize';
 import { referentielIndex } from '../shared/label-recognition';
@@ -188,9 +188,10 @@ export class OcrService {
       detectedQuality: quality,
       agingMention,
       originLevel: detectOriginLevel(lines, appellation === 'Inconnu' ? null : appellation),
-      // Mention de vieillissement sans millésime lisible : le vin est
+      // Crianza, Reserva, Gran Reserva sans millésime lisible : le vin est
       // millésimé (RD 1363/2011, art. 23, cf. #208) — à saisir, jamais NV.
-      vintageRequired: !!agingMention && vintage === null,
+      // Joven et Roble n'imposent pas de millésime.
+      vintageRequired: mentionRequiresVintage(agingMention) && vintage === null,
       format,
       vocabularyVersion: SPANISH_VOCABULARY_VERSION,
       scannedAt: new Date().toISOString(),
@@ -226,8 +227,8 @@ export class OcrService {
     }
     if (scanData.detectedVintage === null) {
       return pendingScanValuation(
-        agingMention
-          ? `Mention « ${agingMention} » sans millésime lisible : saisissez le millésime pour obtenir la cote (un vin ${agingMention.toLowerCase()} n'est jamais non millésimé).`
+        mentionRequiresVintage(agingMention)
+          ? `Mention « ${agingMention} » sans millésime lisible : saisissez le millésime pour obtenir la cote (un vin ${agingMention!.toLowerCase()} n'est jamais non millésimé).`
           : "Millésime non lu : saisissez-le (ou « NV ») pour obtenir la cote.",
         format,
         wine.wineId,
