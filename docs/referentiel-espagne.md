@@ -260,7 +260,7 @@ Viña Ardanza, Murrieta Reserva, Roda I, Viña Real, Mauro VS) par d'autres
 cuvées absentes (Flor de Muga, Marqués de Haro, Primer Rosé, Sela, Monopole,
 Godello) ; le test d'appariement sans Supabase utilise Viña Bosconia Reserva
 (hors référentiel) au lieu de Viña Tondonia Reserva ; le bloc
-« fausses-alertes » de `docs/donnees-faits-publics.md` passe de 335 à 839 cas
+« fausses-alertes » de `docs/donnees-faits-publics.md` passe de 335 à 838 cas
 (0 alerte) ; `docs/demo/rapport-pipeline.{md,json}` comptent 284 cuvées.
 
 ### Non vérifiés / à relire

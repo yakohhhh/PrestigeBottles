@@ -421,7 +421,7 @@ ne correspondent plus) :
 <!-- fausses-alertes:debut (vérifié par authenticity-corpus.spec.ts) -->
 
 - couples vin × millésime du jeu `faits-publics` (147), lus à la date de leur première observation : 0 incohérence (0,0 %) ; 2 recommandations d'expertise (millésime antérieur à 1900, avertissement `millesime-improbable`), soit 1,4 % de signaux au total ;
-- vins du référentiel sous leur nom et chacun de leurs alias, en 2015 et en NV quand il est autorisé (839 cas) : 0 alerte (0,0 %).
+- vins du référentiel sous leur nom et chacun de leurs alias, en 2015 et en NV quand il est autorisé (838 cas) : 0 alerte (0,0 %).
 
 <!-- fausses-alertes:fin -->
 
