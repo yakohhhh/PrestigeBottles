@@ -1,10 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { BottlesService } from '../bottles/bottles.service';
 import { Bottle } from '../shared/types';
 import { AuthenticityResult, checkAuthenticity } from '../market/authenticity';
 import { ConfidenceResult, computeConfidence } from '../market/confidence';
 import { DrinkWindow } from '../market/drink-window';
 import { MarketValuation, MarketValuationService } from '../market/market-valuation.service';
+import { MARKET_SOURCES, matchEngineWine, type EngineWineMatch, type MarketSource } from '../market/market-source.interface';
 import { ValuationHistoryService } from '../market/valuation-history.service';
 import { Recommendation, RecommendationAction, recommend } from '../market/recommendation';
 
@@ -18,9 +19,20 @@ export type InsightValuation = MarketValuation & {
   statusReason?: string;
 };
 
+/**
+ * Millésime du référentiel auquel le moteur a rapproché la bouteille : celui
+ * dont les ventes font la cote. La fiche bouteille affiche le marché de CE
+ * millésime (un seul appariement pour toute la fiche, #220). `a-confirmer` :
+ * similarité approchée, jamais présentée comme le vin de la bouteille tant
+ * que le membre ne l'a pas confirmée.
+ */
+export type BottleMarketMatch = EngineWineMatch & { status: 'certain' | 'a-confirmer' };
+
 export interface BottleInsight {
   bottle: Bottle;
   valuation: InsightValuation;
+  /** null : aucun vin du référentiel ne correspond sans ambiguïté (aucune cote, aucun marché). */
+  marketMatch: BottleMarketMatch | null;
   confidence: ConfidenceResult;
   authenticity: AuthenticityResult;
   recommendation: Recommendation;
@@ -66,6 +78,8 @@ export class InsightsService {
     private readonly bottlesService: BottlesService,
     private readonly marketValuation: MarketValuationService,
     private readonly valuationHistory: ValuationHistoryService,
+    // Mêmes sources que le moteur : le rapprochement exposé est celui qui a produit la cote.
+    @Optional() @Inject(MARKET_SOURCES) private readonly sources: MarketSource[] = [],
   ) {}
 
   /** Historique versionné des valorisations d'une bouteille (#72). */
@@ -148,7 +162,13 @@ export class InsightsService {
       appellation: bottle.appellation,
       condition: bottle.condition,
     };
-    const marketValuation = await this.marketValuation.estimate(query);
+    const [marketValuation, engineMatch] = await Promise.all([
+      this.marketValuation.estimate(query),
+      matchEngineWine(this.sources, { nom: query.nom, millesime: query.millesime }),
+    ]);
+    const marketMatch: BottleMarketMatch | null = engineMatch
+      ? { ...engineMatch, status: engineMatch.method === 'trigram' ? 'a-confirmer' : 'certain' }
+      : null;
     // Auditabilité (#72) : chaque valorisation émise est versionnée.
     await this.valuationHistory.record(bottle.id, bottle.ownerId, query, marketValuation);
 
@@ -198,6 +218,6 @@ export class InsightsService {
       marketMidEur: suspect ? null : marketValuation.estimatedMid,
     });
 
-    return { bottle, valuation, confidence, authenticity, recommendation };
+    return { bottle, valuation, marketMatch, confidence, authenticity, recommendation };
   }
 }

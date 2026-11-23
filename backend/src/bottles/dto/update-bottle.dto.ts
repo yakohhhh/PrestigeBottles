@@ -1,4 +1,5 @@
-import { PartialType } from '@nestjs/mapped-types';
-import { CreateBottleDto } from './create-bottle.dto';
+import { OmitType, PartialType } from '@nestjs/mapped-types';
+import { CreateBottleDto, SCAN_RECORD_FIELDS } from './create-bottle.dto';
 
-export class UpdateBottleDto extends PartialType(CreateBottleDto) {}
+/** Modification d'une bouteille : la trace du scan (#209) reste celle de la création. */
+export class UpdateBottleDto extends PartialType(OmitType(CreateBottleDto, SCAN_RECORD_FIELDS)) {}

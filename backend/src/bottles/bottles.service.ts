@@ -1,7 +1,7 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { v4 as uuidv4 } from 'uuid';
 import { Page } from '../database/postgrest';
-import { Bottle, BottleCustody, CreateBottleInput } from '../shared/types';
+import { Bottle, BottleCustody, BottleScanRecord, CreateBottleInput } from '../shared/types';
 import {
   BOTTLES_REPOSITORY,
   BottlePatch,
@@ -36,6 +36,17 @@ function normalizeInput(input: CreateBottleInput): CreateBottleInput {
     appellation: (input.appellation ?? '').trim().slice(0, 200),
     confiance: score(input.confiance),
     liquidite: score(input.liquidite),
+  };
+}
+
+/** Trace du scan (#209) : seulement les champs renseignés, raison bornée à 500 caractères. */
+function scanRecord(input: BottleScanRecord): BottleScanRecord {
+  return {
+    ...(input.scanDecision ? { scanDecision: input.scanDecision } : {}),
+    ...(input.scanDecisionReason?.trim() ? { scanDecisionReason: input.scanDecisionReason.trim().slice(0, 500) } : {}),
+    ...(input.scanWineId ? { scanWineId: input.scanWineId } : {}),
+    ...(input.scanEngine ? { scanEngine: input.scanEngine } : {}),
+    ...(typeof input.scanCorrected === 'boolean' ? { scanCorrected: input.scanCorrected } : {}),
   };
 }
 
@@ -77,6 +88,7 @@ export class BottlesService {
       ...(input.color ? { color: input.color } : {}),
       ...(input.barcode ? { barcode: input.barcode } : {}),
       ...(input.condition ? { condition: input.condition } : {}),
+      ...scanRecord(input),
       id: uuidv4(),
       ownerId,
       addedAt: new Date().toISOString(),

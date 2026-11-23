@@ -104,7 +104,7 @@ catégorie d'erreur) et écrit un log JSON d'une ligne, sans donnée personnelle
 ```
 
 Flows suivis : `auth` (login, register, change_password), `bottles` (create,
-update, delete), `scan-and-add`, `ocr` (scan), `ai` (nl_query,
+update, delete), `ocr` (scan), `ai` (nl_query,
 succession_narrative).
 
 ## Dashboard

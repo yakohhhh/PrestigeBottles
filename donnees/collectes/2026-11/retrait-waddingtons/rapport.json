@@ -1,0 +1,51 @@
+{
+  "version": "2026-11-01",
+  "mode": "bilan",
+  "fichiers": [],
+  "lignesLues": 0,
+  "existantesAvant": 257,
+  "retireesLegalite": 90,
+  "existantes": 167,
+  "ajoutees": 0,
+  "total": 167,
+  "ecartees": 0,
+  "motifs": {},
+  "motifsLegalite": {
+    "fiche waddingtons : à demander": 90
+  },
+  "ventesConclues": 121,
+  "prixDeDetail": 46,
+  "cotes": 0,
+  "nouvellesCotes": [],
+  "cotesPerduesLegalite": [
+    "Sassicaia 2017",
+    "Dominus 2013",
+    "Antinori Tignanello 2016",
+    "Sassicaia 2015",
+    "Sassicaia 2016",
+    "Sassicaia 2019",
+    "Louis Roederer Cristal Rosé 2012",
+    "Château Margaux 2005",
+    "Sassicaia 2018",
+    "Louis Roederer Cristal 2009",
+    "Sassicaia 2014",
+    "Sassicaia 2020"
+  ],
+  "espagne": {
+    "cuveesReferentiel": 26,
+    "lignesVentes": 1,
+    "cuvees": [],
+    "couples": []
+  },
+  "verification": {
+    "fichier": "donnees/collectes/2026-11/retrait-waddingtons/verification.json",
+    "signee": false,
+    "echantillon": 0,
+    "confirmees": 0,
+    "nonConfirmees": 0,
+    "taux": 0,
+    "seuil": 0.25,
+    "arret": false
+  },
+  "ajouts": []
+}

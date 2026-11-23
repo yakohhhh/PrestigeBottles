@@ -1,4 +1,13 @@
 import { agingMentionCompatible, agingMentionOf } from './aging-mention';
+import {
+  coversTypedName,
+  differsByVariant,
+  identifyKnownWine,
+  knownWineLabels,
+  normalizeWineName,
+  unexplainedWords,
+  wineNameTokens,
+} from '../market/wine-name';
 import { matchKey } from './normalize';
 import type { WineIndexEntry, WineSearchHit } from './store';
 
@@ -6,6 +15,79 @@ import type { WineIndexEntry, WineSearchHit } from './store';
 export const FUZZY_MATCH_THRESHOLD = 0.6;
 /** Écart minimal avec le second candidat (sinon ambigu → non apparié). */
 export const FUZZY_MATCH_MARGIN = 0.05;
+/**
+ * Résultats de `search_wines` examinés pour une bouteille de cave : assez pour
+ * contenir tous les vins dont le nom contient le libellé (Cristal / Cristal
+ * Rosé, Único / Único Reserva Especial), nécessaires pour juger l'ambiguïté.
+ */
+export const ENGINE_SEARCH_LIMIT = 10;
+
+/** Résultat de `search_wines` enrichi des libellés usuels du vin (`wines.metadata.aliases`). */
+export interface EngineWineCandidate extends WineSearchHit {
+  aliases?: readonly string[];
+}
+
+/**
+ * Comment une bouteille de cave a été rapprochée d'un vin du référentiel :
+ * `exact` (nom identique) et `alias` (libellé usuel sans ambiguïté) sont sûrs ;
+ * `trigram` (similarité approchée) reste à confirmer par le membre.
+ */
+export type EngineMatchMethod = 'exact' | 'alias' | 'trigram';
+
+export interface EngineWineChoice<T extends EngineWineCandidate> {
+  hit: T;
+  method: EngineMatchMethod;
+  /** 1 pour un nom ou un alias identique, sinon la similarité trigramme. */
+  confidence: number;
+}
+
+/**
+ * Appariement UNIQUE d'une bouteille de cave (nom libre) au référentiel, à
+ * partir des résultats de `search_wines` (tous les vins dont le nom contient
+ * le libellé y figurent) : utilisé par le moteur de valorisation
+ * (`market/sources/*`) et donc par la fiche bouteille, qui affiche la cote ET
+ * le marché du vin retenu ici. Dans l'ordre :
+ * 1. nom identique, ou alias / « producteur + nom » qui ne désigne qu'un vin
+ *    (`identifyKnownWine`) ;
+ * 2. similarité trigramme ≥ {@link FUZZY_MATCH_THRESHOLD} avec une marge de
+ *    {@link FUZZY_MATCH_MARGIN} sur le second vin (à confirmer), refusée si :
+ *    - un mot de variante sépare les libellés (« Flor de Pingus » / « Pingus ») ;
+ *    - le libellé saisi est contenu dans plusieurs vins (« Roederer Cristal ») ;
+ *    - il contient le nom plus long d'un autre vin ;
+ *    - il porte un mot que rien n'explique chez le candidat (« Mission » face
+ *      à « Château Haut-Brion »), fautes de frappe et mentions génériques exceptées.
+ * Sinon : aucun vin (jamais deviné).
+ */
+export function chooseEngineWine<T extends EngineWineCandidate>(name: string, allHits: readonly T[]): EngineWineChoice<T> | null {
+  if (!normalizeWineName(name)) return null;
+  // Mention de vieillissement discriminante : une Reserva n'est jamais rattachée à une Gran Reserva (#196).
+  const hits = allHits.filter((hit) => agingMentionCompatible(name, agingMentionOf(hit.wineName)));
+  const known = hits.map((hit) => ({ id: hit.wineId, name: hit.wineName, aliases: hit.aliases ?? [], producer: hit.producerName, hit }));
+  const identified = identifyKnownWine(name, known);
+  if (identified) return { hit: identified.wine.hit, method: identified.method, confidence: 1 };
+
+  // Meilleure similarité par vin, triée.
+  const best = new Map<string, T>();
+  for (const hit of hits) if ((best.get(hit.wineId)?.similarity ?? -1) < hit.similarity) best.set(hit.wineId, hit);
+  const [first, second] = [...best.values()].sort((a, b) => b.similarity - a.similarity);
+  if (!first || first.similarity < FUZZY_MATCH_THRESHOLD) return null;
+  if (second && first.similarity - second.similarity < FUZZY_MATCH_MARGIN) return null;
+  if (differsByVariant(name, first.wineName)) return null;
+
+  const candidates = [...new Map(known.map((wine) => [wine.id, wine])).values()];
+  if (candidates.filter((wine) => coversTypedName(name, wine)).length > 1) return null;
+  const typed = new Set(wineNameTokens(name));
+  const firstSize = wineNameTokens(first.wineName).length;
+  const longerContained = hits.some((hit) => {
+    if (hit.wineId === first.wineId) return false;
+    const tokens = wineNameTokens(hit.wineName);
+    return tokens.length > firstSize && tokens.every((token) => typed.has(token));
+  });
+  if (longerContained) return null;
+  const chosen = candidates.find((wine) => wine.id === first.wineId);
+  if (!chosen || unexplainedWords(name, knownWineLabels(chosen)).length > 0) return null;
+  return { hit: first, method: 'trigram', confidence: Math.min(0.99, Math.round(first.similarity * 1000) / 1000) };
+}
 
 export type MatchMethod = 'code-barres' | 'lwin' | 'exact' | 'trigram';
 

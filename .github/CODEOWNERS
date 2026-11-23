@@ -4,3 +4,18 @@
 # Docs: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
 
 * @yakohhhh @paullz57 @Gvbin @matteospringmann @Kel6044 @niedraa
+
+# Données de marché et référentiel (#200) : toute modification exige l'approbation
+# d'un responsable des données (assignés de #69 et #200). La règle la plus basse
+# l'emporte ; elle ne bloque la fusion que si la protection de branche exige la
+# revue des code owners (« Require review from Code Owners »).
+/donnees/ @yakohhhh @niedraa @matteospringmann @Gvbin
+/backend/src/market-data/faits-publics.data.ts @yakohhhh @niedraa @matteospringmann @Gvbin
+/backend/src/market-data/referentiel.data.ts @yakohhhh @niedraa @matteospringmann @Gvbin
+/backend/src/market-data/legalite/ @yakohhhh @niedraa @matteospringmann @Gvbin
+/supabase/seed/ @yakohhhh @niedraa @matteospringmann @Gvbin
+/scripts/faits-publics/ @yakohhhh @niedraa @matteospringmann @Gvbin
+/scripts/export-cotes.mjs @yakohhhh @niedraa @matteospringmann @Gvbin
+/docs/donnees-faits-publics.md @yakohhhh @niedraa @matteospringmann @Gvbin
+/docs/dictionnaire-donnees.md @yakohhhh @niedraa @matteospringmann @Gvbin
+/.github/workflows/collecte-mensuelle.yml @yakohhhh @niedraa @matteospringmann @Gvbin

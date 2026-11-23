@@ -10,7 +10,7 @@ critère (voir la dernière section).
 Fichier versionné : `backend/src/market-data/ig-espagne.data.ts` (149 lignes),
 semé dans `public.geographical_indications` par `supabase/seed/referentiel.sql`
 (généré : `node scripts/generate-referentiel-seed.mjs`, contrôle `--check`).
-Table créée par `supabase/migrations/20261122000200_indications_geographiques.sql`.
+Table créée par `supabase/migrations/20261123000500_indications_geographiques.sql`.
 
 | Champ | Source |
 | --- | --- |
@@ -93,7 +93,7 @@ registre propose un export Excel (`…/gi-applications/xlsfilter`).
 Priorat était noté « DOQ » : c'est le nom catalan du même terme
 (Denominació d'Origen Qualificada), employé sur les étiquettes en catalan ; le
 registre du MAPA utilise « DOCa ». La désignation devient `DOCa` (migration
-`20261122000200` pour les bases déjà semées) ; « DOQ » reste l'équivalent
+`20261123000500` pour les bases déjà semées) ; « DOQ » reste l'équivalent
 catalan, noté en commentaire dans `referentiel.data.ts`. Le nom de
 l'appellation reste « Priorat » (slug inchangé, variante « Priorato » au
 registre). Le test `les appellations espagnoles du référentiel suivent le
@@ -122,7 +122,7 @@ ventes comparables de la valorisation (`supabase-observations.source.ts`),
 avant le seuil et la marge : quand les deux cuvées sont connues, chaque
 libellé rejoint la sienne sans ambiguïté. Pour un vin sans mention déclarée
 (base semée avant #196, vin importé), la mention est lue dans son nom. La
-migration `20261122000200` renseigne aussi la mention des bases déjà semées.
+migration `20261123000500` renseigne aussi la mention des bases déjà semées.
 
 ## Alias
 

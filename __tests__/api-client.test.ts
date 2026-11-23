@@ -8,6 +8,7 @@ import {
   fetchMarketOverview,
   fetchMarketWine,
   fetchMarketWines,
+  fetchScanQuote,
   fetchMyListings,
   importMarketData,
   scanLabel,
@@ -162,5 +163,26 @@ describe("scanLabel", () => {
   it("refuse une réponse sans étiquette exploitable au lieu de faire planter l'interface", async () => {
     fetchMock.mockResolvedValueOnce(json({ success: true }, 201));
     await expect(scanLabel(image)).rejects.toThrow(/Réponse du scan invalide/);
+  });
+});
+
+describe("fetchScanQuote (#209)", () => {
+  it("demande la cote par l'identifiant du vin, le millésime et le format", async () => {
+    const valuation = { basis: "ventes-comparables", currency: "EUR", estimatedLow: 380, estimatedMid: 400, estimatedHigh: 420, comparablesCount: 4, sources: ["A"], asOf: "2026-11-12T00:00:00Z", wineId: "vega-sicilia-unico" };
+    fetchMock.mockResolvedValueOnce(json(valuation));
+    await expect(fetchScanQuote("vega-sicilia-unico", "2010", "magnum")).resolves.toEqual(valuation);
+    const url = new URL(String(fetchMock.mock.calls[0][0]), "http://localhost");
+    expect(url.pathname).toMatch(/\/ocr\/cote$/);
+    expect(Object.fromEntries(url.searchParams)).toEqual({ wineId: "vega-sicilia-unico", millesime: "2010", format: "magnum" });
+  });
+
+  it("omet le format absent et remonte une erreur lisible", async () => {
+    fetchMock.mockResolvedValueOnce(json({ statusCode: 404, message: "Vin inconnu absent du référentiel" }, 404));
+    await expect(fetchScanQuote("inconnu", "NV")).rejects.toBeInstanceOf(ApiError);
+    expect(String(fetchMock.mock.calls[0][0])).not.toContain("format=");
+  });
+
+  it("l'ajout direct sans validation (scan-and-add) n'existe plus", async () => {
+    expect("scanAndAdd" in (await import("@/lib/api"))).toBe(false);
   });
 });

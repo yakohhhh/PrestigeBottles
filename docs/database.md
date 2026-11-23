@@ -136,7 +136,11 @@ Toutes les tables ont la RLS active (migration 3/4) :
 - rapports : propriétaire ou administrateur en lecture ;
 - annonces : lecture publique des statuts `active`, `reservee`, `vendue`,
   écriture par le vendeur, sans pouvoir poser `vendue`, suppression des
-  brouillons et annonces retirées.
+  brouillons et annonces retirées ;
+- données de marché : lecture publique, sauf les observations exclues
+  (`market_observations`) et le détail des comparables de l'historique des
+  cotes (`wine_valuations.comparables`, lecture retirée à `anon` et
+  `authenticated` par `20261123000400_historique_cotes_comparables_prive.sql`).
 
 Le backend utilise la clé secrète et applique lui-même ces règles ; la RLS
 protège tout accès direct avec la clé publique (navigateur, Realtime).
@@ -153,7 +157,11 @@ Dans l'ordre des préfixes :
 
 Avec la CLI Supabase : `supabase link --project-ref <ref>` puis
 `supabase db push`. En local : `supabase start` puis `supabase db reset`.
-Les migrations sont idempotentes (`if not exists`, `on conflict`).
+Les migrations sont idempotentes (`if not exists`, `on conflict`). Une
+nouvelle migration doit être datée après la dernière migration appliquée en
+production (`supabase db push` refuse une version plus ancienne) ; quand le
+code lit ses colonnes, elle est jouée **avant** le déploiement du code (voir
+[l'ordre de déploiement](deployment.md#ordre-de-déploiement--migrations-avant-le-code-225)).
 
 Aucune référence produit n'est insérée par les migrations : le catalogue est
 alimenté par les administrateurs (`POST /api/products`).

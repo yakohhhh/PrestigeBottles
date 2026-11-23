@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { SyncStatus } from './contract';
+import { planDatasetWithdrawal, valuationCitesWithdrawn, withdrawalReport, type DatasetSnapshot, type DatasetWithdrawalReport } from './dataset-withdrawal';
 import { matchKey, normalizeWineName, slugify } from './normalize';
 import { REFERENTIEL_APPELLATIONS, REFERENTIEL_PRODUCERS, REFERENTIEL_WINES } from './referentiel.data';
 import { SOURCE_REGISTRY } from './registry';
@@ -63,7 +64,7 @@ export type MemoryRun = {
   status: SyncStatus;
 } & Partial<Omit<RunFinish, 'status'>>;
 
-export type MemoryObservation = ObservationInsert & { id: string; excluded: boolean; ingested_at: string };
+export type MemoryObservation = ObservationInsert & { id: string; excluded: boolean; exclusion_reason?: string | null; ingested_at: string };
 
 export interface MemoryIndexPoint {
   indexCode: string;
@@ -440,7 +441,9 @@ export class MemoryMarketStore extends MarketStore {
       const stored: MemoryObservation = {
         ...row,
         id: index !== undefined ? this.observations[index].id : randomUUID(),
+        // Comme `on conflict (dedup_key) do update` : l'exclusion n'est pas une colonne réécrite.
         excluded: index !== undefined ? this.observations[index].excluded : false,
+        exclusion_reason: index !== undefined ? (this.observations[index].exclusion_reason ?? null) : null,
         ingested_at: new Date().toISOString(),
       };
       if (index !== undefined) this.observations[index] = stored;
@@ -450,6 +453,24 @@ export class MemoryMarketStore extends MarketStore {
       }
     }
     if (this.observations.length > MAX_OBSERVATIONS) this.observations.splice(0, this.observations.length - MAX_OBSERVATIONS);
+  }
+  async reconcileDataset(sourceId: string, snapshot: DatasetSnapshot): Promise<DatasetWithdrawalReport> {
+    const own = this.observations.filter((o) => o.source_id === sourceId);
+    const plan = planDatasetWithdrawal(
+      own.map((o) => ({ id: o.id, externalRef: o.external_ref, wineVintageId: o.wine_vintage_id, excluded: o.excluded, exclusionReason: o.exclusion_reason ?? null })),
+      snapshot,
+    );
+    const exclude = new Set(plan.exclude.map((row) => row.id));
+    const restore = new Set(plan.restore.map((row) => row.id));
+    for (const o of own) {
+      if (exclude.has(o.id)) Object.assign(o, { excluded: true, exclusion_reason: plan.reason });
+      else if (restore.has(o.id)) Object.assign(o, { excluded: false, exclusion_reason: null });
+    }
+    // Historique des cotes : aucune copie des ventes sorties du jeu (comme `SupabaseMarketStore`).
+    const withdrawn = new Set(plan.withdrawn.map((row) => row.id));
+    const purged = new Set(this.valuations.filter((v) => valuationCitesWithdrawn(v.comparables, withdrawn)));
+    if (purged.size) this.valuations = this.valuations.filter((v) => !purged.has(v));
+    return withdrawalReport(plan, { purged: purged.size, vintageIds: [...purged].map((v) => v.wine_vintage_id) });
   }
   async loadObservations(vintageIds: string[]): Promise<SummaryObservation[]> {
     const wanted = new Set(vintageIds);
@@ -470,6 +491,14 @@ export class MemoryMarketStore extends MarketStore {
         includesBuyerPremium: o.includes_buyer_premium,
         buyerPremiumPct: o.buyer_premium_pct,
         stat: typeof o.raw.stat === 'string' ? o.raw.stat : null,
+        saleName: o.sale_name,
+        country: o.country,
+        currency: o.currency,
+        url: o.url,
+        includesVat: o.includes_vat,
+        taxCountry: o.tax_country ?? null,
+        priceTaxBasis: o.price_tax_basis ?? null,
+        includesExcise: o.includes_excise ?? null,
       }));
   }
   async vintagesWithObservationsSince(sourceId: string, sinceIso: string | null): Promise<string[]> {

@@ -55,11 +55,20 @@ describe('GET /market/wine-profile (backend embarqué)', () => {
     const response = await request('?name=Terres%20de%20Schistes&vintage=2018&appellation=Saint-Joseph&id=42', 'wine-profile-user-1');
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toContain('no-store');
-    expect(profile).toHaveBeenCalledWith({ name: 'Terres de Schistes', vintage: '2018', appellation: 'Saint-Joseph', grapemindsId: 42 });
+    expect(profile).toHaveBeenCalledWith({ name: 'Terres de Schistes', vintage: '2018', appellation: 'Saint-Joseph', grapemindsId: 42, lang: 'fr' });
 
     expect((await request('?name=Krug&vintage=15', 'wine-profile-user-2')).status).toBe(400);
     expect((await request('?name=Krug&vintage=NV&id=-3', 'wine-profile-user-3')).status).toBe(400);
     expect((await request('?name=Krug&vintage=NV&bogus=1', 'wine-profile-user-4')).status).toBe(400);
+  });
+
+  it("transmet la langue de l'utilisateur (es, en…) et refuse une langue inconnue", async () => {
+    profile.mockResolvedValue({ source: 'grapeminds', status: 'ok' } as Partial<WineProfile>);
+    const response = await request('?name=Vega%20Sicilia%20%C3%9Anico&vintage=2009&lang=es', 'wine-profile-user-5');
+    expect(response.status).toBe(200);
+    expect(profile).toHaveBeenCalledWith({ name: 'Vega Sicilia Único', vintage: '2009', lang: 'es' });
+    expect((await request('?name=Krug&vintage=NV&lang=xx', 'wine-profile-user-6')).status).toBe(400);
+    expect((await request('?name=Krug&vintage=NV&lang=es%26x%3D1', 'wine-profile-user-7')).status).toBe(400);
   });
 
   it('limite à 10 consultations par minute et par client', () => {
@@ -83,6 +92,8 @@ describe('WineProfileQueryDto', () => {
     expect((await check({ name: 'Krug', vintage: '2015', id: '0' })).errors).toEqual(['id']);
     expect((await check({ name: 'Krug', vintage: '2015', id: 'abc' })).errors).toEqual(['id']);
     const { dto } = await check({ name: ' Krug ', vintage: '2015', producer: ' ', id: '7' });
-    expect(toWineProfileRequest(dto)).toEqual({ name: 'Krug', vintage: '2015', grapemindsId: 7 });
+    expect(toWineProfileRequest(dto)).toEqual({ name: 'Krug', vintage: '2015', grapemindsId: 7, lang: 'fr' });
+    expect((await check({ name: 'Krug', vintage: '2015', lang: 'en' })).errors).toEqual([]);
+    expect((await check({ name: 'Krug', vintage: '2015', lang: 'klingon' })).errors).toEqual(['lang']);
   });
 });

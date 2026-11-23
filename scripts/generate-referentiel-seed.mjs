@@ -93,11 +93,13 @@ on conflict do nothing;
 -- \`agingMention\` : mention de vieillissement des vins espagnols (joven,
 -- roble, crianza, reserva, gran_reserva), discriminante dans l'appariement
 -- (wines.metadata.agingMention, omise si le vin n'en porte pas).
+-- \`nv_allowed\` : cuvée multi-millésime vendue sans millésime (NV) par le
+-- producteur, hors champagnes (contrôle de cohérence, #73).
 
 insert into public.wines (producer_id, appellation_id, name, slug, wine_type, region, country, classification, metadata)
 select p.id, a.id, v.name, public.slugify(v.name), v.wine_type::public.wine_type, v.region::public.wine_region,
        v.country, v.classification,
-       jsonb_strip_nulls(jsonb_build_object('aliases', v.aliases, 'agingMention', v.aging_mention, 'source', 'seed-referentiel'))
+       jsonb_strip_nulls(jsonb_build_object('aliases', v.aliases, 'agingMention', v.aging_mention, 'nv_allowed', v.nv_allowed, 'source', 'seed-referentiel'))
 from (values
 ${valuesBlock(WINE_GROUPS, (w) => [
   literal(w.producer),
@@ -109,8 +111,9 @@ ${valuesBlock(WINE_GROUPS, (w) => [
   literal(w.classification),
   textArray(w.aliases),
   literal(w.agingMention),
+  w.nvAllowed === true ? 'true' : 'false',
 ])}
-) as v(producer, name, appellation, wine_type, region, country, classification, aliases, aging_mention)
+) as v(producer, name, appellation, wine_type, region, country, classification, aliases, aging_mention, nv_allowed)
 join public.producers p on p.slug = public.slugify(v.producer)
 left join public.appellations a on a.slug = public.slugify(v.appellation)
 on conflict do nothing;

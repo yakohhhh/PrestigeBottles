@@ -52,6 +52,14 @@ export interface ReferentielWine {
    * d'Espagne. Discriminante dans l'appariement (#196).
    */
   agingMention?: AgingMention | null;
+  /**
+   * Cuvée multi-millésime commercialisée sans millésime (`NV`) par le
+   * producteur, hors champagnes et effervescents (NV usuel) : le contrôle de
+   * cohérence (`backend/src/market/authenticity.ts`) n'alerte pas sur son NV.
+   * Toujours avec la source qui l'atteste, en commentaire. Absent = faux
+   * (`wines.metadata.nv_allowed`).
+   */
+  nvAllowed?: boolean;
 }
 
 /** Lignes regroupées : le libellé devient le commentaire du SQL généré. */
@@ -1684,6 +1692,9 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         classification: null,
         aliases: ['Unico Reserva Especial', 'Vega Sicilia Unico Reserva Especial'],
         agingMention: null,
+        // « Un vino sin añada, conjunción de las mejores cosechas de Unico » (fiche
+        // du producteur, Venta 2025 : https://www.temposvegasicilia.com/f/es/vino/unico-reserva-especial-es-1728.pdf).
+        nvAllowed: true,
       },
       {
         producer: 'Bodegas y Viñedos Alión',

@@ -189,6 +189,9 @@ describe('observation relue (API) → canonique', () => {
       lotNumber: null,
       url: null,
       provenance: null,
+      taxCountry: 'FR',
+      priceTaxBasis: 'inconnu',
+      includesExcise: null,
     };
     expect(canonicalFromMarketObservation(stored, '2015')).toMatchObject({
       vintage: '2015',
