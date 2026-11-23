@@ -1,6 +1,6 @@
-import { taxRegimeOf, type PriceTaxBasis } from '../market/cote';
+import { taxRegimeOf } from '../market/cote';
 import { FORMAT_VOLUMES_ML, formatFromVolume, looksLikeSpirit, type BottleFormatName } from '../shared/eligibility';
-import type { MarketObservation, ObservationKind, WineTypeCode } from './contract';
+import type { MarketObservation, ObservationKind, PriceTaxBasis, WineTypeCode } from './contract';
 import { EXTERNAL_REF_MAX_LENGTH } from './dataset-withdrawal';
 import { isoDay, normalizeCountry, normalizeCurrency, parseVintage, round2 } from './normalize';
 import type { RawObservation } from './types';

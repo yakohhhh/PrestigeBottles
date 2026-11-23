@@ -1,4 +1,4 @@
-import type { ObservationKind, PipelineStepSummary, SyncStatus, ValuationBasis, WineTypeCode } from './contract';
+import type { ObservationKind, PipelineStepSummary, PriceTaxBasis, SyncStatus, ValuationBasis, WineTypeCode } from './contract';
 import type { DatasetSnapshot, DatasetWithdrawalReport } from './dataset-withdrawal';
 import type { FxRateRecord, ProducerKind, TrackedWine, WineRegionCode } from './types';
 
@@ -112,7 +112,7 @@ export interface ObservationInsert {
   includes_vat: boolean | null;
   /** Base fiscale (#199) ; absente = valeur par défaut de la colonne (`inconnu`). */
   tax_country?: string | null;
-  price_tax_basis?: 'ttc' | 'ht' | 'in_bond' | 'inconnu';
+  price_tax_basis?: PriceTaxBasis;
   includes_excise?: boolean | null;
   format: string;
   volume_ml: number;
@@ -155,7 +155,7 @@ export interface SummaryObservation {
   url?: string | null;
   includesVat?: boolean | null;
   taxCountry?: string | null;
-  priceTaxBasis?: 'ttc' | 'ht' | 'in_bond' | 'inconnu' | null;
+  priceTaxBasis?: PriceTaxBasis | null;
   includesExcise?: boolean | null;
 }
 

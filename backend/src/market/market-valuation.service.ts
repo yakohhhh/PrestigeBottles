@@ -2,9 +2,7 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import { BottleCondition } from '../shared/types';
 import { ConditionImpact, conditionImpact } from './condition-factors';
 import {
-  COTE_MIN_DISTINCT_SALES,
   computeCote,
-  insufficientCoteReason,
   RECENCY_HALF_LIFE_DAYS,
   weightedQuantile,
   type CoteConfidence,
@@ -17,12 +15,6 @@ import {
   MARKET_SOURCES,
   MarketSource,
 } from './market-source.interface';
-
-/**
- * Ventes distinctes minimales pour une estimation adossée au marché (#194) :
- * la règle vit dans `cote.ts` (au moins 3 lots ET 3 ventes distinctes).
- */
-export const MIN_COMPARABLES = COTE_MIN_DISTINCT_SALES;
 
 /** Demi-vie de la pondération et quantiles pondérés : réexportés du calcul unique (`cote.ts`). */
 export { RECENCY_HALF_LIFE_DAYS, weightedQuantile };
@@ -100,11 +92,6 @@ export function hasMarketEstimate<T extends { estimatedMid: number | null }>(
   valuation: T,
 ): valuation is T & { estimatedMid: number } {
   return typeof valuation.estimatedMid === 'number' && Number.isFinite(valuation.estimatedMid);
-}
-
-/** Libellé lisible de l'absence de cote (« données insuffisantes ») : lots et ventes distinctes trouvés. */
-export function insufficientDataReason(lotsFound: number, salesFound = lotsFound): string {
-  return insufficientCoteReason(lotsFound, salesFound);
 }
 
 export interface ValuationQuery {

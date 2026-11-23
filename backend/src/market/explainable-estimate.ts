@@ -4,7 +4,6 @@ import { retailWindowDays, RETAIL_WINDOW_DAYS, RETAIL_WINDOW_DAYS_BY_SOURCE } fr
 import {
   computeCote,
   CONFIDENCE_LABELS,
-  COTE_LOOKBACK_DAYS,
   COTE_MIN_DISTINCT_SALES,
   dayOf,
   decimal,
@@ -21,7 +20,6 @@ import {
   REFERENCE_TAX_COUNTRY,
   taxRegimeLabel,
   type CoteLot,
-  type MarketConfidenceInputs,
 } from './cote';
 
 /**
@@ -48,8 +46,6 @@ export const EXPLAINABLE_METHOD_VERSION = 'explicable-v2';
 export const MIN_REALIZED_SALES = COTE_MIN_DISTINCT_SALES;
 /** Prix de détail minimaux pour un repère « prix de détail ». */
 export const MIN_RETAIL_PRICES = 2;
-/** Ventes conclues plus anciennes écartées (3 ans, comme la synthèse de marché). */
-export const ESTIMATE_LOOKBACK_DAYS = COTE_LOOKBACK_DAYS;
 /** Prix de détail : 90 jours (exception documentée par source, `RETAIL_WINDOW_DAYS_BY_SOURCE`), comme la synthèse (#199). */
 export const RETAIL_LOOKBACK_DAYS = RETAIL_WINDOW_DAYS;
 const RETAIL_WINDOW_TEXT = `${RETAIL_LOOKBACK_DAYS} jours${Object.entries(RETAIL_WINDOW_DAYS_BY_SOURCE)
@@ -81,9 +77,6 @@ interface Weighted {
 function distinctVenues(list: Weighted[]): number {
   return new Set(list.map((w) => w.observation.venue?.trim().toLowerCase()).filter((v): v is string => Boolean(v))).size;
 }
-
-/** Entrées du barème de confiance (réexport : le barème vit dans `cote.ts`). */
-export type ConfidenceInputs = MarketConfidenceInputs;
 
 /** Barème de confiance unique (voir `marketConfidence`, cote.ts). */
 export const explainableConfidence = marketConfidence;

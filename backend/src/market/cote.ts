@@ -22,7 +22,7 @@
  *   annonce (une annonce vendue en plusieurs bouteilles reste une vente).
  * Chaque vente pèse 1 (× récence × format) : ses lots se partagent ce poids.
  */
-import type { ObservationKind } from '../market-data/contract';
+import type { ObservationKind, PriceTaxBasis } from '../market-data/contract';
 
 export const COTE_METHOD_VERSION = 'cote-v2';
 /** Lots minimaux pour une cote. */
@@ -380,11 +380,7 @@ export function licenceExclusion(lot: Pick<CoteLot, 'sourceId' | 'venue'>): stri
 
 // ─── Base fiscale et repères de détail (#199) ────────────────────────────────
 
-/**
- * Base fiscale d'un prix : `ttc` (taxes comprises), `ht` (hors TVA), `in_bond`
- * (en entrepôt sous douane, hors droits et TVA), `inconnu` (non déclarée).
- */
-export type PriceTaxBasis = 'ttc' | 'ht' | 'in_bond' | 'inconnu';
+/** Bases fiscales d'un prix (`PriceTaxBasis`, définie une seule fois dans `market-data/contract.ts`). */
 export const PRICE_TAX_BASES: readonly PriceTaxBasis[] = ['ttc', 'ht', 'in_bond', 'inconnu'];
 /** Bases écartées des cotes : pas comparables à un prix TTC payé. */
 export const UNTAXED_BASES: ReadonlySet<string> = new Set<PriceTaxBasis>(['ht', 'in_bond']);
