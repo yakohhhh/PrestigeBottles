@@ -6,8 +6,9 @@
  * juriste). Lu par Node (`scripts/faits-publics/mettre-a-jour.mjs`) : seul
  * un `import type` (effacé à la lecture) est permis ici.
  *
- * Lectures du 2026-11-12 (curl, texte extrait puis recherché mot pour mot) ;
- * les clauses sont citées dans leur langue d'origine. « non vérifié » : la
+ * Lectures du 2026-11-12 (curl, texte extrait puis recherché mot pour mot),
+ * eAmbrosia et MAPA relus le 2026-11-23 (référentiel espagnol, #196) ; les
+ * clauses sont citées dans leur langue d'origine. « non vérifié » : la
  * page n'a pas pu être lue (code HTTP noté), jamais une supposition.
  *
  * Ajouter ou revoir une fiche : relire les pages, mettre à jour `cgu.lu`,
@@ -26,6 +27,10 @@ const SANS_DONNEES_PERSONNELLES = 'Aucune : ni acheteur ni vendeur, seulement le
 const REAFFICHAGE_SOURCE = 'Prix affiché avec la maison, la date et le lien vers la page source.';
 const AGENTS: FicheLegalite['modeCollecte'] = ['agent', 'manuel'];
 const PAS_DE_TDM = (detail: string) => ({ constat: `Aucune réserve trouvée : ${detail}.`, reserve: false });
+/** Revue des sources du référentiel des IG espagnoles (eAmbrosia, MAPA), #196. */
+const LU_IG = '2026-11-23';
+const RELECTEUR_IG = 'agent (référentiel espagnol #196, PR #241), relecture humaine à faire';
+const RELECTURE_AVANT_FIN_PROVISOIRE = 'Relecture par une personne nommée avant le 2026-12-31 (#69, #207) : au-delà, la fiche provisoire ne vaut plus.';
 
 /** Sources du jeu `faits-publics` (24 sites, 546 lignes au relevé du 2026-11-01 ; Waddington's « à demander » depuis le 2026-11-23). */
 const FAITS_PUBLICS_FICHES: FicheLegalite[] = [
@@ -1183,35 +1188,82 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
     id: 'eambrosia',
     nom: 'eAmbrosia (registre européen des indications géographiques)',
     hotes: ['ec.europa.eu'],
-    perimetre: 'espagne',
+    perimetre: 'referentiel',
     editeur: 'Commission européenne',
     pays: 'UE',
-    nature: 'Registre des AOP / IGP (référentiel des DO, aucun prix).',
+    nature:
+      'Registre des AOP / IGP : nom protégé, type, numéro de dossier et identifiant des IG de vin espagnoles enregistrées (référentiel des DO, aucun prix).',
     cgu: {
       url: 'https://commission.europa.eu/legal-notice_en',
-      lu: LU,
+      lu: LU_IG,
       statutHttp: 200,
       clauses: [
+        { sujet: 'licence des contenus de l’UE (avis juridique de la Commission)', texte: 'content owned by the EU on this website is licensed under […] (CC BY 4.0)' },
+        { sujet: 'réutilisation avec crédit (même avis)', texte: 'This means that reuse is allowed, provided appropriate credit is given and changes are indicated.' },
         {
-          sujet: 'réutilisation (avis général de la Commission)',
-          texte:
-            'Unless otherwise indicated (e.g. in individual copyright notices), content owned by the EU on this website is licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) licence.',
+          sujet: 'usage commercial (décision 2011/833/UE, art. 4, a), version espagnole du JO L 330)',
+          texte: 'deberán estar disponibles para su reutilización […] para fines comerciales o no comerciales',
         },
+        { sujet: 'licence par défaut (décision C(2019) 1655, art. 1)', texte: '(CC BY 4.0) is adopted as an open licence for the Commission’s reuse policy' },
       ],
-      constat: 'Avis général lu ; avis propre à eAmbrosia non vérifié (application JavaScript).',
+      constat:
+        "Avis juridique de la Commission lu (200). L’application eAmbrosia (JavaScript) n’a pas d’avis propre : le lien « Legal notice » de son pied de page, lu dans son code (main-*.js), mène à commission.europa.eu/legal-notice_<langue> (l’autre gabarit de pied de page, à european-union.europa.eu/legal-notice_<langue>, porte la même clause CC BY 4.0, lue aussi), et aucune mention de droits particulière n’y figure. La décision 2011/833/UE couvre les documents publiés par la Commission sur ses pages web (art. 2.1 a) et en permet la réutilisation commerciale sans demande (art. 4) ; la décision C(2019) 1655 y adopte la licence CC BY 4.0. L’art. 2.2 a) exclut la propriété industrielle (marques, logos, noms) : les noms protégés ne servent qu’à désigner les vins de l’IG. Décision 2011/833/UE lue dans sa version espagnole (PDF de datos.gob.es, EUR-Lex refusant les requêtes automatisées), C(2019) 1655 sur ec.europa.eu/newsroom/dae (doc_id 58807).",
     },
-    robots: { statutHttp: 200, pagesInterdites: false, robotsIa: 'Aucun (/agriculture/ non interdit).' },
-    reserveTdm: PAS_DE_TDM('tdmrep.json 404, ni en-tête ni balise'),
+    robots: {
+      statutHttp: 200,
+      pagesInterdites: false,
+      robotsIa: 'Aucun groupe d’IA ; ni /agriculture/eambrosia/ ni l’API (/geographical-indications-register/) ne sont interdits pour *.',
+    },
+    reserveTdm: PAS_DE_TDM('tdmrep.json 404, ni en-tête ni balise tdm-reservation'),
+    volume: null,
+    modeCollecte: ['API', 'manuel'],
+    donneesPersonnelles: 'Aucune : les groupements de producteurs et les autorités de contrôle publiés par l’API ne sont pas repris.',
+    reaffichage:
+      'Source citée (« eAmbrosia, Commission européenne », lien du registre, date du relevé) et modifications indiquées (CC BY 4.0), sans suggérer un soutien de la Commission.',
+    decision: 'autorisé',
+    motif:
+      'L’avis juridique de la Commission, auquel renvoie eAmbrosia, place ses contenus sous CC BY 4.0 : réutilisation, y compris commerciale, avec crédit (décisions 2011/833/UE et C(2019) 1655). Aucune clause n’interdit l’extraction ; robots.txt et réserve TDM sans objection. Décision du 2026-11-23 (#196), provisoire : relue par un agent seul.',
+    prochaineEtape: RELECTURE_AVANT_FIN_PROVISOIRE,
+    relecteur: RELECTEUR_IG,
+    typeRelecteur: 'agent',
+    revue: LU_IG,
+    validationJuridique: 'à valider par un juriste',
+  },
+  {
+    id: 'mapa',
+    nom: 'MAPA (Ministerio de Agricultura, Pesca y Alimentación) : liste des DOP / IGP de vins',
+    hotes: ['mapa.gob.es'],
+    perimetre: 'referentiel',
+    editeur: 'Ministerio de Agricultura, Pesca y Alimentación',
+    pays: 'ES',
+    nature:
+      'Liste publique des DOP / IGP de vins enregistrées dans l’UE (PDF « Actualizado a: jueves, 2 de julio de 2026 ») : seuls le terme traditionnel (DOCa, DO, VP, VC, VT) et la communauté autonome sont repris, rapprochés par numéro de dossier (référentiel des DO, aucun prix).',
+    cgu: {
+      url: 'https://www.mapa.gob.es/es/atencion-al-ciudadano/aviso-legal',
+      lu: LU_IG,
+      statutHttp: 200,
+      clauses: [
+        { sujet: 'utilisation sans autorisation (aviso legal)', texte: 'La información contenida en el portal puede ser utilizada sin necesidad de autorización expresa' },
+        { sujet: 'condition : citer la source (aviso legal)', texte: 'siempre que se cite la fuente de los documentos objeto de reutilización' },
+        { sujet: 'usage commercial (Ley 37/2007, art. 3.1, régime visé par l’aviso legal)', texte: 'con fines comerciales o no comerciales distintos del propósito inicial' },
+      ],
+      constat:
+        "Aviso legal lu (200) : utilisation sans autorisation expresse en citant la source, hors contenus soumis à des droits de tiers ; métadonnées de date de mise à jour et de conditions de réutilisation à conserver ; « framings » et altération du portal interdits (sans objet : aucune page n’est encadrée). Il renvoie à la Ley 37/2007, dont la réutilisation couvre les fins commerciales (art. 3.1) ; conditions générales du RD 1495/2011, art. 7 : ne pas dénaturer, citer la source, mentionner la date de dernière mise à jour, ne pas suggérer un soutien de l’administration (Ley et RD lus sur le BOE le 2026-11-23). Le PDF ne porte aucune condition propre.",
+    },
+    robots: { statutHttp: 200, pagesInterdites: false, robotsIa: 'Aucun : « User-agent: * » et « Allow: / » seulement.' },
+    reserveTdm: PAS_DE_TDM('tdmrep.json 404, ni en-tête tdm-reservation sur le PDF, balise robots « index,follow »'),
     volume: null,
     modeCollecte: ['manuel'],
     donneesPersonnelles: 'Aucune.',
-    reaffichage: 'Crédit de la source et des modifications (CC BY 4.0), si l’avis général s’applique.',
-    decision: 'à demander',
-    motif: 'L’avis général (CC BY 4.0) ne couvre que le site qui le porte : application à eAmbrosia à vérifier.',
-    prochaineEtape: 'Lire l’avis légal d’eAmbrosia dans un navigateur ; si CC BY 4.0, passer à « autorisé » pour le référentiel des DO (#196).',
-    relecteur: RELECTEUR,
+    reaffichage:
+      'Source citée (« Ministerio de Agricultura, Pesca y Alimentación », lien du PDF) avec sa date de mise à jour (2026-07-02), contenu non dénaturé, sans suggérer un soutien du ministère.',
+    decision: 'autorisé',
+    motif:
+      'L’aviso legal permet l’utilisation sans autorisation expresse en citant la source, sous le régime de la Ley 37/2007 qui couvre l’usage commercial. Aucune clause n’interdit l’extraction ; robots.txt tout permis, aucune réserve TDM. Décision du 2026-11-23 (#196), provisoire : relue par un agent seul.',
+    prochaineEtape: RELECTURE_AVANT_FIN_PROVISOIRE,
+    relecteur: RELECTEUR_IG,
     typeRelecteur: 'agent',
-    revue: LU,
+    revue: LU_IG,
     validationJuridique: 'à valider par un juriste',
   },
 ];

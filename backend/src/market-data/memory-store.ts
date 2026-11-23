@@ -183,13 +183,14 @@ export class MemoryMarketStore extends MarketStore {
         classification: row.classification,
         aliases: [...row.aliases],
         barcodes: [],
+        agingMention: row.agingMention,
         vintages: [],
         appellationId: row.appellation ? (appellationBySlug.get(slugify(row.appellation))?.id ?? null) : null,
         wineType: row.wineType,
         region: row.region,
         country: row.country,
         isTracked: true,
-        metadata: { aliases: [...row.aliases], source: 'seed-referentiel' },
+        metadata: { aliases: [...row.aliases], agingMention: row.agingMention, source: 'seed-referentiel' },
       });
     }
   }

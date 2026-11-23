@@ -1,3 +1,4 @@
+import { firstAutoSyncRun } from '../../market-data/auto-sync';
 import { REALIZED_KINDS } from '../../market-data/contract';
 import { getMarketDataServices, type MarketDataServices } from '../../market-data/create-services';
 import { chooseEngineWine, ENGINE_SEARCH_LIMIT } from '../../market-data/matcher';
@@ -8,6 +9,18 @@ import { normalizeWineName } from '../wine-name';
 import { comparableFromObservation } from './observation-comparable';
 
 const REALIZED = new Set<string>(REALIZED_KINDS);
+/**
+ * Attente maximale, cumulée pour tout le processus, de la première
+ * synchronisation sur une instance neuve : au-delà, la valorisation part avec
+ * ce que le stockage contient déjà (la passe continue en arrière-plan) plutôt
+ * que d'épuiser la fonction. L'échéance est partagée par tous les appels qui
+ * attendent la même passe : une cave de N bouteilles valorisées l'une après
+ * l'autre attend au plus 25 s au total, pas N × 25 s.
+ */
+export const FIRST_SYNC_WAIT_MS = 25_000;
+
+/** Échéance d'attente de chaque passe, fixée au premier appel qui l'attend. */
+const firstSyncDeadlines = new WeakMap<object, number>();
 /** Marge sur la fenêtre de 36 mois : le calcul de la cote applique la fenêtre exacte, au jour près. */
 const WINDOW_MARGIN_DAYS = 2;
 
@@ -23,6 +36,11 @@ const WINDOW_MARGIN_DAYS = 2;
  * n'en font jamais partie. Aucun plafond de nombre de ventes : la cote d'une
  * cave est celle de la synthèse de marché (#194), qui lit toutes les
  * observations du millésime.
+ *
+ * Instance neuve (stockage vide) : la première passe de la synchronisation
+ * automatique est attendue, dans la limite de `FIRST_SYNC_WAIT_MS`, pour que
+ * tableau de bord, scan et valorisation ne répondent pas « données
+ * insuffisantes » avant tout appel aux routes /market (#193).
  */
 export class MemoryObservationsSource implements MarketSource {
   readonly name = 'observations-memoire';
@@ -30,7 +48,32 @@ export class MemoryObservationsSource implements MarketSource {
   constructor(
     private readonly services: () => Pick<MarketDataServices, 'mode' | 'store'> = getMarketDataServices,
     private readonly now: () => number = Date.now,
+    private readonly firstSync: () => Promise<unknown> | null = firstAutoSyncRun,
+    private readonly firstSyncWaitMs: number = FIRST_SYNC_WAIT_MS,
   ) {}
+
+  /** Attend la première synchronisation (échéance partagée) ; ne rejette jamais. */
+  private async awaitFirstSync(): Promise<void> {
+    const pass = this.firstSync();
+    if (!pass) return;
+    // Horloge réelle (et non `this.now`, figée dans les tests) : c'est une durée d'attente.
+    let deadline = firstSyncDeadlines.get(pass);
+    if (deadline === undefined) {
+      deadline = Date.now() + this.firstSyncWaitMs;
+      firstSyncDeadlines.set(pass, deadline);
+    }
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, remaining);
+    });
+    try {
+      await Promise.race([pass.catch(() => undefined), timeout]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 
   /** Millésime du référentiel retenu pour la bouteille (celui dont les ventes sont lues). */
   async matchWine(query: ComparableQuery): Promise<EngineWineMatch | null> {
@@ -55,6 +98,7 @@ export class MemoryObservationsSource implements MarketSource {
     if (!wanted || !/^(\d{4}|NV)$/.test(query.millesime)) return null;
     const { mode, store } = this.services();
     if (mode !== 'memoire' || !(store instanceof MemoryMarketStore)) return null;
+    if (store.observations.length === 0) await this.awaitFirstSync();
 
     const hits = (await store.searchWines(wanted, ENGINE_SEARCH_LIMIT)).map((hit) => ({
       ...hit,

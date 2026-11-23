@@ -37,7 +37,11 @@ export type DecisionLegalite = 'autorisé' | 'à demander' | 'refusé' | 'exclu'
 /** Qui a relu la fiche : un agent seul (fiche provisoire) ou une personne nommée. */
 export type TypeRelecteur = 'agent' | 'humain';
 export type ModeCollecte = 'manuel' | 'agent' | 'API' | 'flux';
-/** Usage de la source dans le produit. */
+/**
+ * Usage de la source dans le produit. `referentiel` : données de référence
+ * sans prix (LWIN, registre des IG, liste du MAPA) ; une telle fiche n'admet
+ * jamais une ligne de prix, même « autorisé » (`verifierSource`).
+ */
 export type PerimetreSource = 'faits-publics' | 'connecteur' | 'referentiel' | 'espagne';
 
 export interface ClauseCitee {
@@ -157,16 +161,24 @@ export type VerdictSource = { ok: true; fiche: FicheLegalite } | { ok: false; mo
 
 /**
  * Une page peut-elle entrer dans le jeu à la date `jour` (AAAA-MM-JJ) ? Il
- * faut une fiche `autorisé` couvrant son hôte, revue depuis moins de 12 mois
+ * faut une fiche `autorisé` couvrant son hôte (pour une ligne de prix, `usage`
+ * par défaut, hors périmètre `referentiel`), revue depuis moins de 12 mois
  * et, si elle n'a été relue que par un agent, au plus tard le `FIN_PROVISOIRE`.
  * Appelée par l'outil de collecte (`mettre-a-jour.mjs`) et, à chaque
  * synchronisation, par le connecteur `faits-publics` (date du jour).
  */
-export function verifierSource(url: string, jour: string, fiches: readonly FicheLegalite[]): VerdictSource {
+export function verifierSource(
+  url: string,
+  jour: string,
+  fiches: readonly FicheLegalite[],
+  usage: 'prix' | 'referentiel' = 'prix',
+): VerdictSource {
   const hote = hoteDe(url);
   if (!hote) return { ok: false, motif: 'URL illisible', fiche: null };
   const fiche = ficheDeHote(hote, fiches);
   if (!fiche) return { ok: false, motif: `aucune fiche de légalité pour ${hote}`, fiche: null };
+  // Une autorisation de référentiel (noms, appellations) ne couvre pas des prix publiés sur le même hôte.
+  if (usage === 'prix' && fiche.perimetre === 'referentiel') return { ok: false, motif: `fiche ${fiche.id} : source de référentiel, aucun prix`, fiche };
   if (fiche.decision !== 'autorisé') return { ok: false, motif: `fiche ${fiche.id} : ${fiche.decision}`, fiche };
   if (jour >= finDeValidite(fiche.revue)) return { ok: false, motif: `fiche ${fiche.id} revue le ${fiche.revue}, plus de ${VALIDITE_MOIS} mois`, fiche };
   if (jour >= finDeValiditeFiche(fiche)) {

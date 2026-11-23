@@ -19,10 +19,12 @@ const PAGE = 1000;
  * Source « observations Supabase » : ventes conclues réellement ingérées
  * (`market_observations`, natures `REALIZED_KINDS`, 36 mois) pour le moteur
  * de valorisation des caves (#69, insights, OCR). Prix marchands et annonces
- * n'en font jamais partie. Appariement prudent et partagé (`chooseEngineWine`) :
- * nom ou alias exact, sinon similarité trigramme ≥ seuil avec marge sur le
- * second candidat et sans mot de variante, sinon aucun comparable. Toutes les
- * ventes de la fenêtre sont lues, comme la synthèse de marché (#194).
+ * n'en font jamais partie. Appariement prudent et partagé (`chooseEngineWine`),
+ * parmi les vins de même mention de vieillissement (une Reserva n'est pas cotée
+ * comme une Gran Reserva, #196) : nom ou alias exact, sinon similarité
+ * trigramme ≥ seuil avec marge sur le second candidat et sans mot de variante,
+ * sinon aucun comparable. Toutes les ventes de la fenêtre sont lues, comme la
+ * synthèse de marché (#194).
  */
 @Injectable()
 export class SupabaseObservationsSource implements MarketSource {

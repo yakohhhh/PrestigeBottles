@@ -354,8 +354,16 @@ pour quelques dizaines de millésimes seulement (liste dans
 
 `backend/src/market-data/auto-sync.ts` lance `runDue()` dans le processus
 serveur : une première passe 3 s après le démarrage (NestJS :
-`MarketDataModule.onApplicationBootstrap` ; Next embarqué : au premier appel
-`/api/market/*`), puis toutes les `MARKET_AUTO_SYNC_MINUTES` minutes.
+`MarketDataModule.onApplicationBootstrap` ; Next embarqué : dès la construction
+du backend embarqué, ou au premier appel `/api/market/*`), puis toutes les
+`MARKET_AUTO_SYNC_MINUTES` minutes.
+
+- Démarrage à froid en mode mémoire (#193) : tant que le stockage est vide,
+  `MemoryObservationsSource` lance la première passe sans attendre le délai
+  (`firstAutoSyncRun`) et l'attend au plus 25 s au total pour le processus (`FIRST_SYNC_WAIT_MS`, échéance partagée par toutes les valorisations qui attendent la même passe) ;
+  tableau de bord, scan et valorisation d'une instance neuve ne répondent
+  donc plus « données insuffisantes » faute de synchronisation. Au-delà, la
+  valorisation part avec ce qui est déjà ingéré et la passe continue.
 
 - Défaut : 60 min en mode mémoire et en développement ; désactivée en
   production avec Supabase (la planification reste au cron ci-dessous).
@@ -441,6 +449,9 @@ aucun prix) : 64 appellations, 119 producteurs et 155 cuvées notoires
 grands vins étrangers dont 26 espagnols : Ribera del Duero, Rioja, Priorat,
 Toro), avec des alias usuels pour l'appariement. Les codes
 LWIN et identifiants Wikidata sont ajoutés ensuite par leurs connecteurs.
+Le seed contient aussi les 149 indications géographiques espagnoles de vin
+(eAmbrosia × MAPA, `ig-espagne.data.ts`, table `geographical_indications`) :
+voir `docs/referentiel-espagne.md`.
 
 - `supabase/seed/referentiel.sql` est **généré** :
   `node scripts/generate-referentiel-seed.mjs` (Node ≥ 22.18 lit le module
@@ -479,7 +490,9 @@ et démonstration reproductible : voir [pipeline-donnees.md](pipeline-donnees.md
 5. **Appariement** : code-barres (`wines.metadata.barcodes`) ; LWIN-11 / LWIN-7 ; clé normalisée exacte (nom, producteur
    + nom, alias `wines.metadata.aliases`, abréviations « Ch. », « Dom. »,
    « DRC ») départagée par le producteur ; sinon `search_wines` (trigrammes) avec
-   similarité ≥ 0,6 et 0,05 d'écart avec le second candidat. Millésime absent
+   similarité ≥ 0,6 et 0,05 d'écart avec le second candidat, parmi les vins de
+   même mention de vieillissement espagnole que le libellé (une Reserva n'est
+   jamais une Gran Reserva, voir `docs/referentiel-espagne.md`). Millésime absent
    d'un vin connu → créé. Vin absent → `vin_non_apparie`, sauf import / flux
    licencié portant `producer` + `wine_type` (création producteur + vin) et
    produit à code-barres d'une base de référence (Open Prices, voir plus haut).

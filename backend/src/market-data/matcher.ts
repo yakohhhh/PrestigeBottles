@@ -1,3 +1,4 @@
+import { agingMentionCompatible, agingMentionOf } from './aging-mention';
 import {
   coversTypedName,
   differsByVariant,
@@ -57,8 +58,10 @@ export interface EngineWineChoice<T extends EngineWineCandidate> {
  *      à « Château Haut-Brion »), fautes de frappe et mentions génériques exceptées.
  * Sinon : aucun vin (jamais deviné).
  */
-export function chooseEngineWine<T extends EngineWineCandidate>(name: string, hits: readonly T[]): EngineWineChoice<T> | null {
+export function chooseEngineWine<T extends EngineWineCandidate>(name: string, allHits: readonly T[]): EngineWineChoice<T> | null {
   if (!normalizeWineName(name)) return null;
+  // Mention de vieillissement discriminante : une Reserva n'est jamais rattachée à une Gran Reserva (#196).
+  const hits = allHits.filter((hit) => agingMentionCompatible(name, agingMentionOf(hit.wineName)));
   const known = hits.map((hit) => ({ id: hit.wineId, name: hit.wineName, aliases: hit.aliases ?? [], producer: hit.producerName, hit }));
   const identified = identifyKnownWine(name, known);
   if (identified) return { hit: identified.wine.hit, method: identified.method, confidence: 1 };
@@ -126,7 +129,9 @@ export function normalizeBarcode(value: string | null | undefined): string | nul
  * 2. clé normalisée exacte (nom, producteur + nom, alias), départagée par le
  *    producteur s'il est connu ;
  * 3. recherche trigramme `search_wines` avec seuil de confiance et marge sur
- *    le second candidat. En dessous : non apparié (jamais deviné).
+ *    le second candidat, parmi les vins de même mention de vieillissement que
+ *    le libellé (une Reserva n'est pas une Gran Reserva). En dessous : non
+ *    apparié (jamais deviné).
  */
 export class WineMatcher {
   private readonly byKey = new Map<string, WineIndexEntry[]>();
@@ -240,10 +245,12 @@ export class WineMatcher {
       if (query.length < 3) continue;
       hits.push(...(await this.search(query, 5)));
     }
-    // Meilleure similarité par vin, triée.
+    // Meilleure similarité par vin de mention compatible, triée.
     const best = new Map<string, WineSearchHit>();
     for (const hit of hits) if ((best.get(hit.wineId)?.similarity ?? -1) < hit.similarity) best.set(hit.wineId, hit);
-    hits = [...best.values()].sort((a, b) => b.similarity - a.similarity);
+    hits = [...best.values()]
+      .filter((hit) => agingMentionCompatible(input.wineName, this.byId.get(hit.wineId)?.agingMention ?? agingMentionOf(hit.wineName)))
+      .sort((a, b) => b.similarity - a.similarity);
     const [first, second] = hits;
     if (!first || first.similarity < FUZZY_MATCH_THRESHOLD) return null;
     if (second && first.similarity - second.similarity < FUZZY_MATCH_MARGIN) return null;
