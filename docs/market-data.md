@@ -446,6 +446,9 @@ aucun prix) : 64 appellations, 119 producteurs et 155 cuvées notoires
 grands vins étrangers dont 26 espagnols : Ribera del Duero, Rioja, Priorat,
 Toro), avec des alias usuels pour l'appariement. Les codes
 LWIN et identifiants Wikidata sont ajoutés ensuite par leurs connecteurs.
+Le seed contient aussi les 149 indications géographiques espagnoles de vin
+(eAmbrosia × MAPA, `ig-espagne.data.ts`, table `geographical_indications`) :
+voir `docs/referentiel-espagne.md`.
 
 - `supabase/seed/referentiel.sql` est **généré** :
   `node scripts/generate-referentiel-seed.mjs` (Node ≥ 22.18 lit le module
@@ -484,7 +487,9 @@ et démonstration reproductible : voir [pipeline-donnees.md](pipeline-donnees.md
 5. **Appariement** : code-barres (`wines.metadata.barcodes`) ; LWIN-11 / LWIN-7 ; clé normalisée exacte (nom, producteur
    + nom, alias `wines.metadata.aliases`, abréviations « Ch. », « Dom. »,
    « DRC ») départagée par le producteur ; sinon `search_wines` (trigrammes) avec
-   similarité ≥ 0,6 et 0,05 d'écart avec le second candidat. Millésime absent
+   similarité ≥ 0,6 et 0,05 d'écart avec le second candidat, parmi les vins de
+   même mention de vieillissement espagnole que le libellé (une Reserva n'est
+   jamais une Gran Reserva, voir `docs/referentiel-espagne.md`). Millésime absent
    d'un vin connu → créé. Vin absent → `vin_non_apparie`, sauf import / flux
    licencié portant `producer` + `wine_type` (création producteur + vin) et
    produit à code-barres d'une base de référence (Open Prices, voir plus haut).

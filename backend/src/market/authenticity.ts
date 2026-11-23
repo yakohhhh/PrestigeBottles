@@ -1,3 +1,4 @@
+import { agingMentionOf, type AgingMention } from '../market-data/aging-mention';
 import {
   REFERENTIEL_APPELLATIONS,
   REFERENTIEL_WINES,
@@ -48,14 +49,19 @@ export interface AuthenticityOptions {
   now?: Date;
 }
 
-export type AgingMention = 'crianza' | 'reserva' | 'gran_reserva';
+/**
+ * Mentions de vieillissement soumises à une durée minimale d'élevage et à
+ * l'indication du millésime (RD 1363/2011, art. 23) ; « joven » et « roble »
+ * n'en ont pas.
+ */
+export type RegulatedAgingMention = Extract<AgingMention, 'crianza' | 'reserva' | 'gran_reserva'>;
 type AgingColor = 'tinto' | 'blanco_rosado';
 
 export interface AgingRule {
   /** Appellation du référentiel (nom exact). */
   appellation: string;
   /** Vieillissement minimal total, en mois, par mention et par couleur. */
-  minMonths: Record<AgingMention, Record<AgingColor, number>>;
+  minMonths: Record<RegulatedAgingMention, Record<AgingColor, number>>;
   /** Début de cómputo le plus précoce : 1er octobre de l'année de vendange. */
   earliestStart: { month: number; day: number; sourced: boolean };
   source: RuleSource;
@@ -145,19 +151,17 @@ export const AGING_RULES: readonly AgingRule[] = [
   },
 ];
 
-const MENTION_LABEL: Record<AgingMention, string> = { crianza: 'Crianza', reserva: 'Reserva', gran_reserva: 'Gran Reserva' };
+const MENTION_LABEL: Record<RegulatedAgingMention, string> = { crianza: 'Crianza', reserva: 'Reserva', gran_reserva: 'Gran Reserva' };
 
 /**
- * Mention de vieillissement lue dans le nom. « Reserva Especial » seul (Vega
- * Sicilia Único Reserva Especial) est un nom de cuvée, pas la mention
- * « reserva » ; « Gran Reserva Especial » (Castillo Ygay) reste une Gran Reserva.
+ * Mention de vieillissement réglementée lue dans le nom, par le même lecteur
+ * que l'appariement (`agingMentionOf` : « Gr. Rva », « Rva », « Reserva
+ * Especial » nom de cuvée, « Gran Reserva Especial » Gran Reserva) ; « joven »
+ * et « roble », sans règle d'élevage, valent null.
  */
-export function agingMention(name: string): AgingMention | null {
-  const normalized = normalizeWineName(name);
-  if (/\bgran reserva\b/.test(normalized)) return 'gran_reserva';
-  if (/\breserva\b(?! especial)/.test(normalized)) return 'reserva';
-  if (/\bcrianza\b/.test(normalized)) return 'crianza';
-  return null;
+export function regulatedAgingMention(name: string): RegulatedAgingMention | null {
+  const mention = agingMentionOf(name);
+  return mention === 'crianza' || mention === 'reserva' || mention === 'gran_reserva' ? mention : null;
 }
 
 /** Préfixes et suffixes de désignation ignorés pour comparer deux appellations. */
@@ -281,7 +285,7 @@ export function checkAuthenticity(
   const now = options.now ?? new Date();
   const currentYear = now.getUTCFullYear();
   const wine = matchReferentielWine(bottle.nom);
-  const mention = agingMention(bottle.nom);
+  const mention = regulatedAgingMention(bottle.nom);
 
   // ── Millésime ──────────────────────────────────────────────────────────────
   const vintage = Number(bottle.millesime);

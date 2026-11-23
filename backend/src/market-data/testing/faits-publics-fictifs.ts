@@ -29,7 +29,7 @@ export const FICHE_FICTIVE: FicheLegalite = {
 };
 
 /** Un lot vendu : maison fictive (A à D), jour, vacation, numéro de lot, prix TTC frais inclus en euros. */
-function lot(wineName: string, vintage: string, house: string, day: string, lotNumber: number, price: number): FaitPublic {
+export function lot(wineName: string, vintage: string, house: string, day: string, lotNumber: number, price: number): FaitPublic {
   const wine = REFERENTIEL_WINES.find((candidate) => candidate.name === wineName);
   if (!wine) throw new Error(`hors référentiel : ${wineName}`);
   const venue = `Maison Test ${house}, Paris`;

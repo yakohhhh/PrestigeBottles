@@ -1,3 +1,4 @@
+import type { AgingMention } from './aging-mention';
 import type { ObservationKind, PipelineStepSummary, PriceTaxBasis, SyncStatus, ValuationBasis, WineTypeCode } from './contract';
 import type { DatasetSnapshot, DatasetWithdrawalReport } from './dataset-withdrawal';
 import type { FxRateRecord, ProducerKind, TrackedWine, WineRegionCode } from './types';
@@ -71,6 +72,8 @@ export interface WineIndexEntry {
   aliases: string[];
   /** Codes-barres EAN / GTIN connus (`wines.metadata.barcodes`). */
   barcodes?: string[];
+  /** Mention de vieillissement espagnole (`wines.metadata.agingMention`), à défaut lue dans le nom. */
+  agingMention?: AgingMention | null;
   vintages: { id: string; vintage: string; lwin11: string | null }[];
 }
 

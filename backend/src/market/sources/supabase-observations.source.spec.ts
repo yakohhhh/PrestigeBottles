@@ -63,6 +63,29 @@ describe('SupabaseObservationsSource', () => {
     expect(await new SupabaseObservationsSource(() => db, () => false).findComparables({ nom: 'Pichon', millesime: '2010' })).toEqual([]);
   });
 
+  it('une Reserva ne reçoit pas les ventes de la Gran Reserva (mention de vieillissement, #196)', async () => {
+    const tables = {
+      wine_vintages: [{ id: 'v1' }],
+      market_observations: [
+        { id: 'a', source_id: 'sothebys', kind: 'enchere_frais_inclus', price_eur: 290, price_eur_75cl: 290, format: 'bouteille', observed_at: recent(20) },
+      ],
+    };
+    const { client: granReservaOnly } = client(tables, [
+      { wine_id: 'gr', wine_name: 'López de Heredia Viña Tondonia Gran Reserva', similarity: 0.82 },
+    ]);
+    expect(await new SupabaseObservationsSource(() => granReservaOnly, () => true).findComparables({ nom: 'Viña Tondonia Reserva', millesime: '2012' })).toEqual([]);
+    expect(
+      await new SupabaseObservationsSource(() => granReservaOnly, () => true).findComparables({ nom: 'Viña Tondonia Gran Reserva', millesime: '2001' }),
+    ).toHaveLength(1);
+
+    const { client: both, filters } = client(tables, [
+      { wine_id: 'gr', wine_name: 'López de Heredia Viña Tondonia Gran Reserva', similarity: 0.8 },
+      { wine_id: 'r', wine_name: 'López de Heredia Viña Tondonia Reserva', similarity: 0.79 },
+    ]);
+    expect(await new SupabaseObservationsSource(() => both, () => true).findComparables({ nom: 'Viña Tondonia Reserva', millesime: '2012' })).toHaveLength(1);
+    expect(filters).toContainEqual(['wine_vintages', 'eq', 'wine_id', 'r']);
+  });
+
   it('expose le millésime retenu (même appariement que les ventes) et reconnaît les alias du référentiel', async () => {
     const { client: db, filters } = client(
       {

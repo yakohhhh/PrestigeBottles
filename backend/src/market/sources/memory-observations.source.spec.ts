@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FaitsPublicsConnector } from '../../market-data/connectors/faits-publics.connector';
 import { createMarketDataServices } from '../../market-data/create-services';
 import { FAITS_PUBLICS_VERSION } from '../../market-data/faits-publics.data';
+import { slugify } from '../../market-data/normalize';
 import { sourceName } from '../../market-data/registry';
-import { connecteurAvecVentesFictives } from '../../market-data/testing/faits-publics-fictifs';
+import { connecteurAvecVentesFictives, FICHES_AVEC_FICHE_FICTIVE, JEU_AVEC_VENTES_FICTIVES, lot } from '../../market-data/testing/faits-publics-fictifs';
 import { MemoryMarketStore } from '../../market-data/testing/memory-store';
 import { MarketValuationService } from '../market-valuation.service';
 import { MemoryObservationsSource } from './memory-observations.source';
@@ -68,6 +70,45 @@ describe('MemoryObservationsSource (valorisation des caves sans Supabase)', () =
   });
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('une Reserva ne reçoit pas les ventes de la Gran Reserva, sans Supabase non plus (mention de vieillissement, #196)', async () => {
+    // Deux cuvées concurrentes du même producteur, chacune avec ses ventes fictives : la Gran Reserva du
+    // référentiel et une Reserva ajoutée au stockage (hors référentiel, donc la ligne de `lot()` est
+    // renommée), sans alias pour que l'appariement passe par la similarité trigramme.
+    const GRAN_RESERVA = 'López de Heredia Viña Tondonia Gran Reserva';
+    const RESERVA = 'López de Heredia Viña Tondonia Reserva';
+    const reservaLot = (house: string, day: string, lotNumber: number, price: number) => {
+      const row = lot(GRAN_RESERVA, '2012', house, day, lotNumber, price);
+      return { ...row, wine_name: RESERVA, url: `${row.url}-reserva`, external_ref: row.external_ref.replace(slugify(GRAN_RESERVA), slugify(RESERVA)) };
+    };
+    const ventes = [
+      lot(GRAN_RESERVA, '2012', 'B', '2024-12-03', 80, 280),
+      lot(GRAN_RESERVA, '2012', 'C', '2025-12-02', 81, 290),
+      lot(GRAN_RESERVA, '2012', 'D', '2026-06-02', 82, 300),
+      reservaLot('B', '2024-12-03', 83, 60),
+      reservaLot('C', '2025-12-02', 84, 62),
+      reservaLot('D', '2026-06-02', 85, 65),
+    ];
+    const services = createMarketDataServices({
+      databaseConfigured: () => false,
+      connectors: [new FaitsPublicsConnector([...JEU_AVEC_VENTES_FICTIVES, ...ventes], FAITS_PUBLICS_VERSION, FICHES_AVEC_FICHE_FICTIVE)],
+      fetch: fakeFrankfurter,
+      sleep: async () => {},
+      now: () => NOW,
+    });
+    (services.store as MemoryMarketStore).addWine({ name: RESERVA, producer: 'R. López de Heredia Viña Tondonia' });
+    const [run] = await services.sync.runDue();
+    expect(run).toMatchObject({ sourceId: 'faits-publics', status: 'succes', itemsRejected: 0 });
+    const source = new MemoryObservationsSource(() => services, () => NOW.getTime());
+    const prices = async (nom: string) => (await source.findComparables({ nom, millesime: '2012' })).map((sale) => sale.priceEur);
+
+    // Libellé de catalogue sans « Viña » : les deux cuvées en contiennent tous les mots (similarités
+    // 0,87 et 0,77). Sans la mention, le moteur s'abstiendrait et la Reserva perdrait ses propres ventes ;
+    // avec elle, la Gran Reserva est écartée et chaque libellé rejoint sa cuvée.
+    expect(await prices('López de Heredia Tondonia Reserva')).toEqual([65, 62, 60]);
+    expect((await source.matchWine({ nom: 'López de Heredia Tondonia Reserva', millesime: '2012' }))?.wineName).toBe(RESERVA);
+    expect(await prices('López de Heredia Tondonia Gran Reserva')).toEqual([300, 290, 280]);
   });
 
   it('valorise une bouteille de cave avec les ventes synchronisées en mémoire : même cote que la page Marché', async () => {
