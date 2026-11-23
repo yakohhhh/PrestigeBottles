@@ -29,8 +29,10 @@ export const COTE_METHOD_VERSION = 'cote-v2';
 export const COTE_MIN_LOTS = 3;
 /**
  * Ventes distinctes minimales pour une cote. Mesuré sur le jeu « faits
- * publics » du 2026-11-01 : N = 1 → 29 cotes, N = 2 → 24, N = 3 → 19
- * (docs/demo/cotes-retirees-194.md). N = 3 : « 3 ventes » veut dire trois
+ * publics » du 2026-11-01 (N = 1 / 2 / 3) : 29 / 24 / 19 cotes avant les
+ * retraits de légalité (546 lignes), 16 / 14 / 12 après le registre (#69,
+ * 257 lignes), 0 / 0 / 0 depuis le retrait de Waddington's (167 lignes,
+ * docs/demo/cotes-retirees-194.md). N = 3 : « 3 ventes » veut dire trois
  * ventes, comme la règle publiée (docs/valuation.md) et le décompte des
  * cuvées espagnoles demandé par #69.
  */

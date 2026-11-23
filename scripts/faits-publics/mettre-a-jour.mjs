@@ -151,7 +151,7 @@ export function renderSpanishCoverage(rows, referentiel, version) {
   const es = couvertureEspagne(rows, referentiel, version);
   const list = (items) => (items.length ? items.map(([key, n]) => `${key} (${n})`).join(', ') : 'aucun');
   return (
-    `Vins d'Espagne (${es.cuveesReferentiel} cuvées au référentiel, ${es.lignesVentes} ventes conclues sur 36 mois) avec au moins 3 ventes distinctes ` +
+    `Vins d'Espagne (${es.cuveesReferentiel} cuvées au référentiel, ${es.lignesVentes} vente${es.lignesVentes > 1 ? 's' : ''} conclue${es.lignesVentes > 1 ? 's' : ''} sur 36 mois) avec au moins 3 ventes distinctes ` +
     `(maison + date + vacation) sur 36 mois : ${es.cuvees.length} cuvée${es.cuvees.length > 1 ? 's' : ''} (${list(es.cuvees)}) ; ` +
     `${es.couples.length} couple${es.couples.length > 1 ? 's' : ''} vin × millésime (${list(es.couples)}).`
   );

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { FaitsPublicsConnector } from '../../market-data/connectors/faits-publics.connector';
 import { createMarketDataServices } from '../../market-data/create-services';
 import { FAITS_PUBLICS_VERSION } from '../../market-data/faits-publics.data';
 import { sourceName } from '../../market-data/registry';
+import { connecteurAvecVentesFictives } from '../../market-data/testing/faits-publics-fictifs';
 import { MemoryMarketStore } from '../../market-data/testing/memory-store';
 import { MarketValuationService } from '../market-valuation.service';
 import { MemoryObservationsSource } from './memory-observations.source';
@@ -29,11 +29,15 @@ async function fakeFrankfurter(url: string): Promise<Response> {
   return new Response(JSON.stringify({ amount: 1, base: 'EUR', start_date: start, end_date: end, rates }), { status: 200 });
 }
 
-/** Données de marché en mode mémoire (sans Supabase), synchronisées depuis le jeu « faits publics ». */
+/**
+ * Données de marché en mode mémoire (sans Supabase), synchronisées depuis le
+ * jeu « faits publics » complété de ventes fictives (les scénarios reposaient
+ * sur les lignes de Waddington's, retirées du jeu : `testing/faits-publics-fictifs.ts`).
+ */
 async function setup() {
   const services = createMarketDataServices({
     databaseConfigured: () => false,
-    connectors: [new FaitsPublicsConnector()],
+    connectors: [connecteurAvecVentesFictives()],
     fetch: fakeFrankfurter,
     sleep: async () => {},
     now: () => NOW,
@@ -89,7 +93,7 @@ describe('MemoryObservationsSource (valorisation des caves sans Supabase)', () =
     }
   });
 
-  it('plusieurs lots d\'une seule vente (Louis Roederer Cristal 2012, 5 lots chez Waddington\'s) : « données insuffisantes » en cave comme sur la page Marché', async () => {
+  it('plusieurs lots d\'une seule vente (Louis Roederer Cristal 2012, 5 lots d\'une vente fictive) : « données insuffisantes » en cave comme sur la page Marché', async () => {
     const { source, marketWine } = await setup();
     const sales = await source.findComparables({ nom: 'Louis Roederer Cristal', millesime: '2012' });
     expect(sales).toHaveLength(5);

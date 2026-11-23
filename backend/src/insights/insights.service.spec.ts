@@ -6,7 +6,8 @@ import { MarketValuationService } from '../market/market-valuation.service';
 import { LocalSnapshotSource } from '../market/sources/local-snapshot.source';
 import { ValuationHistoryService } from '../market/valuation-history.service';
 import { InsightsService } from './insights.service';
-import { FaitsPublicsConnector } from '../market-data/connectors/faits-publics.connector';
+import { matchReferentielWine } from '../market/authenticity';
+import { connecteurAvecVentesFictives } from '../market-data/testing/faits-publics-fictifs';
 import { createMarketDataServices } from '../market-data/create-services';
 import { FAITS_PUBLICS_VERSION } from '../market-data/faits-publics.data';
 import { MemoryObservationsSource } from '../market/sources/memory-observations.source';
@@ -170,7 +171,7 @@ describe('InsightsService : un seul appariement pour la cote et le marché (#220
   async function setup() {
     const services = createMarketDataServices({
       databaseConfigured: () => false,
-      connectors: [new FaitsPublicsConnector()],
+      connectors: [connecteurAvecVentesFictives()],
       fetch: fakeFrankfurter,
       sleep: async () => {},
       now: () => NOW,
@@ -180,8 +181,9 @@ describe('InsightsService : un seul appariement pour la cote et le marché (#220
     const bottles = new BottlesService();
     const insights = new InsightsService(bottles, new MarketValuationService(sources), new ValuationHistoryService(), sources);
     const insightFor = async (nom: string, millesime: string) => {
-      // R\u00e9gion coh\u00e9rente (sinon l'authenticit\u00e9 suspend la cote) : champagnes et vins espagnols.
-      const region = /cristal|perignon/.test(normalizeWineName(nom)) ? 'Champagne' : 'Autre';
+      // Région cohérente (sinon l'authenticité suspend la cote) : celle du référentiel,
+      // régions espagnoles comprises (#197) ; « Autre » pour un nom hors référentiel.
+      const region = matchReferentielWine(nom)?.region ?? (/cristal|perignon/.test(normalizeWineName(nom)) ? 'Champagne' : 'Autre');
       const bottle = await bottles.createBottle(
         { nom, appellation: '', region, millesime, quantite: 1, valeurUnitaire: 0, confiance: 0, liquidite: 0, tendance12m: 0 },
         TEST_OWNER_ID,
@@ -235,8 +237,8 @@ describe('InsightsService : un seul appariement pour la cote et le marché (#220
     // Alias du référentiel (« Grand Siècle » → Laurent-Perrier Grand Siècle) : reconnu comme tel.
     const alias = await insightFor('Grand Siècle', 'NV');
     expect(alias.marketMatch).toMatchObject({ wineName: 'Laurent-Perrier Grand Siècle', vintage: 'NV', method: 'alias', status: 'certain' });
-    // Nom exact sans accents : « Krug Grande Cuvee » est Krug Grande Cuvée, mais ses 5 lots ne viennent
-    // que de 2 ventes (Waddington's) : depuis #194, une cote exige 3 ventes distinctes.
+    // Nom exact sans accents : « Krug Grande Cuvee » est Krug Grande Cuvée, mais ses 5 lots (fictifs) ne
+    // viennent que de 2 ventes : depuis #194, une cote exige 3 ventes distinctes.
     const krug = await insightFor('Krug Grande Cuvee', 'NV');
     expect(krug.marketMatch).toMatchObject({ wineName: 'Krug Grande Cuvée', vintage: 'NV', status: 'certain' });
     expect(krug.valuation.basis).toBe('donnees-insuffisantes');

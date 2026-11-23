@@ -27,7 +27,7 @@ const REAFFICHAGE_SOURCE = 'Prix affiché avec la maison, la date et le lien ver
 const AGENTS: FicheLegalite['modeCollecte'] = ['agent', 'manuel'];
 const PAS_DE_TDM = (detail: string) => ({ constat: `Aucune réserve trouvée : ${detail}.`, reserve: false });
 
-/** Sources du jeu `faits-publics` (24 sites, 546 lignes au relevé du 2026-11-01). */
+/** Sources du jeu `faits-publics` (24 sites, 546 lignes au relevé du 2026-11-01 ; Waddington's « à demander » depuis le 2026-11-23). */
 const FAITS_PUBLICS_FICHES: FicheLegalite[] = [
   {
     id: 'waddingtons',
@@ -62,10 +62,11 @@ const FAITS_PUBLICS_FICHES: FicheLegalite[] = [
     modeCollecte: AGENTS,
     donneesPersonnelles: SANS_DONNEES_PERSONNELLES,
     reaffichage: REAFFICHAGE_SOURCE,
-    decision: 'autorisé',
+    decision: 'à demander',
     motif:
-      "Des faits (prix, date, lot) ne sont pas un « material » protégé par le droit d'auteur que vise la clause ; aucun texte ni image repris. Risque principal du registre : la clause « commercially exploited » est large, à valider par un juriste.",
-    prochaineEtape: 'Faire valider la lecture de la clause « commercially exploited » ; à défaut, demander un accord écrit à Waddington’s.',
+      "La clause citée interdit que tout « material » du site soit « commercially exploited » sauf mention contraire (« Unless otherwise stated ») : la règle du registre (legalite.ts) n'autorise une source que si aucune clause citée n'interdit l'usage commercial, et une cote est un usage commercial. Que des faits (prix, date, lot) échappent à la clause reste une lecture à faire valider par un juriste : d'ici là, « à demander » (décision du 2026-11-23, revue de #225), lignes retirées du jeu.",
+    prochaineEtape:
+      'Demander à Waddington’s un accord écrit pour reprendre les prix réalisés (#195), ou faire valider par un juriste que des faits publiés ne sont pas un « material » visé (#207) ; alors seulement, nouvelle revue par une personne nommée.',
     relecteur: RELECTEUR,
     typeRelecteur: 'agent',
     revue: LU,

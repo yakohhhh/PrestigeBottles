@@ -2,7 +2,7 @@
 
 Généré par `npm run backtest:cotes` (`scripts/backtest-cotes.mjs`, méthode `backtest-cotes-v1`, cote `cote-v2`). Déterministe : aucune horloge, aucun appel réseau ; deux exécutions donnent ce fichier au caractère près (vérifié par `backend/src/market/backtest.spec.ts`).
 
-- Jeu « faits publics » : version 2026-11-01, 257 lignes, 257 observations écrites par le pipeline (aucun refus)
+- Jeu « faits publics » : version 2026-11-01, 167 lignes, 167 observations écrites par le pipeline (aucun refus)
 - Change : taux BCE du jour de chaque vente, instantané `docs/demo/donnees/taux-bce-backtest-2026-11-12.json` (capturé le 2026-11-12)
 
 ## Méthode
@@ -12,25 +12,25 @@ Généré par `npm run backtest:cotes` (`scripts/backtest-cotes.mjs`, méthode `
 - **Mesures** : erreur absolue médiane |médiane estimée − réalisé| / réalisé ; couverture = part des ventes dont le prix réalisé tombe dans [P25 ; P75] ; abstention = part des ventes sans cote (« données insuffisantes »). Sous 20 estimations, erreur et couverture sont « non mesurables » (seuil : `--n-min`).
 - **Décision** : table codée `coteDecision` (`backend/src/market/cote.ts`), appliquée à la confiance mesurée de chaque estimation.
 
-Jeu : 211 lots vendus, 134 vins × millésimes, 180 ventes cibles.
+Jeu : 121 lots vendus, 105 vins × millésimes, 113 ventes cibles.
 
 ## Résultats (production)
 
 | Segment | Ventes | Estimées | Abstention | Erreur médiane | Couverture P25–P75 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Tous les vins | 180 | 8 | 95,6 % | non mesurable (n = 8) | — |
-| Vins espagnols | 6 | 0 | 100,0 % | non mesurable (n = 0) | — |
-| Vins français | 127 | 0 | 100,0 % | non mesurable (n = 0) | — |
-| Vins italiens | 32 | 7 | 78,1 % | non mesurable (n = 7) | — |
-| Vins des États-Unis | 11 | 1 | 90,9 % | non mesurable (n = 1) | — |
-| Champagnes | 20 | 0 | 100,0 % | non mesurable (n = 0) | — |
-| Ventes aux enchères | 180 | 8 | 95,6 % | non mesurable (n = 8) | — |
+| Tous les vins | 113 | 0 | 100,0 % | non mesurable (n = 0) | — |
+| Vins espagnols | 1 | 0 | 100,0 % | non mesurable (n = 0) | — |
+| Vins français | 107 | 0 | 100,0 % | non mesurable (n = 0) | — |
+| Vins italiens | 0 | 0 | — | non mesurable (n = 0) | — |
+| Vins des États-Unis | 2 | 0 | 100,0 % | non mesurable (n = 0) | — |
+| Champagnes | 8 | 0 | 100,0 % | non mesurable (n = 0) | — |
+| Ventes aux enchères | 113 | 0 | 100,0 % | non mesurable (n = 0) | — |
 
 ### Par niveau de confiance
 
 | Confiance | Ventes | Estimées | Abstention | Erreur médiane | Couverture P25–P75 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| faible | 8 | 8 | 0,0 % | non mesurable (n = 8) | — |
+| faible | 0 | 0 | — | non mesurable (n = 0) | — |
 | moyenne | 0 | 0 | — | non mesurable (n = 0) | — |
 | élevée | 0 | 0 | — | non mesurable (n = 0) | — |
 
@@ -38,40 +38,32 @@ Jeu : 211 lots vendus, 134 vins × millésimes, 180 ventes cibles.
 
 | Décision | Ventes | Estimées | Abstention | Erreur médiane | Couverture P25–P75 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| abstention | 172 | 0 | 100,0 % | non mesurable (n = 0) | — |
-| indicative | 8 | 8 | 0,0 % | non mesurable (n = 8) | — |
+| abstention | 113 | 0 | 100,0 % | non mesurable (n = 0) | — |
+| indicative | 0 | 0 | — | non mesurable (n = 0) | — |
 | confirmée | 0 | 0 | — | non mesurable (n = 0) | — |
 
 ## Sensibilité (tous les vins, puis vins espagnols)
 
 | Variante | Ventes | Estimées | Abstention | Erreur médiane | Couverture P25–P75 | Espagne : estimées | Espagne : erreur |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Production : 3 lots et 3 ventes distinctes, poids par vente, demi-vie 365 j, sans prix HT ni in bond | 180 | 8 | 95,6 % | non mesurable (n = 8) | — | 0 | non mesurable (n = 0) |
-| Règle d’avant #194 : 3 lots, un lot = un poids, prix in bond compris | 180 | 13 | 92,8 % | non mesurable (n = 13) | — | 0 | non mesurable (n = 0) |
-| 3 lots et 2 ventes distinctes | 180 | 13 | 92,8 % | non mesurable (n = 13) | — | 0 | non mesurable (n = 0) |
-| Prix in bond admis (transactions de bourse hors droits et TVA, règle d’avant #199) | 180 | 8 | 95,6 % | non mesurable (n = 8) | — | 0 | non mesurable (n = 0) |
-| Demi-vie 180 j | 180 | 8 | 95,6 % | non mesurable (n = 8) | — | 0 | non mesurable (n = 0) |
-| Demi-vie 730 j | 180 | 8 | 95,6 % | non mesurable (n = 8) | — | 0 | non mesurable (n = 0) |
+| Production : 3 lots et 3 ventes distinctes, poids par vente, demi-vie 365 j, sans prix HT ni in bond | 113 | 0 | 100,0 % | non mesurable (n = 0) | — | 0 | non mesurable (n = 0) |
+| Règle d’avant #194 : 3 lots, un lot = un poids, prix in bond compris | 113 | 0 | 100,0 % | non mesurable (n = 0) | — | 0 | non mesurable (n = 0) |
+| 3 lots et 2 ventes distinctes | 113 | 0 | 100,0 % | non mesurable (n = 0) | — | 0 | non mesurable (n = 0) |
+| Prix in bond admis (transactions de bourse hors droits et TVA, règle d’avant #199) | 113 | 0 | 100,0 % | non mesurable (n = 0) | — | 0 | non mesurable (n = 0) |
+| Demi-vie 180 j | 113 | 0 | 100,0 % | non mesurable (n = 0) | — | 0 | non mesurable (n = 0) |
+| Demi-vie 730 j | 113 | 0 | 100,0 % | non mesurable (n = 0) | — | 0 | non mesurable (n = 0) |
 
 ## Notes
 
-- Seuils de confiance 70 / 45 conservés : estimations par niveau (faible 8, moyenne 0, élevée 0) sous le seuil de 20, aucune différence d'erreur n'est mesurable entre niveaux. La table de décision garde donc ces bornes ; à recalibrer quand chaque niveau dépasse 20 estimations.
-- Règle des ventes distinctes (#194) : 8 ventes estimables contre 13 avec la règle des 3 lots (abstention 95,6 % contre 92,8 %). Erreur non comparable au seuil de 20 (avant : non mesurable, après : non mesurable) : la règle est retenue pour sa définition (3 ventes = 3 ventes), pas pour un gain mesuré.
-- Prix in bond (transactions de bourse, hors droits et TVA, #199) : écartés de la cote, 8 ventes estimables contre 8 en les admettant ; écart d'erreur non mesurable au seuil de 20. Écartés par définition (la cote est en € TTC payés), pas pour un gain mesuré.
-- Demi-vie : 365 j conservés (demi-vie 180 j : 8 estimées, non mesurable ; demi-vie 730 j : 8 estimées, non mesurable).
-- Déflateur IPC « Vino de uva » de l'INE (CC BY 4.0) : non appliqué. Aucune vente espagnole n'est estimable sans fuite (0 sur 6) : un gain d'erreur ne pourrait pas être mesuré, et la série n'est pas versionnée (le backtest reste sans réseau).
+- Seuils de confiance 70 / 45 conservés : estimations par niveau (faible 0, moyenne 0, élevée 0) sous le seuil de 20, aucune différence d'erreur n'est mesurable entre niveaux. La table de décision garde donc ces bornes ; à recalibrer quand chaque niveau dépasse 20 estimations.
+- Règle des ventes distinctes (#194) : 0 ventes estimables contre 0 avec la règle des 3 lots (abstention 100,0 % contre 100,0 %). Erreur non comparable au seuil de 20 (avant : non mesurable, après : non mesurable) : la règle est retenue pour sa définition (3 ventes = 3 ventes), pas pour un gain mesuré.
+- Prix in bond (transactions de bourse, hors droits et TVA, #199) : écartés de la cote, 0 ventes estimables contre 0 en les admettant ; écart d'erreur non mesurable au seuil de 20. Écartés par définition (la cote est en € TTC payés), pas pour un gain mesuré.
+- Demi-vie : 365 j conservés (demi-vie 180 j : 0 estimées, non mesurable ; demi-vie 730 j : 0 estimées, non mesurable).
+- Déflateur IPC « Vino de uva » de l'INE (CC BY 4.0) : non appliqué. Aucune vente espagnole n'est estimable sans fuite (0 sur 1) : un gain d'erreur ne pourrait pas être mesuré, et la série n'est pas versionnée (le backtest reste sans réseau).
 
-## Estimations de la variante de production (8)
+## Estimations de la variante de production (0)
 
 | Vin × millésime | Vente | Réalisé (€) | P25 / médiane / P75 (€) | Ventes antérieures | Confiance | Décision | Erreur | Dans P25–P75 |
 | --- | --- | ---: | --- | ---: | ---: | --- | ---: | :---: |
-| Antinori Tignanello 2016 | Waddington's, 2026-09-15 | 239,07 | 239,25 / 239,25 / 310,48 | 3 (4 lots) | 40 | indicative | 0,1 % | non |
-| Dominus 2013 | Waddington's, 2026-09-15 | 556,59 | 496,17 / 498,65 / 536,42 | 3 (5 lots) | 35 | indicative | 10,4 % | non |
-| Sassicaia 2015 | Waddington's, 2026-06-02 | 328,80 | 319,72 / 408,16 / 471,88 | 3 (4 lots) | 40 | indicative | 24,1 % | oui |
-| Sassicaia 2016 | Waddington's, 2026-09-15 | 489,36 | 457,85 / 473,44 / 721,53 | 3 (4 lots) | 40 | indicative | 3,3 % | oui |
-| Sassicaia 2017 | Waddington's, 2025-12-02 | 243,48 | 240,25 / 240,25 / 271,13 | 3 (4 lots) | 40 | indicative | 1,3 % | oui |
-| Sassicaia 2017 | Waddington's, 2026-03-03 | 271,99 | 240,25 / 243,48 / 243,48 | 4 (5 lots) | 40 | indicative | 10,5 % | non |
-| Sassicaia 2018 | Waddington's, 2025-12-02 | 245,94 | 314,18 / 351,14 / 409,41 | 3 (4 lots) | 40 | indicative | 42,8 % | non |
-| Sassicaia 2019 | Waddington's, 2025-12-02 | 288,98 | 271,24 / 351,02 / 403,77 | 3 (3 lots) | 35 | indicative | 21,5 % | oui |
 
 Demi-vie de référence : 365 jours.

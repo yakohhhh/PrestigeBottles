@@ -8,19 +8,15 @@ Depuis #199, les prix hors taxes ou in bond (transactions de bourse Liv-ex, hors
 
 | Ventes distinctes minimales (N) | Cotes (in bond compris) | Cotes (in bond exclus, #199) |
 | --- | ---: | ---: |
-| 1 (règle d'avant : 3 lots suffisaient) | 16 | 16 |
-| 2 | 14 | 14 |
-| 3 (retenu) | 12 | 12 |
+| 1 (règle d'avant : 3 lots suffisaient) | 0 | 0 |
+| 2 | 0 | 0 |
+| 3 (retenu) | 0 | 0 |
 
-## Cotes retirées (4)
+## Cotes retirées (0)
 
 | Vin × millésime | Lots (in bond compris) | Ventes distinctes | Ventes (maison, date, vacation : lots) |
 | --- | ---: | ---: | --- |
-| Dom Pérignon P2 2002 | 3 | 2 | Waddington's, 2024-06-04, « Fine Wine (Online Auction, May 27 – June 04, 2024) » : 2 ; Waddington's, 2026-06-02, « Fine Wine (Online Auction, closing June 02, 2026) » : 1 |
-| Krug Grande Cuvée NV | 5 | 2 | Waddington's, 2024-06-04, « Fine Wine (Online Auction, May 27 – June 04, 2024) » : 2 ; Waddington's, 2025-09-16, « Fine Wine (Online Auction, September 08 – 16, 2025) » : 3 |
-| Louis Roederer Cristal 2012 | 5 | 1 | Waddington's, 2024-06-04, « Fine Wine (Online Auction, May 27 – June 04, 2024) » : 5 |
-| Sassicaia 2021 | 3 | 1 | Waddington's, 2025-12-02, « Fine Wine (Online Auction, November 24 – December 02, 2025) » : 3 |
 
-## Cotes conservées (12)
+## Cotes conservées (0)
 
-Lots et ventes retenus par la règle de production (in bond exclus) : Antinori Tignanello 2016 (5 lots, 4 ventes), Château Margaux 2005 (4 lots, 3 ventes), Dominus 2013 (6 lots, 4 ventes), Louis Roederer Cristal 2009 (3 lots, 3 ventes), Louis Roederer Cristal Rosé 2012 (6 lots, 3 ventes), Sassicaia 2014 (3 lots, 3 ventes), Sassicaia 2015 (5 lots, 4 ventes), Sassicaia 2016 (5 lots, 4 ventes), Sassicaia 2017 (6 lots, 5 ventes), Sassicaia 2018 (4 lots, 3 ventes), Sassicaia 2019 (4 lots, 4 ventes), Sassicaia 2020 (3 lots, 3 ventes).
+Lots et ventes retenus par la règle de production (in bond exclus) : .

@@ -58,9 +58,12 @@ reports/                       # rapports + contre-signature expert (#78)
   vacation nommée de la même maison le même jour (règle prudente).
 - **Règle** : au moins 3 lots ET au moins 3 ventes distinctes sur 36 mois
   (`COTE_MIN_LOTS`, `COTE_MIN_DISTINCT_SALES`). N = 3 plutôt que 2 : « 3 ventes »
-  veut dire trois ventes, comme la règle publiée ; mesuré sur le jeu du
-  2026-11-01 : 29 cotes avec 3 lots, 24 avec N = 2, 19 avec N = 3. Cotes
-  retirées : [demo/cotes-retirees-194.md](demo/cotes-retirees-194.md).
+  veut dire trois ventes, comme la règle publiée. Mesuré sur le jeu du
+  2026-11-01 (3 lots / N = 2 / N = 3) : 29 / 24 / 19 cotes avant les retraits
+  de légalité (546 lignes), 16 / 14 / 12 après le registre de #69
+  (257 lignes), **aucune** depuis le retrait de Waddington's (167 lignes,
+  fiche « à demander »). Détail :
+  [demo/cotes-retirees-194.md](demo/cotes-retirees-194.md).
 - **Algo** : prix nets comparables (frais acheteur inclus) à l'équivalent
   75 cl ; chaque vente pèse 0,5^(âge / 365 j) × format (0,7 hors 75 cl), poids
   partagé entre ses lots ; `mid` = médiane pondérée, `low/high` = P25/P75
@@ -117,9 +120,10 @@ reports/                       # rapports + contre-signature expert (#78)
   et aux lignes antérieures à la migration.
 - **Cote** : les prix `ht` et `in_bond` n'y entrent pas (la cote est en € TTC
   payés) ; option `includeUntaxed` réservée au backtest. Mesure
-  (docs/demo/backtest-cotes.md, variante « prix in bond admis ») : 2 ventes
-  estimables de moins, écart d'erreur non mesurable (n < 20). Aucune cote du
-  jeu « faits publics » n'est retirée.
+  (docs/demo/backtest-cotes.md, variante « prix in bond admis ») : avant le
+  retrait de Waddington's, 2 ventes estimables de moins, écart d'erreur non
+  mesurable (n < 20) ; depuis, aucune vente n'est estimable, avec ou sans prix
+  in bond. Aucune cote du jeu « faits publics » n'était retirée par cette règle.
 - **Prix de détail** : 90 jours partout (`retailWindowDays`, avec l'exception
   documentée d'Open Prices, 365 jours) : synthèse et estimation explicable
   appliquent la même fenêtre. Une fiche de monopole = lieu + numéro d'article

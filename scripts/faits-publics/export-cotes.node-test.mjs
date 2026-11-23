@@ -53,6 +53,22 @@ test('les cotes sont celles du jeu (≥ 3 ventes conclues sur 36 mois), prix de 
   assert.doesNotMatch(csv['cotes-ventes.csv'], /prix_marchand/);
 });
 
+test('une cote exportée porte ses ventes (lignes fictives : le jeu réel n’en a plus depuis le retrait de Waddington’s)', () => {
+  const sale = (n) => ({
+    wine_name: 'Sassicaia', producer: 'Tenuta San Guido', vintage: '2019', wine_type: 'vin_rouge',
+    kind: 'enchere_frais_inclus', price: 300 + n, currency: 'EUR', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: true,
+    observed_at: `2026-0${n}-15`, country: 'FR', venue: `Maison Test ${n}, Paris`, sale_name: `Vente ${n}`, lot_number: String(n),
+    url: `https://ventes-test.example/${n}`, external_ref: `maison-test:${n}`, license: 'Vente fictive (tests)', source_title: 'Vente fictive',
+  });
+  assert.equal(exporterCotes(FAITS_PUBLICS, options).cotes.length, 0);
+  const data = exporterCotes([...FAITS_PUBLICS, sale(1), sale(2), sale(3)], options);
+  assert.deepEqual(data.cotes.map((cote) => `${cote.vin} ${cote.millesime}`), ['Sassicaia 2019']);
+  assert.equal(data.cotes[0].ventes, 3);
+  assert.equal(data.cotes[0].ventesDistinctes, 3);
+  assert.equal(data.cotes[0].detail.length, 3);
+  assert.equal(exporterCotes([...FAITS_PUBLICS, sale(1), sale(2), sale(3)], { ...options, date: '2031-01-01' }).cotes.length, 0);
+});
+
 test('la date de calcul fixe la fenêtre de 36 mois', () => {
   const later = exporterCotes(FAITS_PUBLICS, { ...options, date: '2031-01-01' });
   assert.equal(later.cotes.length, 0);

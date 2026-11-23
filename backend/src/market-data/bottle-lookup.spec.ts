@@ -3,9 +3,9 @@ import { pickMarketWine } from '../market/wine-name';
 import { BottleMarketLookupService } from './bottle-lookup.service';
 import type { ListMarketWinesParams, MarketWine } from './contract';
 import type { MarketQueryService } from './market-query.service';
-import { FaitsPublicsConnector } from './connectors/faits-publics.connector';
 import { createMarketDataServices } from './create-services';
 import { FAITS_PUBLICS_VERSION } from './faits-publics.data';
+import { connecteurAvecVentesFictives } from './testing/faits-publics-fictifs';
 
 const DAY = 86_400_000;
 const NOW = new Date(`${FAITS_PUBLICS_VERSION}T12:00:00Z`);
@@ -53,11 +53,12 @@ describe('pickMarketWine (bouteille de cave → vin du marché)', () => {
   });
 });
 
+// Jeu réel complété de ventes fictives : les cas du ticket reposaient sur les lignes de Waddington's, retirées du jeu.
 describe('BottleMarketLookupService (mode mémoire, faits publics synchronisés)', () => {
   it('retrouve les ventes de la bouteille saisie, jamais celles d\'un vin voisin', async () => {
     const services = createMarketDataServices({
       databaseConfigured: () => false,
-      connectors: [new FaitsPublicsConnector()],
+      connectors: [connecteurAvecVentesFictives()],
       fetch: fakeFrankfurter,
       sleep: async () => {},
       now: () => NOW,
@@ -153,7 +154,7 @@ describe('BottleMarketLookupService : candidats complets (revue #184)', () => {
 async function syncedServices() {
   const services = createMarketDataServices({
     databaseConfigured: () => false,
-    connectors: [new FaitsPublicsConnector()],
+    connectors: [connecteurAvecVentesFictives()],
     fetch: fakeFrankfurter,
     sleep: async () => {},
     now: () => NOW,

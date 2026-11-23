@@ -23,22 +23,22 @@ migration `supabase/migrations/20261019000500_source_faits_publics.sql`.
 
 | Nature | Lignes | Dont 36 derniers mois |
 | --- | ---: | ---: |
-| Enchère, frais acheteur inclus (`enchere_frais_inclus`) | 185 | 134 |
+| Enchère, frais acheteur inclus (`enchere_frais_inclus`) | 95 | 47 |
 | Prix public de monopole (TTC) (`prix_marchand`) | 46 | 46 |
 | Enchère, prix marteau (+ taux de frais publié) (`enchere_marteau`) | 26 | 26 |
-| **Total** | **257** | **206** |
+| **Total** | **167** | **119** |
 
-Répartition par année : 2020 (12), 2021 (35), 2022 (1), 2023 (27), 2024 (47), 2025 (59), 2026 (76).
+Répartition par année : 2020 (12), 2021 (34), 2023 (14), 2024 (18), 2025 (36), 2026 (53).
 
-Maisons de ventes, bourse et monopoles (10) : Waddington's (90), Vinmonopolet (46), Acker (45), Baghera/wines (26), Hôtel des Ventes de Lyon (16), Bonhams (12), Christie's (10), Hôtel des ventes d'Avignon (10), Finarte (1), Langton's (1).
+Maisons de ventes, bourse et monopoles (9) : Vinmonopolet (46), Acker (45), Baghera/wines (26), Hôtel des Ventes de Lyon (16), Bonhams (12), Christie's (10), Hôtel des ventes d'Avignon (10), Finarte (1), Langton's (1).
 
-Pages sources par site (9 sites, 171 pages) : wineindustryadvisor.com (81), waddingtons.ca (78), vinmonopolet.no (46), lyon-encheres.fr (16), bonhams.com (12), wine.waddingtons.ca (12), avignon-encheres.com (10), endeavourgroup.com.au (1), winenews.it (1).
+Pages sources par site (7 sites, 82 pages) : wineindustryadvisor.com (81), vinmonopolet.no (46), lyon-encheres.fr (16), bonhams.com (12), avignon-encheres.com (10), endeavourgroup.com.au (1), winenews.it (1).
 
-63 vins du référentiel, 174 couples vin × millésime.
+58 vins du référentiel, 147 couples vin × millésime.
 
-Couples vin × millésime avec au moins 3 ventes conclues sur 36 mois (donc une cote publiée) : Sassicaia 2017 (5), Dominus 2013 (4), Antinori Tignanello 2016 (4), Sassicaia 2015 (4), Sassicaia 2016 (4), Sassicaia 2019 (4), Louis Roederer Cristal Rosé 2012 (3), Château Margaux 2005 (3), Sassicaia 2018 (3), Louis Roederer Cristal 2009 (3), Sassicaia 2014 (3), Sassicaia 2020 (3).
+Couples vin × millésime avec au moins 3 ventes conclues sur 36 mois (donc une cote publiée) : aucun.
 
-Vins d'Espagne (26 cuvées au référentiel, 6 ventes conclues sur 36 mois) avec au moins 3 ventes distinctes (maison + date + vacation) sur 36 mois : 0 cuvée (aucun) ; 0 couple vin × millésime (aucun).
+Vins d'Espagne (26 cuvées au référentiel, 1 vente conclue sur 36 mois) avec au moins 3 ventes distinctes (maison + date + vacation) sur 36 mois : 0 cuvée (aucun) ; 0 couple vin × millésime (aucun).
 
 <!-- couverture:fin -->
 
@@ -61,11 +61,12 @@ jour. Le même calcul (`computeCote`) sert la cave, la page Marché, la fiche
 marché et le décompte de ce jeu (`quotedVintages` de
 `scripts/faits-publics/regles.mjs` importe `cote.ts`) ; un test de parité
 (`backend/src/market/cote-parity.spec.ts`) le vérifie sur chaque millésime du
-jeu. Mesuré sur la version 2026-11-01 : 29 cotes avec la règle des 3 lots,
-24 avec 2 ventes distinctes, 19 avec 3 ventes distinctes (règle retenue). Les
-10 cotes retirées et leurs ventes sont listées dans
-[demo/cotes-retirees-194.md](demo/cotes-retirees-194.md) (généré, vérifié par
-le test).
+jeu (complété, dans ce test, de ventes fictives : le jeu réel n'a plus de
+cote). Mesuré sur la version 2026-11-01 (3 lots / 2 ventes distinctes /
+3 ventes distinctes, règle retenue) : 29 / 24 / 19 cotes avant les retraits
+de légalité, 16 / 14 / 12 après le registre de #69, **0 / 0 / 0** depuis le
+retrait de Waddington's (2026-11-23). La liste générée, vérifiée par le test,
+est [demo/cotes-retirees-194.md](demo/cotes-retirees-194.md).
 
 Les contrôles ci-dessous portent sur le jeu **avant** les retraits de
 légalité du 2026-11-12 (« Sources et légalité ») : une partie des lignes
@@ -220,11 +221,22 @@ Les 24 sites du relevé du 2026-11-01 (546 lignes) :
 
 | Décision | Sites (lignes au 2026-11-01) |
 | --- | --- |
-| `autorisé` (9 sites, 257 lignes) | waddingtons.ca et wine.waddingtons.ca (90), wineindustryadvisor.com (81), vinmonopolet.no (46), lyon-encheres.fr (16), bonhams.com (12), avignon-encheres.com (10), endeavourgroup.com.au (1), winenews.it (1) |
-| `à demander` (11 sites, 182 lignes) | millon.com (45 ; conditions en 403, autorisation requise), decanter.com (42 ; réserve TDM art. 4, par. 3, scraping interdit), auction.zachys.com (17), wineinvestment.com (17), liv-ex.com (16 ; données non communicables à des tiers sans autorisation, art. 11.4), thedrinksbusiness.com (16 ; conditions en 403), hdv-quinconces.com (12 ; droit des bases revendiqué, liens profonds interdits), macaubusiness.com (12 ; réserve TDM dans robots.txt), sothebys.com (2), winespectator.com (2), businesswire.com (1 ; 403) |
+| `autorisé` (7 sites, 167 lignes) | wineindustryadvisor.com (81), vinmonopolet.no (46), lyon-encheres.fr (16), bonhams.com (12), avignon-encheres.com (10), endeavourgroup.com.au (1), winenews.it (1) |
+| `à demander` (13 sites, 272 lignes) | waddingtons.ca et wine.waddingtons.ca (90 ; « no material […] may be […] commercially exploited », décision du 2026-11-23), millon.com (45 ; conditions en 403, autorisation requise), decanter.com (42 ; réserve TDM art. 4, par. 3, scraping interdit), auction.zachys.com (17), wineinvestment.com (17), liv-ex.com (16 ; données non communicables à des tiers sans autorisation, art. 11.4), thedrinksbusiness.com (16 ; conditions en 403), hdv-quinconces.com (12 ; droit des bases revendiqué, liens profonds interdits), macaubusiness.com (12 ; réserve TDM dans robots.txt), sothebys.com (2), winespectator.com (2), businesswire.com (1 ; 403) |
 | `refusé` (4 sites, 107 lignes) | systembolaget.se (61 ; agents interdits pour informer sur l'alcool, art. 1.7), straussart.co.za (30 ; collecte même manuelle interdite, art. 7.6.1.3), lcbo.com (11 ; extraction même manuelle interdite), saq.com (5 ; usage commercial des données interdit) |
 
-**Impact** (lignes retirées par l'outil, `--ecrire`) : 546 → 257 lignes ;
+**Waddington's** (revue de #225, 2026-11-23) : la fiche citait la clause
+« no material from this Website […] may be […] commercially exploited » et
+concluait pourtant `autorisé`, contre la règle du registre (aucune clause
+citée ne doit interdire l'usage commercial). Elle passe `à demander`
+(accord écrit à demander, #195, ou avis d'un juriste, #207) ; l'outil retire
+ses 90 lignes (`donnees/collectes/2026-11/retrait-waddingtons/`, rejets
+compris) : **257 → 167 lignes, 12 → 0 cotes** (N = 1 : 16 → 0), toutes
+fondées sur des ventes de Waddington's (Sassicaia 2014 à 2020, Antinori
+Tignanello 2016, Dominus 2013, Château Margaux 2005, Louis Roederer Cristal
+2009 et Cristal Rosé 2012). Le jeu ne publie plus aucune cote.
+
+**Impact du registre du 2026-11-12** (lignes retirées par l'outil, `--ecrire`) : 546 → 257 lignes ;
 29 → 16 couples vin × millésime cotés (perdus : Château Lafite Rothschild 1869
 et 1870, Château Latour 1900 et 1961, DRC La Tâche 1971, 1990 et 1999, DRC
 Romanée-Conti 1999, Dom Pérignon 1996, Louis Roederer Cristal 2008, Petrus
@@ -345,9 +357,9 @@ Le pipeline commun s'applique (voir [pipeline-donnees.md](pipeline-donnees.md),
 - **Biais de sélection** : la presse et les communiqués mettent en avant les
   records et les lots phares ; les ventes ordinaires sont sous-représentées.
 - **Concentration** : les pages de lots publiques sont rares ; une maison
-  (Waddington's, Toronto, prix en dollars canadiens) fournit une grande part
-  des ventes récentes de Sassicaia, Cristal ou Dominus. Ce sont de vraies
-  ventes, mais d'un seul marché.
+  (Waddington's, Toronto) fournissait toutes les ventes des cotes publiées
+  (Sassicaia, Cristal, Dominus) : depuis son retrait (fiche « à demander »),
+  le jeu ne publie plus aucune cote.
 - **Éditions et TVA** : le référentiel ne distingue pas les éditions d'un
   champagne non millésimé (Krug Grande Cuvée 168e, 169e… sont toutes `NV`) ;
   les prix de Strauss & Co incluent la TVA sud-africaine sur la commission
@@ -393,7 +405,7 @@ ne correspondent plus) :
 
 <!-- fausses-alertes:debut (vérifié par authenticity-corpus.spec.ts) -->
 
-- couples vin × millésime du jeu `faits-publics` (174), lus à la date de leur première observation : 0 incohérence (0,0 %) ; 2 recommandations d'expertise (millésime antérieur à 1900, avertissement `millesime-improbable`), soit 1,1 % de signaux au total ;
+- couples vin × millésime du jeu `faits-publics` (147), lus à la date de leur première observation : 0 incohérence (0,0 %) ; 2 recommandations d'expertise (millésime antérieur à 1900, avertissement `millesime-improbable`), soit 1,4 % de signaux au total ;
 - vins du référentiel sous leur nom et chacun de leurs alias, en 2015 et en NV quand il est autorisé (327 cas) : 0 alerte (0,0 %).
 
 <!-- fausses-alertes:fin -->
@@ -472,6 +484,15 @@ sur le jeu qui le précédait) avec les règles et les fiches du 2026-11-12 :
 existantes retirées pour légalité, 257 au total. La vérification de ce relevé
 avait été faite par un agent, jamais relue : `verification.json` est laissé
 **à signer**, et les durées humaines sont inconnues (`null`).
+
+**2026-11-23, retrait de Waddington's** (fiche passée `à demander`, revue de
+#225) : passage de l'outil sans collecte,
+`node scripts/faits-publics/mettre-a-jour.mjs --version 2026-11-01 --jour 2026-11-23 --sortie donnees/collectes/2026-11/retrait-waddingtons --ecrire`.
+Artefacts dans `donnees/collectes/2026-11/retrait-waddingtons/` : 90 lignes
+retirées pour légalité (`rejets.json`), aucune ajoutée (échantillon vide),
+167 au total, 0 cote. La version du jeu reste 2026-11-01 (aucun nouveau
+relevé). En base, les observations de ces lignes sont exclues à la
+synchronisation suivante (« Lignes retirées du jeu »).
 
 **Export** : `npm run export:cotes` produit, de façon déterministe (même jeu,
 même date : même fichier), les cotes et les ventes qui les fondent, avec les

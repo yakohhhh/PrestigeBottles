@@ -218,7 +218,12 @@ test('chaque dossier versionné de donnees/collectes a ses artefacts, sans citat
   const base = join(root, 'donnees/collectes');
   const months = readdirSync(base).filter((name) => /^\d{4}-\d{2}$/.test(name));
   assert.ok(months.includes('2026-11'));
-  for (const month of months) {
+  // Sous-dossier d'un mois : passage de l'outil hors collecte (retrait de légalité, ex. 2026-11/retrait-waddingtons).
+  const nested = months.flatMap((month) =>
+    readdirSync(join(base, month), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => `${month}/${entry.name}`),
+  );
+  assert.ok(nested.includes('2026-11/retrait-waddingtons'));
+  for (const month of [...months, ...nested]) {
     const dir = join(base, month);
     for (const name of ['rapport.json', 'rejets.json', 'echantillon.json', 'verification.json', 'durees.json']) assert.ok(existsSync(join(dir, name)), `${month}/${name}`);
     assert.ok(!existsSync(join(dir, 'audit.json')), `${month} : audit.json (citations) ne se versionne pas`);
@@ -231,4 +236,11 @@ test('chaque dossier versionné de donnees/collectes a ses artefacts, sans citat
   }
   // 2026-11 : régénéré par l'outil, vérification laissée à signer.
   assert.equal(JSON.parse(readFileSync(join(base, '2026-11/verification.json'), 'utf8')).statut, 'à signer');
+  // Retrait de Waddington's (fiche « à demander », revue de #225) : 90 lignes retirées, aucune ajoutée, plus aucune cote.
+  const retrait = JSON.parse(readFileSync(join(base, '2026-11/retrait-waddingtons/rapport.json'), 'utf8'));
+  assert.deepEqual([retrait.existantesAvant, retrait.retireesLegalite, retrait.ajoutees, retrait.total, retrait.cotes], [257, 90, 0, 167, 0]);
+  assert.deepEqual(retrait.motifsLegalite, { 'fiche waddingtons : à demander': 90 });
+  const rejets = JSON.parse(readFileSync(join(base, '2026-11/retrait-waddingtons/rejets.json'), 'utf8'));
+  assert.equal(rejets.retraitsLegalite.length, 90);
+  assert.ok(rejets.retraitsLegalite.every((row) => /^https:\/\/(www\.|wine\.)?waddingtons\.ca\//.test(row.url)));
 });

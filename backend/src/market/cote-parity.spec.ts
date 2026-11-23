@@ -3,10 +3,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 // Script de tri du jeu « faits publics » : même calcul que le moteur (cote.ts).
 import { quotedVintages, renderRemovedCotes } from '../../../scripts/faits-publics/regles.mjs';
-import { FaitsPublicsConnector } from '../market-data/connectors/faits-publics.connector';
 import { createMarketDataServices } from '../market-data/create-services';
 import { FAITS_PUBLICS, FAITS_PUBLICS_VERSION } from '../market-data/faits-publics.data';
 import type { MemoryMarketStore } from '../market-data/memory-store';
+import { connecteurAvecVentesFictives, JEU_AVEC_VENTES_FICTIVES } from '../market-data/testing/faits-publics-fictifs';
 import { MarketValuationService } from './market-valuation.service';
 import { MemoryObservationsSource } from './sources/memory-observations.source';
 
@@ -15,6 +15,11 @@ import { MemoryObservationsSource } from './sources/memory-observations.source';
  * « faits publics » : la cave (moteur de valorisation), la synthèse de marché
  * (page Marché), la fiche marché (estimation explicable) et le décompte du
  * script de tri donnent la même cote pour chaque vin × millésime.
+ *
+ * Depuis le retrait de Waddington's (fiche « à demander », revue de #225), le
+ * jeu réel ne publie plus aucune cote : la parité est vérifiée sur le jeu réel
+ * complété de ventes fictives (`testing/faits-publics-fictifs.ts`), qui
+ * donnent des cotes et des cas limites (une vente de 5 lots).
  */
 
 const DAY = 86_400_000;
@@ -42,7 +47,7 @@ async function fakeFrankfurter(url: string): Promise<Response> {
 async function setup() {
   const services = createMarketDataServices({
     databaseConfigured: () => false,
-    connectors: [new FaitsPublicsConnector()],
+    connectors: [connecteurAvecVentesFictives()],
     fetch: fakeFrankfurter,
     sleep: async () => {},
     now: () => NOW,
@@ -52,7 +57,7 @@ async function setup() {
   return services;
 }
 
-describe('cote unique : parité cave / synthèse / fiche marché / script de tri (données réelles)', () => {
+describe('cote unique : parité cave / synthèse / fiche marché / script de tri (données réelles et ventes fictives)', () => {
   it('même base, même fourchette et mêmes ventes distinctes pour chaque vin × millésime du jeu', async () => {
     const services = await setup();
     const store = services.store as MemoryMarketStore;
@@ -84,16 +89,18 @@ describe('cote unique : parité cave / synthèse / fiche marché / script de tri
       }
     }
     expect(mismatches).toEqual([]);
-    // Tous les couples vin × millésime du jeu sont comparés (257 faits après le registre de légalité, #69).
+    // Tous les couples vin × millésime sont comparés (167 faits réels après le retrait de Waddington's, plus les ventes fictives).
     expect(checked).toBeGreaterThan(150);
 
     // Le script de tri (`regles.mjs`) compte les mêmes cotes que la synthèse.
-    const byScript = (quotedVintages(FAITS_PUBLICS, FAITS_PUBLICS_VERSION) as [string, number, number][]).map(([key]) => key);
+    const byScript = (quotedVintages(JEU_AVEC_VENTES_FICTIVES, FAITS_PUBLICS_VERSION) as [string, number, number][]).map(([key]) => key);
     expect([...byScript].sort()).toEqual([...quotedBySummary].sort());
-    expect(byScript).toHaveLength(12);
+    expect([...byScript].sort()).toEqual(['Dominus 2013', 'Louis Roederer Cristal Rosé 2012', 'Sassicaia 2016', 'Sassicaia 2020']);
+    // Jeu réel seul : aucune cote depuis le retrait de Waddington's (12 auparavant).
+    expect(quotedVintages(FAITS_PUBLICS, FAITS_PUBLICS_VERSION)).toEqual([]);
   });
 
-  it('plusieurs lots d’une seule vente : « données insuffisantes » partout (Louis Roederer Cristal 2012, 5 lots Waddington’s)', async () => {
+  it('plusieurs lots d’une seule vente : « données insuffisantes » partout (Louis Roederer Cristal 2012, 5 lots d’une vente fictive)', async () => {
     const services = await setup();
     const store = services.store as MemoryMarketStore;
     const wine = store.wines.find((w) => w.name === 'Louis Roederer Cristal')!;
@@ -109,7 +116,7 @@ describe('cote unique : parité cave / synthèse / fiche marché / script de tri
       { asOf: NOW },
     );
     expect(cellar).toMatchObject({ basis: 'donnees-insuffisantes', estimatedMid: null });
-    expect((quotedVintages(FAITS_PUBLICS, FAITS_PUBLICS_VERSION) as [string][]).map(([key]) => key)).not.toContain('Louis Roederer Cristal 2012');
+    expect((quotedVintages(JEU_AVEC_VENTES_FICTIVES, FAITS_PUBLICS_VERSION) as [string][]).map(([key]) => key)).not.toContain('Louis Roederer Cristal 2012');
   });
 
   it('la liste versionnée des cotes retirées (docs/demo/cotes-retirees-194.md) correspond au jeu et à la règle', () => {
