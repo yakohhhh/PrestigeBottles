@@ -136,7 +136,7 @@ describe('LWIN', () => {
       country: 'ES',
       appellation: { name: 'Ribera del Duero', region: 'RiberaDelDuero' },
     });
-    expect(mapLwinRow({ ...row, country: 'Spain', region: 'Galicia', sub_region: 'Rias Baixas' })).toMatchObject({ region: 'EspagneAutre' });
+    expect(mapLwinRow({ ...row, country: 'Spain', region: 'Galicia', sub_region: 'Rias Baixas' })).toMatchObject({ region: 'RiasBaixas' });
     expect(mapLwinRow({ ...row, type: 'Spirit' })).toEqual({ reason: 'type_hors_perimetre' });
     expect(mapLwinRow({ ...row, status: 'Obsolete' })).toEqual({ reason: 'lwin_obsolete' });
     expect(mapLwinRow({ ...row, lwin: '12' })).toEqual({ reason: 'lwin_invalide' });

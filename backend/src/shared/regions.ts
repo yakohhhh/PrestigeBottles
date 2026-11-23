@@ -46,6 +46,7 @@ export const REGION_INFO = {
   Penedes: { country: 'ES', label: { fr: 'Penedès', es: 'Penedès' }, color: '#2A9DB8' },
   Cava: { country: 'ES', label: { fr: 'Cava', es: 'Cava' }, color: '#7FD1C4' },
   Bierzo: { country: 'ES', label: { fr: 'Bierzo', es: 'Bierzo' }, color: '#C04BB0' },
+  RiasBaixas: { country: 'ES', label: { fr: 'Rías Baixas', es: 'Rías Baixas' }, color: '#2E8B57' },
   EspagneAutre: {
     country: 'ES',
     label: { fr: "Autres régions d'Espagne", es: 'Otras regiones de España' },

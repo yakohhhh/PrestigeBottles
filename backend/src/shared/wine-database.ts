@@ -83,6 +83,7 @@ export const APPELLATIONS: Record<string, AppellationData> = {
   'Penedes': { tier: 1, region: 'Penedes' },
   'Cava': { tier: 1, region: 'Cava' },
   'Bierzo': { tier: 1, region: 'Bierzo' },
+  'Rias Baixas': { tier: 1, region: 'RiasBaixas' },
 };
 
 /**
