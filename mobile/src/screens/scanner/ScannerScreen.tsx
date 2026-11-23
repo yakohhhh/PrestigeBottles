@@ -24,8 +24,19 @@ import { formatCurrency } from '../../utils/format';
 import { Bottle } from '../../types';
 import { regionLabel } from '../../../../backend/src/shared/regions';
 
-// Mock wine database for demo -- simulates barcode lookup
-const WINE_DATABASE: Record<string, Partial<Bottle>> = {
+type RecognizedWine = Pick<
+  Bottle,
+  | 'name'
+  | 'appellation'
+  | 'region'
+  | 'vintage'
+  | 'unitValue'
+  | 'confidenceScore'
+  | 'liquidityScore'
+>;
+
+// Fixed demo data. It is never used as a fallback for an unknown code.
+const WINE_DATABASE: Record<string, RecognizedWine> = {
   '3500610033407': {
     name: 'Chateau Margaux 2015',
     appellation: 'Margaux',
@@ -55,9 +66,18 @@ const WINE_DATABASE: Record<string, Partial<Bottle>> = {
   },
 };
 
-type ScanState = 'scanning' | 'found' | 'not_found' | 'manual';
+type ScanState = 'scanning' | 'found' | 'not_found';
 
 type NavProps = { navigation: { navigate: (screen: string, params?: Record<string, unknown>) => void; goBack: () => void } };
+
+function DemoBanner() {
+  return (
+    <View style={styles.demoBanner}>
+      <Feather name="alert-triangle" size={15} color={colors.gold[900]} />
+      <Text style={styles.demoBannerText}>Démo — données fictives</Text>
+    </View>
+  );
+}
 
 export function ScannerScreen({ navigation }: NavProps) {
   const insets = useSafeAreaInsets();
@@ -65,12 +85,10 @@ export function ScannerScreen({ navigation }: NavProps) {
   const frameSize = Math.min(Math.round(width * 0.72), 300);
   const [permission, requestPermission] = useCameraPermissions();
   const [scanState, setScanState] = useState<ScanState>('scanning');
-  const [scannedWine, setScannedWine] = useState<Partial<Bottle> | null>(null);
+  const [scannedWine, setScannedWine] = useState<RecognizedWine | null>(null);
   const [torchOn, setTorchOn] = useState(false);
   const [scanLineAnim] = useState(() => new Animated.Value(0));
   const [resultSlideAnim] = useState(() => new Animated.Value(300));
-  const bottles = useAppStore((s) => s.bottles);
-
   // Scan line animation
   useEffect(() => {
     if (scanState === 'scanning') {
@@ -119,18 +137,8 @@ export function ScannerScreen({ navigation }: NavProps) {
       setScannedWine(wine);
       setScanState('found');
     } else {
-      // Demo: pick a random bottle from the store
-      const demoBottle = bottles[Math.floor(Math.random() * bottles.length)];
-      setScannedWine({
-        name: demoBottle.name,
-        appellation: demoBottle.appellation,
-        region: demoBottle.region,
-        vintage: demoBottle.vintage,
-        unitValue: demoBottle.unitValue,
-        confidenceScore: demoBottle.confidenceScore,
-        liquidityScore: demoBottle.liquidityScore,
-      });
-      setScanState('found');
+      setScannedWine(null);
+      setScanState('not_found');
     }
   };
 
@@ -140,27 +148,6 @@ export function ScannerScreen({ navigation }: NavProps) {
   };
 
   const handleManualEntry = () => {
-    setScanState('manual');
-    // Demo: simulate finding a wine after manual entry
-    setTimeout(() => {
-      const demoBottle = bottles[0];
-      setScannedWine({
-        name: demoBottle.name,
-        appellation: demoBottle.appellation,
-        region: demoBottle.region,
-        vintage: demoBottle.vintage,
-        unitValue: demoBottle.unitValue,
-        confidenceScore: demoBottle.confidenceScore,
-        liquidityScore: demoBottle.liquidityScore,
-      });
-      setScanState('found');
-    }, 1500);
-  };
-
-  const handleAddToCellar = () => {
-    if (Platform.OS !== 'web') {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    }
     Alert.alert(
       'Bouteille ajoutée',
       `${scannedWine?.name} a été ajoutée à votre cave.`,
@@ -574,5 +561,24 @@ const styles = StyleSheet.create({
   sheetActions: {
     gap: spacing.xs,
     marginTop: spacing.xl,
+  },
+  unknownResult: {
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.md,
+  },
+  unknownResultIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.full,
+    backgroundColor: colors.gold[100],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  unknownResultText: {
+    fontFamily: typography.families.body,
+    fontSize: typography.sizes.bodySm,
+    color: colors.text.tertiary,
+    textAlign: 'center',
   },
 });

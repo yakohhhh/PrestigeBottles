@@ -1,7 +1,7 @@
 import { create } from 'zustand';
-import { Bottle, PortfolioSummary, UserProfile, MarketplaceItem, MarketIndex, NotaireClient, Region } from '../types';
+import { Bottle, PortfolioSummary, UserProfile, MarketplaceItem, MarketIndex, Region } from '../types';
 import { regionCountry, type RegionCountry } from '../../../backend/src/shared/regions';
-import { mockBottles, mockPortfolio, mockUser, mockMarketplaceItems, mockMarketIndices, mockNotaireClients } from '../data/mock';
+import { mockBottles, mockPortfolio, mockUser, mockMarketplaceItems, mockMarketIndices } from '../data/mock';
 
 interface AppState {
   // User
@@ -27,11 +27,6 @@ interface AppState {
 
   // Market
   marketIndices: MarketIndex[];
-
-  // Notaire (B2B)
-  notaireClients: NotaireClient[];
-  isNotaireMode: boolean;
-  setNotaireMode: (value: boolean) => void;
 
   // Simplified mode
   isSimplified: boolean;
@@ -84,11 +79,6 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   // Market
   marketIndices: mockMarketIndices,
-
-  // Notaire
-  notaireClients: mockNotaireClients,
-  isNotaireMode: false,
-  setNotaireMode: (value) => set({ isNotaireMode: value }),
 
   // Simplified mode
   isSimplified: false,

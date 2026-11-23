@@ -18,9 +18,7 @@ import { CaveScreen } from '../screens/bottles/CaveScreen';
 import { BottleDetailScreen } from '../screens/bottles/BottleDetailScreen';
 import { ScannerScreen } from '../screens/scanner/ScannerScreen';
 import { MarketplaceScreen } from '../screens/marketplace/MarketplaceScreen';
-import { SuccessionScreen } from '../screens/succession/SuccessionScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
-import { NotaireScreen } from '../screens/notaire/NotaireScreen';
 
 // ---------------------------------------------------------------------------
 // Navigator types
@@ -29,8 +27,6 @@ import { NotaireScreen } from '../screens/notaire/NotaireScreen';
 export type DashboardStackParamList = {
   Dashboard: undefined;
   BottleDetail: { bottleId: string };
-  Succession: undefined;
-  Notaire: undefined;
 };
 
 export type CaveStackParamList = {
@@ -69,8 +65,6 @@ function DashboardNavigator() {
     >
       <DashboardStack.Screen name="Dashboard" component={DashboardScreen} />
       <DashboardStack.Screen name="BottleDetail" component={BottleDetailScreen} />
-      <DashboardStack.Screen name="Succession" component={SuccessionScreen} />
-      <DashboardStack.Screen name="Notaire" component={NotaireScreen} />
     </DashboardStack.Navigator>
   );
 }
