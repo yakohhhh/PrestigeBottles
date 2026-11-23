@@ -47,7 +47,7 @@ describe('indications géographiques espagnoles (eAmbrosia × MAPA)', () => {
 
   it('les appellations espagnoles du référentiel suivent le registre MAPA (Priorat : DOCa)', () => {
     const spanish = REFERENTIEL_APPELLATIONS.filter((appellation) => appellation.country === 'ES');
-    expect(spanish).toHaveLength(5);
+    expect(spanish).toHaveLength(21);
     for (const appellation of spanish) {
       const ig = IG_ESPAGNE.find((row) => row.name.split(' / ').includes(appellation.name));
       expect(ig, appellation.name).toBeDefined();
