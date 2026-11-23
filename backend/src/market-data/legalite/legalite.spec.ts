@@ -75,7 +75,7 @@ describe('fiches de légalité des sources (#69)', () => {
 
   it('reporte les sources espagnoles avec leur statut et leur prochaine étape', () => {
     const spanish = FICHES_LEGALITE.filter((f) => f.perimetre === 'espagne');
-    for (const id of ['setdart', 'idealwine', 'catawiki', 'ansorena', 'lavinia', 'decantalo', 'eambrosia', 'mapa', 'ine']) {
+    for (const id of ['setdart', 'idealwine', 'catawiki', 'ansorena', 'lavinia', 'decantalo', 'ine']) {
       const f = spanish.find((x) => x.id === id);
       expect(f, id).toBeDefined();
       if (f!.decision !== 'autorisé') expect(f!.prochaineEtape, id).toBeTruthy();
@@ -86,6 +86,19 @@ describe('fiches de légalité des sources (#69)', () => {
     }
     expect(spanish.find((x) => x.id === 'idealwine')?.decision).toBe('refusé');
     expect(spanish.find((x) => x.id === 'setdart')?.decision).toBe('à demander');
+  });
+
+  it('les sources du référentiel espagnol (eAmbrosia, MAPA) n\'admettent aucune ligne de prix, même autorisées', () => {
+    for (const [id, url] of [
+      ['eambrosia', 'https://ec.europa.eu/agriculture/eambrosia/geographical-indications-register/'],
+      ['mapa', 'https://www.mapa.gob.es/es/alimentacion/temas/calidad-diferenciada/dop-igp/'],
+    ] as const) {
+      const fiche = FICHES_LEGALITE.find((f) => f.id === id)!;
+      expect([fiche.perimetre, fiche.decision], id).toEqual(['referentiel', 'autorisé']);
+      expect(verifierSource(url, '2026-11-23', FICHES_LEGALITE), id).toEqual({ ok: false, motif: `fiche ${id} : source de référentiel, aucun prix`, fiche });
+    }
+    // Même hôte que le registre : une page de prix de la Commission ne passe pas non plus.
+    expect(verifierSource('https://ec.europa.eu/info/prix-vins.html', '2026-11-23', FICHES_LEGALITE).ok).toBe(false);
   });
 
   it('eBay est exclu des cotes, avec la clause de sa licence', () => {
@@ -125,8 +138,10 @@ describe('fiches de légalité des sources (#69)', () => {
     }
     // Les URL du relevé (registre, API, PDF du MAPA) sont couvertes jusqu'à la fin provisoire, pas au-delà.
     for (const url of [IG_ESPAGNE_SOURCE.url, IG_ESPAGNE_SOURCE.api, IG_ESPAGNE_SOURCE.mapaUrl]) {
-      expect(verifierSource(url, '2026-12-31', FICHES_LEGALITE).ok, url).toBe(true);
-      expect(verifierSource(url, '2027-01-01', FICHES_LEGALITE).ok, url).toBe(false);
+      expect(verifierSource(url, '2026-12-31', FICHES_LEGALITE, 'referentiel').ok, url).toBe(true);
+      expect(verifierSource(url, '2027-01-01', FICHES_LEGALITE, 'referentiel').ok, url).toBe(false);
+      // Jamais comme source de prix.
+      expect(verifierSource(url, '2026-12-31', FICHES_LEGALITE).ok, url).toBe(false);
     }
   });
 

@@ -1188,7 +1188,7 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
     id: 'eambrosia',
     nom: 'eAmbrosia (registre européen des indications géographiques)',
     hotes: ['ec.europa.eu'],
-    perimetre: 'espagne',
+    perimetre: 'referentiel',
     editeur: 'Commission européenne',
     pays: 'UE',
     nature:
@@ -1233,7 +1233,7 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
     id: 'mapa',
     nom: 'MAPA (Ministerio de Agricultura, Pesca y Alimentación) : liste des DOP / IGP de vins',
     hotes: ['mapa.gob.es'],
-    perimetre: 'espagne',
+    perimetre: 'referentiel',
     editeur: 'Ministerio de Agricultura, Pesca y Alimentación',
     pays: 'ES',
     nature:

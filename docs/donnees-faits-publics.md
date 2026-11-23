@@ -267,6 +267,10 @@ autorisée ; les demandes d'accès sont suivies dans #195.
 | eAmbrosia (UE) | registre des AOP / IGP | `autorisé` : pas d'avis propre, son lien « Legal notice » mène à l'avis de la Commission (CC BY 4.0 ; décisions 2011/833/UE et C(2019) 1655, usage commercial compris), source citée | référentiel des DO (#196), relecture humaine (#69, #207) |
 | MAPA (Espagne) | liste des DOP / IGP de vins | `autorisé` : aviso legal, utilisation sans autorisation expresse en citant la source (Ley 37/2007, fins commerciales comprises) | terme traditionnel et communauté du référentiel des DO (#196), relecture humaine (#69, #207) |
 
+eAmbrosia et MAPA ont le périmètre `referentiel` (données de référence, aucun
+prix) : leur fiche n'admet jamais une ligne du jeu, même `autorisé` ; une page
+de prix de `ec.europa.eu` ou de `mapa.gob.es` serait refusée par `verifierSource`.
+
 Autres fiches : **eBay** `exclu` des cotes (licence API, section 9 :
 « Use eBay Content, either alone or in combination with third-party
 information, to suggest or model prices for items listed on eBay Site » ;
