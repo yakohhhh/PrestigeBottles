@@ -1,0 +1,545 @@
+{
+  "collecte": [],
+  "retraitsLegalite": [
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2026-09-15:lot-372:artadi-vina-el-pison:2002:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-sep-15-2026/gallery/lot/372/",
+      "wine": "Artadi Viña El Pisón 2002",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2023-12-05:lot-10:chateau-haut-brion:1989:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-05-2023/gallery/lot/10/",
+      "wine": "Château Haut-Brion 1989",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2026-09-15:lot-147:chateau-lafite-rothschild:1982:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-sep-15-2026/gallery/lot/147/",
+      "wine": "Château Lafite Rothschild 1982",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-12-03:lot-149-150:chateau-latour:2005:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-03-2024/gallery/lot/149/",
+      "wine": "Château Latour 2005",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-12-03:lot-152-153-154:chateau-latour:2005:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-03-2024/gallery/lot/152/",
+      "wine": "Château Latour 2005",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-03-05:lot-320:chateau-margaux:2005:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-mar-05-2024/gallery/lot/320/",
+      "wine": "Château Margaux 2005",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-12-03:lot-139-140-141:chateau-margaux:2005:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-03-2024/gallery/lot/139/",
+      "wine": "Château Margaux 2005",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-12-03:lot-142-143-144:chateau-margaux:2005:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-03-2024/gallery/lot/142/",
+      "wine": "Château Margaux 2005",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2026-09-15:lot-18:chateau-margaux:2005:double-magnum",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-sep-15-2026/gallery/lot/18/",
+      "wine": "Château Margaux 2005",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2023-12-05:lot-170:dominus:2013:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-05-2023/gallery/lot/170/",
+      "wine": "Dominus 2013",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-12-03:lot-45:dominus:2013:magnum",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-03-2024/gallery/lot/45/",
+      "wine": "Dominus 2013",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-12-03:lot-46:dominus:2013:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-03-2024/gallery/lot/46/",
+      "wine": "Dominus 2013",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2026-03-03:lot-1:dominus:2013:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-mar-03-2026/gallery/lot/1/",
+      "wine": "Dominus 2013",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2026-03-03:lot-2:dominus:2013:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-mar-03-2026/gallery/lot/2/",
+      "wine": "Dominus 2013",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2026-09-15:lot-160:dominus:2013:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-sep-15-2026/gallery/lot/160/",
+      "wine": "Dominus 2013",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-12-03:lot-42:harlan-estate:2007:magnum",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-03-2024/gallery/lot/42/",
+      "wine": "Harlan Estate 2007",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-06-04:lot-237:krug-grande-cuvee:nv:bouteille",
+      "url": "https://wine.waddingtons.ca/auction/fine-wine-jun-04-2024/gallery/lot/237/",
+      "wine": "Krug Grande Cuvée NV",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-06-04:lot-238:krug-grande-cuvee:nv:bouteille",
+      "url": "https://wine.waddingtons.ca/auction/fine-wine-jun-04-2024/gallery/lot/238/",
+      "wine": "Krug Grande Cuvée NV",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2025-09-16:lot-104:krug-grande-cuvee:nv:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-sep-16-2025/gallery/lot/104/",
+      "wine": "Krug Grande Cuvée NV",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2025-09-16:lot-105-106:krug-grande-cuvee:nv:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-sep-16-2025/gallery/lot/105/",
+      "wine": "Krug Grande Cuvée NV",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2025-09-16:lot-107:krug-grande-cuvee:nv:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-sep-16-2025/gallery/lot/107/",
+      "wine": "Krug Grande Cuvée NV",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-06-04:lot-239:louis-roederer-cristal:2008:bouteille",
+      "url": "https://wine.waddingtons.ca/auction/fine-wine-jun-04-2024/gallery/lot/239/",
+      "wine": "Louis Roederer Cristal 2008",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-06-04:lot-240:louis-roederer-cristal:2008:bouteille",
+      "url": "https://wine.waddingtons.ca/auction/fine-wine-jun-04-2024/gallery/lot/240",
+      "wine": "Louis Roederer Cristal 2008",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2023-12-05:lot-265-266:louis-roederer-cristal:2009:magnum",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-05-2023/gallery/lot/265/",
+      "wine": "Louis Roederer Cristal 2009",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2025-09-16:lot-320:louis-roederer-cristal:2009:magnum",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-sep-16-2025/gallery/lot/320/",
+      "wine": "Louis Roederer Cristal 2009",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-06-04:lot-241:louis-roederer-cristal:2012:bouteille",
+      "url": "https://wine.waddingtons.ca/auction/fine-wine-jun-04-2024/gallery/lot/241/",
+      "wine": "Louis Roederer Cristal 2012",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-06-04:lot-242:louis-roederer-cristal:2012:bouteille",
+      "url": "https://wine.waddingtons.ca/auction/fine-wine-jun-04-2024/gallery/lot/242/",
+      "wine": "Louis Roederer Cristal 2012",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-06-04:lot-243:louis-roederer-cristal:2012:bouteille",
+      "url": "https://wine.waddingtons.ca/auction/fine-wine-jun-04-2024/gallery/lot/243",
+      "wine": "Louis Roederer Cristal 2012",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-06-04:lot-244:louis-roederer-cristal:2012:bouteille",
+      "url": "https://wine.waddingtons.ca/auction/fine-wine-jun-04-2024/gallery/lot/244",
+      "wine": "Louis Roederer Cristal 2012",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-06-04:lot-245:louis-roederer-cristal:2012:bouteille",
+      "url": "https://wine.waddingtons.ca/auction/fine-wine-jun-04-2024/gallery/lot/245/",
+      "wine": "Louis Roederer Cristal 2012",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2023-12-05:lot-267:louis-roederer-cristal-rose:2012:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-05-2023/gallery/lot/267/",
+      "wine": "Louis Roederer Cristal Rosé 2012",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2023-12-05:lot-268-269:louis-roederer-cristal-rose:2012:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-05-2023/gallery/lot/268/",
+      "wine": "Louis Roederer Cristal Rosé 2012",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2025-12-02:lot-28:louis-roederer-cristal-rose:2012:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-02-2025/gallery/lot/28/",
+      "wine": "Louis Roederer Cristal Rosé 2012",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2025-12-02:lot-49:louis-roederer-cristal-rose:2012:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-02-2025/gallery/lot/49/",
+      "wine": "Louis Roederer Cristal Rosé 2012",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2026-03-03:lot-133-134-135:louis-roederer-cristal-rose:2012:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-mar-03-2026/gallery/lot/133/",
+      "wine": "Louis Roederer Cristal Rosé 2012",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2026-03-03:lot-136-137:louis-roederer-cristal-rose:2012:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-mar-03-2026/gallery/lot/136/",
+      "wine": "Louis Roederer Cristal Rosé 2012",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2025-09-16:lot-216:antinori-tignanello:2016:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-sep-16-2025/gallery/lot/216/",
+      "wine": "Antinori Tignanello 2016",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2026-03-03:lot-83:antinori-tignanello:2016:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-mar-03-2026/gallery/lot/83/",
+      "wine": "Antinori Tignanello 2016",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2026-06-02:lot-29:antinori-tignanello:2016:magnum",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-jun-02-2026/gallery/lot/29/",
+      "wine": "Antinori Tignanello 2016",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2026-06-02:lot-142:antinori-tignanello:2016:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-jun-02-2026/gallery/lot/142/",
+      "wine": "Antinori Tignanello 2016",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2026-09-15:lot-214:antinori-tignanello:2016:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-sep-15-2026/gallery/lot/214/",
+      "wine": "Antinori Tignanello 2016",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2023-12-05:lot-141:dom-perignon:1996:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-05-2023/gallery/lot/141/",
+      "wine": "Dom Pérignon 1996",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-06-04:lot-234:dom-perignon-p2:2002:bouteille",
+      "url": "https://wine.waddingtons.ca/auction/fine-wine-jun-04-2024/gallery/lot/234/",
+      "wine": "Dom Pérignon P2 2002",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-06-04:lot-235:dom-perignon-p2:2002:bouteille",
+      "url": "https://wine.waddingtons.ca/auction/fine-wine-jun-04-2024/gallery/lot/235/",
+      "wine": "Dom Pérignon P2 2002",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2026-06-02:lot-73:dom-perignon-p2:2002:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-jun-02-2026/gallery/lot/73/",
+      "wine": "Dom Pérignon P2 2002",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2021-06-01:lot-113:penfolds-grange:2006:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-jun-01-2021/gallery/lot/113/",
+      "wine": "Penfolds Grange 2006",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2023-12-05:lot-5:petrus:1990:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-05-2023/gallery/lot/5/",
+      "wine": "Petrus 1990",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2026-03-03:lot-7:petrus:2016:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-mar-03-2026/gallery/lot/7/",
+      "wine": "Petrus 2016",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2022-11-29:lot-43:screaming-eagle-cabernet-sauvignon:2001:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-nov-29-2022/gallery/lot/43/",
+      "wine": "Screaming Eagle Cabernet Sauvignon 2001",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-12-03:lot-43:screaming-eagle-cabernet-sauvignon:2008:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-03-2024/gallery/lot/43/",
+      "wine": "Screaming Eagle Cabernet Sauvignon 2008",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2025-12-02:lot-4:screaming-eagle-cabernet-sauvignon:2018:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-02-2025/gallery/lot/4/",
+      "wine": "Screaming Eagle Cabernet Sauvignon 2018",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-12-03:lot-44:screaming-eagle-cabernet-sauvignon:2020:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-03-2024/gallery/lot/44/",
+      "wine": "Screaming Eagle Cabernet Sauvignon 2020",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2025-06-03:lot-299:sassicaia:2014:magnum",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-jun-03-2025/print/",
+      "wine": "Sassicaia 2014",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2025-12-02:lot-182:sassicaia:2014:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-02-2025/gallery/lot/182/",
+      "wine": "Sassicaia 2014",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2026-03-03:lot-40:sassicaia:2014:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-mar-03-2026/gallery/lot/40/",
+      "wine": "Sassicaia 2014",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2023-12-05:lot-153:sassicaia:2015:magnum",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-05-2023/gallery/lot/153/",
+      "wine": "Sassicaia 2015",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2023-12-05:lot-237:sassicaia:2015:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-05-2023/gallery/lot/237/",
+      "wine": "Sassicaia 2015",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2025-09-16:lot-27-28:sassicaia:2015:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-sep-16-2025/gallery/lot/27/",
+      "wine": "Sassicaia 2015",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2025-12-02:lot-183:sassicaia:2015:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-02-2025/gallery/lot/183/",
+      "wine": "Sassicaia 2015",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2026-06-02:lot-32:sassicaia:2015:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-jun-02-2026/gallery/lot/32/",
+      "wine": "Sassicaia 2015",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2025-12-02:lot-184:sassicaia:2016:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-02-2025/gallery/lot/184/",
+      "wine": "Sassicaia 2016",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2026-03-03:lot-41:sassicaia:2016:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-mar-03-2026/gallery/lot/41/",
+      "wine": "Sassicaia 2016",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2026-06-02:lot-33:sassicaia:2016:magnum",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-jun-02-2026/gallery/lot/33/",
+      "wine": "Sassicaia 2016",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2026-06-02:lot-52:sassicaia:2016:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-jun-02-2026/gallery/lot/52/",
+      "wine": "Sassicaia 2016",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2026-09-15:lot-76:sassicaia:2016:magnum",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-sep-15-2026/gallery/lot/76/",
+      "wine": "Sassicaia 2016",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2023-12-05:lot-238:sassicaia:2017:magnum",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-05-2023/gallery/lot/238/",
+      "wine": "Sassicaia 2017",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2023-12-05:lot-239:sassicaia:2017:magnum",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-05-2023/gallery/lot/239/",
+      "wine": "Sassicaia 2017",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-12-03:lot-63:sassicaia:2017:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-03-2024/gallery/lot/63/",
+      "wine": "Sassicaia 2017",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2025-09-16:lot-81:sassicaia:2017:double-magnum",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-sep-16-2025/gallery/lot/81/",
+      "wine": "Sassicaia 2017",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2025-12-02:lot-185:sassicaia:2017:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-02-2025/gallery/lot/185/",
+      "wine": "Sassicaia 2017",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2026-03-03:lot-42:sassicaia:2017:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-mar-03-2026/gallery/lot/42/",
+      "wine": "Sassicaia 2017",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2023-06-06:lot-217:sassicaia:2018:magnum",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-jun-06-2023/gallery/lot/217/",
+      "wine": "Sassicaia 2018",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-12-03:lot-64:sassicaia:2018:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-03-2024/gallery/lot/64/",
+      "wine": "Sassicaia 2018",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2025-09-16:lot-19:sassicaia:2018:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-sep-16-2025/gallery/lot/19/",
+      "wine": "Sassicaia 2018",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2025-09-16:lot-245:sassicaia:2018:double-magnum",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-sep-16-2025/gallery/lot/245/",
+      "wine": "Sassicaia 2018",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2025-12-02:lot-186:sassicaia:2018:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-02-2025/gallery/lot/186/",
+      "wine": "Sassicaia 2018",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2023-12-05:lot-155:sassicaia:2019:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-05-2023/gallery/lot/155/",
+      "wine": "Sassicaia 2019",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-03-05:lot-312:sassicaia:2019:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-mar-05-2024/gallery/lot/312/",
+      "wine": "Sassicaia 2019",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-06-04:lot-274:sassicaia:2019:bouteille",
+      "url": "https://wine.waddingtons.ca/auction/fine-wine-jun-04-2024/gallery/lot/274/",
+      "wine": "Sassicaia 2019",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2025-12-02:lot-187:sassicaia:2019:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-02-2025/gallery/lot/187/",
+      "wine": "Sassicaia 2019",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-12-03:lot-65:sassicaia:2020:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-03-2024/gallery/lot/65/",
+      "wine": "Sassicaia 2020",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2026-03-03:lot-85:sassicaia:2020:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-mar-03-2026/gallery/lot/85/",
+      "wine": "Sassicaia 2020",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2026-06-02:lot-34:sassicaia:2020:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-jun-02-2026/gallery/lot/34/",
+      "wine": "Sassicaia 2020",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2025-12-02:lot-188:sassicaia:2021:double-magnum",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-02-2025/gallery/lot/188/",
+      "wine": "Sassicaia 2021",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2025-12-02:lot-189:sassicaia:2021:magnum",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-02-2025/gallery/lot/189/",
+      "wine": "Sassicaia 2021",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2025-12-02:lot-190:sassicaia:2021:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-dec-02-2025/gallery/lot/190/",
+      "wine": "Sassicaia 2021",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-03-05:lot-168:vega-sicilia-unico:2009:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-mar-05-2024/gallery/lot/168/",
+      "wine": "Vega Sicilia Único 2009",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2025-06-03:lot-282:vega-sicilia-unico:2009:magnum",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-jun-03-2025/print/",
+      "wine": "Vega Sicilia Único 2009",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-03-05:lot-169:vega-sicilia-valbuena-5:2014:bouteille",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-mar-05-2024/gallery/lot/169/",
+      "wine": "Vega Sicilia Valbuena 5º 2014",
+      "motif": "fiche waddingtons : à demander"
+    },
+    {
+      "external_ref": "waddington-s-toronto-vente-en-ligne:2024-03-05:lot-170:vega-sicilia-valbuena-5:2016:magnum",
+      "url": "https://www.waddingtons.ca/auction/fine-wine-mar-05-2024/gallery/lot/170/",
+      "wine": "Vega Sicilia Valbuena 5º 2016",
+      "motif": "fiche waddingtons : à demander"
+    }
+  ]
+}

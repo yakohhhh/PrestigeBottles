@@ -2,7 +2,6 @@
 
 import React, { useId, useState } from "react";
 import { BookOpen, ExternalLink, Grape, Hourglass, RefreshCw, SearchX, UtensilsCrossed } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DataNotice, EmptyState } from "@/components/dashboard/template-state";
@@ -14,14 +13,27 @@ import {
   type WineFlavorProfile,
   type WineProfile,
   type WineProfileCandidate,
+  type WineProfileLanguage,
 } from "@/lib/api";
 
 /**
  * Fiche du vin (grapeminds) d'une bouteille de cave : chargée une fois à
  * l'ouverture de la page, sans actualisation périodique ni au retour sur
  * l'onglet (chaque consultation coûte du quota grapeminds). Le membre peut
- * corriger le rapprochement en choisissant un autre candidat.
+ * corriger le rapprochement en choisissant un autre candidat. Un
+ * rapprochement incertain s'affiche « à confirmer » : nom du vin proposé,
+ * sans sa fiche, tant que le membre ne l'a pas confirmé ou corrigé (#220).
+ * Les textes sont demandés dans la langue de l'utilisateur.
  */
+
+const PROFILE_LANGUAGES: readonly WineProfileLanguage[] = ["fr", "en", "es", "de", "it", "pt"];
+
+/** Langue de l'utilisateur (attribut `lang` du document), `fr` par défaut. */
+export function userWineProfileLanguage(): WineProfileLanguage {
+  const raw = typeof document === "undefined" ? "" : document.documentElement.lang;
+  const code = raw.trim().slice(0, 2).toLowerCase();
+  return (PROFILE_LANGUAGES as readonly string[]).includes(code) ? (code as WineProfileLanguage) : "fr";
+}
 
 const COLOR_LABELS: Record<string, string> = {
   red: "Rouge",
@@ -182,20 +194,31 @@ function DrinkWindowBlock({
   );
 }
 
-export function WineProfileCard({ bottle, genericWindow }: { bottle: Bottle; genericWindow?: DrinkWindow | null }) {
+export function WineProfileCard({
+  bottle,
+  genericWindow,
+  lang: langProp,
+}: {
+  bottle: Bottle;
+  genericWindow?: DrinkWindow | null;
+  /** Langue des textes grapeminds ; par défaut celle du document (`fr`). */
+  lang?: WineProfileLanguage;
+}) {
   const selectId = useId();
   // Vin choisi par le membre et candidats de la recherche initiale (conservés pour pouvoir revenir).
   const [choice, setChoice] = useState<{ id: number; candidates: WineProfileCandidate[] } | null>(null);
   const appellation = bottle.appellation?.trim() || undefined;
+  const lang = langProp ?? userWineProfileLanguage();
 
   const query = useLiveQuery<WineProfile>({
-    key: `wine-profile:${bottle.nom}:${bottle.millesime}:${appellation ?? ""}:${choice?.id ?? ""}`,
+    key: `wine-profile:${bottle.nom}:${bottle.millesime}:${appellation ?? ""}:${choice?.id ?? ""}:${lang}`,
     fetcher: () =>
       fetchWineProfile({
         name: bottle.nom,
         vintage: bottle.millesime,
         ...(appellation ? { appellation } : {}),
         ...(choice ? { id: choice.id } : {}),
+        lang,
       }),
     // Quota grapeminds : un seul appel à l'ouverture, aucun rechargement automatique.
     pollMs: 0,
@@ -206,10 +229,18 @@ export function WineProfileCard({ bottle, genericWindow }: { bottle: Bottle; gen
   const candidates = choice?.candidates ?? profile?.candidates ?? [];
   const match = profile?.match ?? null;
 
+  // Rapprochement incertain : le vin proposé n'est jamais présenté comme celui de la bouteille.
+  const toConfirm = match?.confidence === "incertain";
+
   function choose(rawId: string) {
     const id = Number(rawId);
     if (!Number.isInteger(id) || id <= 0 || id === match?.id) return;
     setChoice({ id, candidates });
+  }
+
+  /** Le membre confirme le vin proposé : rechargé comme « choisi » (fiche et fenêtre déjà en cache serveur). */
+  function confirm() {
+    if (match) setChoice({ id: match.id, candidates });
   }
 
   const picker =
@@ -261,24 +292,38 @@ export function WineProfileCard({ bottle, genericWindow }: { bottle: Bottle; gen
         </>
       )}
 
-      {profile && profile.status === "ok" && match && (
+      {profile && profile.status === "ok" && match && toConfirm && (
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge className="border-gold/20 bg-gold/10 text-xs text-gold-muted">À confirmer</Badge>
+            <p className="text-sm text-charcoal">
+              Vin proposé : <span className="font-semibold">{match.displayName}</span>
+            </p>
+          </div>
+          <p className="mt-1 text-xs leading-relaxed text-slate">
+            {profile.message ??
+              "Rapprochement à confirmer : ce vin n'est peut-être pas celui de votre bouteille."}{" "}
+            Sa fiche n&apos;est affichée qu&apos;après votre confirmation.
+          </p>
+          <button
+            type="button"
+            onClick={confirm}
+            disabled={query.loading}
+            className="mt-3 inline-flex min-h-9 items-center justify-center rounded-full bg-wine px-4 text-xs font-medium text-white transition-colors hover:bg-wine-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine disabled:opacity-60"
+          >
+            C&apos;est bien ce vin
+          </button>
+          {picker}
+        </div>
+      )}
+
+      {profile && profile.status === "ok" && match && !toConfirm && (
         <div className="space-y-5">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-base font-semibold text-charcoal">{match.displayName}</p>
-              <Badge
-                className={cn(
-                  "text-xs",
-                  match.confidence === "incertain"
-                    ? "border-gold/20 bg-gold/10 text-gold-muted"
-                    : "border-green-200 bg-green-50 text-green-700",
-                )}
-              >
-                {match.confidence === "incertain"
-                  ? "Rapprochement incertain : vérifiez"
-                  : match.confidence === "choisi"
-                    ? "Vin choisi"
-                    : "Rapprochement probable"}
+              <Badge className="border-green-200 bg-green-50 text-xs text-green-700">
+                {match.confidence === "choisi" ? "Vin choisi" : "Rapprochement probable"}
               </Badge>
             </div>
             <p className="mt-1 text-xs text-slate">
@@ -306,9 +351,12 @@ export function WineProfileCard({ bottle, genericWindow }: { bottle: Bottle; gen
           {profile.description && (
             <div>
               <p className="text-sm leading-relaxed text-charcoal">{profile.description}</p>
-              {profile.contentLanguage && profile.contentLanguage !== "fr" && (
+              {profile.contentLanguage && profile.contentLanguage !== lang && (
                 <p className="mt-1 text-xs text-slate">
-                  Texte pas encore traduit en français par grapeminds : la traduction sera proposée lors d&apos;une prochaine consultation.
+                  {lang === "fr"
+                    ? "Texte pas encore traduit en français par grapeminds"
+                    : `Texte pas encore traduit dans votre langue (${lang}) par grapeminds`}
+                  {" "}: la traduction sera proposée lors d&apos;une prochaine consultation.
                 </p>
               )}
             </div>

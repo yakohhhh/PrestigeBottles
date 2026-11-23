@@ -1,0 +1,1742 @@
+{
+  "collecte": [
+    {
+      "file": "releve-2026-11-01.json",
+      "line": 1,
+      "reason": "source sans fiche de légalité valide : fiche systembolaget : refusé",
+      "wine": "Álvaro Palacios Finca Dofí",
+      "vintage": "2024",
+      "url": "https://www.systembolaget.se/produkt/vin/joh-jos-prum-wehlener-sonnenuhr-9459401/"
+    }
+  ],
+  "retraitsLegalite": [
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2026-10-12:lot-60:numanthia-termanthia:2006:bouteille",
+      "url": "https://www.straussart.co.za/auctions/lot/545-12-oct-2026/60",
+      "wine": "Numanthia Termanthia 2006",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2026-07-20:lot-183:muga-prado-enea-gran-reserva:2005:bouteille",
+      "url": "https://www.straussart.co.za/auctions/lot/521-20-jul-2026/183",
+      "wine": "Muga Prado Enea Gran Reserva 2005",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2026-07-20:lot-182:muga-prado-enea-gran-reserva:2009:bouteille",
+      "url": "https://www.straussart.co.za/auctions/lot/521-20-jul-2026/182",
+      "wine": "Muga Prado Enea Gran Reserva 2009",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2024-07-15:lot-232:muga-prado-enea-gran-reserva:2010:magnum",
+      "url": "https://www.straussart.co.za/auctions/lot/319-15-jul-2024/232",
+      "wine": "Muga Prado Enea Gran Reserva 2010",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2024-05-13:lot-161:alion:2007:bouteille",
+      "url": "https://www.straussart.co.za/auctions/lot/312-13-may-2024/161",
+      "wine": "Alión 2007",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2024-05-13:lot-160:alion:2009:bouteille",
+      "url": "https://www.straussart.co.za/auctions/lot/312-13-may-2024/160",
+      "wine": "Alión 2009",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2024-05-13:lot-159:alion:2011:bouteille",
+      "url": "https://www.straussart.co.za/auctions/lot/312-13-may-2024/159",
+      "wine": "Alión 2011",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2026-10-12:lot-61:alion:2014:bouteille",
+      "url": "https://www.straussart.co.za/auctions/lot/545-12-oct-2026/61",
+      "wine": "Alión 2014",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "hotel-des-ventes-bordeaux-quinconces-hdv-quinconces-bordeaux:2024-09-19:lot-61:chateau-angelus:1966:magnum",
+      "url": "https://hdv-quinconces.com/wp-content/uploads/2024/06/Resultats-vin.pdf",
+      "wine": "Château Angélus 1966",
+      "motif": "fiche hdv-bordeaux-quinconces : à demander"
+    },
+    {
+      "external_ref": "hotel-des-ventes-bordeaux-quinconces-hdv-quinconces-bordeaux:2024-09-19:lot-169:chateau-angelus:2003:bouteille",
+      "url": "https://hdv-quinconces.com/wp-content/uploads/2024/06/Resultats-vin.pdf",
+      "wine": "Château Angélus 2003",
+      "motif": "fiche hdv-bordeaux-quinconces : à demander"
+    },
+    {
+      "external_ref": "millon-les-salons-du-trocadero-5-avenue-d-eylau-paris-16e:2025-03-18:lot-480:chateau-ausone:1998:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3691-grands-vins-spiritueux/page7",
+      "wine": "Château Ausone 1998",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "millon-les-salons-du-trocadero-5-avenue-d-eylau-paris-16e:2025-03-18:lot-521:chateau-cos-d-estournel:2002:magnum",
+      "url": "https://www.millon.com/catalogue/vente3691-grands-vins-spiritueux/page7",
+      "wine": "Château Cos d'Estournel 2002",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "millon-au-corner-1-rue-rossini-paris-9e:2025-06-10:lot-3:chateau-d-yquem:1811:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3776-grands-vins-spiritueux-vins-dexception-collection-dyquem",
+      "wine": "Château d'Yquem 1811",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "millon-au-corner-1-rue-rossini-paris-9e:2025-06-10:lot-70:chateau-d-yquem:1945:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3776-grands-vins-spiritueux-vins-dexception-collection-dyquem/page2",
+      "wine": "Château d'Yquem 1945",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "millon-au-corner-1-rue-rossini-paris-9e:2025-06-10:lot-78:chateau-d-yquem:1955:magnum",
+      "url": "https://www.millon.com/catalogue/vente3776-grands-vins-spiritueux-vins-dexception-collection-dyquem/page2",
+      "wine": "Château d'Yquem 1955",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "hotel-des-ventes-bordeaux-quinconces-hdv-quinconces-bordeaux:2024-09-19:lot-162:chateau-d-yquem:1985:bouteille",
+      "url": "https://hdv-quinconces.com/wp-content/uploads/2024/06/Resultats-vin.pdf",
+      "wine": "Château d'Yquem 1985",
+      "motif": "fiche hdv-bordeaux-quinconces : à demander"
+    },
+    {
+      "external_ref": "millon-salle-vv-3-rue-rossini-paris-9e:2026-01-29:lot-109:chateau-d-yquem:1990:bouteille",
+      "url": "https://www.millon.com/catalogue/vente4095-grands-vins-collections/page3",
+      "wine": "Château d'Yquem 1990",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "hotel-des-ventes-bordeaux-quinconces-hdv-quinconces-bordeaux:2024-09-19:lot-163:chateau-d-yquem:1999:bouteille",
+      "url": "https://hdv-quinconces.com/wp-content/uploads/2024/06/Resultats-vin.pdf",
+      "wine": "Château d'Yquem 1999",
+      "motif": "fiche hdv-bordeaux-quinconces : à demander"
+    },
+    {
+      "external_ref": "millon-au-corner-1-rue-rossini-paris-9e:2025-06-10:lot-93-1:chateau-d-yquem:2005:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3776-grands-vins-spiritueux-vins-dexception-collection-dyquem/page2",
+      "wine": "Château d'Yquem 2005",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "millon-au-corner-1-rue-rossini-paris-9e:2025-06-10:lot-92-1:chateau-d-yquem:2007:double-magnum",
+      "url": "https://www.millon.com/catalogue/vente3776-grands-vins-spiritueux-vins-dexception-collection-dyquem/page2",
+      "wine": "Château d'Yquem 2007",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "zachys-restaurant-manhatta-new-york:2022-11-11:a-winemaker-s-cellar:chateau-ducru-beaucaillou:1961:bouteille",
+      "url": "https://auction.zachys.com/awinemakerscellar",
+      "wine": "Château Ducru-Beaucaillou 1961",
+      "motif": "fiche zachys : à demander"
+    },
+    {
+      "external_ref": "millon-les-salons-du-trocadero-paris-16e:2025-01-14:lot-544:chateau-ducru-beaucaillou:2010:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3538-grands-vins-spiritueux-baijiu-whisky/page9",
+      "wine": "Château Ducru-Beaucaillou 2010",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-etats-unis-ville-non-precisee:2023-09-07:monumental-cellar-vente-d-un-collectionn:chateau-figeac:1982:imperiale",
+      "url": "https://www.decanter.com/wine-news/petrus-collection-helps-sothebys-auction-hit-9-3m-sales-in-us-511173",
+      "wine": "Château Figeac 1982",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "zachys-the-pool-new-york:2025-09-19:the-jacqueline-de-rothschild-piatigorsky:chateau-haut-brion:1899:bouteille",
+      "url": "https://auction.zachys.com/Zachysshattersrecords",
+      "wine": "Château Haut-Brion 1899",
+      "motif": "fiche zachys : à demander"
+    },
+    {
+      "external_ref": "zachys-the-pool-new-york:2025-09-19:the-jacqueline-de-rothschild-piatigorsky:chateau-haut-brion:1899:bouteille:2",
+      "url": "https://auction.zachys.com/Zachysshattersrecords",
+      "wine": "Château Haut-Brion 1899",
+      "motif": "fiche zachys : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-paris:2026-10-01:vente-chateau-haut-brion-vins-des-chais-:chateau-haut-brion:1935:magnum",
+      "url": "https://www.decanter.com/wine/bordeaux/historic-chateau-haut-brion-auction-back-to-1935-hits-eur3-4m/",
+      "wine": "Château Haut-Brion 1935",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-new-york:2026-04-17:immortal-vintages-200-years-of-bordeaux:chateau-haut-brion:1959:jeroboam",
+      "url": "https://www.decanter.com/wine-news/lafite-1870-magnums-smash-estimates-in-immortal-bordeaux-auction/",
+      "wine": "Château Haut-Brion 1959",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-paris:2026-10-01:vente-chateau-haut-brion-vins-des-chais-:chateau-haut-brion:1961:bouteille",
+      "url": "https://www.decanter.com/wine/bordeaux/historic-chateau-haut-brion-auction-back-to-1935-hits-eur3-4m/",
+      "wine": "Château Haut-Brion 1961",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "hotel-des-ventes-bordeaux-quinconces-hdv-quinconces-bordeaux:2024-09-19:lot-9:chateau-haut-brion:1966:bouteille",
+      "url": "https://hdv-quinconces.com/wp-content/uploads/2024/06/Resultats-vin.pdf",
+      "wine": "Château Haut-Brion 1966",
+      "motif": "fiche hdv-bordeaux-quinconces : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-paris:2026-10-01:vente-chateau-haut-brion-vins-des-chais-:chateau-haut-brion:1982:double-magnum",
+      "url": "https://www.decanter.com/wine/bordeaux/historic-chateau-haut-brion-auction-back-to-1935-hits-eur3-4m/",
+      "wine": "Château Haut-Brion 1982",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "millon-les-salons-du-trocadero-5-avenue-d-eylau-paris-16e:2025-03-18:lot-559:chateau-haut-brion:2015:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3691-grands-vins-spiritueux/page8",
+      "wine": "Château Haut-Brion 2015",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "sotheby-s:2024-11-07:chateau-la-mission-haut-brion-vins-des-c:chateau-la-mission-haut-brion:1983:double-magnum",
+      "url": "https://www.thedrinksbusiness.com/2024/11/chateau-la-mission-haut-brion-auction-tops-estimate-to-achieve-1-5-million/",
+      "wine": "Château La Mission Haut-Brion 1983",
+      "motif": "fiche the-drinks-business : à demander"
+    },
+    {
+      "external_ref": "sotheby-s:2024-11-07:chateau-la-mission-haut-brion-vins-des-c:chateau-la-mission-haut-brion:1986:imperiale",
+      "url": "https://www.thedrinksbusiness.com/2024/11/chateau-la-mission-haut-brion-auction-tops-estimate-to-achieve-1-5-million/",
+      "wine": "Château La Mission Haut-Brion 1986",
+      "motif": "fiche the-drinks-business : à demander"
+    },
+    {
+      "external_ref": "sotheby-s:2024-11-07:chateau-la-mission-haut-brion-vins-des-c:chateau-la-mission-haut-brion:1990:bouteille",
+      "url": "https://www.thedrinksbusiness.com/2024/11/chateau-la-mission-haut-brion-auction-tops-estimate-to-achieve-1-5-million/",
+      "wine": "Château La Mission Haut-Brion 1990",
+      "motif": "fiche the-drinks-business : à demander"
+    },
+    {
+      "external_ref": "sotheby-s:2024-11-07:chateau-la-mission-haut-brion-vins-des-c:chateau-la-mission-haut-brion:1990:magnum",
+      "url": "https://www.thedrinksbusiness.com/2024/11/chateau-la-mission-haut-brion-auction-tops-estimate-to-achieve-1-5-million/",
+      "wine": "Château La Mission Haut-Brion 1990",
+      "motif": "fiche the-drinks-business : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-new-york:2026-04-17:immortal-vintages-200-years-of-bordeaux:chateau-lafite-rothschild:1865:bouteille",
+      "url": "https://www.decanter.com/wine-news/lafite-1870-magnums-smash-estimates-in-immortal-bordeaux-auction/",
+      "wine": "Château Lafite Rothschild 1865",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-hong-kong-mandarin-oriental:2010-10-29:vente-chateau-lafite-rothschild-ex-chate:chateau-lafite-rothschild:1869:bouteille",
+      "url": "https://www.winespectator.com/webfeature/show/id/44102",
+      "wine": "Château Lafite Rothschild 1869",
+      "motif": "fiche wine-spectator : à demander"
+    },
+    {
+      "external_ref": "zachys-the-pool-new-york:2025-09-19:lot-2092:chateau-lafite-rothschild:1869:magnum",
+      "url": "https://auction.zachys.com/Zachysshattersrecords",
+      "wine": "Château Lafite Rothschild 1869",
+      "motif": "fiche zachys : à demander"
+    },
+    {
+      "external_ref": "zachys-the-pool-new-york:2025-09-19:lot-2093:chateau-lafite-rothschild:1869:magnum",
+      "url": "https://auction.zachys.com/Zachysshattersrecords",
+      "wine": "Château Lafite Rothschild 1869",
+      "motif": "fiche zachys : à demander"
+    },
+    {
+      "external_ref": "zachys-the-pool-new-york:2025-09-19:lot-2094:chateau-lafite-rothschild:1869:magnum",
+      "url": "https://auction.zachys.com/Zachysshattersrecords",
+      "wine": "Château Lafite Rothschild 1869",
+      "motif": "fiche zachys : à demander"
+    },
+    {
+      "external_ref": "zachys-the-pool-new-york:2025-09-19:lot-2096:chateau-lafite-rothschild:1870:bouteille",
+      "url": "https://auction.zachys.com/Zachysshattersrecords",
+      "wine": "Château Lafite Rothschild 1870",
+      "motif": "fiche zachys : à demander"
+    },
+    {
+      "external_ref": "zachys-the-pool-new-york:2025-09-19:lot-2097:chateau-lafite-rothschild:1870:bouteille",
+      "url": "https://auction.zachys.com/Zachysshattersrecords",
+      "wine": "Château Lafite Rothschild 1870",
+      "motif": "fiche zachys : à demander"
+    },
+    {
+      "external_ref": "zachys-the-pool-new-york:2025-09-19:lot-2098:chateau-lafite-rothschild:1870:magnum",
+      "url": "https://auction.zachys.com/Zachysshattersrecords",
+      "wine": "Château Lafite Rothschild 1870",
+      "motif": "fiche zachys : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-new-york:2026-04-17:immortal-vintages-200-years-of-bordeaux:chateau-lafite-rothschild:1870:magnum",
+      "url": "https://www.decanter.com/wine-news/lafite-1870-magnums-smash-estimates-in-immortal-bordeaux-auction/",
+      "wine": "Château Lafite Rothschild 1870",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-new-york:2026-04-17:immortal-vintages-200-years-of-bordeaux:chateau-lafite-rothschild:1870:magnum:2",
+      "url": "https://www.decanter.com/wine-news/lafite-1870-magnums-smash-estimates-in-immortal-bordeaux-auction/",
+      "wine": "Château Lafite Rothschild 1870",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "zachys-the-pool-new-york:2025-09-19:lot-2112:chateau-lafite-rothschild:1878:double-magnum",
+      "url": "https://auction.zachys.com/Zachysshattersrecords",
+      "wine": "Château Lafite Rothschild 1878",
+      "motif": "fiche zachys : à demander"
+    },
+    {
+      "external_ref": "zachys-restaurant-manhatta-new-york:2022-11-11:a-winemaker-s-cellar:chateau-lafite-rothschild:1959:bouteille",
+      "url": "https://auction.zachys.com/awinemakerscellar",
+      "wine": "Château Lafite Rothschild 1959",
+      "motif": "fiche zachys : à demander"
+    },
+    {
+      "external_ref": "christie-s-londres:2022-12-01:finest-and-rarest-wines-spirits:chateau-lafite-rothschild:1959:bouteille",
+      "url": "https://thedrinksbusiness.com/?p=555169",
+      "wine": "Château Lafite Rothschild 1959",
+      "motif": "fiche the-drinks-business : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-new-york:2026-04-17:immortal-vintages-200-years-of-bordeaux:chateau-lafite-rothschild:1959:imperiale",
+      "url": "https://www.decanter.com/wine-news/lafite-1870-magnums-smash-estimates-in-immortal-bordeaux-auction/",
+      "wine": "Château Lafite Rothschild 1959",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "millon-salle-vv-3-rue-rossini-paris-9e:2026-01-29:lot-118:chateau-lafite-rothschild:1961:double-magnum",
+      "url": "https://www.millon.com/catalogue/vente4095-grands-vins-collections/page3",
+      "wine": "Château Lafite Rothschild 1961",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-etats-unis-ville-non-precisee:2023-09-07:monumental-cellar-vente-d-un-collectionn:chateau-lafite-rothschild:1982:imperiale",
+      "url": "https://www.decanter.com/wine-news/petrus-collection-helps-sothebys-auction-hit-9-3m-sales-in-us-511173",
+      "wine": "Château Lafite Rothschild 1982",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "hotel-des-ventes-bordeaux-quinconces-hdv-quinconces-bordeaux:2024-09-19:lot-168:chateau-lafite-rothschild:1999:bouteille",
+      "url": "https://hdv-quinconces.com/wp-content/uploads/2024/06/Resultats-vin.pdf",
+      "wine": "Château Lafite Rothschild 1999",
+      "motif": "fiche hdv-bordeaux-quinconces : à demander"
+    },
+    {
+      "external_ref": "millon-les-salons-du-trocadero-5-avenue-d-eylau-paris-16e:2025-03-18:lot-499:chateau-lafite-rothschild:1999:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3691-grands-vins-spiritueux/page7",
+      "wine": "Château Lafite Rothschild 1999",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "millon-les-salons-du-trocadero-paris-16e:2025-01-14:lot-562:chateau-lafite-rothschild:2015:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3538-grands-vins-spiritueux-baijiu-whisky/page9",
+      "wine": "Château Lafite Rothschild 2015",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "millon-les-salons-du-trocadero-paris-16e:2025-01-14:lot-417:chateau-lafleur:1989:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3538-grands-vins-spiritueux-baijiu-whisky/page7",
+      "wine": "Château Lafleur 1989",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "zachys-the-pool-new-york:2025-09-19:lot-2030:chateau-latour:1900:bouteille",
+      "url": "https://auction.zachys.com/Zachysshattersrecords",
+      "wine": "Château Latour 1900",
+      "motif": "fiche zachys : à demander"
+    },
+    {
+      "external_ref": "zachys-the-pool-new-york:2025-09-19:lot-2037:chateau-latour:1900:magnum",
+      "url": "https://auction.zachys.com/Zachysshattersrecords",
+      "wine": "Château Latour 1900",
+      "motif": "fiche zachys : à demander"
+    },
+    {
+      "external_ref": "zachys-the-pool-new-york:2025-09-19:lot-2039:chateau-latour:1900:magnum",
+      "url": "https://auction.zachys.com/Zachysshattersrecords",
+      "wine": "Château Latour 1900",
+      "motif": "fiche zachys : à demander"
+    },
+    {
+      "external_ref": "christie-s-londres-king-street:2024-06-07:a-legacy-preserved-the-last-treasures-of:chateau-latour:1961:magnum",
+      "url": "https://www.thedrinksbusiness.com/2024/06/christies-sells-1945-clos-de-tart-grand-cru-bottles-for-14x-estimate/",
+      "wine": "Château Latour 1961",
+      "motif": "fiche the-drinks-business : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-new-york:2026-04-17:immortal-vintages-200-years-of-bordeaux:chateau-latour:1961:magnum",
+      "url": "https://www.decanter.com/wine-news/lafite-1870-magnums-smash-estimates-in-immortal-bordeaux-auction/",
+      "wine": "Château Latour 1961",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "millon-salle-vv-3-rue-rossini-paris-9e:2026-01-29:lot-129:chateau-latour:1978:bouteille",
+      "url": "https://www.millon.com/catalogue/vente4095-grands-vins-collections/page3",
+      "wine": "Château Latour 1978",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "hotel-des-ventes-bordeaux-quinconces-hdv-quinconces-bordeaux:2024-09-19:lot-170:chateau-latour:1979:bouteille",
+      "url": "https://hdv-quinconces.com/wp-content/uploads/2024/06/Resultats-vin.pdf",
+      "wine": "Château Latour 1979",
+      "motif": "fiche hdv-bordeaux-quinconces : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-etats-unis-ville-non-precisee:2023-09-07:monumental-cellar-vente-d-un-collectionn:chateau-latour:1982:imperiale",
+      "url": "https://www.decanter.com/wine-news/petrus-collection-helps-sothebys-auction-hit-9-3m-sales-in-us-511173",
+      "wine": "Château Latour 1982",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "millon-les-salons-du-trocadero-5-avenue-d-eylau-paris-16e:2025-03-18:lot-415:chateau-latour:1987:magnum",
+      "url": "https://www.millon.com/catalogue/vente3691-grands-vins-spiritueux/page6",
+      "wine": "Château Latour 1987",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "hotel-des-ventes-bordeaux-quinconces-hdv-quinconces-bordeaux:2024-09-19:lot-130:chateau-leoville-las-cases:1975:bouteille",
+      "url": "https://hdv-quinconces.com/wp-content/uploads/2024/06/Resultats-vin.pdf",
+      "wine": "Château Léoville Las Cases 1975",
+      "motif": "fiche hdv-bordeaux-quinconces : à demander"
+    },
+    {
+      "external_ref": "millon-les-salons-du-trocadero-paris-16e:2025-01-14:lot-498:chateau-leoville-las-cases:1999:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3538-grands-vins-spiritueux-baijiu-whisky/page8",
+      "wine": "Château Léoville Las Cases 1999",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "hotel-des-ventes-bordeaux-quinconces-hdv-quinconces-bordeaux:2024-09-19:lot-30:chateau-lynch-bages:1966:bouteille",
+      "url": "https://hdv-quinconces.com/wp-content/uploads/2024/06/Resultats-vin.pdf",
+      "wine": "Château Lynch-Bages 1966",
+      "motif": "fiche hdv-bordeaux-quinconces : à demander"
+    },
+    {
+      "external_ref": "hotel-des-ventes-bordeaux-quinconces-hdv-quinconces-bordeaux:2024-09-19:lot-19:chateau-lynch-bages:1987:bouteille",
+      "url": "https://hdv-quinconces.com/wp-content/uploads/2024/06/Resultats-vin.pdf",
+      "wine": "Château Lynch-Bages 1987",
+      "motif": "fiche hdv-bordeaux-quinconces : à demander"
+    },
+    {
+      "external_ref": "christie-s-londres-king-street:2024-06-07:a-legacy-preserved-the-last-treasures-of:chateau-margaux:1929:magnum",
+      "url": "https://www.decanter.com/wine-news/rare-bordeaux-wines-christies-avery-cellar-auction-532262",
+      "wine": "Château Margaux 1929",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "millon-salle-vv-3-rue-rossini-paris-9e:2026-01-29:lot-149:chateau-margaux:1990:bouteille",
+      "url": "https://www.millon.com/catalogue/vente4095-grands-vins-collections/page3",
+      "wine": "Château Margaux 1990",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "millon-les-salons-du-trocadero-5-avenue-d-eylau-paris-16e:2025-03-18:lot-501:chateau-margaux:1999:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3691-grands-vins-spiritueux/page7",
+      "wine": "Château Margaux 1999",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "zachys-restaurant-manhatta-new-york:2022-11-11:a-winemaker-s-cellar:chateau-mouton-rothschild:1945:bouteille",
+      "url": "https://auction.zachys.com/awinemakerscellar",
+      "wine": "Château Mouton Rothschild 1945",
+      "motif": "fiche zachys : à demander"
+    },
+    {
+      "external_ref": "millon-les-salons-du-trocadero-5-avenue-d-eylau-paris-16e:2025-03-18:lot-502:chateau-mouton-rothschild:1999:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3691-grands-vins-spiritueux/page7",
+      "wine": "Château Mouton Rothschild 1999",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "millon-les-salons-du-trocadero-paris-16e:2025-01-14:lot-571:chateau-mouton-rothschild:2016:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3538-grands-vins-spiritueux-baijiu-whisky/page9",
+      "wine": "Château Mouton Rothschild 2016",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-new-york:2026-04-17:immortal-vintages-200-years-of-bordeaux:chateau-palmer:1961:double-magnum",
+      "url": "https://www.decanter.com/wine-news/lafite-1870-magnums-smash-estimates-in-immortal-bordeaux-auction/",
+      "wine": "Château Palmer 1961",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "hotel-des-ventes-bordeaux-quinconces-hdv-quinconces-bordeaux:2024-09-19:lot-186:chateau-palmer:1989:bouteille",
+      "url": "https://hdv-quinconces.com/wp-content/uploads/2024/06/Resultats-vin.pdf",
+      "wine": "Château Palmer 1989",
+      "motif": "fiche hdv-bordeaux-quinconces : à demander"
+    },
+    {
+      "external_ref": "millon-les-salons-du-trocadero-5-avenue-d-eylau-paris-16e:2025-03-18:lot-525:chateau-palmer:2002:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3691-grands-vins-spiritueux/page7",
+      "wine": "Château Palmer 2002",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-new-york:2026-04-17:immortal-vintages-200-years-of-bordeaux:chateau-pichon-longueville-comtesse-de-lalande:1982:double-magnum",
+      "url": "https://www.winespectator.com/articles/sotheby-s-auction-lafite-rothschild-glamis-castle",
+      "wine": "Château Pichon Longueville Comtesse de Lalande 1982",
+      "motif": "fiche wine-spectator : à demander"
+    },
+    {
+      "external_ref": "millon-les-salons-du-trocadero-paris-16e:2025-01-14:lot-490:chateau-pichon-longueville-comtesse-de-lalande:1998:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3538-grands-vins-spiritueux-baijiu-whisky/page8",
+      "wine": "Château Pichon Longueville Comtesse de Lalande 1998",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "acker-hong-kong:2026-06-06:lot-530:chateau-rayas-chateauneuf-du-pape:2000:bouteille",
+      "url": "https://macaubusiness.com/packed-room-welcomes-comte-louis-michel-liger-belair-for-historic-bicentennial-offering/",
+      "wine": "Château Rayas Châteauneuf-du-Pape 2000",
+      "motif": "fiche macau-business : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-new-york:2026-04-17:immortal-vintages-200-years-of-bordeaux:chateau-trotanoy:1921:magnum",
+      "url": "https://www.decanter.com/wine-news/lafite-1870-magnums-smash-estimates-in-immortal-bordeaux-auction/",
+      "wine": "Château Trotanoy 1921",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "millon-les-salons-du-trocadero-paris-16e:2025-01-14:lot-240:domaine-armand-rousseau-chambertin:1988:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3538-grands-vins-spiritueux-baijiu-whisky/page4",
+      "wine": "Domaine Armand Rousseau Chambertin 1988",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "millon-les-salons-du-trocadero-paris-16e:2025-01-14:lot-245:domaine-armand-rousseau-chambertin:1991:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3538-grands-vins-spiritueux-baijiu-whisky/page4",
+      "wine": "Domaine Armand Rousseau Chambertin 1991",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "millon-les-salons-du-trocadero-paris-16e:2025-01-14:lot-256:domaine-armand-rousseau-chambertin:1996:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3538-grands-vins-spiritueux-baijiu-whisky/page4",
+      "wine": "Domaine Armand Rousseau Chambertin 1996",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-beaune-couvent-des-cordeliers:2024-07-02:live-in-the-vines-the-epicurean-s-atlas-:domaine-armand-rousseau-chambertin-clos-de-beze:1990:bouteille",
+      "url": "https://www.decanter.com/wine-news/burgundy-wine-auction-breaks-eight-world-records-533837/",
+      "wine": "Domaine Armand Rousseau Chambertin-Clos de Bèze 1990",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-beaune-couvent-des-cordeliers:2024-07-02:live-in-the-vines-the-epicurean-s-atlas-:domaine-armand-rousseau-gevrey-chambertin-premier-cru-clos-saint-jacques:2010:bouteille",
+      "url": "https://www.decanter.com/wine-news/burgundy-wine-auction-breaks-eight-world-records-533837/",
+      "wine": "Domaine Armand Rousseau Gevrey-Chambertin Premier Cru Clos Saint-Jacques 2010",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "bonhams-vente-en-ligne-londres:2026-04-30:the-legendary-cellar-of-hostellerie-jero:domaine-coche-dury-corton-charlemagne:2009:bouteille",
+      "url": "https://www.thedrinksbusiness.com/2026/05/remarkable-wine-collection-from-hostellerie-jerome-raises-us6-37-million-at-auction/",
+      "wine": "Domaine Coche-Dury Corton-Charlemagne 2009",
+      "motif": "fiche the-drinks-business : à demander"
+    },
+    {
+      "external_ref": "millon-salle-vv-3-rue-rossini-paris-9e:2026-01-29:lot-61:domaine-de-la-romanee-conti-echezeaux:1997:bouteille",
+      "url": "https://www.millon.com/catalogue/vente4095-grands-vins-collections/page2",
+      "wine": "Domaine de la Romanée-Conti Échezeaux 1997",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "millon-les-salons-du-trocadero-paris-16e:2025-01-14:lot-266:domaine-de-la-romanee-conti-echezeaux:2000:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3538-grands-vins-spiritueux-baijiu-whisky/page5",
+      "wine": "Domaine de la Romanée-Conti Échezeaux 2000",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-beaune-couvent-des-cordeliers:2024-07-02:live-in-the-vines-the-epicurean-s-atlas-:domaine-de-la-romanee-conti-echezeaux:2005:bouteille",
+      "url": "https://www.decanter.com/wine-news/burgundy-wine-auction-breaks-eight-world-records-533837/",
+      "wine": "Domaine de la Romanée-Conti Échezeaux 2005",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-hong-kong:2025-09-10:the-majestic-cellar-of-dr-albert-yeung:domaine-de-la-romanee-conti-echezeaux:2006:bouteille",
+      "url": "https://www.thedrinksbusiness.com/2025/09/albert-yeung-wine-sale-smashes-high-estimate-at-sothebys/",
+      "wine": "Domaine de la Romanée-Conti Échezeaux 2006",
+      "motif": "fiche the-drinks-business : à demander"
+    },
+    {
+      "external_ref": "acker-hong-kong:2026-06-06:lot-652:domaine-de-la-romanee-conti-grands-echezeaux:1988:bouteille",
+      "url": "https://macaubusiness.com/packed-room-welcomes-comte-louis-michel-liger-belair-for-historic-bicentennial-offering/",
+      "wine": "Domaine de la Romanée-Conti Grands-Échezeaux 1988",
+      "motif": "fiche macau-business : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-hong-kong:2023-11-25:the-epicurean-s-atlas-the-encyclopaedic-:domaine-de-la-romanee-conti-la-tache:1971:magnum",
+      "url": "https://www.thedrinksbusiness.com/2023/11/first-tranche-of-pierre-chens-ultimate-wine-collection-achieves-us16-8-million-at-auction/",
+      "wine": "Domaine de la Romanée-Conti La Tâche 1971",
+      "motif": "fiche the-drinks-business : à demander"
+    },
+    {
+      "external_ref": "acker-new-york:2026-03-28:acker-la-paulee-auction-2026:domaine-de-la-romanee-conti-la-tache:1971:mathusalem",
+      "url": "https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/",
+      "wine": "Domaine de la Romanée-Conti La Tâche 1971",
+      "motif": "fiche wineinvestment : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-hong-kong:2024-08-06:the-masterpiece-collection-a-grand-europ:domaine-de-la-romanee-conti-la-tache:1979:double-magnum",
+      "url": "https://www.decanter.com/wine-news/high-profile-burgundy-auction-generates-more-than-5m-535912/",
+      "wine": "Domaine de la Romanée-Conti La Tâche 1979",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-beaune-couvent-des-cordeliers:2024-07-02:live-in-the-vines-the-epicurean-s-atlas-:domaine-de-la-romanee-conti-la-tache:1990:bouteille",
+      "url": "https://www.decanter.com/wine-news/burgundy-wine-auction-breaks-eight-world-records-533837/",
+      "wine": "Domaine de la Romanée-Conti La Tâche 1990",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "acker-delaware:2026-04-17:the-devine-collection:domaine-de-la-romanee-conti-la-tache:1990:mathusalem",
+      "url": "https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/",
+      "wine": "Domaine de la Romanée-Conti La Tâche 1990",
+      "motif": "fiche wineinvestment : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-new-york:2026-09-16:finest-rarest-wines:domaine-de-la-romanee-conti-la-tache:1990:mathusalem",
+      "url": "https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/",
+      "wine": "Domaine de la Romanée-Conti La Tâche 1990",
+      "motif": "fiche wineinvestment : à demander"
+    },
+    {
+      "external_ref": "acker-new-york:2026-03-28:acker-la-paulee-auction-2026:domaine-de-la-romanee-conti-la-tache:1999:mathusalem",
+      "url": "https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/",
+      "wine": "Domaine de la Romanée-Conti La Tâche 1999",
+      "motif": "fiche wineinvestment : à demander"
+    },
+    {
+      "external_ref": "acker-new-york:2026-03-28:lot-3139:domaine-de-la-romanee-conti-la-tache:1999:double-magnum",
+      "url": "https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/",
+      "wine": "Domaine de la Romanée-Conti La Tâche 1999",
+      "motif": "fiche wineinvestment : à demander"
+    },
+    {
+      "external_ref": "acker-new-york:2026-03-28:lot-3140-3141:domaine-de-la-romanee-conti-la-tache:1999:double-magnum",
+      "url": "https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/",
+      "wine": "Domaine de la Romanée-Conti La Tâche 1999",
+      "motif": "fiche wineinvestment : à demander"
+    },
+    {
+      "external_ref": "acker-hong-kong:2026-06-06:lot-614:domaine-de-la-romanee-conti-la-tache:1999:bouteille",
+      "url": "https://macaubusiness.com/packed-room-welcomes-comte-louis-michel-liger-belair-for-historic-bicentennial-offering/",
+      "wine": "Domaine de la Romanée-Conti La Tâche 1999",
+      "motif": "fiche macau-business : à demander"
+    },
+    {
+      "external_ref": "millon-salle-vv-3-rue-rossini-paris-9e:2026-01-29:lot-66:domaine-de-la-romanee-conti-la-tache:2000:bouteille",
+      "url": "https://www.millon.com/catalogue/vente4095-grands-vins-collections/page2",
+      "wine": "Domaine de la Romanée-Conti La Tâche 2000",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "acker-hong-kong:2026-01-24:acker-cxiv:domaine-de-la-romanee-conti-la-tache:2002:mathusalem",
+      "url": "https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/",
+      "wine": "Domaine de la Romanée-Conti La Tâche 2002",
+      "motif": "fiche wineinvestment : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-beaune-couvent-des-cordeliers:2024-07-02:live-in-the-vines-the-epicurean-s-atlas-:domaine-de-la-romanee-conti-la-tache:2005:magnum",
+      "url": "https://www.decanter.com/wine-news/burgundy-wine-auction-breaks-eight-world-records-533837/",
+      "wine": "Domaine de la Romanée-Conti La Tâche 2005",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "millon-salle-vv-3-rue-rossini-paris-9e:2026-01-29:lot-68:domaine-de-la-romanee-conti-la-tache:2005:bouteille",
+      "url": "https://www.millon.com/catalogue/vente4095-grands-vins-collections/page2",
+      "wine": "Domaine de la Romanée-Conti La Tâche 2005",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "millon-salle-vv-3-rue-rossini-paris-9e:2026-01-29:lot-79:domaine-de-la-romanee-conti-la-tache:2010:bouteille",
+      "url": "https://www.millon.com/catalogue/vente4095-grands-vins-collections/page2",
+      "wine": "Domaine de la Romanée-Conti La Tâche 2010",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "acker-hong-kong:2026-01-24:acker-cxiv:domaine-de-la-romanee-conti-montrachet:2000:mathusalem",
+      "url": "https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/",
+      "wine": "Domaine de la Romanée-Conti Montrachet 2000",
+      "motif": "fiche wineinvestment : à demander"
+    },
+    {
+      "external_ref": "acker-hong-kong:2026-06-06:lot-664:domaine-de-la-romanee-conti-montrachet:2001:mathusalem",
+      "url": "https://macaubusiness.com/packed-room-welcomes-comte-louis-michel-liger-belair-for-historic-bicentennial-offering/",
+      "wine": "Domaine de la Romanée-Conti Montrachet 2001",
+      "motif": "fiche macau-business : à demander"
+    },
+    {
+      "external_ref": "acker-hong-kong:2026-01-24:acker-cxiv:domaine-de-la-romanee-conti-montrachet:2004:mathusalem",
+      "url": "https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/",
+      "wine": "Domaine de la Romanée-Conti Montrachet 2004",
+      "motif": "fiche wineinvestment : à demander"
+    },
+    {
+      "external_ref": "acker-hong-kong:2026-06-06:lot-493a:domaine-de-la-romanee-conti-richebourg:1990:magnum",
+      "url": "https://macaubusiness.com/packed-room-welcomes-comte-louis-michel-liger-belair-for-historic-bicentennial-offering/",
+      "wine": "Domaine de la Romanée-Conti Richebourg 1990",
+      "motif": "fiche macau-business : à demander"
+    },
+    {
+      "external_ref": "acker-hong-kong:2026-06-06:lot-494:domaine-de-la-romanee-conti-richebourg:1990:double-magnum",
+      "url": "https://macaubusiness.com/packed-room-welcomes-comte-louis-michel-liger-belair-for-historic-bicentennial-offering/",
+      "wine": "Domaine de la Romanée-Conti Richebourg 1990",
+      "motif": "fiche macau-business : à demander"
+    },
+    {
+      "external_ref": "acker-hong-kong:2026-06-06:lot-615:domaine-de-la-romanee-conti-richebourg:1991:bouteille",
+      "url": "https://macaubusiness.com/packed-room-welcomes-comte-louis-michel-liger-belair-for-historic-bicentennial-offering/",
+      "wine": "Domaine de la Romanée-Conti Richebourg 1991",
+      "motif": "fiche macau-business : à demander"
+    },
+    {
+      "external_ref": "acker-hong-kong:2026-06-06:lot-495:domaine-de-la-romanee-conti-richebourg:1997:bouteille",
+      "url": "https://macaubusiness.com/packed-room-welcomes-comte-louis-michel-liger-belair-for-historic-bicentennial-offering/",
+      "wine": "Domaine de la Romanée-Conti Richebourg 1997",
+      "motif": "fiche macau-business : à demander"
+    },
+    {
+      "external_ref": "millon-au-corner-1-rue-rossini-paris-9e:2025-06-10:lot-238:domaine-de-la-romanee-conti-richebourg:2000:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3776-grands-vins-spiritueux-vins-dexception-collection-dyquem/page4",
+      "wine": "Domaine de la Romanée-Conti Richebourg 2000",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "acker-hong-kong:2026-06-06:lot-496:domaine-de-la-romanee-conti-richebourg:2004:bouteille",
+      "url": "https://macaubusiness.com/packed-room-welcomes-comte-louis-michel-liger-belair-for-historic-bicentennial-offering/",
+      "wine": "Domaine de la Romanée-Conti Richebourg 2004",
+      "motif": "fiche macau-business : à demander"
+    },
+    {
+      "external_ref": "acker-vente-americaine-de-septembre:2026-09-09:acker-september-u-s-auction:domaine-de-la-romanee-conti-romanee-conti:1942:bouteille",
+      "url": "https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/",
+      "wine": "Domaine de la Romanée-Conti Romanée-Conti 1942",
+      "motif": "fiche wineinvestment : à demander"
+    },
+    {
+      "external_ref": "acker-new-york:2026-03-28:acker-la-paulee-auction-2026:domaine-de-la-romanee-conti-romanee-conti:1943:bouteille",
+      "url": "https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/",
+      "wine": "Domaine de la Romanée-Conti Romanée-Conti 1943",
+      "motif": "fiche wineinvestment : à demander"
+    },
+    {
+      "external_ref": "acker-new-york-marea-retransmis:2026-03-28:acker-la-paulee-auction-2026:domaine-de-la-romanee-conti-romanee-conti:1945:bouteille",
+      "url": "https://www.businesswire.com/news/home/20260330007067/en/Acker-Makes-History-with-Sale-of-Worlds-Most-Expensive-Bottle-of-Wine-Ever-Sold-at-Auction",
+      "wine": "Domaine de la Romanée-Conti Romanée-Conti 1945",
+      "motif": "fiche business-wire : à demander"
+    },
+    {
+      "external_ref": "acker-new-york:2026-03-28:acker-la-paulee-auction-2026:domaine-de-la-romanee-conti-romanee-conti:1971:magnum",
+      "url": "https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/",
+      "wine": "Domaine de la Romanée-Conti Romanée-Conti 1971",
+      "motif": "fiche wineinvestment : à demander"
+    },
+    {
+      "external_ref": "christie-s-hong-kong:2026-10-10:the-cellar-of-the-hon-henry-tang:domaine-de-la-romanee-conti-romanee-conti:1971:magnum",
+      "url": "https://www.thedrinksbusiness.com/2026/10/henry-tangs-wine-collection-raises-5m-at-christies-hong-kong-auction/",
+      "wine": "Domaine de la Romanée-Conti Romanée-Conti 1971",
+      "motif": "fiche the-drinks-business : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-hong-kong:2020-10-04:finest-rarest-wines-and-spirits:domaine-de-la-romanee-conti-romanee-conti:1982:bouteille",
+      "url": "https://www.sothebys.com/en/press/sothebys-wines-two-day-sales-series-in-hong-kong?locale=de",
+      "wine": "Domaine de la Romanée-Conti Romanée-Conti 1982",
+      "motif": "fiche sothebys : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-hong-kong:2024-08-06:the-masterpiece-collection-a-grand-europ:domaine-de-la-romanee-conti-romanee-conti:1983:mathusalem",
+      "url": "https://www.decanter.com/wine-news/high-profile-burgundy-auction-generates-more-than-5m-535912/",
+      "wine": "Domaine de la Romanée-Conti Romanée-Conti 1983",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "millon-au-corner-1-rue-rossini-paris-9e:2025-06-10:lot-230:domaine-de-la-romanee-conti-romanee-conti:1988:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3776-grands-vins-spiritueux-vins-dexception-collection-dyquem/lot230-romanee-conti",
+      "wine": "Domaine de la Romanée-Conti Romanée-Conti 1988",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-hong-kong:2024-08-06:the-masterpiece-collection-a-grand-europ:domaine-de-la-romanee-conti-romanee-conti:1989:bouteille",
+      "url": "https://www.decanter.com/wine-news/high-profile-burgundy-auction-generates-more-than-5m-535912/",
+      "wine": "Domaine de la Romanée-Conti Romanée-Conti 1989",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-hong-kong:2020-10-03:wines-from-the-cellar-of-joseph-lau:domaine-de-la-romanee-conti-romanee-conti:1990:bouteille",
+      "url": "https://www.sothebys.com/en/press/sothebys-wines-two-day-sales-series-in-hong-kong?locale=de",
+      "wine": "Domaine de la Romanée-Conti Romanée-Conti 1990",
+      "motif": "fiche sothebys : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-hong-kong:2024-08-06:the-masterpiece-collection-a-grand-europ:domaine-de-la-romanee-conti-romanee-conti:1991:bouteille",
+      "url": "https://www.decanter.com/wine-news/high-profile-burgundy-auction-generates-more-than-5m-535912/",
+      "wine": "Domaine de la Romanée-Conti Romanée-Conti 1991",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "acker-new-york:2026-03-28:acker-la-paulee-auction-2026:domaine-de-la-romanee-conti-romanee-conti:1996:mathusalem",
+      "url": "https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/",
+      "wine": "Domaine de la Romanée-Conti Romanée-Conti 1996",
+      "motif": "fiche wineinvestment : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-hong-kong:2025-09-10:the-majestic-cellar-of-dr-albert-yeung:domaine-de-la-romanee-conti-romanee-conti:1997:magnum",
+      "url": "https://www.thedrinksbusiness.com/2025/09/albert-yeung-wine-sale-smashes-high-estimate-at-sothebys/",
+      "wine": "Domaine de la Romanée-Conti Romanée-Conti 1997",
+      "motif": "fiche the-drinks-business : à demander"
+    },
+    {
+      "external_ref": "christie-s-new-york-rockefeller-center:2025-06-13:the-cellar-of-william-i-koch-the-great-a:domaine-de-la-romanee-conti-romanee-conti:1999:magnum",
+      "url": "https://www.decanter.com/wine-news/billionaire-bill-kochs-wine-cellar-fetches-record-28-8m-at-auction-559466/",
+      "wine": "Domaine de la Romanée-Conti Romanée-Conti 1999",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "christie-s-new-york-rockefeller-center:2025-06-13:the-cellar-of-william-i-koch-the-great-a:domaine-de-la-romanee-conti-romanee-conti:1999:mathusalem",
+      "url": "https://www.decanter.com/wine-news/billionaire-bill-kochs-wine-cellar-fetches-record-28-8m-at-auction-559466/",
+      "wine": "Domaine de la Romanée-Conti Romanée-Conti 1999",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "hart-davis-hart-chicago-live-stream:2026-03-13:finest-rarest-wines:domaine-de-la-romanee-conti-romanee-conti:1999:double-magnum",
+      "url": "https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/",
+      "wine": "Domaine de la Romanée-Conti Romanée-Conti 1999",
+      "motif": "fiche wineinvestment : à demander"
+    },
+    {
+      "external_ref": "acker-new-york:2026-03-28:acker-la-paulee-auction-2026:domaine-de-la-romanee-conti-romanee-conti:1999:bouteille",
+      "url": "https://www.thedrinksbusiness.com/2026/04/bottle-of-1945-drc-sells-for-us812500-setting-new-world-record/",
+      "wine": "Domaine de la Romanée-Conti Romanée-Conti 1999",
+      "motif": "fiche the-drinks-business : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-hong-kong:2024-08-06:the-masterpiece-collection-a-grand-europ:domaine-de-la-romanee-conti-romanee-conti:2000:double-magnum",
+      "url": "https://www.decanter.com/wine-news/high-profile-burgundy-auction-generates-more-than-5m-535912/",
+      "wine": "Domaine de la Romanée-Conti Romanée-Conti 2000",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "acker-hong-kong:2026-01-24:acker-cxiv:domaine-de-la-romanee-conti-romanee-conti:2000:double-magnum",
+      "url": "https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/",
+      "wine": "Domaine de la Romanée-Conti Romanée-Conti 2000",
+      "motif": "fiche wineinvestment : à demander"
+    },
+    {
+      "external_ref": "acker-hong-kong:2026-01-24:acker-cxiv:domaine-de-la-romanee-conti-romanee-conti:2006:mathusalem",
+      "url": "https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/",
+      "wine": "Domaine de la Romanée-Conti Romanée-Conti 2006",
+      "motif": "fiche wineinvestment : à demander"
+    },
+    {
+      "external_ref": "millon-salle-vv-3-rue-rossini-paris-9e:2026-01-29:lot-80:domaine-de-la-romanee-conti-romanee-conti:2010:bouteille",
+      "url": "https://www.millon.com/catalogue/vente4095-grands-vins-collections/page2",
+      "wine": "Domaine de la Romanée-Conti Romanée-Conti 2010",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "acker-hong-kong:2026-06-06:lot-498:domaine-de-la-romanee-conti-romanee-saint-vivant:2002:bouteille",
+      "url": "https://macaubusiness.com/packed-room-welcomes-comte-louis-michel-liger-belair-for-historic-bicentennial-offering/",
+      "wine": "Domaine de la Romanée-Conti Romanée-Saint-Vivant 2002",
+      "motif": "fiche macau-business : à demander"
+    },
+    {
+      "external_ref": "christie-s-new-york-rockefeller-center:2025-06-13:the-cellar-of-william-i-koch-the-great-a:domaine-georges-roumier-bonnes-mares:1985:magnum",
+      "url": "https://www.decanter.com/wine-news/billionaire-bill-kochs-wine-cellar-fetches-record-28-8m-at-auction-559466/",
+      "wine": "Domaine Georges Roumier Bonnes-Mares 1985",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "acker-hong-kong:2026-06-06:lot-575:domaine-georges-roumier-bonnes-mares:2021:magnum",
+      "url": "https://macaubusiness.com/packed-room-welcomes-comte-louis-michel-liger-belair-for-historic-bicentennial-offering/",
+      "wine": "Domaine Georges Roumier Bonnes-Mares 2021",
+      "motif": "fiche macau-business : à demander"
+    },
+    {
+      "external_ref": "christie-s-new-york-rockefeller-center:2025-06-13:the-cellar-of-william-i-koch-the-great-a:domaine-georges-roumier-chambolle-musigny-premier-cru-les-amoureuses:1985:magnum",
+      "url": "https://www.decanter.com/wine-news/billionaire-bill-kochs-wine-cellar-fetches-record-28-8m-at-auction-559466/",
+      "wine": "Domaine Georges Roumier Chambolle-Musigny Premier Cru Les Amoureuses 1985",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "christie-s-new-york-rockefeller-center:2025-06-13:the-cellar-of-william-i-koch-the-great-a:domaine-leroy-musigny:1999:bouteille",
+      "url": "https://www.decanter.com/wine-news/billionaire-bill-kochs-wine-cellar-fetches-record-28-8m-at-auction-559466/",
+      "wine": "Domaine Leroy Musigny 1999",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "acker-hong-kong:2026-06-06:lot-583:domaine-leroy-musigny:2002:bouteille",
+      "url": "https://macaubusiness.com/packed-room-welcomes-comte-louis-michel-liger-belair-for-historic-bicentennial-offering/",
+      "wine": "Domaine Leroy Musigny 2002",
+      "motif": "fiche macau-business : à demander"
+    },
+    {
+      "external_ref": "bonhams-hong-kong:2025-11-22:the-legendary-cellar-of-hostellerie-jero:domaine-leroy-musigny:2009:bouteille",
+      "url": "https://www.thedrinksbusiness.com/2025/11/bonhams-hostellerie-jerome-wine-sale-achieves-hk25-9m/",
+      "wine": "Domaine Leroy Musigny 2009",
+      "motif": "fiche the-drinks-business : à demander"
+    },
+    {
+      "external_ref": "hart-davis-hart-chicago-live-stream:2026-05-15:a-celebration-of-burgundy:domaine-leroy-musigny:2015:bouteille",
+      "url": "https://www.wineinvestment.com/learn/insights/the-20-most-expensive-wines-sold-at-auction-in-2026-so-far/",
+      "wine": "Domaine Leroy Musigny 2015",
+      "motif": "fiche wineinvestment : à demander"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2024-05-13:lot-147:flor-de-pingus:2010:bouteille",
+      "url": "https://www.straussart.co.za/auctions/lot/312-13-may-2024/147",
+      "wine": "Flor de Pingus 2010",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "strauss-co-afrique-du-sud:2021-09-27:lot-634:egon-muller-scharzhofberger-riesling-spatlese:2011:bouteille",
+      "url": "https://straussart.co.za/auctions/lot/27-sep-2021/634",
+      "wine": "Egon Müller Scharzhofberger Riesling Spätlese 2011",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2026-07-20:lot-162:la-rioja-alta-gran-reserva-904:2004:magnum",
+      "url": "https://www.straussart.co.za/auctions/lot/521-20-jul-2026/162",
+      "wine": "La Rioja Alta Gran Reserva 904 2004",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2026-10-12:lot-55:la-rioja-alta-gran-reserva-904:2009:bouteille",
+      "url": "https://www.straussart.co.za/auctions/lot/545-12-oct-2026/55",
+      "wine": "La Rioja Alta Gran Reserva 904 2009",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2026-07-20:lot-159:la-rioja-alta-gran-reserva-904:2010:bouteille",
+      "url": "https://www.straussart.co.za/auctions/lot/521-20-jul-2026/159",
+      "wine": "La Rioja Alta Gran Reserva 904 2010",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2026-07-20:lot-160:la-rioja-alta-gran-reserva-904:2010:bouteille",
+      "url": "https://www.straussart.co.za/auctions/lot/521-20-jul-2026/160",
+      "wine": "La Rioja Alta Gran Reserva 904 2010",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2026-07-20:lot-161:la-rioja-alta-gran-reserva-904:2010:bouteille",
+      "url": "https://www.straussart.co.za/auctions/lot/521-20-jul-2026/161",
+      "wine": "La Rioja Alta Gran Reserva 904 2010",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "christie-s-londres:2022-12-01:finest-and-rarest-wines-spirits:le-pin:2018:bouteille",
+      "url": "https://thedrinksbusiness.com/?p=555169",
+      "wine": "Le Pin 2018",
+      "motif": "fiche the-drinks-business : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-paris:2024-06-20:the-ultimate-champagnes:louis-roederer-cristal:1961:magnum",
+      "url": "https://www.decanter.com/wine-news/sothebys-ultimate-champagne-auction-sales-533248/",
+      "wine": "Louis Roederer Cristal 1961",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "millon-au-corner-1-rue-rossini-paris-9e:2025-06-10:lot-96:louis-roederer-cristal:1999:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3776-grands-vins-spiritueux-vins-dexception-collection-dyquem/page2",
+      "wine": "Louis Roederer Cristal 1999",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "millon-les-salons-du-trocadero-5-avenue-d-eylau-paris-16e:2025-03-18:lot-63:louis-roederer-cristal:2000:magnum",
+      "url": "https://www.millon.com/catalogue/vente3691-grands-vins-spiritueux/page2",
+      "wine": "Louis Roederer Cristal 2000",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "millon-les-salons-du-trocadero-5-avenue-d-eylau-paris-16e:2025-03-18:lot-70:louis-roederer-cristal:2002:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3691-grands-vins-spiritueux/page2",
+      "wine": "Louis Roederer Cristal 2002",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2024-09-09:lot-28:louis-roederer-cristal:2005:bouteille",
+      "url": "https://www.straussart.co.za/auctions/lot/327-9-sep-2024/28",
+      "wine": "Louis Roederer Cristal 2005",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2025-09-15:lot-71:louis-roederer-cristal:2005:bouteille",
+      "url": "https://www.straussart.co.za/auctions/lot/412-15-sep-2025/71",
+      "wine": "Louis Roederer Cristal 2005",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2024-09-09:lot-26:louis-roederer-cristal:2008:bouteille",
+      "url": "https://www.straussart.co.za/auctions/lot/327-9-sep-2024/26",
+      "wine": "Louis Roederer Cristal 2008",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2024-09-09:lot-27:louis-roederer-cristal:2008:bouteille",
+      "url": "https://www.straussart.co.za/auctions/lot/327-9-sep-2024/27",
+      "wine": "Louis Roederer Cristal 2008",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2026-07-20:lot-176:marques-de-murrieta-castillo-ygay-gran-reserva-especial:2010:bouteille",
+      "url": "https://www.straussart.co.za/auctions/lot/521-20-jul-2026/176",
+      "wine": "Marqués de Murrieta Castillo Ygay Gran Reserva Especial 2010",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "millon-les-salons-du-trocadero-5-avenue-d-eylau-paris-16e:2025-03-18:lot-3:dom-perignon:1988:magnum",
+      "url": "https://www.millon.com/catalogue/vente3691-grands-vins-spiritueux",
+      "wine": "Dom Pérignon 1988",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2025-09-15:lot-67:dom-perignon:1996:bouteille",
+      "url": "https://www.straussart.co.za/auctions/lot/412-15-sep-2025/67",
+      "wine": "Dom Pérignon 1996",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2025-09-15:lot-66:dom-perignon:2000:bouteille",
+      "url": "https://www.straussart.co.za/auctions/lot/412-15-sep-2025/66",
+      "wine": "Dom Pérignon 2000",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2023-08-28:lot-227:penfolds-grange:1986:bouteille",
+      "url": "https://straussart.co.za/auctions/lot/28-aug-2023-wine/227",
+      "wine": "Penfolds Grange 1986",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2023-08-28:lot-245:penfolds-grange:1990:bouteille",
+      "url": "https://straussart.co.za/auctions/lot/28-aug-2023-wine/245",
+      "wine": "Penfolds Grange 1990",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2023-08-28:lot-247:penfolds-grange:1990:magnum",
+      "url": "https://straussart.co.za/auctions/lot/28-aug-2023-wine/247",
+      "wine": "Penfolds Grange 1990",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "sotheby-s-etats-unis-ville-non-precisee:2023-09-07:monumental-cellar-vente-d-un-collectionn:petrus:1924:bouteille",
+      "url": "https://www.decanter.com/wine-news/petrus-collection-helps-sothebys-auction-hit-9-3m-sales-in-us-511173",
+      "wine": "Petrus 1924",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-etats-unis-ville-non-precisee:2023-09-07:monumental-cellar-vente-d-un-collectionn:petrus:1947:bouteille",
+      "url": "https://www.decanter.com/wine-news/petrus-collection-helps-sothebys-auction-hit-9-3m-sales-in-us-511173",
+      "wine": "Petrus 1947",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-etats-unis-ville-non-precisee:2023-09-07:monumental-cellar-vente-d-un-collectionn:petrus:1959:magnum",
+      "url": "https://www.decanter.com/wine-news/petrus-collection-helps-sothebys-auction-hit-9-3m-sales-in-us-511173",
+      "wine": "Petrus 1959",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-etats-unis-ville-non-precisee:2023-09-07:monumental-cellar-vente-d-un-collectionn:petrus:1961:bouteille",
+      "url": "https://www.decanter.com/wine-news/petrus-collection-helps-sothebys-auction-hit-9-3m-sales-in-us-511173",
+      "wine": "Petrus 1961",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "millon-salle-vv-3-rue-rossini-paris-9e:2026-01-29:lot-137:petrus:1982:bouteille",
+      "url": "https://www.millon.com/catalogue/vente4095-grands-vins-collections/page3",
+      "wine": "Petrus 1982",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "zachys-restaurant-manhatta-new-york:2022-11-11:a-winemaker-s-cellar:petrus:1989:imperiale",
+      "url": "https://auction.zachys.com/awinemakerscellar",
+      "wine": "Petrus 1989",
+      "motif": "fiche zachys : à demander"
+    },
+    {
+      "external_ref": "millon-les-salons-du-trocadero-5-avenue-d-eylau-paris-16e:2025-03-18:lot-429:petrus:1989:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3691-grands-vins-spiritueux/page6",
+      "wine": "Petrus 1989",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "zachys-restaurant-manhatta-new-york:2022-11-11:a-winemaker-s-cellar:petrus:1990:imperiale",
+      "url": "https://auction.zachys.com/awinemakerscellar",
+      "wine": "Petrus 1990",
+      "motif": "fiche zachys : à demander"
+    },
+    {
+      "external_ref": "christie-s-londres-king-street:2024-06-07:a-legacy-preserved-the-last-treasures-of:petrus:1990:bouteille",
+      "url": "https://www.thedrinksbusiness.com/2024/06/christies-sells-1945-clos-de-tart-grand-cru-bottles-for-14x-estimate/",
+      "wine": "Petrus 1990",
+      "motif": "fiche the-drinks-business : à demander"
+    },
+    {
+      "external_ref": "millon-salle-vv-3-rue-rossini-paris-9e:2026-01-29:lot-151:petrus:1990:bouteille",
+      "url": "https://www.millon.com/catalogue/vente4095-grands-vins-collections/page3",
+      "wine": "Petrus 1990",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "millon-salle-vv-3-rue-rossini-paris-9e:2026-01-29:lot-157:petrus:1995:double-magnum",
+      "url": "https://www.millon.com/catalogue/vente4095-grands-vins-collections/lot157-petrus",
+      "wine": "Petrus 1995",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "hotel-des-ventes-bordeaux-quinconces-hdv-quinconces-bordeaux:2024-09-19:lot-165:petrus:1997:bouteille",
+      "url": "https://hdv-quinconces.com/wp-content/uploads/2024/06/Resultats-vin.pdf",
+      "wine": "Petrus 1997",
+      "motif": "fiche hdv-bordeaux-quinconces : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-etats-unis-ville-non-precisee:2023-09-07:monumental-cellar-vente-d-un-collectionn:petrus:1998:double-magnum",
+      "url": "https://www.decanter.com/wine-news/petrus-collection-helps-sothebys-auction-hit-9-3m-sales-in-us-511173",
+      "wine": "Petrus 1998",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "christie-s-londres:2022-12-01:finest-and-rarest-wines-spirits:petrus:2000:bouteille",
+      "url": "https://thedrinksbusiness.com/?p=555169",
+      "wine": "Petrus 2000",
+      "motif": "fiche the-drinks-business : à demander"
+    },
+    {
+      "external_ref": "millon-les-salons-du-trocadero-paris-16e:2025-01-14:lot-508:petrus:2000:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3538-grands-vins-spiritueux-baijiu-whisky/page8",
+      "wine": "Petrus 2000",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "millon-au-corner-1-rue-rossini-paris-9e:2025-06-10:lot-421:petrus:2006:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3776-grands-vins-spiritueux-vins-dexception-collection-dyquem/lot421-petrus",
+      "wine": "Petrus 2006",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "millon-les-salons-du-trocadero-paris-16e:2025-01-14:lot-557:petrus:2011:bouteille",
+      "url": "https://www.millon.com/catalogue/vente3538-grands-vins-spiritueux-baijiu-whisky/page9",
+      "wine": "Petrus 2011",
+      "motif": "fiche millon : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-etats-unis-ville-non-precisee:2023-09-07:monumental-cellar-vente-d-un-collectionn:petrus:2015:double-magnum",
+      "url": "https://www.decanter.com/wine-news/petrus-collection-helps-sothebys-auction-hit-9-3m-sales-in-us-511173",
+      "wine": "Petrus 2015",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-paris:2024-06-20:lot-21:salon-blanc-de-blancs-le-mesnil:1983:magnum",
+      "url": "https://www.decanter.com/wine-news/sothebys-ultimate-champagne-auction-sales-533248/",
+      "wine": "Salon Blanc de Blancs Le Mesnil 1983",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-paris:2024-06-20:lot-19:salon-blanc-de-blancs-le-mesnil:1988:magnum",
+      "url": "https://www.decanter.com/wine-news/sothebys-ultimate-champagne-auction-sales-533248/",
+      "wine": "Salon Blanc de Blancs Le Mesnil 1988",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "sotheby-s-paris:2024-06-20:lot-17:salon-blanc-de-blancs-le-mesnil:1990:magnum",
+      "url": "https://www.decanter.com/wine-news/sothebys-ultimate-champagne-auction-sales-533248/",
+      "wine": "Salon Blanc de Blancs Le Mesnil 1990",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2025-09-15:lot-77:salon-blanc-de-blancs-le-mesnil:1990:bouteille",
+      "url": "https://www.straussart.co.za/auctions/lot/412-15-sep-2025/77",
+      "wine": "Salon Blanc de Blancs Le Mesnil 1990",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "sotheby-s-paris:2024-06-20:lot-15:salon-blanc-de-blancs-le-mesnil:1996:bouteille",
+      "url": "https://www.decanter.com/wine-news/sothebys-ultimate-champagne-auction-sales-533248/",
+      "wine": "Salon Blanc de Blancs Le Mesnil 1996",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2024-09-09:lot-34-35:salon-blanc-de-blancs-le-mesnil:1996:bouteille",
+      "url": "https://www.straussart.co.za/auctions/lot/327-9-sep-2024/34",
+      "wine": "Salon Blanc de Blancs Le Mesnil 1996",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "sotheby-s-paris:2024-06-20:the-ultimate-champagnes:taittinger-comtes-de-champagne-blanc-de-blancs:1996:bouteille",
+      "url": "https://www.decanter.com/wine-news/sothebys-ultimate-champagne-auction-sales-533248/",
+      "wine": "Taittinger Comtes de Champagne Blanc de Blancs 1996",
+      "motif": "fiche decanter : à demander"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2024-05-13:lot-164:vega-sicilia-unico-reserva-especial:nv:bouteille",
+      "url": "https://www.straussart.co.za/auctions/lot/312-13-may-2024/164",
+      "wine": "Vega Sicilia Único Reserva Especial NV",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2026-10-12:lot-63:vega-sicilia-valbuena-5:2009:bouteille",
+      "url": "https://www.straussart.co.za/auctions/lot/545-12-oct-2026/63",
+      "wine": "Vega Sicilia Valbuena 5º 2009",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "strauss-co-vente-en-ligne-afrique-du-sud:2026-10-12:lot-62:vega-sicilia-valbuena-5:2010:bouteille",
+      "url": "https://www.straussart.co.za/auctions/lot/545-12-oct-2026/62",
+      "wine": "Vega Sicilia Valbuena 5º 2010",
+      "motif": "fiche strauss-co : refusé"
+    },
+    {
+      "external_ref": "liv-ex:2024-07-12:vente:chateau-lafite-rothschild:2019:bouteille",
+      "url": "https://liv-ex.com/?p=59466",
+      "wine": "Château Lafite Rothschild 2019",
+      "motif": "fiche liv-ex-blog : à demander"
+    },
+    {
+      "external_ref": "liv-ex:2024-07-12:vente:chateau-lafite-rothschild:2019:bouteille:2",
+      "url": "https://liv-ex.com/?p=59466",
+      "wine": "Château Lafite Rothschild 2019",
+      "motif": "fiche liv-ex-blog : à demander"
+    },
+    {
+      "external_ref": "liv-ex:2025-01-15:vente:chateau-lafite-rothschild:2021:bouteille",
+      "url": "https://liv-ex.com/?p=60535",
+      "wine": "Château Lafite Rothschild 2021",
+      "motif": "fiche liv-ex-blog : à demander"
+    },
+    {
+      "external_ref": "liv-ex:2026-03-20:vente:chateau-lafite-rothschild:2023:bouteille",
+      "url": "https://www.liv-ex.com/talking-trade-20th-of-march-us-wines-claim-15-of-trade-value-asian-buying-spikes/",
+      "wine": "Château Lafite Rothschild 2023",
+      "motif": "fiche liv-ex-blog : à demander"
+    },
+    {
+      "external_ref": "liv-ex:2024-07-05:vente:chateau-latour:2010:bouteille",
+      "url": "https://www.liv-ex.com/?p=59431",
+      "wine": "Château Latour 2010",
+      "motif": "fiche liv-ex-blog : à demander"
+    },
+    {
+      "external_ref": "liv-ex:2026-07-31:vente:chateau-margaux:2005:bouteille",
+      "url": "https://www.liv-ex.com/what-happened-in-fine-wine-this-week-burgundy-retains-top-spot-as-summer-trading-slows/",
+      "wine": "Château Margaux 2005",
+      "motif": "fiche liv-ex-blog : à demander"
+    },
+    {
+      "external_ref": "liv-ex:2024-02-23:vente:chateau-margaux:2017:bouteille",
+      "url": "https://liv-ex.com/?p=58359",
+      "wine": "Château Margaux 2017",
+      "motif": "fiche liv-ex-blog : à demander"
+    },
+    {
+      "external_ref": "liv-ex:2026-05-08:vente:le-pin:2023:bouteille",
+      "url": "https://www.liv-ex.com/talking-trade-8th-of-may-trade-levels-down-overall-us-buyers-holding-strongest/",
+      "wine": "Le Pin 2023",
+      "motif": "fiche liv-ex-blog : à demander"
+    },
+    {
+      "external_ref": "liv-ex:2024-06-19:vente:antinori-tignanello:2016:bouteille",
+      "url": "https://liv-ex.com/?p=59373",
+      "wine": "Antinori Tignanello 2016",
+      "motif": "fiche liv-ex-blog : à demander"
+    },
+    {
+      "external_ref": "liv-ex:2024-10-04:vente:dom-perignon:2015:bouteille",
+      "url": "https://liv-ex.com/?p=59940",
+      "wine": "Dom Pérignon 2015",
+      "motif": "fiche liv-ex-blog : à demander"
+    },
+    {
+      "external_ref": "liv-ex:2025-12-05:vente:opus-one:2021:bouteille",
+      "url": "https://www.liv-ex.com/talking-trade-5th-december-petrus-the-top-traded-producer-as-champagne-trade-picks-up/",
+      "wine": "Opus One 2021",
+      "motif": "fiche liv-ex-blog : à demander"
+    },
+    {
+      "external_ref": "liv-ex:2026-03-13:vente:petrus:1970:bouteille",
+      "url": "https://www.liv-ex.com/talking-trade-16th-of-march-burgundy-takes-the-lead-drc-top-traded-overall/",
+      "wine": "Petrus 1970",
+      "motif": "fiche liv-ex-blog : à demander"
+    },
+    {
+      "external_ref": "liv-ex:2024-07-05:vente:petrus:1995:magnum",
+      "url": "https://www.liv-ex.com/?p=59431",
+      "wine": "Petrus 1995",
+      "motif": "fiche liv-ex-blog : à demander"
+    },
+    {
+      "external_ref": "liv-ex:2026-04-17:vente:petrus:2016:bouteille",
+      "url": "https://www.liv-ex.com/talking-trade-17th-of-april-us-uk-and-eu-buyers-all-ceded-ground-to-asian-buyers-who-claimed-18-0-of-traded-value/",
+      "wine": "Petrus 2016",
+      "motif": "fiche liv-ex-blog : à demander"
+    },
+    {
+      "external_ref": "liv-ex:2025-11-28:vente:petrus:2022:bouteille",
+      "url": "https://www.liv-ex.com/bordeaux-maintains-a-healthy-advantage-with-mouton-rothschild-the-top-traded-producer/",
+      "wine": "Petrus 2022",
+      "motif": "fiche liv-ex-blog : à demander"
+    },
+    {
+      "external_ref": "liv-ex:2026-03-06:vente:screaming-eagle-cabernet-sauvignon:2022:bouteille",
+      "url": "https://www.liv-ex.com/talking-trade-6th-of-march-pavie-leads-again-bordeauxs-share-rises-to-47/",
+      "wine": "Screaming Eagle Cabernet Sauvignon 2022",
+      "motif": "fiche liv-ex-blog : à demander"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:alvaro-palacios-finca-dofi:2022:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/finca-dofi-9442301/",
+      "wine": "Álvaro Palacios Finca Dofí 2022",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "lcbo:2026-10-19:vente:alvaro-palacios-finca-dofi:2023:bouteille",
+      "url": "https://www.lcbo.com/en/alvaro-palacios-finca-dof-2017-730184",
+      "wine": "Álvaro Palacios Finca Dofí 2023",
+      "motif": "fiche lcbo : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:alvaro-palacios-l-ermita:2019:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/l-ermita-9336701/",
+      "wine": "Álvaro Palacios L'Ermita 2019",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "saq:2026-10-19:vente:alvaro-palacios-l-ermita:2023:bouteille",
+      "url": "https://www.saq.com/en/15431444",
+      "wine": "Álvaro Palacios L'Ermita 2023",
+      "motif": "fiche saq : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:aalto-ps:2023:magnum",
+      "url": "https://www.systembolaget.se/produkt/vin/aalto-9434506/",
+      "wine": "Aalto PS 2023",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:muga-prado-enea-gran-reserva:2016:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/prado-enea-7364301/",
+      "wine": "Muga Prado Enea Gran Reserva 2016",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "lcbo:2026-10-19:vente:alion:2022:magnum",
+      "url": "https://www.lcbo.com/en/ali-n-50534",
+      "wine": "Alión 2022",
+      "motif": "fiche lcbo : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:bollinger-la-grande-annee:2018:magnum",
+      "url": "https://www.systembolaget.se/produkt/vin/bollinger-la-grande-annee-7859106/",
+      "wine": "Bollinger La Grande Année 2018",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:bollinger-r-d:2008:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/bollinger-9026401/",
+      "wine": "Bollinger R.D. 2008",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:charles-heidsieck-blanc-des-millenaires:2017:bouteille",
+      "url": "https://www.systembolaget.se/9252001",
+      "wine": "Charles Heidsieck Blanc des Millénaires 2017",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:chateau-lafite-rothschild:2010:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/chateau-lafite-rothschild-9227901/",
+      "wine": "Château Lafite Rothschild 2010",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:chateau-lafite-rothschild:2020:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/7758501",
+      "wine": "Château Lafite Rothschild 2020",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:chateau-lafite-rothschild:2023:bouteille",
+      "url": "https://www.systembolaget.se/92449",
+      "wine": "Château Lafite Rothschild 2023",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:les-forts-de-latour:2012:demi-bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/chteau-latour-les-forts-de-latour-7262202/",
+      "wine": "Les Forts de Latour 2012",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:les-forts-de-latour:2012:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/ch-teau-latour-7262201/",
+      "wine": "Les Forts de Latour 2012",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "lcbo:2026-10-19:vente:les-forts-de-latour:2017:bouteille",
+      "url": "https://www.lcbo.com/en/les-forts-de-latour-34241",
+      "wine": "Les Forts de Latour 2017",
+      "motif": "fiche lcbo : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:les-forts-de-latour:2017:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/5288301",
+      "wine": "Les Forts de Latour 2017",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:chateau-margaux:2023:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/chteau-margaux-9320301/",
+      "wine": "Château Margaux 2023",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:chateau-mouton-rothschild:2019:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/ch-teau-mouton-rothschild-5516001/",
+      "wine": "Château Mouton Rothschild 2019",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:chateau-mouton-rothschild:2020:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/7934601",
+      "wine": "Château Mouton Rothschild 2020",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:chateau-mouton-rothschild:2021:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/7684601",
+      "wine": "Château Mouton Rothschild 2021",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:chateau-mouton-rothschild:2022:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/ch-teau-mouton-rothschild-9128201/",
+      "wine": "Château Mouton Rothschild 2022",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:chateau-mouton-rothschild:2023:bouteille",
+      "url": "https://www.systembolaget.se/92586",
+      "wine": "Château Mouton Rothschild 2023",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:chateau-palmer:2022:bouteille",
+      "url": "https://www.systembolaget.se/94469",
+      "wine": "Château Palmer 2022",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:clos-erasmus:2023:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/clos-erasmus-9477201/",
+      "wine": "Clos Erasmus 2023",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:clos-mogador:2022:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/catena-zapata-9319101/",
+      "wine": "Clos Mogador 2022",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:flor-de-pingus:2023:bouteille",
+      "url": "https://www.systembolaget.se/9008401",
+      "wine": "Flor de Pingus 2023",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:pingus:2022:bouteille",
+      "url": "https://www.systembolaget.se/9038501",
+      "wine": "Pingus 2022",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "lcbo:2026-10-19:vente:guigal-cote-rotie-la-landonne:2017:bouteille",
+      "url": "https://www.lcbo.com/en/e-guigal-la-landonne-c-te-r-tie-2017-23776",
+      "wine": "Guigal Côte-Rôtie La Landonne 2017",
+      "motif": "fiche lcbo : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:guigal-cote-rotie-la-landonne:2019:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/guigal-c-te-r-tie-la-landonne-9032901/",
+      "wine": "Guigal Côte-Rôtie La Landonne 2019",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:guigal-cote-rotie-la-landonne:2022:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/cote-rotie-la-landonne-9487401/",
+      "wine": "Guigal Côte-Rôtie La Landonne 2022",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:guigal-cote-rotie-la-mouline:2019:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/9302201",
+      "wine": "Guigal Côte-Rôtie La Mouline 2019",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:guigal-cote-rotie-la-mouline:2020:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/9241601",
+      "wine": "Guigal Côte-Rôtie La Mouline 2020",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:guigal-cote-rotie-la-mouline:2021:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/cote-rotie-la-mouline-1-9584401/",
+      "wine": "Guigal Côte-Rôtie La Mouline 2021",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:guigal-cote-rotie-la-mouline:2022:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/cote-rotie-la-mouline-9450601/",
+      "wine": "Guigal Côte-Rôtie La Mouline 2022",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:guigal-cote-rotie-la-turque:2020:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/c-te-r-tie-la-turque-9026601/",
+      "wine": "Guigal Côte-Rôtie La Turque 2020",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:guigal-cote-rotie-la-turque:2021:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/cote-rotie-la-turque-1-9584501/",
+      "wine": "Guigal Côte-Rôtie La Turque 2021",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:guigal-cote-rotie-la-turque:2022:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/cote-rotie-la-turque-9472301/",
+      "wine": "Guigal Côte-Rôtie La Turque 2022",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:gaja-barbaresco:2020:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/x-9215101/",
+      "wine": "Gaja Barbaresco 2020",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:gaja-barbaresco:2022:magnum",
+      "url": "https://www.systembolaget.se/produkt/vin/gaja-barbaresco-2022-1-9349006/",
+      "wine": "Gaja Barbaresco 2022",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:gaja-barbaresco:2023:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/barbaresco-9407701/",
+      "wine": "Gaja Barbaresco 2023",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:gaja-barbaresco:2023:magnum",
+      "url": "https://www.systembolaget.se/90398",
+      "wine": "Gaja Barbaresco 2023",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:gaja-barbaresco:2023:double-magnum",
+      "url": "https://www.systembolaget.se/9393008",
+      "wine": "Gaja Barbaresco 2023",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "lcbo:2026-10-19:vente:krug-grande-cuvee:nv:bouteille",
+      "url": "https://lcbo.com/krug-grande-cuvee-171-edition-brut-champagne-34451",
+      "wine": "Krug Grande Cuvée NV",
+      "motif": "fiche lcbo : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:krug-vintage:2011:bouteille",
+      "url": "https://www.systembolaget.se/9413301",
+      "wine": "Krug Vintage 2011",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:la-rioja-alta-gran-reserva-890:2010:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/la-rioja-alta-9483301/",
+      "wine": "La Rioja Alta Gran Reserva 890 2010",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "lcbo:2026-10-19:vente:la-rioja-alta-gran-reserva-904:2016:bouteille",
+      "url": "https://www.lcbo.com/en/la-rioja-alta-gran-reserva-904-2005-91975",
+      "wine": "La Rioja Alta Gran Reserva 904 2016",
+      "motif": "fiche lcbo : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:la-rioja-alta-gran-reserva-904:2016:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/la-rioja-alta-746201/",
+      "wine": "La Rioja Alta Gran Reserva 904 2016",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "lcbo:2026-10-19:vente:antinori-solaia:2021:bouteille",
+      "url": "https://www.lcbo.com/webapp/wcs/stores/servlet/en/lcbo/solaia-2016-987586",
+      "wine": "Antinori Solaia 2021",
+      "motif": "fiche lcbo : refusé"
+    },
+    {
+      "external_ref": "lcbo:2026-10-19:vente:marques-de-murrieta-castillo-ygay-gran-reserva-especial:2012:bouteille",
+      "url": "https://www.lcbo.com/en/marqu-cs-de-murrieta-castillo-ygay-gran-reserva-especial-2010-88161",
+      "wine": "Marqués de Murrieta Castillo Ygay Gran Reserva Especial 2012",
+      "motif": "fiche lcbo : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:marques-de-murrieta-castillo-ygay-gran-reserva-especial:2012:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/castillo-ygay-7444001/",
+      "wine": "Marqués de Murrieta Castillo Ygay Gran Reserva Especial 2012",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:dom-perignon:2013:magnum",
+      "url": "https://www.systembolaget.se/produkt/vin/dom-perignon-9471906/",
+      "wine": "Dom Pérignon 2013",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "saq:2026-10-19:vente:dom-perignon:2017:bouteille",
+      "url": "https://www.saq.com/en/280461",
+      "wine": "Dom Pérignon 2017",
+      "motif": "fiche saq : refusé"
+    },
+    {
+      "external_ref": "lcbo:2026-10-19:vente:dom-perignon-rose:2009:bouteille",
+      "url": "https://www.lcbo.com/en/dom-p-crignon-brut-ros-c-vintage-champagne-2006-91777",
+      "wine": "Dom Pérignon Rosé 2009",
+      "motif": "fiche lcbo : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:opus-one:2012:magnum",
+      "url": "https://www.systembolaget.se/produkt/vin/9456406",
+      "wine": "Opus One 2012",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:opus-one:2014:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/9370301",
+      "wine": "Opus One 2014",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:opus-one:2018:magnum",
+      "url": "https://www.systembolaget.se/9474106",
+      "wine": "Opus One 2018",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:opus-one:2022:demi-bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/9273702",
+      "wine": "Opus One 2022",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:opus-one:2022:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/opus-one-9279001/",
+      "wine": "Opus One 2022",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:penfolds-grange:2020:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/penfolds-12-9298801/",
+      "wine": "Penfolds Grange 2020",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:penfolds-grange:2021:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/penfolds-9225801/",
+      "wine": "Penfolds Grange 2021",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:perrier-jouet-belle-epoque:2018:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/perrier-jouet-belle-epoque-brut-8791401/",
+      "wine": "Perrier-Jouët Belle Époque 2018",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:salon-blanc-de-blancs-le-mesnil:2015:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/9400201/",
+      "wine": "Salon Blanc de Blancs Le Mesnil 2015",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:taittinger-comtes-de-champagne-blanc-de-blancs:2013:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/9059801/",
+      "wine": "Taittinger Comtes de Champagne Blanc de Blancs 2013",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:ornellaia:2022:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/x-9211601/",
+      "wine": "Ornellaia 2022",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "lcbo:2026-10-19:vente:vega-sicilia-unico:2011:magnum",
+      "url": "https://www.lcbo.com/en/onico-2009-23193",
+      "wine": "Vega Sicilia Único 2011",
+      "motif": "fiche lcbo : refusé"
+    },
+    {
+      "external_ref": "lcbo:2026-10-19:vente:vega-sicilia-unico:2013:magnum",
+      "url": "https://www.lcbo.com/en/unico-47069",
+      "wine": "Vega Sicilia Único 2013",
+      "motif": "fiche lcbo : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:vega-sicilia-unico:2013:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/vega-sicilia-9262901/",
+      "wine": "Vega Sicilia Único 2013",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:vega-sicilia-unico:2014:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/vega-sicilia-9-9544001/",
+      "wine": "Vega Sicilia Único 2014",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "saq:2026-10-19:vente:vega-sicilia-unico:2015:bouteille",
+      "url": "https://www.saq.com/page/en/saqcom/wine/wine/15509977",
+      "wine": "Vega Sicilia Único 2015",
+      "motif": "fiche saq : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:vega-sicilia-unico:2015:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/vega-sicilia-12-9249301/",
+      "wine": "Vega Sicilia Único 2015",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:vega-sicilia-unico-reserva-especial:nv:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/vega-sicilia-8-9543701/",
+      "wine": "Vega Sicilia Único Reserva Especial NV",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:vega-sicilia-unico-reserva-especial:nv:bouteille:2",
+      "url": "https://www.systembolaget.se/produkt/vin/vega-sicilia-15-9364801/",
+      "wine": "Vega Sicilia Único Reserva Especial NV",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "saq:2026-10-19:vente:vega-sicilia-valbuena-5:2020:bouteille",
+      "url": "https://www.saq.com/en/15509862",
+      "wine": "Vega Sicilia Valbuena 5º 2020",
+      "motif": "fiche saq : refusé"
+    },
+    {
+      "external_ref": "systembolaget:2026-10-19:vente:veuve-clicquot-la-grande-dame:2018:bouteille",
+      "url": "https://www.systembolaget.se/produkt/vin/9305201/",
+      "wine": "Veuve Clicquot La Grande Dame 2018",
+      "motif": "fiche systembolaget : refusé"
+    },
+    {
+      "external_ref": "saq:2026-10-19:vente:almaviva:2020:double-magnum",
+      "url": "https://www.saq.com/en/15162504",
+      "wine": "Almaviva 2020",
+      "motif": "fiche saq : refusé"
+    }
+  ]
+}

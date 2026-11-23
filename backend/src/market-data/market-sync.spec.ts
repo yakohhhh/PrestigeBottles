@@ -44,13 +44,15 @@ function setup(connectors: MarketConnector[]) {
   return { store, wine, sync, fetchMock };
 }
 
+// Trois ventes distinctes (#194) : une vacation par date.
+const SALE_DAYS: Record<string, string> = { a: '2026-09-01', b: '2026-08-15', c: '2026-08-01', d: '2026-09-01' };
 const sale = (price: number, ref: string) => ({
   wineName: 'Château Margaux',
   vintage: '2015',
   kind: 'enchere_frais_inclus' as const,
   price,
   currency: 'EUR',
-  observedAt: '2026-09-01T00:00:00Z',
+  observedAt: `${SALE_DAYS[ref] ?? '2026-09-01'}T00:00:00Z`,
   externalRef: ref,
   license: 'test',
 });

@@ -10,6 +10,7 @@ import { UpdateProfileDto } from '@/backend/src/auth/dto/update-profile.dto';
 import { CreateBottleDto } from '@/backend/src/bottles/dto/create-bottle.dto';
 import { UpdateBottleDto } from '@/backend/src/bottles/dto/update-bottle.dto';
 import { ListBottlesQueryDto } from '@/backend/src/bottles/dto/list-bottles-query.dto';
+import { ScanQuoteQueryDto } from '@/backend/src/ocr/dto/scan-quote-query.dto';
 import { AssignCustodyDto } from '@/backend/src/storage/dto/assign-custody.dto';
 import { ReviewReportDto } from '@/backend/src/reports/dto/review-report.dto';
 import { NlQueryDto } from '@/backend/src/ai/dto/nl-query.dto';
@@ -65,9 +66,7 @@ async function getSessionUser(request: NextRequest): Promise<SessionUser | null>
   return verifySessionToken(token);
 }
 
-async function readImageUpload(
-  request: NextRequest,
-): Promise<{ buffer: Buffer; quantite?: number; valeurDeclaree?: number } | NextResponse> {
+async function readImageUpload(request: NextRequest): Promise<{ buffer: Buffer } | NextResponse> {
   const bytes = await readBoundedBody(request, MAX_UPLOAD_BYTES + 65536);
   const form = await new Response(Buffer.from(bytes), { headers: request.headers }).formData().catch(() => null);
   const file = form?.get('image');
@@ -80,23 +79,12 @@ async function readImageUpload(
   if (!ALLOWED_IMAGE_MIME.test(file.type)) {
     return json({ statusCode: 400, message: `Type de fichier non supporté: ${file.type}` }, 400);
   }
-  const rawQuantite = form.get('quantite');
-  const quantite = typeof rawQuantite === 'string' && rawQuantite ? Number(rawQuantite) : undefined;
-  if (quantite !== undefined && (!Number.isInteger(quantite) || quantite < 1 || quantite > 1000)) {
-    return json({ statusCode: 400, message: 'quantite doit être un entier entre 1 et 1000' }, 400);
-  }
-  // Valeur déclarée par le propriétaire (prix d'achat) : jamais une cote de marché.
-  const rawValeur = form.get('valeurDeclaree');
-  const valeurDeclaree = typeof rawValeur === 'string' && rawValeur ? Number(rawValeur) : undefined;
-  if (valeurDeclaree !== undefined && (!Number.isFinite(valeurDeclaree) || valeurDeclaree < 0 || valeurDeclaree > 10_000_000)) {
-    return json({ statusCode: 400, message: 'valeurDeclaree doit être un montant entre 0 et 10 000 000 €' }, 400);
-  }
   const buffer = Buffer.from(await file.arrayBuffer());
   const metadata = await sharp(buffer, { limitInputPixels: 40_000_000 }).metadata().catch(() => null);
   if (!metadata?.format || !['jpeg', 'png', 'webp', 'heif'].includes(metadata.format)) {
     return json({ statusCode: 400, message: 'Image invalide ou format non supporté' }, 400);
   }
-  return { buffer, quantite, valeurDeclaree };
+  return { buffer };
 }
 
 interface NestLikeException {
@@ -429,15 +417,11 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
         timestamp: new Date().toISOString(),
       });
     }
-    if (path === 'scan-and-add' && method === 'POST') {
-      const upload = await readImageUpload(request);
-      if (upload instanceof NextResponse) return upload;
-      const queryQuantite = request.nextUrl.searchParams.get('quantite');
-      const quantite = upload.quantite ?? (queryQuantite ? Number(queryQuantite) : 1);
-      if (!Number.isInteger(quantite) || quantite < 1 || quantite > 1000) {
-        return json({ statusCode: 400, message: 'quantite doit être un entier entre 1 et 1000' }, 400);
-      }
-      return json(await backend.scanAndAdd.scanAndAddBottle(upload.buffer, quantite, ownerId, upload.valeurDeclaree));
+    // Cote d'une cuvée choisie après le scan, par l'identifiant du vin (#209).
+    // L'ajout direct sans validation (`scan-and-add`) n'existe plus.
+    if (path === 'ocr/cote' && method === 'GET') {
+      const query = await validateDto(ScanQuoteQueryDto, Object.fromEntries(request.nextUrl.searchParams.entries()));
+      return json(await backend.ocr.quoteWine(query.wineId, query.millesime, query.format ?? null));
     }
 
     // Admin

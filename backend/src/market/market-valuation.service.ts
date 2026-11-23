@@ -2,32 +2,52 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import { BottleCondition } from '../shared/types';
 import { ConditionImpact, conditionImpact } from './condition-factors';
 import {
+  computeCote,
+  RECENCY_HALF_LIFE_DAYS,
+  weightedQuantile,
+  type CoteConfidence,
+  type CoteDecision,
+  type CoteLot,
+} from './cote';
+import {
   BOTTLE_FORMATS,
   ComparableSale,
   MARKET_SOURCES,
   MarketSource,
 } from './market-source.interface';
 
-/** Nombre minimal de comparables pour une estimation adossée au marché. */
-export const MIN_COMPARABLES = 3;
-
-/** Demi-vie de la pondération par récence (une vente d'il y a un an pèse moitié moins). */
-export const RECENCY_HALF_LIFE_DAYS = 365;
+/** Demi-vie de la pondération et quantiles pondérés : réexportés du calcul unique (`cote.ts`). */
+export { RECENCY_HALF_LIFE_DAYS, weightedQuantile };
 
 export interface UsedComparable {
   source: string;
   priceEur: number;
-  /** Prix ramené à l'équivalent bouteille 75 cl. */
+  /** Prix net comparable ramené à l'équivalent bouteille 75 cl. */
   normalizedPriceEur: number;
   saleDate: string;
   format: string;
+  /** Poids du lot : récence × format, partagé entre les lots d'une même vente. */
   weight: number;
   provenance?: string;
   reference?: string;
+  /** Maison (table libellé → maison), vente distincte et lots de cette vente (#194). */
+  house: string;
+  saleKey: string;
+  lotsInSale: number;
+  venue?: string;
+  saleName?: string;
+  /** Pays du lieu de vente et devise publiée, conservés depuis l'observation. */
+  country?: string;
+  currency?: string;
 }
 
 export interface MarketStats {
+  /** Ventes distinctes retenues (#194) : c'est elles que compte la règle des 3 ventes. */
   comparablesCount: number;
+  /** Lots vendus retenus (plusieurs lots peuvent venir d'une même vente). */
+  lotsCount: number;
+  /** Maisons distinctes. */
+  housesCount: number;
   sourcesCount: number;
   /** (p75 - p25) / médiane, null si non calculable. */
   dispersionRatio: number | null;
@@ -36,7 +56,7 @@ export interface MarketStats {
 
 /**
  * Base d'une valorisation : `ventes-comparables` quand au moins
- * MIN_COMPARABLES ventes conclues réelles existent, sinon
+ * 3 lots de 3 ventes distinctes existent, sinon
  * `donnees-insuffisantes` (aucun chiffre publié, aucun barème de repli).
  */
 export type MarketValuationBasis = 'ventes-comparables' | 'donnees-insuffisantes';
@@ -48,14 +68,21 @@ export interface MarketValuation {
   estimatedLow: number | null;
   estimatedMid: number | null;
   estimatedHigh: number | null;
-  /** Détail auditable des ventes utilisées (source, prix, date, pondération). */
+  /** Détail auditable des lots utilisés (source, maison, vente, prix, date, pondération). */
   comparablesUsed: UsedComparable[];
   /** Sources distinctes ayant contribué. */
   sources: string[];
-  /** Date de calcul de l'estimation. */
+  /** Date d'estimation (les ventes postérieures sont écartées). */
   asOf: string;
   conditionImpact: ConditionImpact;
   stats: MarketStats;
+  /** Confiance de la cote (barème unique de `cote.ts`, avant l'état de la bouteille). */
+  marketConfidence: CoteConfidence;
+  /** Décision codée (#70) : abstention, indicative (confiance < 70) ou confirmée. */
+  decision: CoteDecision;
+  /** Étapes du calcul de la cote, en clair. */
+  explanation: string[];
+  methodVersion: string;
   /** Présent uniquement si données insuffisantes : pourquoi aucune cote n'est publiée. */
   insufficientReason?: string;
 }
@@ -67,13 +94,6 @@ export function hasMarketEstimate<T extends { estimatedMid: number | null }>(
   return typeof valuation.estimatedMid === 'number' && Number.isFinite(valuation.estimatedMid);
 }
 
-/** Libellé lisible de l'absence de cote (« données insuffisantes »). */
-export function insufficientDataReason(comparablesFound: number): string {
-  return comparablesFound === 0
-    ? `Données insuffisantes : aucune vente comparable conclue trouvée (minimum ${MIN_COMPARABLES}). Aucune cote n'est estimée.`
-    : `Données insuffisantes : ${comparablesFound} vente${comparablesFound > 1 ? 's' : ''} comparable${comparablesFound > 1 ? 's' : ''} conclue${comparablesFound > 1 ? 's' : ''} trouvée${comparablesFound > 1 ? 's' : ''}, minimum ${MIN_COMPARABLES}. Aucune cote n'est estimée.`;
-}
-
 export interface ValuationQuery {
   nom: string;
   millesime: string;
@@ -82,73 +102,89 @@ export interface ValuationQuery {
   condition?: BottleCondition;
 }
 
-export function weightedQuantile(
-  entries: { value: number; weight: number }[],
-  quantile: number,
-): number {
-  const sorted = [...entries].sort((a, b) => a.value - b.value);
-  const totalWeight = sorted.reduce((sum, e) => sum + e.weight, 0);
-  if (totalWeight === 0 || sorted.length === 0) return 0;
-
-  let cumulative = 0;
-  for (const entry of sorted) {
-    cumulative += entry.weight;
-    if (cumulative / totalWeight >= quantile) {
-      return entry.value;
-    }
-  }
-  return sorted[sorted.length - 1].value;
-}
-
-/** Statistiques pondérées d'un ensemble de ventes comparables (sans état de la bouteille). */
-export interface ComparableStats {
-  used: UsedComparable[];
-  median: number;
-  p25: number;
-  p75: number;
-  medianAgeDays: number;
-  dispersionRatio: number | null;
+/** Vente comparable d'une source → lot du calcul de la cote (maison, vente, pays et devise conservés). */
+export function lotFromComparable(sale: ComparableSale, id: string): CoteLot {
+  const factor = BOTTLE_FORMATS[sale.format] ?? 1;
+  return {
+    id,
+    sourceId: sale.sourceId ?? sale.source,
+    kind: sale.kind ?? null,
+    priceEur75cl: sale.priceEur75cl ?? Math.round((sale.priceEur / factor) * 100) / 100,
+    observedAt: sale.saleDate,
+    format: sale.format,
+    venue: sale.venue ?? null,
+    saleName: sale.saleName ?? null,
+    country: sale.country ?? null,
+    currency: sale.currency ?? null,
+    reference: sale.reference ?? null,
+    provenance: sale.provenance ?? null,
+    priceTaxBasis: sale.priceTaxBasis ?? null,
+  };
 }
 
 /**
- * Cœur du moteur (#69), partagé avec la synthèse de marché par millésime
- * (`market-data/summary.ts`) : prix ramenés à l'équivalent 75 cl, pondérés
- * par récence (demi-vie 12 mois) et format, médiane et P25/P75 pondérés.
- * Fonction pure : `now` est fourni par l'appelant.
+ * Valorisation depuis des ventes comparables collectées (#69, #194) :
+ * délègue au calcul unique de la cote (`computeCote`), le même que la
+ * synthèse de marché et la fiche marché, puis applique l'état (#71).
+ * Fonction pure : `asOf` est fourni par l'appelant.
  */
-export function computeComparableStats(sales: ComparableSale[], now: number): ComparableStats {
-  const used: UsedComparable[] = sales.map((sale) => {
-    const volumeFactor = BOTTLE_FORMATS[sale.format] ?? 1;
-    const normalizedPriceEur = sale.priceEur / volumeFactor;
-    const ageDays = Math.max(0, (now - new Date(sale.saleDate).getTime()) / 86_400_000);
-    const recencyWeight = Math.pow(0.5, ageDays / RECENCY_HALF_LIFE_DAYS);
-    // Les formats non standard sont conservés mais pèsent moins (marché du
-    // format ≠ marché de la bouteille).
-    const formatWeight = sale.format === 'bouteille' ? 1 : 0.7;
+export function valuationFromComparables(collected: ComparableSale[], options: { asOf: Date; condition?: BottleCondition }): MarketValuation {
+  const condition = conditionImpact(options.condition);
+  const byId = new Map<string, ComparableSale>();
+  const lots = collected.map((sale) => {
+    // Identifiant stable (référence, sinon source + date + prix), suffixé en cas de doublon.
+    const base = sale.reference ?? `${sale.source}@${sale.saleDate}@${sale.priceEur}`;
+    let id = base;
+    for (let n = 2; byId.has(id); n += 1) id = `${base}#${n}`;
+    byId.set(id, sale);
+    return lotFromComparable(sale, id);
+  });
+  const cote = computeCote(lots, { asOf: options.asOf });
+  const used: UsedComparable[] = cote.comparables.map((c) => {
+    const sale = byId.get(c.id)!;
     return {
       source: sale.source,
       priceEur: sale.priceEur,
-      normalizedPriceEur: Math.round(normalizedPriceEur),
-      saleDate: sale.saleDate,
-      format: sale.format,
-      weight: Number((recencyWeight * formatWeight).toFixed(4)),
-      provenance: sale.provenance,
-      reference: sale.reference,
+      normalizedPriceEur: c.priceEur75cl,
+      saleDate: c.day,
+      format: c.format,
+      weight: c.weight,
+      ...(sale.provenance ? { provenance: sale.provenance } : {}),
+      ...(sale.reference ? { reference: sale.reference } : {}),
+      house: c.house,
+      saleKey: c.saleKey,
+      lotsInSale: c.lotsInSale,
+      ...(sale.venue ? { venue: sale.venue } : {}),
+      ...(sale.saleName ? { saleName: sale.saleName } : {}),
+      ...(sale.country ? { country: sale.country } : {}),
+      ...(sale.currency ? { currency: sale.currency } : {}),
     };
   });
-
-  const entries = used.map((u) => ({ value: u.normalizedPriceEur, weight: u.weight }));
-  const median = weightedQuantile(entries, 0.5);
-  const p25 = weightedQuantile(entries, 0.25);
-  const p75 = weightedQuantile(entries, 0.75);
-
-  const ages = sales
-    .map((sale) => Math.max(0, (now - new Date(sale.saleDate).getTime()) / 86_400_000))
-    .sort((a, b) => a - b);
-  const medianAgeDays = ages.length ? Math.round(ages[Math.floor(ages.length / 2)]) : 0;
-
-  const dispersionRatio = median > 0 ? Number(((p75 - p25) / median).toFixed(4)) : null;
-  return { used, median, p25, p75, medianAgeDays, dispersionRatio };
+  const quoted = cote.basis === 'ventes-conclues' && cote.low !== null && cote.mid !== null && cote.high !== null;
+  return {
+    basis: quoted ? 'ventes-comparables' : 'donnees-insuffisantes',
+    currency: 'EUR',
+    estimatedLow: quoted ? Math.round(cote.low! * condition.multiplier) : null,
+    estimatedMid: quoted ? Math.round(cote.mid! * condition.multiplier) : null,
+    estimatedHigh: quoted ? Math.round(cote.high! * condition.multiplier) : null,
+    comparablesUsed: used,
+    sources: [...new Set(used.map((u) => u.source))],
+    asOf: cote.asOf,
+    conditionImpact: condition,
+    stats: {
+      comparablesCount: cote.salesCount,
+      lotsCount: cote.lotsCount,
+      housesCount: cote.housesCount,
+      sourcesCount: new Set(used.map((u) => u.source)).size,
+      dispersionRatio: quoted ? cote.dispersion : null,
+      medianAgeDays: cote.medianAgeDays,
+    },
+    marketConfidence: cote.confidence,
+    decision: quoted ? cote.decision : 'abstention',
+    explanation: cote.explanation,
+    methodVersion: cote.methodVersion,
+    ...(cote.insufficientReason ? { insufficientReason: cote.insufficientReason } : {}),
+  };
 }
 
 @Injectable()
@@ -158,75 +194,19 @@ export class MarketValuationService {
   ) {}
 
   /**
-   * Estimation adossée aux ventes comparables réelles (#69) : médiane pondérée
-   * par récence et format, fourchette par quantiles pondérés (P25/P75), état
-   * appliqué en dernier (#71). Sans aléa : deux appels identiques donnent le
-   * même résultat (hors nouvelles ingestions).
+   * Estimation adossée aux ventes comparables réelles (#69, #194) : calcul
+   * unique de la cote (ventes distinctes, médiane pondérée, P25/P75), état
+   * appliqué en dernier (#71). Sans aléa : deux appels identiques à la même
+   * date `asOf` donnent le même résultat ; sans `asOf`, la date du jour.
    */
-  async estimate(query: ValuationQuery): Promise<MarketValuation> {
-    const now = Date.now();
+  async estimate(query: ValuationQuery, options: { asOf?: Date } = {}): Promise<MarketValuation> {
+    // Seule lecture de l'horloge du moteur : le calcul (`computeCote`) reçoit `asOf`.
+    const asOf = options.asOf ?? new Date();
     const collected: ComparableSale[] = [];
-
     for (const source of this.sources) {
       const sales = await source.findComparables({ nom: query.nom, millesime: query.millesime });
       collected.push(...sales);
     }
-
-    const condition = conditionImpact(query.condition);
-
-    if (collected.length < MIN_COMPARABLES) {
-      return this.insufficientData(collected, condition, now);
-    }
-
-    const { used, median, p25, p75, medianAgeDays, dispersionRatio } = computeComparableStats(collected, now);
-    return {
-      basis: 'ventes-comparables',
-      currency: 'EUR',
-      estimatedLow: Math.round(p25 * condition.multiplier),
-      estimatedMid: Math.round(median * condition.multiplier),
-      estimatedHigh: Math.round(p75 * condition.multiplier),
-      comparablesUsed: used,
-      sources: [...new Set(used.map((u) => u.source))],
-      asOf: new Date(now).toISOString(),
-      conditionImpact: condition,
-      stats: {
-        comparablesCount: used.length,
-        sourcesCount: new Set(used.map((u) => u.source)).size,
-        dispersionRatio,
-        medianAgeDays,
-      },
-    };
-  }
-
-  /**
-   * Moins de MIN_COMPARABLES ventes conclues : aucune cote n'est publiée
-   * (pas de barème de repli, pas de chiffre inventé). Les rares ventes
-   * trouvées restent exposées pour l'auditabilité.
-   */
-  private insufficientData(
-    collected: ComparableSale[],
-    condition: ConditionImpact,
-    now: number,
-  ): MarketValuation {
-    const stats = collected.length > 0 ? computeComparableStats(collected, now) : null;
-    const used = stats?.used ?? [];
-    return {
-      basis: 'donnees-insuffisantes',
-      currency: 'EUR',
-      estimatedLow: null,
-      estimatedMid: null,
-      estimatedHigh: null,
-      comparablesUsed: used,
-      sources: [...new Set(used.map((u) => u.source))],
-      asOf: new Date(now).toISOString(),
-      conditionImpact: condition,
-      stats: {
-        comparablesCount: used.length,
-        sourcesCount: new Set(used.map((u) => u.source)).size,
-        dispersionRatio: null,
-        medianAgeDays: stats ? stats.medianAgeDays : null,
-      },
-      insufficientReason: insufficientDataReason(used.length),
-    };
+    return valuationFromComparables(collected, { asOf, condition: query.condition });
   }
 }

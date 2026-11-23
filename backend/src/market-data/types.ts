@@ -1,5 +1,6 @@
 import type { BottleFormatName } from '../shared/eligibility';
 import type { ObservationKind, WineTypeCode } from './contract';
+import type { DatasetSnapshot } from './dataset-withdrawal';
 import { REGIONS, type Region } from '../shared/regions';
 
 /** Alias historique du module marché ; définition unique : `shared/regions.ts`. */
@@ -140,6 +141,13 @@ export interface ConnectorOutput {
   /** Vrai si la collecte a été interrompue (budget, erreurs partielles). */
   partial?: boolean;
   warnings?: string[];
+  /**
+   * Jeu complet de la source (toutes ses références externes) : les
+   * observations déjà écrites qui n'y figurent plus sont exclues des cotes et
+   * leurs millésimes recalculés (`dataset-withdrawal.ts`). Ignoré quand la
+   * collecte est partielle.
+   */
+  dataset?: DatasetSnapshot;
 }
 
 /** Bouteille suivie : base des requêtes par vin (Wine-Searcher, Liv-ex, eBay). */

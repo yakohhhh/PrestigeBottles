@@ -85,10 +85,12 @@ on conflict do nothing;
 -- ─── Vins (cuvées) ──────────────────────────────────────────────────────────
 -- \`aliases\` : libellés usuels des catalogues de ventes, utilisés par
 -- l'appariement exact du pipeline d'ingestion (wines.metadata.aliases).
+-- \`nv_allowed\` : cuvée multi-millésime vendue sans millésime (NV) par le
+-- producteur, hors champagnes (contrôle de cohérence, #73).
 
 insert into public.wines (producer_id, appellation_id, name, slug, wine_type, region, country, classification, metadata)
 select p.id, a.id, v.name, public.slugify(v.name), v.wine_type::public.wine_type, v.region::public.wine_region,
-       v.country, v.classification, jsonb_build_object('aliases', v.aliases, 'source', 'seed-referentiel')
+       v.country, v.classification, jsonb_build_object('aliases', v.aliases, 'nv_allowed', v.nv_allowed, 'source', 'seed-referentiel')
 from (values
 ${valuesBlock(WINE_GROUPS, (w) => [
   literal(w.producer),
@@ -99,8 +101,9 @@ ${valuesBlock(WINE_GROUPS, (w) => [
   literal(w.country),
   literal(w.classification),
   textArray(w.aliases),
+  w.nvAllowed === true ? 'true' : 'false',
 ])}
-) as v(producer, name, appellation, wine_type, region, country, classification, aliases)
+) as v(producer, name, appellation, wine_type, region, country, classification, aliases, nv_allowed)
 join public.producers p on p.slug = public.slugify(v.producer)
 left join public.appellations a on a.slug = public.slugify(v.appellation)
 on conflict do nothing;

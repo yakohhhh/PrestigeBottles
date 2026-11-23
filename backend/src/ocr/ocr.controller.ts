@@ -1,6 +1,8 @@
 import {
   Controller,
+  Get,
   Post,
+  Query,
   UseGuards,
   UseInterceptors,
   UploadedFile,
@@ -10,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { OcrService } from './ocr.service';
+import { ScanQuoteQueryDto } from './dto/scan-quote-query.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { ALLOWED_IMAGE_MIME_REGEX, MAX_IMAGE_SIZE_BYTES } from '../common/upload.constants';
 import { TrackEvent } from '../metrics/track-event.decorator';
@@ -46,5 +49,11 @@ export class OcrController {
       scanResult: result,
       timestamp: new Date().toISOString(),
     };
+  }
+
+  /** Cote d'une cuvée choisie ou validée après le scan, par l'identifiant du vin (#209). */
+  @Get('cote')
+  async quote(@Query() query: ScanQuoteQueryDto) {
+    return this.ocrService.quoteWine(query.wineId, query.millesime, query.format ?? null);
   }
 }

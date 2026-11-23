@@ -1,0 +1,202 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ScanResult, ScanValuation } from "@/lib/api";
+
+const scanLabel = vi.fn<(file: File) => Promise<ScanResult>>();
+const fetchScanQuote = vi.fn<(wineId: string, millesime: string, format?: string | null) => Promise<ScanValuation>>();
+const createBottle = vi.fn(async (data: object) => ({ id: "b1", addedAt: "2026-11-12T00:00:00Z", ...data }));
+vi.mock("@/lib/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api")>()),
+  scanLabel: (file: File) => scanLabel(file),
+  fetchScanQuote: (wineId: string, millesime: string, format?: string | null) => fetchScanQuote(wineId, millesime, format),
+  createBottle: (data: object) => createBottle(data),
+}));
+
+const { ScanBottleDialog, draftCorrected, formatLabel } = await import("@/components/dashboard/ScanBottleDialog");
+
+const pending = (reason: string): ScanValuation => ({
+  basis: "donnees-insuffisantes",
+  currency: "EUR",
+  estimatedLow: null,
+  estimatedMid: null,
+  estimatedHigh: null,
+  comparablesCount: 0,
+  sources: [],
+  asOf: "2026-11-12T00:00:00Z",
+  insufficientReason: reason,
+  pending: true,
+});
+
+const quoted = (mid: number, wineId: string): ScanValuation => ({
+  basis: "ventes-comparables",
+  currency: "EUR",
+  estimatedLow: mid - 10,
+  estimatedMid: mid,
+  estimatedHigh: mid + 10,
+  comparablesCount: 4,
+  sources: ["Source-A"],
+  asOf: "2026-11-12T00:00:00Z",
+  format: "bouteille",
+  formatFactor: 1,
+  formatAssumed: true,
+  wineId,
+});
+
+const VEGA_SICILIA: ScanResult = {
+  scanData: {
+    rawText: "VEGA SICILIA\nRIBERA DEL DUERO\nCOSECHA 2010",
+    confidence: 65,
+    detectedDomain: "Vega Sicilia",
+    detectedVintage: 2010,
+    detectedAppellation: "Ribera del Duero",
+    detectedRegion: "RiberaDelDuero",
+    detectedQuality: "Inconnu",
+    scannedAt: "2026-11-12T00:00:00Z",
+    engine: "tesseract",
+    wineId: null,
+    producer: "Vega Sicilia",
+    decision: {
+      outcome: "corriger",
+      code: "producteur-multi-cuvees",
+      reason: "Producteur Vega Sicilia : 3 cuvées au référentiel, choisissez la vôtre (aucune cote avant ce choix).",
+      thresholdsVersion: "synthetique-2026-11-12",
+    },
+    candidates: [
+      { wineId: "vega-sicilia-unico", name: "Vega Sicilia Único", producer: "Vega Sicilia", appellation: "Ribera del Duero", region: "RiberaDelDuero", country: "ES", match: "producteur" },
+      { wineId: "vega-sicilia-valbuena-5", name: "Vega Sicilia Valbuena 5º", producer: "Vega Sicilia", appellation: "Ribera del Duero", region: "RiberaDelDuero", country: "ES", match: "producteur" },
+      { wineId: "vega-sicilia-unico-reserva-especial", name: "Vega Sicilia Único Reserva Especial", producer: "Vega Sicilia", appellation: "Ribera del Duero", region: "RiberaDelDuero", country: "ES", match: "producteur" },
+    ],
+  },
+  valuation: pending("Choisissez la cuvée : aucune cote n'est calculée avant votre choix."),
+};
+
+const SULFITOS: ScanResult = {
+  scanData: {
+    ...VEGA_SICILIA.scanData,
+    rawText: "CONTIENE SULFITOS",
+    detectedDomain: "Domaine Inconnu",
+    detectedVintage: null,
+    detectedAppellation: "Inconnu",
+    producer: null,
+    candidates: [],
+    decision: { outcome: "s'abstenir", code: "rien-de-fiable", reason: "Aucun vin ni producteur identifiable (mentions légales seulement) : saisissez la bouteille.", thresholdsVersion: "synthetique-2026-11-12" },
+  },
+  valuation: pending("Aucune cote : la bouteille n'est pas identifiée."),
+};
+
+async function scan(result: ScanResult) {
+  scanLabel.mockResolvedValueOnce(result);
+  const onBottleAdded = vi.fn();
+  const { container } = render(<ScanBottleDialog onClose={vi.fn()} onBottleAdded={onBottleAdded} />);
+  const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+  fireEvent.change(input, { target: { files: [new File(["x"], "etiquette.png", { type: "image/png" })] } });
+  await screen.findByTestId("scan-decision");
+  return { onBottleAdded };
+}
+
+afterEach(() => {
+  scanLabel.mockReset();
+  fetchScanQuote.mockReset();
+  createBottle.mockClear();
+});
+
+describe("ScanBottleDialog — décision du scan (#209)", () => {
+  it("« Vega Sicilia » : affiche la raison et 3 cuvées, aucune cote avant le choix", async () => {
+    await scan(VEGA_SICILIA);
+    expect(screen.getByTestId("scan-decision")).toHaveTextContent("À vérifier");
+    expect(screen.getByText(/3 cuvées au référentiel/)).toBeInTheDocument();
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    expect(screen.getByTestId("cote-en-attente")).toHaveTextContent("Choisissez la cuvée");
+    expect(screen.queryByLabelText("Cote de marché")).not.toBeInTheDocument();
+    expect(fetchScanQuote).not.toHaveBeenCalled();
+  });
+
+  it("le choix d'une cuvée demande sa cote par l'identifiant du vin", async () => {
+    fetchScanQuote.mockResolvedValueOnce(quoted(420, "vega-sicilia-valbuena-5"));
+    await scan(VEGA_SICILIA);
+    fireEvent.click(screen.getByRole("radio", { name: /Valbuena/ }));
+    expect(fetchScanQuote).toHaveBeenCalledWith("vega-sicilia-valbuena-5", "2010", null);
+    expect(await screen.findByLabelText("Cote de marché")).toHaveTextContent("420");
+    expect(screen.getByDisplayValue("Vega Sicilia Valbuena 5º")).toBeInTheDocument();
+  });
+
+  it("cote indicative (#70) : signalée « à confirmer par une expertise », jamais pour une cote confirmée", async () => {
+    fetchScanQuote.mockResolvedValueOnce({ ...quoted(420, "vega-sicilia-valbuena-5"), decision: "indicatif" });
+    await scan(VEGA_SICILIA);
+    fireEvent.click(screen.getByRole("radio", { name: /Valbuena/ }));
+    expect(await screen.findByLabelText("Cote de marché")).toHaveTextContent("Cote indicative : à confirmer par une expertise");
+
+    fetchScanQuote.mockResolvedValueOnce({ ...quoted(430, "vega-sicilia-unico"), decision: "confirmee" });
+    fireEvent.click(screen.getAllByRole("radio")[0]);
+    await waitFor(() => expect(screen.getByLabelText("Cote de marché")).toHaveTextContent("430"));
+    expect(screen.getByLabelText("Cote de marché")).not.toHaveTextContent("Cote indicative");
+  });
+
+  it("enregistre la décision, sa raison et la cuvée choisie avec la bouteille", async () => {
+    fetchScanQuote.mockResolvedValueOnce(quoted(420, "vega-sicilia-valbuena-5"));
+    const { onBottleAdded } = await scan(VEGA_SICILIA);
+    fireEvent.click(screen.getByRole("radio", { name: /Valbuena/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Ajouter a ma cave/ }));
+    await waitFor(() => expect(onBottleAdded).toHaveBeenCalled());
+    expect(createBottle).toHaveBeenCalledWith(
+      expect.objectContaining({
+        nom: "Vega Sicilia Valbuena 5º",
+        millesime: "2010",
+        scanDecision: "corriger",
+        scanDecisionReason: VEGA_SICILIA.scanData.decision!.reason,
+        scanWineId: "vega-sicilia-valbuena-5",
+        scanEngine: "tesseract",
+        scanCorrected: true,
+      })
+    );
+  });
+
+  it("s'abstenir : rien de pré-rempli, raison affichée, ajout seulement après saisie", async () => {
+    await scan(SULFITOS);
+    expect(screen.getByTestId("scan-decision")).toHaveTextContent("Non identifié");
+    expect(screen.getByText(/mentions légales seulement/)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Château, domaine ou cuvée")).toHaveValue("");
+    expect(screen.getByRole("button", { name: /Ajouter a ma cave/ })).toBeDisabled();
+    expect(screen.queryByDisplayValue(/sulfitos/i)).not.toBeInTheDocument();
+  });
+
+  it("mention de vieillissement : « NV » refusé", async () => {
+    await scan({
+      ...VEGA_SICILIA,
+      scanData: { ...VEGA_SICILIA.scanData, detectedVintage: null, agingMention: "Gran Reserva", vintageRequired: true },
+    });
+    expect(screen.getByText(/« NV » impossible/)).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText("Château, domaine ou cuvée"), { target: { value: "Vin saisi" } });
+    fireEvent.change(screen.getByPlaceholderText("2018 ou NV"), { target: { value: "NV" } });
+    expect(screen.getByPlaceholderText("2018 ou NV")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("button", { name: /Ajouter a ma cave/ })).toBeDisabled();
+  });
+
+  it.each(["Joven", "Roble"])("mention « %s » : pas de millésime imposé, « NV » accepté", async (mention) => {
+    await scan({
+      ...VEGA_SICILIA,
+      scanData: { ...VEGA_SICILIA.scanData, detectedVintage: null, agingMention: mention, vintageRequired: false },
+    });
+    expect(screen.queryByText(/« NV » impossible/)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText("2018 ou NV"), { target: { value: "NV" } });
+    expect(screen.getByPlaceholderText("2018 ou NV")).toHaveAttribute("aria-invalid", "false");
+  });
+});
+
+describe("utilitaires du dialogue de scan", () => {
+  it("détecte une fiche corrigée", () => {
+    const initial = { nom: "Pingus", appellation: "Ribera del Duero", millesime: "2015" };
+    expect(draftCorrected(initial, { ...initial })).toBe(false);
+    expect(draftCorrected(initial, { ...initial, millesime: "2016" })).toBe(true);
+    expect(draftCorrected(initial, { ...initial, nom: " pingus " })).toBe(false);
+  });
+
+  it.each([
+    [750, "75 cl"],
+    [375, "37,5 cl"],
+    [1500, "Magnum 1,5 L"],
+    [3000, "3 L"],
+  ])("affiche la contenance %i ml → %s", (volume, label) => {
+    expect(formatLabel(volume)).toBe(label);
+  });
+});

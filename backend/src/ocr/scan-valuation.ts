@@ -1,21 +1,77 @@
 import { MarketValuation } from '../market/market-valuation.service';
-import { ScanValuation } from '../shared/types';
+import { BOTTLE_FORMATS } from '../market/market-source.interface';
+import { ScanFormat, ScanValuation } from '../shared/types';
+
+/** Facteur d'équivalence 75 cl d'un format du moteur (`magnum` → 2), null s'il est inconnu. */
+export function formatFactor(format: string | null | undefined): number | null {
+  if (!format) return null;
+  return (BOTTLE_FORMATS as Record<string, number>)[format] ?? null;
+}
 
 /**
- * Cote jointe au résultat d'un scan : simple projection de la valorisation
- * issue des ventes comparables. Sans données suffisantes, les montants sont
- * nuls — aucun barème ni heuristique OCR ne vient les remplacer.
+ * Cote jointe au résultat d'un scan : projection de la valorisation issue des
+ * ventes comparables. Sans données suffisantes, les montants sont nuls —
+ * aucun barème ni heuristique OCR ne vient les remplacer.
+ *
+ * Le moteur ramène chaque vente à l'équivalent 75 cl : la cote est ensuite
+ * multipliée par le facteur du format lu (magnum × 2, demi-bouteille × 0,5).
+ * Une contenance non standard (50 cl…) n'a pas de cote : aucun facteur n'est
+ * inventé. Format non lu : cote d'une 75 cl, signalée par `formatAssumed`.
  */
-export function toScanValuation(market: MarketValuation): ScanValuation {
-  return {
+export function toScanValuation(market: MarketValuation, scanFormat?: Pick<ScanFormat, 'format' | 'volumeMl'> | null): ScanValuation {
+  const base: Pick<ScanValuation, 'basis' | 'currency' | 'comparablesCount' | 'sources' | 'asOf' | 'decision'> = {
     basis: market.basis,
     currency: market.currency,
-    estimatedLow: market.estimatedLow,
-    estimatedMid: market.estimatedMid,
-    estimatedHigh: market.estimatedHigh,
     comparablesCount: market.stats.comparablesCount,
     sources: [...market.sources],
     asOf: market.asOf,
+    decision: market.decision,
+  };
+
+  if (scanFormat && !scanFormat.format) {
+    return {
+      ...base,
+      basis: 'donnees-insuffisantes',
+      decision: 'abstention',
+      estimatedLow: null,
+      estimatedMid: null,
+      estimatedHigh: null,
+      insufficientReason: `Contenance de ${scanFormat.volumeMl / 10} cl non standard : aucune cote n'est estimée pour ce format.`,
+      formatAssumed: false,
+    };
+  }
+
+  const format = scanFormat?.format ?? 'bouteille';
+  const factor = formatFactor(format) ?? 1;
+  const scale = (value: number | null) => (value === null ? null : Math.round(value * factor));
+  return {
+    ...base,
+    estimatedLow: scale(market.estimatedLow),
+    estimatedMid: scale(market.estimatedMid),
+    estimatedHigh: scale(market.estimatedHigh),
     ...(market.insufficientReason ? { insufficientReason: market.insufficientReason } : {}),
+    format,
+    formatFactor: factor,
+    formatAssumed: !scanFormat,
+  };
+}
+
+/** Cote non calculée (millésime à saisir, cuvée à choisir…) : aucun chiffre, la raison seule. */
+export function pendingScanValuation(reason: string, scanFormat?: ScanFormat | null, wineId?: string): ScanValuation {
+  return {
+    pending: true,
+    ...(wineId ? { wineId } : {}),
+    basis: 'donnees-insuffisantes',
+    decision: 'abstention',
+    currency: 'EUR',
+    estimatedLow: null,
+    estimatedMid: null,
+    estimatedHigh: null,
+    comparablesCount: 0,
+    sources: [],
+    asOf: new Date().toISOString(),
+    insufficientReason: reason,
+    ...(scanFormat?.format ? { format: scanFormat.format, formatFactor: formatFactor(scanFormat.format) ?? 1 } : {}),
+    formatAssumed: !scanFormat,
   };
 }
