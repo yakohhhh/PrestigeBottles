@@ -33,7 +33,7 @@ import {
   agreger,
   agregerPar,
   calibrer,
-  comparer,
+  comparaisonAvantApres,
   contientExif,
   evaluerPhoto,
   indexerReferentiel,
@@ -336,12 +336,7 @@ const rapport = {
 };
 if (options.comparer) {
   const reference = JSON.parse(readFileSync(resolve(root, options.comparer), 'utf8'));
-  rapport.comparaison = {
-    reference: basename(options.comparer),
-    // Rapport antérieur à ce champ : décision par seuils de confiance.
-    methodes: { avant: reference.methode ?? METHODES.seuils, apres: methode },
-    lignes: comparer(reference.global, rapport.global),
-  };
+  rapport.comparaison = comparaisonAvantApres(reference, basename(options.comparer), rapport);
 }
 
 const sortieDir = resolve(root, options.sortie);
@@ -358,7 +353,7 @@ console.log(
   [
     '',
     `Décision mesurée : ${methode === METHODES.application ? "celle de l'application" : methode === METHODES.seuils ? 'repli par seuils de confiance (version antérieure à #225)' : methode}`,
-    `Identification vin + millésime : ${taux(g.identificationVinMillesime)} · abstention : ${taux(g.decisions.abstention)} · erreurs graves : ${taux(g.erreursGraves)}`,
+    `Identification vin + millésime : ${taux(g.identificationVinMillesime)} · abstention : ${taux(g.decisions.abstention)} · erreurs graves : ${taux(g.erreursGraves)} · mauvais vin confirmé : ${taux(g.mauvaisConfirmes)}`,
     `Durée par photo : p50 ${quantile(valeurs, 0.5)} ms, p95 ${quantile(valeurs, 0.95)} ms`,
     `Rapport : ${base.startsWith(root) ? relative(root, `${base}.md`) : `${base}.md`} (+ .json, -durees.json)`,
     ecartees.length ? `${ecartees.length} photo(s) écartée(s), détail dans le rapport.` : '',

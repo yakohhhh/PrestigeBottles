@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import {
   METHODES,
@@ -7,6 +9,7 @@ import {
   agregerPar,
   calibrer,
   calibrerSeuils,
+  comparaisonAvantApres,
   comparer,
   contientExif,
   decision,
@@ -256,12 +259,42 @@ describe('calibration et rapport', () => {
     );
     const c = calibrer(evaluations, METHODES.application);
     assert.deepEqual([c.methode, c.photos, c.photosTest], [METHODES.application, 4, 4]);
-    assert.deepEqual(c.regles.map((r) => [r.regle, r.photos, r.confirmesFaux.k]), [['cuvee-exacte', 4, 0]]);
+    assert.deepEqual(c.regles.map((r) => [r.regle, r.photos, r.mauvaisConfirmes.k]), [['cuvee-exacte', 4, 0]]);
     assert.deepEqual([c.test.mauvaisConfirmes.k, c.test.mauvaisConfirmes.n], [1, 4]);
     assert.equal(c.verdict, 'depasse');
     assert.equal(verdictObjectif({ k: 0, n: 4, taux: 0, ic95: wilson(0, 4) }), 'non contredit');
     assert.equal(verdictObjectif({ k: 0, n: 300, taux: 0, ic95: wilson(0, 300) }), 'tenu');
     assert.equal(verdictObjectif({ k: 0, n: 0, taux: null, ic95: null }), 'non mesurable');
+  });
+
+  it('décision de l\'application : un millésime lu faux n\'est pas un mauvais vin confirmé (objectif de DECISION_THRESHOLDS)', () => {
+    // Bon vin confirmé par `cuvee-exacte` partout ; millésime lu faux sur une photo de chaque moitié.
+    const evaluations = ['b01', 'b02', 'b03', 'b04'].flatMap((bouteille_id) =>
+      ['nette', 'faible_lumiere'].map((condition) =>
+        evaluerPhoto(verite(`${bouteille_id}-${condition}`, { bouteille_id, condition }), predictionApplication(['b01', 'b02'].includes(bouteille_id) && condition === 'nette' ? { millesime: 2002 } : {})),
+      ),
+    );
+    const c = calibrer(evaluations, METHODES.application);
+    assert.deepEqual(c.regles.map((r) => [r.regle, r.mauvaisConfirmes.k, r.mauvaisConfirmes.n]), [['cuvee-exacte', 0, 4]]);
+    assert.deepEqual([c.test.mauvaisConfirmes.k, c.test.mauvaisConfirmes.n], [0, 4]);
+    assert.equal(c.verdict, 'non contredit', 'la règle n\'a confirmé aucun mauvais vin');
+    // Les erreurs graves (millésime compris) restent publiées, hors objectif.
+    assert.deepEqual([c.test.erreursGraves.k, c.test.erreursGraves.n], [1, 4]);
+    const markdown = rendreMarkdown({
+      nom: 'millesime',
+      moteur: 'tesseract',
+      methode: METHODES.application,
+      seuils: { confirmer: 80, corriger: 50 },
+      global: agreger(evaluations),
+      parCondition: {},
+      parPays: {},
+      parFace: {},
+      calibration: c,
+      piresErreurs: piresErreurs(evaluations),
+    });
+    assert.match(markdown, /\| cuvee-exacte \| confirmer \| 4 \| 0\.0 % \(0\/4/);
+    assert.match(markdown, /objectif ≤ 2\.0 % : \*\*non contredit/);
+    assert.match(markdown, /Hors objectif : erreurs graves \(mauvais vin ou millésime lu faux, confirmé\) 25\.0 % \(1\/4/);
   });
 
   it('liste d\'abord les erreurs confirmées à tort', () => {
@@ -338,7 +371,33 @@ describe('calibration et rapport', () => {
     const ancien = structuredClone(global);
     delete ancien.mauvaisConfirmes;
     delete ancien.propositionsUtiles;
-    assert.equal(comparer(ancien, global).find((row) => row.indicateur === 'Confirmés faux (parmi les confirmés)').avant, null);
+    assert.equal(comparer(ancien, global).find((row) => row.indicateur === 'Mauvais vin confirmé (parmi les confirmés)').avant, null);
+  });
+
+  it('avant / après : chaque côté est libellé avec ses propres seuils de repli', () => {
+    const evaluations = jeuSynthetique({ confirmer: 85, corriger: 60 });
+    const avant = { methode: METHODES.seuils, seuils: { confirmer: 85, corriger: 60 }, global: agreger(evaluations) };
+    const rapport = {
+      nom: 'apres',
+      moteur: 'tesseract',
+      veriteSaisieLe: '2026-11-22',
+      methode: METHODES.seuils,
+      seuils: { confirmer: 90, corriger: 40 },
+      global: agreger(jeuSynthetique({ confirmer: 90, corriger: 40 })),
+      parCondition: {},
+      parPays: {},
+      parFace: {},
+      calibration: calibrer(evaluations, METHODES.seuils),
+      piresErreurs: [],
+    };
+    rapport.comparaison = comparaisonAvantApres(avant, 'scan-avant.json', rapport);
+    assert.deepEqual(rapport.comparaison.methodes, { avant: METHODES.seuils, apres: METHODES.seuils, seuilsAvant: { confirmer: 85, corriger: 60 } });
+    const markdown = rendreMarkdown(rapport);
+    assert.match(markdown, /avant : repli par seuils de confiance \(confirmer ≥ 85, corriger ≥ 60 /);
+    assert.match(markdown, /après : repli par seuils de confiance \(confirmer ≥ 90, corriger ≥ 40 /);
+    // Rapport « avant » antérieur aux champs `methode` et `seuils` : repli par défaut (80 / 50).
+    const ancien = comparaisonAvantApres({ global: avant.global }, 'scan-ancien.json', { ...rapport, methode: METHODES.application });
+    assert.deepEqual(ancien.methodes, { avant: METHODES.seuils, apres: METHODES.application, seuilsAvant: { confirmer: 80, corriger: 50 } });
   });
 });
 
@@ -388,7 +447,7 @@ describe('sortie du pipeline → prédiction', () => {
       wineId: 'pingus',
       producer: 'Dominio de Pingus',
       candidates: [candidat('pingus', 'Pingus', 'Dominio de Pingus')],
-      // Nom affiché sans rapprochement possible : seul le wineId désigne le vin.
+      // Nom affiché sans rapprochement possible : le vin vient de wineId ou de la cuvée unique proposée.
       detectedDomain: 'PINGVS',
       detectedVintage: 2015,
       format: { format: 'magnum', volumeMl: 1500, source: 'etiquette' },
@@ -410,6 +469,19 @@ describe('sortie du pipeline → prédiction', () => {
       confiance: 98,
       prix_eur: null,
     });
+  });
+
+  it('wineId désigne le vin, même sans cuvée proposée ou parmi plusieurs', () => {
+    const confirme = (wineId, candidates) =>
+      versPrediction(scanApplication({ decision: { outcome: 'confirmer', code: 'code-barres-local', thresholdsVersion: 'v' }, wineId, producer: null, candidates, detectedDomain: 'PINGVS' }), referentiel);
+    const sansCandidat = confirme('pingus', []);
+    assert.deepEqual([sansCandidat.vin_id, sansCandidat.cuvee, sansCandidat.producteur, sansCandidat.candidats], ['pingus', 'Pingus', 'Dominio de Pingus', ['pingus']]);
+    const parmiPlusieurs = confirme('vega-sicilia-valbuena-5', [candidat('vega-sicilia-unico', 'Vega Sicilia Único', 'Vega Sicilia'), candidat('vega-sicilia-valbuena-5', 'Vega Sicilia Valbuena 5º', 'Vega Sicilia')]);
+    assert.equal(parmiPlusieurs.vin_id, 'vega-sicilia-valbuena-5');
+    assert.deepEqual(parmiPlusieurs.candidats, ['vega-sicilia-valbuena-5', 'vega-sicilia-unico']);
+    // Vin désigné par wineId confirmé à tort : mauvais vin confirmé.
+    const evaluation = evaluerPhoto(verite('w1'), parmiPlusieurs);
+    assert.deepEqual([evaluation.champs.vin, evaluation.decision, evaluation.erreurGrave, evaluation.bonVinPropose], [false, 'confirmer', true, true]);
   });
 
   it('corriger : la cuvée unique proposée est désignée, plusieurs cuvées restent à choisir', () => {
@@ -500,11 +572,20 @@ describe('décision de l\'application (#209)', () => {
     const millesimeFaux = evaluerPhoto(verite('g1'), predictionApplication({ millesime: 2002 }));
     const millesimeNonLu = evaluerPhoto(verite('g2'), predictionApplication({ millesime: null }));
     const juste = evaluerPhoto(verite('g3'), predictionApplication());
-    assert.deepEqual([millesimeFaux.erreurGrave, millesimeNonLu.erreurGrave, juste.erreurGrave], [true, false, false]);
-    assert.deepEqual([millesimeNonLu.vinEtMillesime, juste.vinEtMillesime], [false, true]);
-    const g = agreger([millesimeFaux, millesimeNonLu, juste]);
-    assert.deepEqual([g.mauvaisConfirmes.k, g.mauvaisConfirmes.n], [1, 3]);
-    assert.deepEqual([g.justesseConfirmes.k, g.justesseConfirmes.n], [1, 3]);
+    const mauvaisVin = evaluerPhoto(verite('g4'), predictionApplication({ vin_id: 'pingus' }));
+    // NV : un millésime lu et confirmé est faux, donc grave.
+    const nvLu = evaluerPhoto(verite('g5', { millesime: 'NV' }), predictionApplication({ millesime: 2015 }));
+    const nvNonLu = evaluerPhoto(verite('g6', { millesime: 'NV' }), predictionApplication({ millesime: null }));
+    assert.deepEqual(
+      [millesimeFaux, millesimeNonLu, juste, mauvaisVin, nvLu, nvNonLu].map((item) => item.erreurGrave),
+      [true, false, false, true, true, false],
+    );
+    assert.deepEqual([millesimeNonLu.vinEtMillesime, juste.vinEtMillesime, nvLu.vinEtMillesime, nvNonLu.vinEtMillesime], [false, true, false, true]);
+    const g = agreger([millesimeFaux, millesimeNonLu, juste, mauvaisVin, nvLu, nvNonLu]);
+    assert.deepEqual([g.erreursGraves.k, g.erreursGraves.n], [3, 6]);
+    // Objectif des seuils de décision : le seul mauvais vin, pas les millésimes lus faux.
+    assert.deepEqual([g.mauvaisConfirmes.k, g.mauvaisConfirmes.n], [1, 6]);
+    assert.deepEqual([g.justesseConfirmes.k, g.justesseConfirmes.n], [2, 6]);
   });
 
   it('compare le format lu (volumeMl / 10) à format_cl', () => {
@@ -520,18 +601,23 @@ describe('décision de l\'application (#209)', () => {
   });
 
   it('bon vin proposé parmi les « corriger », par règle', () => {
+    const hors = verite('r5', { vin_id: 'bodega-inconnue-crianza', producteur: 'Bodega Inconnue', cuvee: 'Crianza', millesime: '2019' });
     const evaluations = [
       evaluerPhoto(verite('r1'), predictionApplication()),
       evaluerPhoto(verite('r2'), predictionApplication({ vin_id: 'pingus', regle: 'cuvee-exacte' })),
       evaluerPhoto(verite('r3'), predictionApplication({ decision: 'corriger', regle: 'lecture-approchee', vin_id: null, candidats: ['pingus'] })),
       evaluerPhoto(verite('r4'), predictionApplication({ decision: 'corriger', regle: 'producteur-multi-cuvees', vin_id: null, candidats: ['vega-sicilia-unico', 'pingus'] })),
+      // Hors référentiel : aucun bon vin à proposer, la photo n'entre pas dans « bon vin proposé ».
+      evaluerPhoto(hors, predictionApplication({ decision: 'corriger', regle: 'producteur-multi-cuvees', vin_id: null, candidats: ['pingus'] }), undefined, { auReferentiel: false }),
     ];
     const g = agreger(evaluations);
     assert.deepEqual([g.propositionsUtiles.k, g.propositionsUtiles.n], [1, 2]);
+    // Mauvais vins parmi les seules photos confirmées (r1, r2).
+    assert.deepEqual([g.mauvaisConfirmes.k, g.mauvaisConfirmes.n], [1, 2]);
     const regles = parRegle(evaluations);
     assert.deepEqual(regles.map((r) => r.regle), ['cuvee-exacte', 'lecture-approchee', 'producteur-multi-cuvees']);
-    assert.deepEqual([regles[0].confirmesFaux.k, regles[0].confirmesFaux.n], [1, 2]);
-    assert.deepEqual([regles[2].bonVinPropose.k, regles[2].bonVinPropose.n], [1, 1]);
+    assert.deepEqual([regles[0].mauvaisConfirmes.k, regles[0].mauvaisConfirmes.n], [1, 2]);
+    assert.deepEqual([regles[2].photos, regles[2].bonVinPropose.k, regles[2].bonVinPropose.n], [2, 1, 1]);
   });
 
   it('hors référentiel : « corriger » sans vin du référentiel n\'est pas une erreur, une cuvée proposée l\'est', () => {
@@ -558,6 +644,20 @@ describe('modèles Tesseract', () => {
     const existe = (chemin) => presents.has(chemin);
     assert.deepEqual(modelesTesseractManquants('/m', ['spa', 'fra', 'eng'], existe), ['eng']);
     assert.deepEqual(modelesTesseractManquants('/m', ['spa', 'fra'], existe), []);
+  });
+
+  it('sur le disque : un fichier vide (téléchargement interrompu) ne compte pas', () => {
+    const dossier = mkdtempSync(join(tmpdir(), 'mesure-scan-modeles-'));
+    try {
+      writeFileSync(join(dossier, 'spa.traineddata'), 'modele');
+      writeFileSync(join(dossier, 'fra.traineddata.gz'), 'modele');
+      writeFileSync(join(dossier, 'eng.traineddata'), '');
+      writeFileSync(join(dossier, 'cat.traineddata.gz'), '');
+      assert.deepEqual(modelesTesseractManquants(dossier, ['spa', 'fra', 'eng', 'cat', 'por']), ['eng', 'cat', 'por']);
+      assert.deepEqual(modelesTesseractManquants(join(dossier, 'absent'), ['spa']), ['spa']);
+    } finally {
+      rmSync(dossier, { recursive: true, force: true });
+    }
   });
 });
 
