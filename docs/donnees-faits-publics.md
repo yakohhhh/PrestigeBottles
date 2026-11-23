@@ -195,8 +195,10 @@ textes et de données (`/.well-known/tdmrep.json`, en-tête et balise
 `tdm-reservation`, clause des conditions), volume, mode de collecte, données
 personnelles, réaffichage, décision, relecteur (et son type) et date de revue.
 Lectures du 2026-11-12 par un agent (texte des pages extrait puis recherché mot
-pour mot ; eAmbrosia et MAPA le 2026-11-23, #196) ; **relecture humaine à
-faire** et décisions **à valider par un juriste**.
+pour mot ; eAmbrosia et MAPA le 2026-11-23, #196 ; 30 sources de plus le
+2026-11-23 par l'agent de collecte, #264, voir « Sources évaluées le
+2026-11-23 ») ; **relecture humaine à faire** et décisions **à valider par un
+juriste**.
 
 **Fiches provisoires** (revue de #225). Une fiche relue par un agent seul
 (`typeRelecteur: 'agent'` : toutes les fiches au 2026-11-23) ne vaut pas
@@ -258,8 +260,14 @@ cuvée espagnole n'en avait 3, avant comme après les retraits.
 
 ### Sources espagnoles
 
-Aucune source espagnole de ventes conclues n'est à la fois ouverte et
-autorisée ; les demandes d'accès sont suivies dans #195.
+Aucune source espagnole de ventes conclues n'est à la fois ouverte,
+autorisée et active : Subarna (`autorisé` le 2026-11-23) n'avait aucun lot de
+vin, et les résultats de Balclis passent par la plateforme Auctionet
+(`autorisé`, tableau suivant). Les demandes d'accès sont suivies dans #195
+(et #264 pour la collecte du 2026-11-23). Les douze dernières lignes du
+tableau viennent de cette collecte (lecture par l'agent de collecte,
+clauses de 15 mots au plus) ; les brouillons d'e-mail de Balclis, Subastas
+Segre et Todocoleccion sont dans [`sources/demandes-acces.md`](sources/demandes-acces.md).
 
 | Source | Ce qu'elle publie | Décision | Prochaine étape |
 | --- | --- | --- | --- |
@@ -276,10 +284,58 @@ autorisée ; les demandes d'accès sont suivies dans #195.
 | INE | statistiques | `autorisé` : CC BY 4.0, source citée | contexte de marché seulement |
 | eAmbrosia (UE) | registre des AOP / IGP | `autorisé` : pas d'avis propre, son lien « Legal notice » mène à l'avis de la Commission (CC BY 4.0 ; décisions 2011/833/UE et C(2019) 1655, usage commercial compris), source citée | référentiel des DO (#196), relecture humaine (#69, #207) |
 | MAPA (Espagne) | liste des DOP / IGP de vins | `autorisé` : aviso legal, utilisation sans autorisation expresse en citant la source (Ley 37/2007, fins commerciales comprises) | terme traditionnel et communauté du référentiel des DO (#196), relecture humaine (#69, #207) |
+| Subarna (Barcelone) | enchères d'art et d'objets (états « vendido » avec prix), aucun lot de vin le 2026-11-23 | `autorisé` : conditions de vente sans clause sur l'usage du site (« más el 21% I.V.A. sobre la comisión de la sala »), robots.txt vide, pas de réserve TDM ; périmètre `faits-publics`, 0 ligne | surveiller l'apparition de ventes de vin ; relecture humaine (#69, #207) |
+| Balclis (Barcelone) | enchères ; résultats publiés sur Auctionet, pas sur le site propre | `à demander` : « uso, explotación, distribución y comercialización, requiere en todo caso de la autorización escrita previa » (aviso legal, même modèle que Setdart) | lire les résultats sur Auctionet ; autorisation écrite pour le site propre (#195, #264 ; brouillon) |
+| Subastas Segre (Madrid) | enchères d'art et bijoux (« Lotes vendidos »), aucun vin constaté | `à demander` : « queda prohibida la reproducción, retransmisión, copia, cesión o redifusión […] sin autorización previa » | vérifier qu'une vente de vin existe, puis autorisation écrite (#195, #264 ; brouillon) |
+| Todocoleccion | place de marché de collection, lots vendus avec prix ; vendeurs particuliers | `à demander` : « comunicación pública o transformación de la Plataforma […] sin nuestro expreso consentimiento por escrito » ; recherche interdite aux robots | accès aux ventes conclues de la catégorie vins (#195, #264 ; brouillon) |
+| Abalarte (Madrid) | enchères d'art, aucun vin constaté | `à demander` : robots.txt « User-agent: * / Disallow: / », conditions non lues | lecture humaine de l'aviso legal ; demande si des ventes de vin existent (#195, #264) |
+| OeMv / OIVE | statistiques de marché (prix au litre), aucun prix de bouteille | `à demander` : « no está autorizado para proceder a la reproducción, distribución, modificación, cesión o comunicación pública » ; hors périmètre | rien pour les cotes ; autorisation si un usage de contexte est voulu (#195, #264) |
+| Templum Fine Art (Barcelone) | enchères d'art, aucun vin connu | `à demander` : tout en 403 | lecture dans un navigateur si une vente de vin est repérée (#195, #264) |
+| Alcalá Subastas (Madrid) | enchères d'art, aucun vin constaté | `refusé` : « Los contenidos que alberga este sitio web no podrán ser objeto de explotación, reproducción, distribución », sans voie d'autorisation | aucune collecte ; accord écrit seulement si une vente de vin apparaissait |
+| La Suite Subastas (Barcelone) | enchères d'art, aucun vin constaté ; site en HTTP seul | `refusé` : même clause qu'Alcalá (aviso legal), sans voie d'autorisation | aucune collecte ; accord écrit seulement si une vente de vin apparaissait |
+| Subastas Darley (Valencia) | enchères d'art, aucun vin constaté | `exclu` : pas une source de vin (les conditions lues n'interdiraient pas la collecte) | revoir si une vente de vin apparaît |
+| Soler y Llach (Barcelone) | philatélie, numismatique, livres | `exclu` : pas une source de vin | aucune |
+| Goya Subastas (Madrid) | domaine détourné (blog), maison inactive depuis 2020 | `exclu` : plus une source | aucune |
 
 eAmbrosia et MAPA ont le périmètre `referentiel` (données de référence, aucun
 prix) : leur fiche n'admet jamais une ligne du jeu, même `autorisé` ; une page
 de prix de `ec.europa.eu` ou de `mapa.gob.es` serait refusée par `verifierSource`.
+
+### Sources évaluées le 2026-11-23 (collecte)
+
+Trente sites lus le 2026-11-23 par l'agent de collecte (#264 ; conditions,
+robots.txt et `tdmrep.json`, au plus une requête toutes les 2 s, User-Agent
+explicite), transcrits dans le groupe `SOURCES_COLLECTE_2026_11_23` de
+`fiches.data.ts` (les douze espagnols dans `SOURCES_ESPAGNOLES`, tableau
+ci-dessus). Fiches provisoires (agent seul, valables jusqu'au 2026-12-31),
+décisions à valider par un juriste. Quatre sources sont `autorisé` ; leurs
+lignes relevées (875 + 64 + 35, relevé du 2026-11-23) **ne sont pas encore
+dans le jeu** : elles y entreront par `mettre-a-jour.mjs` après contrôle
+manuel (5 lignes par vente) et validation du taux de frais d'Auctionet.
+Brouillons d'e-mail des `à demander` les plus utiles (Dorotheum, Artcurial,
+Alko, et les trois espagnols) dans [`sources/demandes-acces.md`](sources/demandes-acces.md),
+rien n'a été envoyé.
+
+| Source | Ce qu'elle publie | Décision | Clause clé (langue d'origine) | Prochaine étape |
+| --- | --- | --- | --- | --- |
+| Baghera/wines (Genève) : bagherawines.com, bagherawines.auction | PDF publics « sale results » des ventes en salle (CHF frais inclus, marteau × 1,22) + xlsx du catalogue ; 875 lignes, 179 pages | `autorisé` | « Terms of use » sans clause de reproduction ni d'extraction (identification de l'éditeur seulement) ; robots.txt vide ; pas de réserve TDM | vérifier 5 lignes par vente, relecture humaine (#69, #207) |
+| Munich Wine Company : munichwinecompany.com, cms.munichwinecompany.eu | liste des lots de la dernière vente en ligne (prix marteau, frais 15 % + 5 €/lot, TVA 19 % sur les frais) ; 64 lignes, 21 pages | `autorisé` | mentions légales et AGB sans clause restrictive ; robots.txt « Disallow: /account/ » et llms.txt (« Always retrieve current auction information directly from the linked pages. ») | relever la vente 342 après le 7 décembre 2026 ; relecture humaine |
+| Auctionet (plateforme, Stockholm) | archive publique des objets terminés (JSON embarqué : état « sold », enchères, maison) ; 35 lignes (EUR seulement), 515 pages | `autorisé` | Terms of Use (relation client) et Impressum sans clause sur l'extraction ; robots.txt n'interdit pas les pages d'objets | valider le taux de frais retenu (25 %, maximum publié) avant d'intégrer les lignes ; relecture humaine |
+| Ader (Paris) | résultats de ventes de vins | `à demander` | « de recourir à un procédé automatisé de collecte, d'extraction ou d'indexation des Contenus » (interdit) ; exploitation commerciale sur autorisation | autorisation écrite (#264) |
+| Artcurial (Paris) | résultats Vins & Spiritueux | `à demander` | « reproduction de tout ou partie […] formellement interdite sauf autorisation expresse de Artcurial » | autorisation écrite (#264 ; brouillon) |
+| Osenat (Fontainebleau) | résultats de ventes de vins | `à demander` | « Une utilisation des Contenus à des fins commerciales est strictement interdite. » ; extraction sur autorisation écrite | autorisation écrite (#264) |
+| Interencheres (agrégateur) | résultats des commissaires-priseurs | `à demander` | tout en 403 (conditions illisibles) | lecture dans un navigateur, licence (#264 ; déjà au registre des demandes) |
+| Tajan (Paris) | vins occasionnels | `à demander` | tout en 403 | lecture dans un navigateur, demande si des ventes de vins existent (#264) |
+| Dorotheum (Vienne) | ventes de vins régulières | `à demander` | robots.txt : « ANY RESTRICTIONS EXPRESSED VIA CONTENT SIGNALS ARE EXPRESS RESERVATIONS OF RIGHTS UNDER ARTICLE 4 » (réserve TDM) ; pages en 403 | accès ou licence des résultats (#264 ; brouillon) |
+| Koller Auktionen (Zurich) | département vins non vérifié | `à demander` | défi JavaScript anti-robot à la place des pages et du robots.txt | lecture dans un navigateur, demande si des résultats de vins existent (#264) |
+| Alko (monopole finlandais) | prix publics TTC ; liste de prix xlsx disparue | `à demander` | tout en 403 | accès à la liste de prix ou API (#264 ; brouillon) |
+| Vínbúðin / ÁTVR (monopole islandais) | prix publics TTC en ISK (JavaScript) | `à demander` | « All distribution of website material is prohibited without the consent of ÁTVR » (pied de page) | consentement d'ÁTVR (#264) |
+| Wine Owners (Londres) | logiciel de cave et place de marché, aucune transaction publique | `à demander` | « may not be used by you except as expressly provided in this User Agreement » | demander un accès sous licence (#264) |
+| Besch Cannes Auction : cannes-encheres.com, besch.fr | automobiles, art ; aucun vin | `exclu` | « reproduction […] seulement autorisée aux fins exclusives d'information pour un usage personnel et privé » | aucune |
+| Kunsthaus Lempertz (Cologne) | art ; aucun département vins | `exclu` | Impressum et Kaufbedingungen sans clause sur l'extraction | aucune |
+| Van Ham (Cologne) | art ; aucun département vins | `exclu` | « VG Bild-Kunst erklärt den Vorbehalt gegen Nutzungen für Text und Data Mining nach § 44b » ; tdmrep.json réserve 1 | aucune |
+| Steinfels Weinauktionen (Zurich) | site remplacé par une « Firmenübergabe » (voyages linguistiques) | `exclu` | aucune : source introuvable | aucune, sauf nouveau site trouvé |
+| Cavex (bourse, Royaume-Uni) | domaine vendu (« This domain was sold by Seo.Domains ») | `exclu` | aucune : domaine parqué | aucune |
 
 Autres fiches : **eBay** `exclu` des cotes (licence API, section 9 :
 « Use eBay Content, either alone or in combination with third-party
