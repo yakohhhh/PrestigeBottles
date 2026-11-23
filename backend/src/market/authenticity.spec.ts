@@ -3,11 +3,11 @@ import { regionFromText } from '../market-data/normalize';
 import { REFERENTIEL_WINES } from '../market-data/referentiel.data';
 import {
   AGING_RULES,
-  agingMention,
   checkAuthenticity,
   earliestReleaseDate,
   matchReferentielAppellation,
   matchReferentielWine,
+  regulatedAgingMention,
 } from './authenticity';
 
 const CLEAN_PETRUS = {
@@ -127,6 +127,21 @@ describe('checkAuthenticity (#73)', () => {
     expect(codes(reserva('2022'))).toEqual([]);
     const crianza = checkAuthenticity({ ...spanish('Bodegas Exemple Crianza', '2025', 'DO Ribera del Duero'), color: 'Rouge' as const }, null, NOV_2026);
     expect(codes(crianza)).toContain('millesime-trop-recent-pour-mention');
+  });
+
+  it('lit les mentions abrégées des catalogues (« Gr. Rva », « Rva ») comme l’appariement (#196)', () => {
+    const red = (nom: string, millesime: string) => ({ ...spanish(nom, millesime, 'DOCa Rioja'), color: 'Rouge' as const });
+    // « Gr. Rva » est une Gran Reserva (60 mois), pas une Reserva (36 mois) : 2022 est encore trop récent.
+    const granReserva = checkAuthenticity(red('La Rioja Alta 904 Gr. Rva', '2022'), null, NOV_2026);
+    expect(granReserva.flags.find((f) => f.code === 'millesime-trop-recent-pour-mention')?.message).toBe(
+      'Gran Reserva Rioja 2022 : 60 mois de vieillissement minimum, pas avant le 2027-10-01',
+    );
+    expect(codes(checkAuthenticity(red('La Rioja Alta 904 Gr. Rva', '2019'), null, NOV_2026))).toEqual([]);
+    // « Rva » : Reserva, 36 mois.
+    expect(codes(checkAuthenticity(red('López de Heredia Viña Tondonia Rva', '2024'), null, NOV_2026))).toContain('millesime-trop-recent-pour-mention');
+    expect(codes(checkAuthenticity(red('López de Heredia Viña Tondonia Rva', '2022'), null, NOV_2026))).toEqual([]);
+    // Sans millésime, la mention abrégée exige aussi l'année de récolte (RD 1363/2011, art. 23).
+    expect(codes(checkAuthenticity(spanish('Bodegas Exemple Gr. Rva', 'NV'), null, NOV_2026))).toEqual(['nv-avec-mention']);
   });
 
   it('sans couleur connue, retient la durée la plus courte (blancs et rosés) pour ne pas alerter à tort', () => {
@@ -266,11 +281,21 @@ describe('checkAuthenticity (#73)', () => {
 
 describe('lecture des mentions et du référentiel', () => {
   it('distingue « Reserva Especial » (nom de cuvée) de la mention « Reserva »', () => {
-    expect(agingMention('Vega Sicilia Único Reserva Especial')).toBeNull();
-    expect(agingMention('Marqués de Murrieta Castillo Ygay Gran Reserva Especial')).toBe('gran_reserva');
-    expect(agingMention('Viña Ardanza Reserva')).toBe('reserva');
-    expect(agingMention('Bodegas Exemple Crianza')).toBe('crianza');
-    expect(agingMention('Pingus')).toBeNull();
+    expect(regulatedAgingMention('Vega Sicilia Único Reserva Especial')).toBeNull();
+    expect(regulatedAgingMention('Marqués de Murrieta Castillo Ygay Gran Reserva Especial')).toBe('gran_reserva');
+    expect(regulatedAgingMention('Viña Ardanza Reserva')).toBe('reserva');
+    expect(regulatedAgingMention('Bodegas Exemple Crianza')).toBe('crianza');
+    expect(regulatedAgingMention('Pingus')).toBeNull();
+  });
+
+  it('lit les mentions avec le lecteur de l’appariement, sans garder celles qui n’ont pas de règle d’élevage', () => {
+    expect(regulatedAgingMention('La Rioja Alta 904 Gr. Rva 2010')).toBe('gran_reserva');
+    expect(regulatedAgingMention('La Rioja Alta Gran Rva 890')).toBe('gran_reserva');
+    expect(regulatedAgingMention('López de Heredia Viña Tondonia Rva 2012')).toBe('reserva');
+    // « roble » et « joven » sont lues par l'appariement mais n'ont ni durée minimale ni millésime obligatoire.
+    expect(regulatedAgingMention('Protos Roble')).toBeNull();
+    expect(regulatedAgingMention('Bodegas Exemple Joven')).toBeNull();
+    expect(codes(checkAuthenticity(spanish('Bodegas Exemple Roble', '2026', 'DO Ribera del Duero'), null, NOV_2026))).toEqual([]);
   });
 
   it('rapproche le vin le plus précis du référentiel', () => {

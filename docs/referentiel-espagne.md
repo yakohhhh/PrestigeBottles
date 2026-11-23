@@ -111,6 +111,8 @@ Règles de lecture (`backend/src/market-data/aging-mention.ts`) :
 - « Gran Reserva Especial » (Castillo Ygay) est une Gran Reserva ;
 - « Reserva Especial » (Vega Sicilia Único) est un nom de cuvée, pas la
   mention « Reserva » ;
+- abréviations des catalogues et des maisons de ventes : « Gr. Rva » et
+  « Gran Rva » valent Gran Reserva, « Rva » vaut Reserva ;
 - un libellé sans mention reste compatible avec tout vin (catalogues qui
   l'omettent : « La Rioja Alta 890 ») ;
 - un libellé qui porte une mention n'est apparié qu'à un vin de même mention :
@@ -123,6 +125,13 @@ avant le seuil et la marge : quand les deux cuvées sont connues, chaque
 libellé rejoint la sienne sans ambiguïté. Pour un vin sans mention déclarée
 (base semée avant #196, vin importé), la mention est lue dans son nom. La
 migration `20261123000500` renseigne aussi la mention des bases déjà semées.
+
+Le contrôle de cohérence (`backend/src/market/authenticity.ts` : durée
+minimale d'élevage, millésime obligatoire avec la mention) lit la mention avec
+le même lecteur (`regulatedAgingMention`, adossé à `agingMentionOf`) : une
+étiquette abrégée « Gr. Rva » y est une Gran Reserva, comme dans
+l'appariement. Seules « crianza », « reserva » et « gran reserva » y sont
+gardées : « joven » et « roble » n'ont pas de règle d'élevage.
 
 ## Alias
 
