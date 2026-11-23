@@ -184,6 +184,22 @@ describe('MemoryObservationsSource (valorisation des caves sans Supabase)', () =
     expect(firstSync).toHaveBeenCalledTimes(2);
   });
 
+  it('instance neuve : le rapprochement (matchWine, fiche bouteille et recherche) attend aussi la première synchronisation (#193)', async () => {
+    const services = memoryServices();
+    let pass: Promise<unknown> | undefined;
+    const firstSync = vi.fn(() => (pass ??= services.sync.runDue()));
+    const source = new MemoryObservationsSource(() => services, () => NOW.getTime(), firstSync);
+    expect((services.store as MemoryMarketStore).observations).toHaveLength(0);
+
+    // Appelé seul (InsightsService, en parallèle de la cote) : sans attente, le
+    // référentiel serait encore vide et la fiche perdrait son rapprochement.
+    const match = await source.matchWine({ nom: 'Dominus', millesime: '2013' });
+    expect(firstSync).toHaveBeenCalledTimes(1);
+    expect(match).toMatchObject({ wineName: 'Dominus', vintage: '2013', method: 'exact', confidence: 1 });
+    const page = await services.query.listWines({ search: 'Dominus', vintage: '2013', eligibleOnly: false, pageSize: 20 });
+    expect(match?.wineVintageId).toBe(page.items.find((item) => item.wineName === 'Dominus' && item.vintage === '2013')?.wineVintageId);
+  });
+
   it('instance neuve : attente bornée, sans erreur si la passe échoue ou n’est pas programmée', async () => {
     const query = { nom: 'Louis Roederer Cristal Rosé', millesime: '2012' };
     const services = memoryServices();
