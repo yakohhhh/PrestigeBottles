@@ -53,7 +53,7 @@ L'API `/api/embedded/*` est désactivée quand un backend externe est configuré
   production (503 sans lui, 401 pour un appel sans jeton).
 
 La liste complète, avec les variables obligatoires en production marquées
-`[PROD OBLIGATOIRE]`, est dans [`.env.example`](../.env.example).
+`[PROD OBLIGATOIRE]` (dont `TESSDATA_PATH`), est dans [`.env.example`](../.env.example).
 
 ## Production du pilote (#193)
 
@@ -76,8 +76,11 @@ contenir `dub1`.
 3. **Renseigner les variables Vercel** (environnement Production, et Preview si
    utile) : toutes celles marquées `[PROD OBLIGATOIRE]` dans `.env.example`
    (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`,
-   `SUPABASE_SECRET_KEY`, `AUTH_SECRET`, `NEXT_PUBLIC_SITE_URL`, `CRON_SECRET`),
-   plus les clés facultatives des sources (`GRAPEMINDS_API_KEY`…). Côté GitHub,
+   `SUPABASE_SECRET_KEY`, `AUTH_SECRET`, `NEXT_PUBLIC_SITE_URL`, `CRON_SECRET`,
+   `TESSDATA_PATH=https://tessdata.projectnaptha.com/4.0.0`, celle-ci en
+   Production et en Preview : sans elle, l'OCR est indisponible et tous les
+   scans s'abstiennent, voir plus haut), plus les clés facultatives des sources
+   (`GRAPEMINDS_API_KEY`…). Côté GitHub,
    définir la variable de dépôt `PRODUCTION_URL` (domaine public de production,
    voir [CI/CD](ci-cd.md)).
 4. **Déployer** : redéployer la production (les variables sont lues au
