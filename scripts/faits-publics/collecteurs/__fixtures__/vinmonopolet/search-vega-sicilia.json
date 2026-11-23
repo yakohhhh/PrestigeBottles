@@ -1,0 +1,764 @@
+{
+ "pagination": {
+  "currentPage": 0,
+  "pageSize": 24,
+  "sort": "relevance",
+  "totalPages": 1,
+  "totalResults": 15
+ },
+ "products": [
+  {
+   "code": "4348701",
+   "name": "Vega Sicilia Valbuena 5° 2021",
+   "url": "/Land/Spania/Castilla-y-Le%C3%B3n/Ribera-del-Duero/Vega-Sicilia-Valbuena-5%C2%B0-2021/p/4348701",
+   "status": "aktiv",
+   "buyable": true,
+   "expired": false,
+   "product_selection": "Bestillingsutvalget",
+   "price": {
+    "formattedValue": "Kr 1 699,90",
+    "readableValue": "1699 kroner og 90 øre",
+    "value": 1699.9
+   },
+   "volume": {
+    "formattedValue": "75 cl",
+    "readableValue": "75 centiliter",
+    "value": 75
+   },
+   "main_country": {
+    "code": "spania",
+    "name": "Spania"
+   },
+   "district": {
+    "code": "spania_castilla_y_león",
+    "name": "Castilla y León"
+   },
+   "sub_District": {
+    "code": "spania_castilla_y_león_ribera_del_duero",
+    "name": "Ribera del Duero"
+   },
+   "main_category": {
+    "code": "rødvin",
+    "name": "Rødvin"
+   },
+   "productAvailability": {
+    "deliveryAvailability": {
+     "infos": [
+      {
+       "readableValue": "Post/Levering: Kan bestilles"
+      }
+     ]
+    },
+    "storesAvailability": {
+     "infos": [
+      {
+       "readableValue": "Kan bestilles til alle butikker"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "20946101",
+   "name": "Vega-Sicilia Unico 2016",
+   "url": "/Land/Spania/Castilla-y-Le%C3%B3n/Ribera-del-Duero/Vega-Sicilia-Unico-2016/p/20946101",
+   "status": "aktiv",
+   "buyable": true,
+   "expired": false,
+   "product_selection": "Spesialutvalg",
+   "price": {
+    "formattedValue": "Kr 4 399,90",
+    "readableValue": "4399 kroner og 90 øre",
+    "value": 4399.9
+   },
+   "volume": {
+    "formattedValue": "75 cl",
+    "readableValue": "75 centiliter",
+    "value": 75
+   },
+   "main_country": {
+    "code": "spania",
+    "name": "Spania"
+   },
+   "district": {
+    "code": "spania_castilla_y_león",
+    "name": "Castilla y León"
+   },
+   "sub_District": {
+    "code": "spania_castilla_y_león_ribera_del_duero",
+    "name": "Ribera del Duero"
+   },
+   "main_category": {
+    "code": "rødvin",
+    "name": "Rødvin"
+   },
+   "productAvailability": {
+    "deliveryAvailability": {
+     "infos": [
+      {
+       "readableValue": "Post/Levering: Sluttsolgt, vil ikke komme for salg"
+      }
+     ]
+    },
+    "storesAvailability": {
+     "infos": [
+      {
+       "readableValue": "Kan kjøpes i butikk med varen på lager"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "20946201",
+   "name": "Vega-Sicilia Unico Reserva Especial",
+   "url": "/Land/Spania/Castilla-y-Le%C3%B3n/Ribera-del-Duero/Vega-Sicilia-Unico-Reserva-Especial/p/20946201",
+   "status": "aktiv",
+   "buyable": true,
+   "expired": false,
+   "product_selection": "Spesialutvalg",
+   "price": {
+    "formattedValue": "Kr 5 599,90",
+    "readableValue": "5599 kroner og 90 øre",
+    "value": 5599.9
+   },
+   "volume": {
+    "formattedValue": "75 cl",
+    "readableValue": "75 centiliter",
+    "value": 75
+   },
+   "main_country": {
+    "code": "spania",
+    "name": "Spania"
+   },
+   "district": {
+    "code": "spania_castilla_y_león",
+    "name": "Castilla y León"
+   },
+   "sub_District": {
+    "code": "spania_castilla_y_león_ribera_del_duero",
+    "name": "Ribera del Duero"
+   },
+   "main_category": {
+    "code": "rødvin",
+    "name": "Rødvin"
+   },
+   "productAvailability": {
+    "deliveryAvailability": {
+     "infos": [
+      {
+       "readableValue": "Post/Levering: Sluttsolgt, vil ikke komme for salg"
+      }
+     ]
+    },
+    "storesAvailability": {
+     "infos": [
+      {
+       "readableValue": "Kan kjøpes i butikk med varen på lager"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "19703001",
+   "name": "Vega Sicilia Unico 2015",
+   "url": "/Land/Spania/Castilla-y-Le%C3%B3n/Ribera-del-Duero/Vega-Sicilia-Unico-2015/p/19703001",
+   "status": "aktiv",
+   "buyable": true,
+   "expired": false,
+   "product_selection": "Spesialutvalg",
+   "price": {
+    "formattedValue": "Kr 4 475,50",
+    "readableValue": "4475 kroner og 50 øre",
+    "value": 4475.5
+   },
+   "volume": {
+    "formattedValue": "75 cl",
+    "readableValue": "75 centiliter",
+    "value": 75
+   },
+   "main_country": {
+    "code": "spania",
+    "name": "Spania"
+   },
+   "district": {
+    "code": "spania_castilla_y_león",
+    "name": "Castilla y León"
+   },
+   "sub_District": {
+    "code": "spania_castilla_y_león_ribera_del_duero",
+    "name": "Ribera del Duero"
+   },
+   "main_category": {
+    "code": "rødvin",
+    "name": "Rødvin"
+   },
+   "productAvailability": {
+    "deliveryAvailability": {
+     "infos": [
+      {
+       "readableValue": "Post/Levering: Sluttsolgt, vil ikke komme for salg"
+      }
+     ]
+    },
+    "storesAvailability": {
+     "infos": [
+      {
+       "readableValue": "Kan kjøpes i butikk med varen på lager"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "15752405",
+   "name": "Vega Sicilia Alion 2021",
+   "url": "/Land/Spania/Castilla-y-Le%C3%B3n/Ribera-del-Duero/Vega-Sicilia-Alion-2021/p/15752405",
+   "status": "utsolgt",
+   "buyable": true,
+   "expired": false,
+   "product_selection": "Tilleggsutvalget",
+   "price": {
+    "formattedValue": "Kr 2 299,90",
+    "readableValue": "2299 kroner og 90 øre",
+    "value": 2299.9
+   },
+   "volume": {
+    "formattedValue": "150 cl",
+    "readableValue": "150 centiliter",
+    "value": 150
+   },
+   "main_country": {
+    "code": "spania",
+    "name": "Spania"
+   },
+   "district": {
+    "code": "spania_castilla_y_león",
+    "name": "Castilla y León"
+   },
+   "sub_District": {
+    "code": "spania_castilla_y_león_ribera_del_duero",
+    "name": "Ribera del Duero"
+   },
+   "main_category": {
+    "code": "rødvin",
+    "name": "Rødvin"
+   },
+   "productAvailability": {
+    "deliveryAvailability": {
+     "infos": [
+      {
+       "readableValue": "Post/Levering: Utsolgt"
+      }
+     ]
+    },
+    "storesAvailability": {
+     "infos": [
+      {
+       "readableValue": "Kan kjøpes i butikk med varen på lager"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "16451605",
+   "name": "Vega Sicilia Unico 2013",
+   "url": "/Land/Spania/Castilla-y-Le%C3%B3n/Ribera-del-Duero/Vega-Sicilia-Unico-2013/p/16451605",
+   "status": "aktiv",
+   "buyable": true,
+   "expired": false,
+   "product_selection": "Tilleggsutvalget",
+   "price": {
+    "formattedValue": "Kr 9 499,90",
+    "readableValue": "9499 kroner og 90 øre",
+    "value": 9499.9
+   },
+   "volume": {
+    "formattedValue": "150 cl",
+    "readableValue": "150 centiliter",
+    "value": 150
+   },
+   "main_country": {
+    "code": "spania",
+    "name": "Spania"
+   },
+   "district": {
+    "code": "spania_castilla_y_león",
+    "name": "Castilla y León"
+   },
+   "sub_District": {
+    "code": "spania_castilla_y_león_ribera_del_duero",
+    "name": "Ribera del Duero"
+   },
+   "main_category": {
+    "code": "rødvin",
+    "name": "Rødvin"
+   },
+   "productAvailability": {
+    "deliveryAvailability": {
+     "infos": [
+      {
+       "readableValue": "Post/Levering: Kan ikke bestilles"
+      }
+     ]
+    },
+    "storesAvailability": {
+     "infos": [
+      {
+       "readableValue": "Kan kjøpes i butikk med varen på lager"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "17473101",
+   "name": "Vega Sicilia Unico 2014",
+   "url": "/Land/Spania/Castilla-y-Le%C3%B3n/Ribera-del-Duero/Vega-Sicilia-Unico-2014/p/17473101",
+   "status": "aktiv",
+   "buyable": true,
+   "expired": false,
+   "product_selection": "Spesialutvalg",
+   "price": {
+    "formattedValue": "Kr 4 475,70",
+    "readableValue": "4475 kroner og 70 øre",
+    "value": 4475.7
+   },
+   "volume": {
+    "formattedValue": "75 cl",
+    "readableValue": "75 centiliter",
+    "value": 75
+   },
+   "main_country": {
+    "code": "spania",
+    "name": "Spania"
+   },
+   "district": {
+    "code": "spania_castilla_y_león",
+    "name": "Castilla y León"
+   },
+   "sub_District": {
+    "code": "spania_castilla_y_león_ribera_del_duero",
+    "name": "Ribera del Duero"
+   },
+   "main_category": {
+    "code": "rødvin",
+    "name": "Rødvin"
+   },
+   "productAvailability": {
+    "deliveryAvailability": {
+     "infos": [
+      {
+       "readableValue": "Post/Levering: Sluttsolgt, vil ikke komme for salg"
+      }
+     ]
+    },
+    "storesAvailability": {
+     "infos": [
+      {
+       "readableValue": "Kan kjøpes i butikk med varen på lager"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "5259001",
+   "name": "Vega Sicilia Unico 2004",
+   "url": "/Land/Spania/Castilla-y-Le%C3%B3n/Ribera-del-Duero/Vega-Sicilia-Unico-2004/p/5259001",
+   "status": "utgatt",
+   "buyable": true,
+   "expired": false,
+   "product_selection": "Tilleggsutvalget",
+   "price": {
+    "formattedValue": "Kr 8 499,90",
+    "readableValue": "8499 kroner og 90 øre",
+    "value": 8499.9
+   },
+   "volume": {
+    "formattedValue": "75 cl",
+    "readableValue": "75 centiliter",
+    "value": 75
+   },
+   "main_country": {
+    "code": "spania",
+    "name": "Spania"
+   },
+   "district": {
+    "code": "spania_castilla_y_león",
+    "name": "Castilla y León"
+   },
+   "sub_District": {
+    "code": "spania_castilla_y_león_ribera_del_duero",
+    "name": "Ribera del Duero"
+   },
+   "main_category": {
+    "code": "rødvin",
+    "name": "Rødvin"
+   },
+   "productAvailability": {
+    "deliveryAvailability": {
+     "infos": [
+      {
+       "readableValue": "Post/Levering: Utgått"
+      }
+     ]
+    },
+    "storesAvailability": {
+     "infos": [
+      {
+       "readableValue": "Kan kjøpes i butikk med varen på lager"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "7686001",
+   "name": "Vega Sicilia Unico 2005",
+   "url": "/Land/Spania/Rioja/Vega-Sicilia-Unico-2005/p/7686001",
+   "status": "aktiv",
+   "buyable": true,
+   "expired": false,
+   "product_selection": "Tilleggsutvalget",
+   "price": {
+    "formattedValue": "Kr 8 499,90",
+    "readableValue": "8499 kroner og 90 øre",
+    "value": 8499.9
+   },
+   "volume": {
+    "formattedValue": "75 cl",
+    "readableValue": "75 centiliter",
+    "value": 75
+   },
+   "main_country": {
+    "code": "spania",
+    "name": "Spania"
+   },
+   "district": {
+    "code": "spania_rioja",
+    "name": "Rioja"
+   },
+   "sub_District": {},
+   "main_category": {
+    "code": "rødvin",
+    "name": "Rødvin"
+   },
+   "productAvailability": {
+    "deliveryAvailability": {
+     "infos": [
+      {
+       "readableValue": "Post/Levering: Kan ikke bestilles"
+      }
+     ]
+    },
+    "storesAvailability": {
+     "infos": [
+      {
+       "readableValue": "Kan kjøpes i butikk med varen på lager"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "19703101",
+   "name": "Vega Sicilia Unico Reserva Especial",
+   "url": "/Land/Spania/Castilla-y-Le%C3%B3n/Ribera-del-Duero/Vega-Sicilia-Unico-Reserva-Especial/p/19703101",
+   "status": "aktiv",
+   "buyable": true,
+   "expired": false,
+   "product_selection": "Spesialutvalg",
+   "price": {
+    "formattedValue": "Kr 5 974,90",
+    "readableValue": "5974 kroner og 90 øre",
+    "value": 5974.9
+   },
+   "volume": {
+    "formattedValue": "75 cl",
+    "readableValue": "75 centiliter",
+    "value": 75
+   },
+   "main_country": {
+    "code": "spania",
+    "name": "Spania"
+   },
+   "district": {
+    "code": "spania_castilla_y_león",
+    "name": "Castilla y León"
+   },
+   "sub_District": {
+    "code": "spania_castilla_y_león_ribera_del_duero",
+    "name": "Ribera del Duero"
+   },
+   "main_category": {
+    "code": "rødvin",
+    "name": "Rødvin"
+   },
+   "productAvailability": {
+    "deliveryAvailability": {
+     "infos": [
+      {
+       "readableValue": "Post/Levering: Sluttsolgt, vil ikke komme for salg"
+      }
+     ]
+    },
+    "storesAvailability": {
+     "infos": [
+      {
+       "readableValue": "Kan kjøpes i butikk med varen på lager"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "15913501",
+   "name": "Vega Sicilia Unico Reserva Especial",
+   "url": "/Land/Spania/Castilla-y-Le%C3%B3n/Ribera-del-Duero/Vega-Sicilia-Unico-Reserva-Especial/p/15913501",
+   "status": "aktiv",
+   "buyable": true,
+   "expired": false,
+   "product_selection": "Spesialutvalg",
+   "price": {
+    "formattedValue": "Kr 5 451,30",
+    "readableValue": "5451 kroner og 30 øre",
+    "value": 5451.3
+   },
+   "volume": {
+    "formattedValue": "75 cl",
+    "readableValue": "75 centiliter",
+    "value": 75
+   },
+   "main_country": {
+    "code": "spania",
+    "name": "Spania"
+   },
+   "district": {
+    "code": "spania_castilla_y_león",
+    "name": "Castilla y León"
+   },
+   "sub_District": {
+    "code": "spania_castilla_y_león_ribera_del_duero",
+    "name": "Ribera del Duero"
+   },
+   "main_category": {
+    "code": "rødvin",
+    "name": "Rødvin"
+   },
+   "productAvailability": {
+    "deliveryAvailability": {
+     "infos": [
+      {
+       "readableValue": "Post/Levering: Sluttsolgt, vil ikke komme for salg"
+      }
+     ]
+    },
+    "storesAvailability": {
+     "infos": [
+      {
+       "readableValue": "Kan kjøpes i butikk med varen på lager"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "17473201",
+   "name": "Vega Sicilia Unico Reserva Especial",
+   "url": "/Land/Spania/Castilla-y-Le%C3%B3n/Ribera-del-Duero/Vega-Sicilia-Unico-Reserva-Especial/p/17473201",
+   "status": "aktiv",
+   "buyable": true,
+   "expired": false,
+   "product_selection": "Spesialutvalg",
+   "price": {
+    "formattedValue": "Kr 6 174,90",
+    "readableValue": "6174 kroner og 90 øre",
+    "value": 6174.9
+   },
+   "volume": {
+    "formattedValue": "75 cl",
+    "readableValue": "75 centiliter",
+    "value": 75
+   },
+   "main_country": {
+    "code": "spania",
+    "name": "Spania"
+   },
+   "district": {
+    "code": "spania_castilla_y_león",
+    "name": "Castilla y León"
+   },
+   "sub_District": {
+    "code": "spania_castilla_y_león_ribera_del_duero",
+    "name": "Ribera del Duero"
+   },
+   "main_category": {
+    "code": "rødvin",
+    "name": "Rødvin"
+   },
+   "productAvailability": {
+    "deliveryAvailability": {
+     "infos": [
+      {
+       "readableValue": "Post/Levering: Sluttsolgt, vil ikke komme for salg"
+      }
+     ]
+    },
+    "storesAvailability": {
+     "infos": [
+      {
+       "readableValue": "Kan kjøpes i butikk med varen på lager"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "2178301",
+   "name": "Macán Rioja 2021",
+   "url": "/Land/Spania/Rioja/Mac%C3%A1n-Rioja-2021/p/2178301",
+   "status": "aktiv",
+   "buyable": true,
+   "expired": false,
+   "product_selection": "Bestillingsutvalget",
+   "price": {
+    "formattedValue": "Kr 869,90",
+    "readableValue": "869 kroner og 90 øre",
+    "value": 869.9
+   },
+   "volume": {
+    "formattedValue": "75 cl",
+    "readableValue": "75 centiliter",
+    "value": 75
+   },
+   "main_country": {
+    "code": "spania",
+    "name": "Spania"
+   },
+   "district": {
+    "code": "spania_rioja",
+    "name": "Rioja"
+   },
+   "sub_District": {},
+   "main_category": {
+    "code": "rødvin",
+    "name": "Rødvin"
+   },
+   "productAvailability": {
+    "deliveryAvailability": {
+     "infos": [
+      {
+       "readableValue": "Post/Levering: Kan bestilles"
+      }
+     ]
+    },
+    "storesAvailability": {
+     "infos": [
+      {
+       "readableValue": "Kan bestilles til alle butikker"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "2178401",
+   "name": "Macán Clásico 2022",
+   "url": "/Land/Spania/Rioja/Mac%C3%A1n-Cl%C3%A1sico-2022/p/2178401",
+   "status": "aktiv",
+   "buyable": true,
+   "expired": false,
+   "product_selection": "Bestillingsutvalget",
+   "price": {
+    "formattedValue": "Kr 549,90",
+    "readableValue": "549 kroner og 90 øre",
+    "value": 549.9
+   },
+   "volume": {
+    "formattedValue": "75 cl",
+    "readableValue": "75 centiliter",
+    "value": 75
+   },
+   "main_country": {
+    "code": "spania",
+    "name": "Spania"
+   },
+   "district": {
+    "code": "spania_rioja",
+    "name": "Rioja"
+   },
+   "sub_District": {},
+   "main_category": {
+    "code": "rødvin",
+    "name": "Rødvin"
+   },
+   "productAvailability": {
+    "deliveryAvailability": {
+     "infos": [
+      {
+       "readableValue": "Post/Levering: Kan bestilles"
+      }
+     ]
+    },
+    "storesAvailability": {
+     "infos": [
+      {
+       "readableValue": "Kan bestilles til alle butikker"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "21089105",
+   "name": "Macán Rioja 2020",
+   "url": "/Land/Spania/Rioja/Mac%C3%A1n-Rioja-2020/p/21089105",
+   "status": "aktiv",
+   "buyable": true,
+   "expired": false,
+   "product_selection": "Tilleggsutvalget",
+   "price": {
+    "formattedValue": "Kr 1 899,90",
+    "readableValue": "1899 kroner og 90 øre",
+    "value": 1899.9
+   },
+   "volume": {
+    "formattedValue": "150 cl",
+    "readableValue": "150 centiliter",
+    "value": 150
+   },
+   "main_country": {
+    "code": "spania",
+    "name": "Spania"
+   },
+   "district": {
+    "code": "spania_rioja",
+    "name": "Rioja"
+   },
+   "sub_District": {},
+   "main_category": {
+    "code": "rødvin",
+    "name": "Rødvin"
+   },
+   "productAvailability": {
+    "deliveryAvailability": {
+     "infos": [
+      {
+       "readableValue": "Post/Levering: Kan ikke bestilles"
+      }
+     ]
+    },
+    "storesAvailability": {
+     "infos": [
+      {
+       "readableValue": "Kan kjøpes i butikk med varen på lager"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

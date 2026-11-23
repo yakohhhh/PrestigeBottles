@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Ajoute au jeu `faits-publics` les lignes d'une collecte (docs/donnees-faits-publics.md,
- * « Mise à jour mensuelle »). Node ≥ 22.18 lit directement les modules TypeScript.
+ * « Veille mensuelle automatique » ; collecte produite par `collecter.mjs` ou à la main).
+ * Node ≥ 22.18 lit directement les modules TypeScript.
  *
  *   node scripts/faits-publics/mettre-a-jour.mjs                                  # bilan du jeu, sans collecte
  *   node scripts/faits-publics/mettre-a-jour.mjs --collecte <dossier>             # essai : artefacts seulement
@@ -66,8 +67,8 @@ const DOC = resolve(root, 'docs/donnees-faits-publics.md');
 const LEGALITE = resolve(root, 'backend/src/market-data/legalite/legalite.ts');
 const FICHES = resolve(root, 'backend/src/market-data/legalite/fiches.data.ts');
 const COLLECTES = resolve(root, 'donnees/collectes');
-/** Fichiers produits par l'outil ou par le contrôle, jamais lus comme collecte. */
-const OUTPUT = /^(rapport|audit|echantillon|verification|rejets|durees)[^/]*\.json$/;
+/** Fichiers produits par l'outil, par le contrôle ou par le runner de veille (`collecte.json`), jamais lus comme collecte. */
+const OUTPUT = /^((rapport|audit|echantillon|verification|rejets|durees)[^/]*|collecte)\.json$/;
 /** Part maximale de l'échantillon non confirmée par le vérificateur (#200). */
 export const SEUIL_ARRET = 0.25;
 export const CODE_ARRET = 3;

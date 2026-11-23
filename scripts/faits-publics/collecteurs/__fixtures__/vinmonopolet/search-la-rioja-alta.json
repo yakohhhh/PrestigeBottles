@@ -1,0 +1,533 @@
+{
+ "pagination": {
+  "currentPage": 0,
+  "pageSize": 24,
+  "sort": "relevance",
+  "totalPages": 1,
+  "totalResults": 11
+ },
+ "products": [
+  {
+   "code": "4317805",
+   "name": "La Rioja Alta Gran Reserva 904 2016",
+   "url": "/Land/Spania/Rioja/La-Rioja-Alta-Gran-Reserva-904-2016/p/4317805",
+   "status": "aktiv",
+   "buyable": true,
+   "expired": false,
+   "product_selection": "Bestillingsutvalget",
+   "price": {
+    "formattedValue": "Kr 1 849,90",
+    "readableValue": "1849 kroner og 90 øre",
+    "value": 1849.9
+   },
+   "volume": {
+    "formattedValue": "150 cl",
+    "readableValue": "150 centiliter",
+    "value": 150
+   },
+   "main_country": {
+    "code": "spania",
+    "name": "Spania"
+   },
+   "district": {
+    "code": "spania_rioja",
+    "name": "Rioja"
+   },
+   "sub_District": {},
+   "main_category": {
+    "code": "rødvin",
+    "name": "Rødvin"
+   },
+   "productAvailability": {
+    "deliveryAvailability": {
+     "infos": [
+      {
+       "readableValue": "Post/Levering: Kan bestilles"
+      }
+     ]
+    },
+    "storesAvailability": {
+     "infos": [
+      {
+       "readableValue": "Kan bestilles til alle butikker"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "5030101",
+   "name": "La Rioja Alta Gran Reserva 890 2011",
+   "url": "/Land/Spania/Rioja/La-Rioja-Alta-Gran-Reserva-890-2011/p/5030101",
+   "status": "aktiv",
+   "buyable": true,
+   "expired": false,
+   "product_selection": "Bestillingsutvalget",
+   "price": {
+    "formattedValue": "Kr 2 199,90",
+    "readableValue": "2199 kroner og 90 øre",
+    "value": 2199.9
+   },
+   "volume": {
+    "formattedValue": "75 cl",
+    "readableValue": "75 centiliter",
+    "value": 75
+   },
+   "main_country": {
+    "code": "spania",
+    "name": "Spania"
+   },
+   "district": {
+    "code": "spania_rioja",
+    "name": "Rioja"
+   },
+   "sub_District": {},
+   "main_category": {
+    "code": "rødvin",
+    "name": "Rødvin"
+   },
+   "productAvailability": {
+    "deliveryAvailability": {
+     "infos": [
+      {
+       "readableValue": "Post/Levering: Kan bestilles"
+      }
+     ]
+    },
+    "storesAvailability": {
+     "infos": [
+      {
+       "readableValue": "Kan bestilles til alle butikker"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "21120705",
+   "name": "La Rioja Alta Viña Alberdi Reserva 2022",
+   "url": "/Land/Spania/Rioja/La-Rioja-Alta-Vi%C3%B1a-Alberdi-Reserva-2022/p/21120705",
+   "status": "aktiv",
+   "buyable": true,
+   "expired": false,
+   "product_selection": "Bestillingsutvalget",
+   "price": {
+    "formattedValue": "Kr 549,90",
+    "readableValue": "549 kroner og 90 øre",
+    "value": 549.9
+   },
+   "volume": {
+    "formattedValue": "150 cl",
+    "readableValue": "150 centiliter",
+    "value": 150
+   },
+   "main_country": {
+    "code": "spania",
+    "name": "Spania"
+   },
+   "district": {
+    "code": "spania_rioja",
+    "name": "Rioja"
+   },
+   "sub_District": {},
+   "main_category": {
+    "code": "rødvin",
+    "name": "Rødvin"
+   },
+   "productAvailability": {
+    "deliveryAvailability": {
+     "infos": [
+      {
+       "readableValue": "Post/Levering: Kan bestilles"
+      }
+     ]
+    },
+    "storesAvailability": {
+     "infos": [
+      {
+       "readableValue": "Kan bestilles til alle butikker"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "563301",
+   "name": "Rioja Alta Gran Reserva 904 2016",
+   "url": "/Land/Spania/Rioja/Rioja-Alta-Gran-Reserva-904-2016/p/563301",
+   "status": "aktiv",
+   "buyable": true,
+   "expired": false,
+   "product_selection": "Bestillingsutvalget",
+   "price": {
+    "formattedValue": "Kr 890,00",
+    "readableValue": "890 kroner",
+    "value": 890
+   },
+   "volume": {
+    "formattedValue": "75 cl",
+    "readableValue": "75 centiliter",
+    "value": 75
+   },
+   "main_country": {
+    "code": "spania",
+    "name": "Spania"
+   },
+   "district": {
+    "code": "spania_rioja",
+    "name": "Rioja"
+   },
+   "sub_District": {},
+   "main_category": {
+    "code": "rødvin",
+    "name": "Rødvin"
+   },
+   "productAvailability": {
+    "deliveryAvailability": {
+     "infos": [
+      {
+       "readableValue": "Post/Levering: Kan bestilles"
+      }
+     ]
+    },
+    "storesAvailability": {
+     "infos": [
+      {
+       "readableValue": "Kan bestilles til alle butikker"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "5701405",
+   "name": "Viña Ardanza Reserva 2019",
+   "url": "/Land/Spania/Rioja/Vi%C3%B1a-Ardanza-Reserva-2019/p/5701405",
+   "status": "aktiv",
+   "buyable": true,
+   "expired": false,
+   "product_selection": "Bestillingsutvalget",
+   "price": {
+    "formattedValue": "Kr 879,90",
+    "readableValue": "879 kroner og 90 øre",
+    "value": 879.9
+   },
+   "volume": {
+    "formattedValue": "150 cl",
+    "readableValue": "150 centiliter",
+    "value": 150
+   },
+   "main_country": {
+    "code": "spania",
+    "name": "Spania"
+   },
+   "district": {
+    "code": "spania_rioja",
+    "name": "Rioja"
+   },
+   "sub_District": {},
+   "main_category": {
+    "code": "rødvin",
+    "name": "Rødvin"
+   },
+   "productAvailability": {
+    "deliveryAvailability": {
+     "infos": [
+      {
+       "readableValue": "Post/Levering: Kan bestilles"
+      }
+     ]
+    },
+    "storesAvailability": {
+     "infos": [
+      {
+       "readableValue": "Kan bestilles til alle butikker"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "11173401",
+   "name": "Viña Arana Gran Reserva 2017",
+   "url": "/Land/Spania/Rioja/Vi%C3%B1a-Arana-Gran-Reserva-2017/p/11173401",
+   "status": "aktiv",
+   "buyable": true,
+   "expired": false,
+   "product_selection": "Bestillingsutvalget",
+   "price": {
+    "formattedValue": "Kr 499,90",
+    "readableValue": "499 kroner og 90 øre",
+    "value": 499.9
+   },
+   "volume": {
+    "formattedValue": "75 cl",
+    "readableValue": "75 centiliter",
+    "value": 75
+   },
+   "main_country": {
+    "code": "spania",
+    "name": "Spania"
+   },
+   "district": {
+    "code": "spania_rioja",
+    "name": "Rioja"
+   },
+   "sub_District": {},
+   "main_category": {
+    "code": "rødvin",
+    "name": "Rødvin"
+   },
+   "productAvailability": {
+    "deliveryAvailability": {
+     "infos": [
+      {
+       "readableValue": "Post/Levering: Kan bestilles"
+      }
+     ]
+    },
+    "storesAvailability": {
+     "infos": [
+      {
+       "readableValue": "Kan bestilles til alle butikker"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "21120601",
+   "name": "Viña Ardanza Reserva 2004",
+   "url": "/Land/Spania/Rioja/Vi%C3%B1a-Ardanza-Reserva-2004/p/21120601",
+   "status": "aktiv",
+   "buyable": true,
+   "expired": false,
+   "product_selection": "Bestillingsutvalget",
+   "price": {
+    "formattedValue": "Kr 799,90",
+    "readableValue": "799 kroner og 90 øre",
+    "value": 799.9
+   },
+   "volume": {
+    "formattedValue": "75 cl",
+    "readableValue": "75 centiliter",
+    "value": 75
+   },
+   "main_country": {
+    "code": "spania",
+    "name": "Spania"
+   },
+   "district": {
+    "code": "spania_rioja",
+    "name": "Rioja"
+   },
+   "sub_District": {},
+   "main_category": {
+    "code": "rødvin",
+    "name": "Rødvin"
+   },
+   "productAvailability": {
+    "deliveryAvailability": {
+     "infos": [
+      {
+       "readableValue": "Post/Levering: Kan bestilles"
+      }
+     ]
+    },
+    "storesAvailability": {
+     "infos": [
+      {
+       "readableValue": "Kan bestilles til alle butikker"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "299201",
+   "name": "Viña Alberdi Reserva 2021",
+   "url": "/Land/Spania/Rioja/Vi%C3%B1a-Alberdi-Reserva-2021/p/299201",
+   "status": "aktiv",
+   "buyable": true,
+   "expired": false,
+   "product_selection": "Testutvalget",
+   "price": {
+    "formattedValue": "Kr 250,00",
+    "readableValue": "250 kroner",
+    "value": 250
+   },
+   "volume": {
+    "formattedValue": "75 cl",
+    "readableValue": "75 centiliter",
+    "value": 75
+   },
+   "main_country": {
+    "code": "spania",
+    "name": "Spania"
+   },
+   "district": {
+    "code": "spania_rioja",
+    "name": "Rioja"
+   },
+   "sub_District": {},
+   "main_category": {
+    "code": "rødvin",
+    "name": "Rødvin"
+   },
+   "productAvailability": {
+    "deliveryAvailability": {
+     "infos": [
+      {
+       "readableValue": "Post/Levering: Kan bestilles"
+      }
+     ]
+    },
+    "storesAvailability": {
+     "infos": [
+      {
+       "readableValue": "Kan bestilles til alle butikker"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "353401",
+   "name": "Viña Ardanza Reserva 2020",
+   "url": "/Land/Spania/Rioja/Vi%C3%B1a-Ardanza-Reserva-2020/p/353401",
+   "status": "aktiv",
+   "buyable": true,
+   "expired": false,
+   "product_selection": "Basisutvalget",
+   "price": {
+    "formattedValue": "Kr 389,90",
+    "readableValue": "389 kroner og 90 øre",
+    "value": 389.9
+   },
+   "volume": {
+    "formattedValue": "75 cl",
+    "readableValue": "75 centiliter",
+    "value": 75
+   },
+   "main_country": {
+    "code": "spania",
+    "name": "Spania"
+   },
+   "district": {
+    "code": "spania_rioja",
+    "name": "Rioja"
+   },
+   "sub_District": {},
+   "main_category": {
+    "code": "rødvin",
+    "name": "Rødvin"
+   },
+   "productAvailability": {
+    "deliveryAvailability": {
+     "infos": [
+      {
+       "readableValue": "Post/Levering: Kan bestilles"
+      }
+     ]
+    },
+    "storesAvailability": {
+     "infos": [
+      {
+       "readableValue": "Kan bestilles til alle butikker"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "20106101",
+   "name": "La Roja Alta",
+   "url": "/Land/Spania/La-Roja-Alta/p/20106101",
+   "status": "aktiv",
+   "buyable": true,
+   "expired": false,
+   "product_selection": "Bestillingsutvalget",
+   "price": {
+    "formattedValue": "Kr 179,90",
+    "readableValue": "179 kroner og 90 øre",
+    "value": 179.9
+   },
+   "volume": {
+    "formattedValue": "100 cl",
+    "readableValue": "100 centiliter",
+    "value": 100
+   },
+   "main_country": {
+    "code": "spania",
+    "name": "Spania"
+   },
+   "district": {},
+   "sub_District": {},
+   "main_category": {
+    "code": "rødvin",
+    "name": "Rødvin"
+   },
+   "productAvailability": {
+    "deliveryAvailability": {
+     "infos": [
+      {
+       "readableValue": "Post/Levering: Kan bestilles"
+      }
+     ]
+    },
+    "storesAvailability": {
+     "infos": [
+      {
+       "readableValue": "Kan bestilles til alle butikker"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "19347706",
+   "name": "La Roja Alta Garnacha",
+   "url": "/Land/Spania/La-Roja-Alta-Garnacha/p/19347706",
+   "status": "aktiv",
+   "buyable": true,
+   "expired": false,
+   "product_selection": "Testutvalget",
+   "price": {
+    "formattedValue": "Kr 449,90",
+    "readableValue": "449 kroner og 90 øre",
+    "value": 449.9
+   },
+   "volume": {
+    "formattedValue": "300 cl",
+    "readableValue": "300 centiliter",
+    "value": 300
+   },
+   "main_country": {
+    "code": "spania",
+    "name": "Spania"
+   },
+   "district": {},
+   "sub_District": {},
+   "main_category": {
+    "code": "rødvin",
+    "name": "Rødvin"
+   },
+   "productAvailability": {
+    "deliveryAvailability": {
+     "infos": [
+      {
+       "readableValue": "Post/Levering: Kan bestilles"
+      }
+     ]
+    },
+    "storesAvailability": {
+     "infos": [
+      {
+       "readableValue": "Kan bestilles til alle butikker"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

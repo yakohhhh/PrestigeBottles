@@ -1,0 +1,272 @@
+name: Veille bouteilles (faits publics)
+
+# Chaque 1er du mois (ou à la demande), le job `collecter` lance les collecteurs
+# (scripts/faits-publics/collecter.mjs), trie la collecte (mettre-a-jour.mjs,
+# sans --ecrire) et ouvre une PR « validez-vous cette veille ? » sur la branche
+# `donnees/veille-AAAA-MM`. Quand une vérification signée est poussée sur cette
+# branche, le job `ecrire` rejoue le tri avec --ecrire, écrit le jeu, lance les
+# tests et commente la PR. Aucune fusion : l'approbation d'un responsable des
+# données (CODEOWNERS) reste humaine (docs/donnees-faits-publics.md,
+# « Veille mensuelle automatique » ; #200, #263).
+
+on:
+  schedule:
+    - cron: '30 5 1 * *'
+  workflow_dispatch:
+    inputs:
+      mois:
+        description: 'Mois du relevé (AAAA-MM) ; vide : mois en cours'
+        required: false
+        type: string
+      sources:
+        description: 'Collecteurs à lancer (identifiants séparés par des virgules) ; vide : tous ceux dont la fiche est autorisée'
+        required: false
+        type: string
+  push:
+    branches:
+      - 'donnees/veille-*'
+    paths:
+      - 'donnees/collectes/*/verification.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: veille-bouteilles
+  cancel-in-progress: false
+
+jobs:
+  collecter:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: write # pousser la branche du mois (jamais la branche par défaut)
+      pull-requests: write # ouvrir ou mettre à jour la PR de veille
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Mois, branche, dossier et relevé
+        id: mois
+        env:
+          MOIS_DEMANDE: ${{ inputs.mois }}
+          SOURCES_DEMANDEES: ${{ inputs.sources }}
+        run: |
+          mois="$(node scripts/faits-publics/veille.mjs mois "${MOIS_DEMANDE}")"
+          if [ -n "${SOURCES_DEMANDEES}" ] && ! printf '%s' "${SOURCES_DEMANDEES}" | grep -Eq '^[a-z0-9-]+(,[a-z0-9-]+)*$'; then
+            echo "::error::Sources attendues : identifiants a-z0-9- séparés par des virgules."
+            exit 1
+          fi
+          {
+            echo "mois=${mois}"
+            echo "branche=$(node scripts/faits-publics/veille.mjs branche "${mois}")"
+            echo "dossier=$(node scripts/faits-publics/veille.mjs dossier "${mois}")"
+            echo "releve=$(node scripts/faits-publics/veille.mjs releve "${mois}")"
+            echo "jour=$(date -u +%F)"
+            echo "sources=${SOURCES_DEMANDEES}"
+          } >> "${GITHUB_OUTPUT}"
+      - name: Branche du mois existante ? (vérification précédente reprise ; déjà signée, rien n'est relancé)
+        id: branche
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCHE: ${{ steps.mois.outputs.branche }}
+          DOSSIER: ${{ steps.mois.outputs.dossier }}
+        run: |
+          parent="$(git rev-parse HEAD)"
+          deja_signee=false
+          if gh api "repos/${GITHUB_REPOSITORY}/branches/${BRANCHE}" --silent 2>/dev/null; then
+            git fetch --no-tags "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "+refs/heads/${BRANCHE}:refs/remotes/origin/${BRANCHE}"
+            parent="$(git rev-parse "refs/remotes/origin/${BRANCHE}")"
+            mkdir -p "${DOSSIER}"
+            for fichier in verification.json durees.json; do
+              if git cat-file -e "${parent}:${DOSSIER}/${fichier}" 2>/dev/null; then
+                git show "${parent}:${DOSSIER}/${fichier}" > "${DOSSIER}/${fichier}"
+              fi
+            done
+            if [ -f "${DOSSIER}/verification.json" ] && [ "$(node scripts/faits-publics/veille.mjs statut-verification "${DOSSIER}/verification.json")" = "signé" ]; then
+              deja_signee=true
+              echo "::notice::La vérification de ${BRANCHE} est déjà signée : la collecte n'est pas relancée (le job « ecrire » prend le relais)."
+            fi
+          fi
+          {
+            echo "parent=${parent}"
+            echo "deja_signee=${deja_signee}"
+          } >> "${GITHUB_OUTPUT}"
+      - name: Collecte automatique (collecteurs autorisés, robots.txt, cadence, journal)
+        if: steps.branche.outputs.deja_signee != 'true'
+        env:
+          MOIS: ${{ steps.mois.outputs.mois }}
+          JOUR: ${{ steps.mois.outputs.jour }}
+          SOURCES: ${{ steps.mois.outputs.sources }}
+        run: |
+          set -- --mois "${MOIS}" --jour "${JOUR}" --sortie "${RUNNER_TEMP}/collecte"
+          if [ -n "${SOURCES}" ]; then set -- "$@" --sources "${SOURCES}"; fi
+          node scripts/faits-publics/collecter.mjs "$@" | tee "${RUNNER_TEMP}/collecte-resume.json"
+      - name: Tri (règles, légalité, doublons, échantillon, gabarit de vérification), sans écriture
+        if: steps.branche.outputs.deja_signee != 'true'
+        env:
+          DOSSIER: ${{ steps.mois.outputs.dossier }}
+          RELEVE: ${{ steps.mois.outputs.releve }}
+          JOUR: ${{ steps.mois.outputs.jour }}
+        run: node scripts/faits-publics/mettre-a-jour.mjs --collecte "${RUNNER_TEMP}/collecte" --version "${RELEVE}" --jour "${JOUR}" --sortie "${DOSSIER}"
+      - name: Artefacts versionnés (lignes retenues sans citation, README, hors référentiel, journaux)
+        if: steps.branche.outputs.deja_signee != 'true'
+        env:
+          DOSSIER: ${{ steps.mois.outputs.dossier }}
+        run: node scripts/faits-publics/veille.mjs publier "${RUNNER_TEMP}/collecte" "${DOSSIER}"
+      - name: Pousser la branche du mois (créée depuis la branche par défaut, ou mise à jour)
+        if: steps.branche.outputs.deja_signee != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCHE: ${{ steps.mois.outputs.branche }}
+          DOSSIER: ${{ steps.mois.outputs.dossier }}
+          MOIS: ${{ steps.mois.outputs.mois }}
+          PARENT: ${{ steps.branche.outputs.parent }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          test ! -e "${DOSSIER}/collecte/audit.json"
+          git add -- "${DOSSIER}"
+          if git diff --cached --quiet "${PARENT}" -- "${DOSSIER}"; then
+            echo "::notice::Aucun changement dans ${DOSSIER} par rapport à ${BRANCHE} : rien n'est poussé."
+            exit 0
+          fi
+          ajoutees="$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).ajoutees' "${DOSSIER}/rapport.json")"
+          arbre="$(git write-tree)"
+          commit="$(git commit-tree "${arbre}" -p "${PARENT}" -m "chore(données): veille ${MOIS} — ${ajoutees} ligne(s) à valider" -m "Collecte automatique et tri sans écriture ; rien n'entre en base avant vérification signée et approbation. Refs #200, #263")"
+          git update-ref "refs/heads/${BRANCHE}" "${commit}"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "refs/heads/${BRANCHE}:refs/heads/${BRANCHE}"
+      - name: Ouvrir ou mettre à jour la PR « validez-vous cette veille ? »
+        if: steps.branche.outputs.deja_signee != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCHE: ${{ steps.mois.outputs.branche }}
+          DOSSIER: ${{ steps.mois.outputs.dossier }}
+          MOIS: ${{ steps.mois.outputs.mois }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          node scripts/faits-publics/veille.mjs titre-pr "${MOIS}" "${DOSSIER}/rapport.json" > "${RUNNER_TEMP}/titre.txt"
+          node scripts/faits-publics/veille.mjs corps-pr "${MOIS}" "${DOSSIER}/rapport.json" "${DOSSIER}/collecte.json" > "${RUNNER_TEMP}/corps.md"
+          numero="$(gh pr list --repo "${GITHUB_REPOSITORY}" --head "${BRANCHE}" --base "${BASE}" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "${numero}" ]; then
+            gh pr edit "${numero}" --repo "${GITHUB_REPOSITORY}" --title "$(cat "${RUNNER_TEMP}/titre.txt")" --body-file "${RUNNER_TEMP}/corps.md"
+            echo "::notice::PR #${numero} mise à jour."
+          else
+            if ! gh api "repos/${GITHUB_REPOSITORY}/branches/${BRANCHE}" --silent 2>/dev/null; then
+              echo "::notice::Aucune branche ${BRANCHE} : pas de PR."
+              exit 0
+            fi
+            url="$(gh pr create --repo "${GITHUB_REPOSITORY}" --base "${BASE}" --head "${BRANCHE}" --title "$(cat "${RUNNER_TEMP}/titre.txt")" --body-file "${RUNNER_TEMP}/corps.md" --label 'type: chore' --label 'epic: data')"
+            numero="${url##*/}"
+            echo "::notice::PR #${numero} ouverte : ${url}"
+          fi
+          # Relecteurs : responsables des données (CODEOWNERS, /donnees/) ; GitHub les demande aussi de lui-même à l'ouverture.
+          relecteurs="$(node scripts/faits-publics/veille.mjs relecteurs)"
+          gh pr edit "${numero}" --repo "${GITHUB_REPOSITORY}" --add-reviewer "${relecteurs}" || echo "::warning::Relecteurs non demandés (${relecteurs}) : à faire à la main."
+
+  ecrire:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # pousser le jeu écrit sur la branche de veille
+      pull-requests: write # commenter la PR
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Mois, dossier, PR et statut de la vérification (lue avec node)
+        id: etat
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mois="$(node scripts/faits-publics/veille.mjs mois-de-branche "${GITHUB_REF}")"
+          dossier="$(node scripts/faits-publics/veille.mjs dossier "${mois}")"
+          statut="à signer"
+          if [ -f "${dossier}/verification.json" ]; then
+            statut="$(node scripts/faits-publics/veille.mjs statut-verification "${dossier}/verification.json")"
+          fi
+          numero="$(gh pr list --repo "${GITHUB_REPOSITORY}" --head "${GITHUB_REF_NAME}" --state open --json number --jq '.[0].number // empty')"
+          {
+            echo "mois=${mois}"
+            echo "dossier=${dossier}"
+            echo "statut=${statut}"
+            echo "pr=${numero}"
+          } >> "${GITHUB_OUTPUT}"
+      - name: Vérification non signée — rien d'écrit
+        if: steps.etat.outputs.statut != 'signé'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ steps.etat.outputs.pr }}
+          DOSSIER: ${{ steps.etat.outputs.dossier }}
+        run: |
+          echo "::notice::${DOSSIER}/verification.json n'est pas signée : rien n'est écrit."
+          if [ -n "${PR}" ]; then
+            gh pr comment "${PR}" --repo "${GITHUB_REPOSITORY}" --body "Vérification non signée (\`${DOSSIER}/verification.json\`) : rien d'écrit. Statut « signé », nom du vérificateur et date sont attendus."
+          fi
+      - name: Écriture du jeu après vérification signée (tri rejoué sur les lignes retenues conservées)
+        if: steps.etat.outputs.statut == 'signé'
+        id: ecriture
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ steps.etat.outputs.pr }}
+          DOSSIER: ${{ steps.etat.outputs.dossier }}
+          MOIS: ${{ steps.etat.outputs.mois }}
+        run: |
+          releve="$(node scripts/faits-publics/veille.mjs releve-collecte "${DOSSIER}/collecte.json")"
+          jour="$(date -u +%F)"
+          set +e
+          node scripts/faits-publics/mettre-a-jour.mjs --collecte "${DOSSIER}/collecte" --version "${releve}" --jour "${jour}" --sortie "${DOSSIER}" --ecrire > "${RUNNER_TEMP}/ecriture.json" 2> "${RUNNER_TEMP}/ecriture.err"
+          code=$?
+          set -e
+          rm -f "${DOSSIER}/collecte/audit.json"
+          if [ "${code}" -ne 0 ]; then
+            message="$(head -c 1500 "${RUNNER_TEMP}/ecriture.err")"
+            echo "::error::mettre-a-jour.mjs --ecrire a échoué (code ${code}) : ${message}"
+            if [ -n "${PR}" ]; then
+              gh pr comment "${PR}" --repo "${GITHUB_REPOSITORY}" --body "$(printf 'Vérification signée, mais rien n’est écrit (code %s) :\n\n```\n%s\n```\n\nCode 3 : plus de 25 %% de l’échantillon non confirmé, collecte à reprendre.' "${code}" "${message}")"
+            fi
+            exit "${code}"
+          fi
+          cat "${RUNNER_TEMP}/ecriture.json"
+      - name: Tests du jeu et des automatisations
+        if: steps.etat.outputs.statut == 'signé'
+        run: |
+          npm test -- faits-publics
+          npm run test:automation
+      - name: Pousser le jeu écrit et commenter la PR
+        if: steps.etat.outputs.statut == 'signé'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ steps.etat.outputs.pr }}
+          DOSSIER: ${{ steps.etat.outputs.dossier }}
+          MOIS: ${{ steps.etat.outputs.mois }}
+          BRANCHE: ${{ github.ref_name }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          test ! -e "${DOSSIER}/collecte/audit.json"
+          git add -- backend/src/market-data/faits-publics.data.ts docs/donnees-faits-publics.md "${DOSSIER}"
+          if git diff --cached --quiet; then
+            echo "::notice::Le jeu était déjà à jour : rien à pousser."
+            resume="Vérification signée : le tri n'a rien changé, le jeu était déjà écrit."
+          else
+            git commit --message "chore(données): jeu ${MOIS} écrit après vérification signée (veille)" --message "Refs #200, #263"
+            git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${BRANCHE}"
+            resume="$(node -p 'const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); `Vérification signée : jeu ${r.version} écrit (${r.ajoutees} ligne(s) ajoutée(s), ${r.total} au total, ${r.cotes} cote(s), ${r.retireesLegalite} retirée(s) pour légalité ; échantillon ${r.verification.confirmees}/${r.verification.echantillon} confirmé).`' "${DOSSIER}/rapport.json")"
+          fi
+          if [ -n "${PR}" ]; then
+            gh pr comment "${PR}" --repo "${GITHUB_REPOSITORY}" --body "${resume} Tests \`faits-publics\` et \`test:automation\` passés. Reste l'approbation d'un responsable des données (CODEOWNERS) puis la fusion."
+          fi
