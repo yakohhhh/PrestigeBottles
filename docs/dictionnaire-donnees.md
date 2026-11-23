@@ -21,7 +21,7 @@ Producteurs (châteaux, domaines, maisons de champagne) du référentiel ; aucun
 | `name` | `text` | Nom du producteur tel qu'il est publié (1 à 200 caractères). |
 | `slug` | `text` | Forme normalisée et unique du nom (public.slugify), clé de rattachement du seed. |
 | `kind` | `public.producer_kind` | Nature du producteur : chateau, domaine, maison_champagne, negociant, cooperative, autre. |
-| `region` | `public.wine_region` | Région viticole (enum wine_region) ; « Autre » hors des régions françaises suivies. |
+| `region` | `public.wine_region` | Région viticole (enum wine_region, backend/src/shared/regions.ts) ; « Autre » hors des régions françaises et espagnoles suivies (#197). |
 | `country` | `text` | Pays, code ISO 3166-1 alpha-2. |
 | `wikidata_id` | `text` | Identifiant Wikidata (Q…), renseigné par le connecteur Wikidata ; null si inconnu. |
 | `website` | `text` | Site officiel (https), null si inconnu. |
@@ -37,7 +37,7 @@ Appellations et dénominations d'origine (AOC, DO, DOCa, DOCG, AVA…) du réfé
 | `id` | `uuid` | Identifiant interne (UUID). |
 | `name` | `text` | Nom de l'appellation, unique (« Ribera del Duero », « Pomerol »). |
 | `slug` | `text` | Forme normalisée et unique du nom (public.slugify). |
-| `region` | `public.wine_region` | Région viticole (enum wine_region) ; « Autre » hors de France. |
+| `region` | `public.wine_region` | Région viticole (enum wine_region, backend/src/shared/regions.ts) ; « Autre » hors de France et d'Espagne (#197). |
 | `country` | `text` | Pays, code ISO 3166-1 alpha-2. |
 | `designation` | `text` | Désignation officielle en texte libre (AOC, AOC Grand Cru, DO, DOCa, DOQ, Vino de la Tierra…), null si aucune. |
 | `created_at` | `timestamptz` | Date de création de la ligne. |

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { regionFromText } from '../market-data/normalize';
 import { REFERENTIEL_WINES } from '../market-data/referentiel.data';
 import {
   AGING_RULES,
@@ -18,7 +19,14 @@ const CLEAN_PETRUS = {
 };
 const NOV_2026 = { now: new Date('2026-11-12T12:00:00Z') };
 const codes = (result: ReturnType<typeof checkAuthenticity>) => result.flags.map((flag) => flag.code);
-const spanish = (nom: string, millesime: string, appellation = 'Rioja') => ({ nom, appellation, region: 'Autre' as const, millesime, valeurUnitaire: 0 });
+/** Bouteille espagnole déclarée dans sa région (#197) : celle du référentiel, sinon celle de l'appellation. */
+const spanish = (nom: string, millesime: string, appellation = 'Rioja') => ({
+  nom,
+  appellation,
+  region: matchReferentielWine(nom)?.region ?? regionFromText(appellation, 'ES'),
+  millesime,
+  valeurUnitaire: 0,
+});
 
 describe('checkAuthenticity (#73)', () => {
   it('laisse passer une bouteille cohérente', () => {
@@ -150,7 +158,7 @@ describe('checkAuthenticity (#73)', () => {
     expect(wrongDo.verdict).toBe('suspect');
     const wrongRegion = checkAuthenticity({ ...spanish('Pingus', '2018', 'Ribera del Duero'), region: 'Bordeaux' as const }, null, NOV_2026);
     expect(codes(wrongRegion)).toEqual(['region-incoherente']);
-    expect(wrongRegion.flags[0].message).toContain('ES');
+    expect(wrongRegion.flags[0].message).toBe('Pingus est un vin de Ribera del Duero, pas de Bordeaux');
     // Appellation libre inconnue : rien à comparer, pas d'alerte.
     expect(checkAuthenticity(spanish('Pingus', '2018', 'Valladolid'), null, NOV_2026).flags).toEqual([]);
   });
@@ -164,6 +172,42 @@ describe('checkAuthenticity (#73)', () => {
     for (const bottle of cases) expect(checkAuthenticity(bottle, null, NOV_2026).flags, bottle.nom).toEqual([]);
     // Un autre pays reste une incohérence.
     expect(codes(checkAuthenticity({ ...cases[0], appellation: 'Rioja' }, null, NOV_2026))).toEqual(['appellation-incoherente']);
+  });
+
+  describe('taxonomie des régions espagnoles (#197)', () => {
+    it('contrôle la région espagnole déclarée ; un autre pays ou « Autre » est incohérent', () => {
+      expect(spanish('Vega Sicilia Único', '2012').region).toBe('RiberaDelDuero');
+      const asRioja = checkAuthenticity({ ...spanish('Vega Sicilia Único', '2012', 'Ribera del Duero'), region: 'Rioja' as const }, null, NOV_2026);
+      expect(codes(asRioja)).toEqual(['region-incoherente']);
+      expect(asRioja.flags[0].message).toBe('Vega Sicilia Único est un vin de Ribera del Duero, pas de Rioja');
+      const asAutre = checkAuthenticity({ ...spanish('Pingus', '2018', 'Ribera del Duero'), region: 'Autre' as const }, null, NOV_2026);
+      expect(asAutre.flags[0].message).toBe('Pingus est un vin de Ribera del Duero, pas de Autres régions');
+      // Vin hors France et hors Espagne : toujours désigné par son pays.
+      const opus = checkAuthenticity({ nom: 'Opus One', appellation: 'Napa Valley', region: 'Bordeaux' as const, millesime: '2018', valeurUnitaire: 0 }, null, NOV_2026);
+      expect(opus.flags.find((flag) => flag.code === 'region-incoherente')?.message).toBe('Opus One est un vin de US, pas de Bordeaux');
+    });
+
+    it('deux DO espagnoles de régions différentes restent incompatibles, un Vino de la Tierra non', () => {
+      expect(codes(checkAuthenticity(spanish('Vega Sicilia Único', '2012', 'DOCa Rioja'), null, NOV_2026))).toEqual(['appellation-incoherente']);
+      expect(codes(checkAuthenticity(spanish('Teso La Monja', '2015', 'Ribera del Duero'), null, NOV_2026))).toEqual(['appellation-incoherente']);
+      expect(checkAuthenticity(spanish('Vega Sicilia Único', '2012', 'Vino de la Tierra de Castilla y León'), null, NOV_2026).flags).toEqual([]);
+    });
+
+    it('mention sans millésime : contrôlée hors référentiel dans une région espagnole et en « Autre », pas en France', () => {
+      for (const region of ['Rioja', 'RiberaDelDuero', 'EspagneAutre', 'Autre'] as const) {
+        const result = checkAuthenticity({ nom: 'Bodegas Exemple Gran Reserva', appellation: '', region, millesime: 'NV', valeurUnitaire: 0 }, null, NOV_2026);
+        expect(codes(result), region).toEqual(['nv-avec-mention']);
+      }
+      const french = checkAuthenticity({ nom: 'Domaine Exemple Reserva', appellation: '', region: 'Loire', millesime: 'NV', valeurUnitaire: 0 }, null, NOV_2026);
+      expect(codes(french)).toEqual(['nv-non-reference']);
+    });
+
+    it('un Cava hors référentiel peut être NV, comme un champagne', () => {
+      const cava = checkAuthenticity({ nom: 'Bodegas Exemple Brut Nature', appellation: 'Cava', region: 'Cava', millesime: 'NV', valeurUnitaire: 0 }, null, NOV_2026);
+      expect(cava.flags).toEqual([]);
+      const toro = checkAuthenticity({ nom: 'Bodegas Exemple Tinto', appellation: 'Toro', region: 'Toro', millesime: 'NV', valeurUnitaire: 0 }, null, NOV_2026);
+      expect(codes(toro)).toEqual(['nv-non-reference']);
+    });
   });
 
   it("n'oppose pas une appellation communale à son grand cru (Vosne-Romanée / La Tâche)", () => {

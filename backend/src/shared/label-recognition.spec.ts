@@ -51,7 +51,7 @@ describe('index de reconnaissance construit depuis le référentiel', () => {
 
   it('accepte une liste de vins quelconque', () => {
     const small = buildRecognitionIndex([
-      { producer: 'Bodega Test', name: 'Cuvée Test', appellation: null, wineType: 'vin_rouge', region: 'Autre', country: 'ES', classification: null, aliases: ['Alias Test'] },
+      { producer: 'Bodega Test', name: 'Cuvée Test', appellation: null, wineType: 'vin_rouge', region: 'EspagneAutre', country: 'ES', classification: null, aliases: ['Alias Test'] },
     ]);
     expect(small.wines.size).toBe(1);
     expect(matchTerms('ALIAS TEST 2015', small).map((m) => m.wineIds)).toEqual([['cuvee-test']]);

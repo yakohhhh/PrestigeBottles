@@ -297,7 +297,7 @@ describe('trace du scan enregistrée avec la bouteille (#209)', () => {
     scanEngine: 'tesseract',
     scanCorrected: true,
   };
-  const INPUT = { nom: 'Vega Sicilia Valbuena 5º', appellation: 'Ribera del Duero', region: 'Autre' as const, millesime: '2012', quantite: 1, valeurUnitaire: 0, confiance: 0, liquidite: 0, tendance12m: 0 };
+  const INPUT = { nom: 'Vega Sicilia Valbuena 5º', appellation: 'Ribera del Duero', region: 'RiberaDelDuero' as const, millesime: '2012', quantite: 1, valeurUnitaire: 0, confiance: 0, liquidite: 0, tendance12m: 0 };
 
   it('conserve décision, raison, vin retenu, moteur et correction (mémoire)', async () => {
     const service = new BottlesService();

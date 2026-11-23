@@ -20,7 +20,7 @@ comment on column public.producers.id is 'Identifiant interne (UUID).';
 comment on column public.producers.name is 'Nom du producteur tel qu''il est publié (1 à 200 caractères).';
 comment on column public.producers.slug is 'Forme normalisée et unique du nom (public.slugify), clé de rattachement du seed.';
 comment on column public.producers.kind is 'Nature du producteur : chateau, domaine, maison_champagne, negociant, cooperative, autre.';
-comment on column public.producers.region is 'Région viticole (enum wine_region) ; « Autre » hors des régions françaises suivies.';
+comment on column public.producers.region is 'Région viticole (enum wine_region, backend/src/shared/regions.ts) ; « Autre » hors des régions françaises et espagnoles suivies (#197).';
 comment on column public.producers.country is 'Pays, code ISO 3166-1 alpha-2.';
 comment on column public.producers.wikidata_id is 'Identifiant Wikidata (Q…), renseigné par le connecteur Wikidata ; null si inconnu.';
 comment on column public.producers.website is 'Site officiel (https), null si inconnu.';
@@ -33,7 +33,7 @@ comment on table public.appellations is 'Appellations et dénominations d''origi
 comment on column public.appellations.id is 'Identifiant interne (UUID).';
 comment on column public.appellations.name is 'Nom de l''appellation, unique (« Ribera del Duero », « Pomerol »).';
 comment on column public.appellations.slug is 'Forme normalisée et unique du nom (public.slugify).';
-comment on column public.appellations.region is 'Région viticole (enum wine_region) ; « Autre » hors de France.';
+comment on column public.appellations.region is 'Région viticole (enum wine_region, backend/src/shared/regions.ts) ; « Autre » hors de France et d''Espagne (#197).';
 comment on column public.appellations.country is 'Pays, code ISO 3166-1 alpha-2.';
 comment on column public.appellations.designation is 'Désignation officielle en texte libre (AOC, AOC Grand Cru, DO, DOCa, DOQ, Vino de la Tierra…), null si aucune.';
 comment on column public.appellations.created_at is 'Date de création de la ligne.';

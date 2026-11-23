@@ -3,6 +3,8 @@ import { AgingMention, OriginLevel, QualityTier, Region } from '../shared/types'
 import { APPELLATIONS, QUALITY_KEYWORDS } from '../shared/wine-database';
 import { BOTTLE_FORMATS } from '../market/market-source.interface';
 import { REFERENTIEL_APPELLATIONS } from '../market-data/referentiel.data';
+import { regionFromText } from '../market-data/normalize';
+import { regionCountry } from '../shared/regions';
 import {
   AGING_PATTERNS,
   NON_VINTAGE_YEAR,
@@ -105,13 +107,20 @@ function levelOfDesignation(designation: string | null): OriginLevel | null {
 /**
  * Vocabulaire des appellations lues sur l'étiquette, par priorité :
  * appellations du référentiel du marché (#209), appellations espagnoles (DO,
- * DOCa, IGP), puis AOC françaises que le référentiel ne couvre pas encore
- * (`wine-database`). Le premier venu l'emporte pour un même nom.
+ * DOCa, IGP), puis appellations de `wine-database` que le référentiel ne
+ * couvre pas encore (AOC françaises, DO espagnoles de #197). Le premier venu
+ * l'emporte pour un même nom.
+ *
+ * Une DO espagnole prend sa région de la taxonomie (#197) : Rioja, Toro…, à
+ * défaut « EspagneAutre » (Rueda, Navarra…), jamais « Autre ».
  */
 const APPELLATION_VOCABULARY: AppellationInfo[] = [
   ...REFERENTIEL_APPELLATIONS.map((row) => ({ name: row.name, region: row.region as Region, country: row.country, level: levelOfDesignation(row.designation) })),
-  ...SPANISH_DENOMINATIONS.map((denomination) => ({ name: denomination.name, region: 'Autre' as Region, country: 'ES', level: denomination.level })),
-  ...Object.entries(APPELLATIONS).map(([name, data]) => ({ name, region: data.region, country: 'FR', level: 'AOP' as OriginLevel })),
+  ...SPANISH_DENOMINATIONS.map((denomination) => ({ name: denomination.name, region: regionFromText(denomination.name, 'ES'), country: 'ES', level: denomination.level })),
+  ...Object.entries(APPELLATIONS).map(([name, data]) => {
+    const country = regionCountry(data.region) ?? 'FR';
+    return { name, region: data.region, country, level: country === 'FR' ? ('AOP' as OriginLevel) : null };
+  }),
 ];
 const APPELLATION_BY_KEY = new Map<string, AppellationInfo>();
 for (const entry of APPELLATION_VOCABULARY) {

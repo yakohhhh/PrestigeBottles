@@ -5,7 +5,7 @@ import {
   type ReferentielWine,
 } from '../market-data/referentiel.data';
 import { Bottle } from '../shared/types';
-import { regionLabel } from '../shared/regions';
+import { regionCountry, regionLabel } from '../shared/regions';
 import { APPELLATIONS, KNOWN_DOMAINS, WEAK_VINTAGES } from '../shared/wine-database';
 import { normalizeWineName } from './wine-name';
 
@@ -224,6 +224,10 @@ const SPANISH_DO = new Set(['DO', 'DOCa', 'DOQ']);
  * aires ailleurs (Oakville dans Napa Valley, Barossa Valley dans South
  * Australia, Vosne-Romanée autour de La Tâche) : pas d'alerte à l'intérieur
  * d'une même région française ou d'un même pays hors Espagne.
+ *
+ * En Espagne, la règle porte sur les désignations et non sur les régions
+ * (#197) : un Vino de la Tierra (région `CastillaYLeon`) peut englober une DO
+ * d'une autre région (`RiberaDelDuero`) sans incohérence.
  */
 function appellationsConflict(claimed: ReferentielAppellation, expected: ReferentielAppellation): boolean {
   if (claimed.name === expected.name) return false;
@@ -231,9 +235,17 @@ function appellationsConflict(claimed: ReferentielAppellation, expected: Referen
   const b = bareAppellation(expected.name);
   if (a.includes(b) || b.includes(a)) return false;
   if (claimed.country !== expected.country) return true;
+  if (claimed.country === 'ES') return SPANISH_DO.has(claimed.designation ?? '') && SPANISH_DO.has(expected.designation ?? '');
   if (claimed.region !== 'Autre' || expected.region !== 'Autre') return claimed.region !== expected.region;
-  return claimed.country === 'ES' && SPANISH_DO.has(claimed.designation ?? '') && SPANISH_DO.has(expected.designation ?? '');
+  return false;
 }
+
+/**
+ * Bouteille hors référentiel qui peut porter une mention espagnole : région
+ * espagnole (#197), ou « Autre » pour une saisie antérieure au reclassement
+ * des vins espagnols (20261117000200) ou d'un autre pays (règle inchangée).
+ */
+const mayBeSpanish = (region: Bottle['region']) => regionCountry(region) === 'ES' || region === 'Autre';
 
 function wineColor(bottle: Pick<Bottle, 'color'>, wine: ReferentielWine | null): AgingColor | null {
   if (wine) return wine.wineType === 'vin_rouge' ? 'tinto' : 'blanco_rosado';
@@ -247,8 +259,9 @@ export function earliestReleaseDate(rule: AgingRule, vintage: number, months: nu
   return new Date(Date.UTC(vintage, rule.earliestStart.month - 1 + months, rule.earliestStart.day));
 }
 
+/** Hors référentiel, seules les régions d'effervescents (Champagne, Cava depuis #197) disent le type. */
 const isSparkling = (wine: ReferentielWine | null, region: Bottle['region']) =>
-  wine ? wine.wineType === 'champagne' || wine.wineType === 'vin_effervescent' : region === 'Champagne';
+  wine ? wine.wineType === 'champagne' || wine.wineType === 'vin_effervescent' : region === 'Champagne' || region === 'Cava';
 
 /**
  * Règles de cohérence et signaux de risque (#73). Déterministe et explicable :
@@ -306,7 +319,7 @@ export function checkAuthenticity(
         });
       }
     }
-  } else if (mention && (wine ? wine.country === 'ES' : bottle.region === 'Autre') && !wine?.nvAllowed) {
+  } else if (mention && (wine ? wine.country === 'ES' : mayBeSpanish(bottle.region)) && !wine?.nvAllowed) {
     flags.push({
       code: 'nv-avec-mention',
       severity: 'avertissement',

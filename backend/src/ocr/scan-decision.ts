@@ -6,6 +6,7 @@ import {
   referentielIndex,
   TermMatch,
 } from '../shared/label-recognition';
+import { regionLabel } from '../shared/regions';
 import type { ScanCandidate, ScanDecision, ScanEngine, ScanOutcome } from '../shared/types';
 
 /**
@@ -86,11 +87,21 @@ const APPELLATION_PARENTS: Record<string, string[]> = {
   'Bolgheri Superiore': ['Bolgheri'],
 };
 
+/**
+ * Région imprimée sur l'étiquette : code (« Bourgogne », « Rhone ») ou libellé
+ * (« Ribera del Duero »). Jamais « Autre » ni « EspagneAutre », qui ne
+ * désignent aucune région (#197).
+ */
+function readsRegion(read: string, region: IndexedWine['region']): boolean {
+  if (region === 'Autre' || region === 'EspagneAutre') return false;
+  return padded(read) === padded(region) || padded(read) === padded(regionLabel(region));
+}
+
 /** L'appellation lue est compatible avec celle du vin (identique, englobante ou région). */
 export function compatibleAppellation(read: string, wine: Pick<IndexedWine, 'appellation' | 'region'>): boolean {
   if (!wine.appellation) return true;
   if (sameAppellation(read, wine.appellation)) return true;
-  if (wine.region !== 'Autre' && padded(read) === padded(wine.region)) return true;
+  if (readsRegion(read, wine.region)) return true;
   return (APPELLATION_PARENTS[wine.appellation] ?? []).some((parent) => sameAppellation(read, parent));
 }
 

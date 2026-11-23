@@ -155,6 +155,7 @@ describe('OcrService — étiquettes espagnoles (#208)', () => {
       producer: 'Bodegas y Viñedos Alión',
       detectedVintage: 2015,
       detectedAppellation: 'Ribera del Duero',
+      detectedRegion: 'RiberaDelDuero',
       originLevel: 'DO',
       agingMention: null,
       vintageRequired: false,
@@ -173,6 +174,8 @@ describe('OcrService — étiquettes espagnoles (#208)', () => {
     const { scanData } = await ocrWithText(market, 'CONTIENE SULFITOS\nRIOJA\nGRAN RESERVA\nCOSECHA 2012').scanLabel(await photoWithGps());
     expect(scanData.detectedDomain.toLowerCase()).not.toContain('sulfitos');
     expect(scanData.detectedAppellation).toBe('Rioja');
+    // Vin non identifié : région de l'appellation lue (#197), plus « Autre ».
+    expect(scanData.detectedRegion).toBe('Rioja');
     expect(scanData.originLevel).toBe('DOCa');
     expect(scanData.agingMention).toBe('Gran Reserva');
     expect(scanData.detectedVintage).toBe(2012);
@@ -188,6 +191,13 @@ describe('OcrService — étiquettes espagnoles (#208)', () => {
     expect(valuation).toMatchObject({ estimatedMid: null, pending: true, wineId: 'muga-prado-enea-gran-reserva' });
     expect(valuation.insufficientReason).toContain('Gran Reserva');
     expect(valuation.insufficientReason).not.toMatch(/\bNV\b/);
+  });
+
+  it('région d’une DO espagnole hors référentiel : « Autres régions d’Espagne », jamais « Autre » (#197)', async () => {
+    const { market } = stubMarket();
+    const { scanData } = await ocrWithText(market, 'BODEGAS EJEMPLO\nDenominación de Origen Rueda\nCOSECHA 2022').scanLabel(await photoWithGps());
+    expect(scanData.detectedAppellation).toBe('Rueda');
+    expect(scanData.detectedRegion).toBe('EspagneAutre');
   });
 
   it('cote d’une 75 cl signalée comme supposée quand le format n’est pas lu', async () => {

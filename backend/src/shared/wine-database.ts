@@ -6,9 +6,10 @@ interface AppellationData {
 }
 
 /**
- * AOC françaises : contrôle d'authenticité et lecture des étiquettes pour les
- * appellations que le référentiel du marché ne couvre pas encore
- * (Saint-Joseph, Sancerre…). Le référentiel prime quand il les connaît.
+ * AOC françaises et DO espagnoles (#197) : contrôle d'authenticité et lecture
+ * des étiquettes pour les appellations que le référentiel du marché ne couvre
+ * pas encore (Saint-Joseph, Sancerre, Jerez…). Le référentiel prime quand il
+ * les connaît ; le pays se déduit de la région (shared/regions.ts).
  */
 export const APPELLATIONS: Record<string, AppellationData> = {
   'Margaux': { tier: 3, region: 'Bordeaux' },

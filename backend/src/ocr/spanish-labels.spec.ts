@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  appellationInfo,
   detectAgingMention,
   detectAppellation,
   detectFormat,
@@ -134,6 +135,19 @@ describe('appellations et niveau d’origine', () => {
     const found = detectAppellation(lines);
     expect(found).toBe(appellation);
     expect(detectOriginLevel(lines, found)).toBe(level);
+  });
+
+  it('donne aux appellations espagnoles leur région de la taxonomie, jamais « Autre » (#197)', () => {
+    expect(appellationInfo('Rioja')).toMatchObject({ region: 'Rioja', country: 'ES', level: 'DOCa' });
+    expect(appellationInfo('Ribera del Duero')).toMatchObject({ region: 'RiberaDelDuero', country: 'ES', level: 'DO' });
+    expect(appellationInfo('Penedès')).toMatchObject({ region: 'Penedes', country: 'ES', level: 'DO' });
+    expect(appellationInfo('Jerez-Xérès-Sherry')).toMatchObject({ region: 'Jerez', country: 'ES', level: 'DO' });
+    // DO sans région propre dans la taxonomie : « Autres régions d'Espagne ».
+    expect(appellationInfo('Rueda')).toMatchObject({ region: 'EspagneAutre', country: 'ES', level: 'DO' });
+    expect(appellationInfo('Navarra')).toMatchObject({ region: 'EspagneAutre', country: 'ES' });
+    // DO ajoutée à wine-database par #197 : espagnole, pas une AOC française.
+    expect(appellationInfo('Jerez')).toMatchObject({ region: 'Jerez', country: 'ES', level: null });
+    expect(appellationInfo('Margaux')).toMatchObject({ region: 'Bordeaux', country: 'FR', level: 'AOP' });
   });
 
   it('reconnaît la mention Vino de Pago', () => {

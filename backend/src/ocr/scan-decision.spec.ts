@@ -191,9 +191,15 @@ describe('compatibleAppellation', () => {
     ['Napa Valley', { appellation: 'Oakville', region: 'Autre' }, true],
     ['Bourgogne', { appellation: 'Chambertin', region: 'Bourgogne' }, true],
     ['Margaux', { appellation: 'Margaux', region: 'Bordeaux' }, true],
-    ['Rioja', { appellation: 'Ribera del Duero', region: 'Autre' }, false],
-    ['Autre', { appellation: 'Rioja', region: 'Autre' }, false],
-    ['Rioja', { appellation: null, region: 'Autre' }, true],
+    ['Rioja', { appellation: 'Ribera del Duero', region: 'RiberaDelDuero' }, false],
+    ['Autre', { appellation: 'Barolo', region: 'Autre' }, false],
+    ['Rioja', { appellation: null, region: 'Rioja' }, true],
+    // Taxonomie des régions (#197) : libellé de la région admis, jamais « Autre » ni « EspagneAutre ».
+    ['Vallée du Rhône', { appellation: 'Hermitage', region: 'Rhone' }, true],
+    ['Castilla y León', { appellation: 'Ribera del Duero', region: 'RiberaDelDuero' }, false],
+    ['EspagneAutre', { appellation: 'Rueda', region: 'EspagneAutre' }, false],
+    ["Autres régions d'Espagne", { appellation: 'Rueda', region: 'EspagneAutre' }, false],
+    ['Autres régions', { appellation: 'Barolo', region: 'Autre' }, false],
   ] as const)('%s / %o → %s', (read, wine, expected) => {
     expect(compatibleAppellation(read, wine)).toBe(expected);
   });
