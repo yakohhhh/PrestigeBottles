@@ -569,6 +569,19 @@ retirées pour légalité (`rejets.json`), aucune ajoutée (échantillon vide),
 relevé). En base, les observations de ces lignes sont exclues à la
 synchronisation suivante (« Lignes retirées du jeu »).
 
+**2026-11-23, collecte « Espagne d'abord »** (branche `donnees/collecte-2026-11-23`) :
+relevé par agents sur quatre sites autorisés (Bonhams 6 849 lignes lues,
+Baghera/wines 875, Munich Wine Company 64, Hôtel des ventes d'Avignon 176),
+trié par l'outil avec le plafond de 12 lots par vente où les vins espagnols
+passent devant : **1 088 lignes ajoutées** (jeu 167 → 1 255), 50 cotes dont 13
+espagnoles (Vega Sicilia Único 1990 à 2010, Reserva Especial, La Rioja Alta 904
+et 890, Castillo Ygay 2010), 6 876 lignes écartées (`rejets.json`, surtout le
+plafond par vente). Artefacts dans `donnees/collectes/2026-11/collecte-2026-11-23/`
+(`collecte/retenues.json` : les 1 088 lignes retenues sans citation, pour rejouer
+`--ecrire`). Les 35 lignes Auctionet attendent le taux de frais exact des maisons.
+**Vérification à signer** par une personne qui n'a pas collecté (56 lignes
+tirées) avant toute écriture du jeu.
+
 **Export** : `npm run export:cotes` produit, de façon déterministe (même jeu,
 même date : même fichier), les cotes et les ventes qui les fondent, avec les
 prix de détail à part (`--csv <dossier>` : `cotes-ventes.csv` et
