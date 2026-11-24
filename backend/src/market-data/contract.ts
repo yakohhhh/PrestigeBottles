@@ -256,6 +256,24 @@ export interface MarketIndexSeries {
   change12mPct: number | null;
 }
 
+/**
+ * Nombre minimal de vins cotés (synthèses éligibles fondées sur des ventes
+ * conclues) pour publier un indice (#252) : une moyenne de une ou deux cotes
+ * n'est pas un indice. Même seuil dans `refresh_market_indices()` et
+ * `MemoryMarketStore.refreshIndices()`.
+ */
+export const MIN_INDEX_CONSTITUENTS = 3;
+
+/** Indice non publié faute de vins cotés : « indice indisponible : X vins cotés, N requis » (#252). */
+export interface MarketIndexUnavailable {
+  code: string;
+  label: string;
+  /** Vins cotés aujourd'hui dans le périmètre de l'indice. */
+  constituents: number;
+  /** Seuil de publication (`MIN_INDEX_CONSTITUENTS`). */
+  required: number;
+}
+
 export interface MarketSourceStatus {
   id: string;
   name: string;
@@ -299,6 +317,12 @@ export interface MarketOverview {
     sourcesTotal: number;
   };
   indices: MarketIndexSeries[];
+  /**
+   * Indices absents faute de vins cotés (PB-ALL toujours listé quand il n'est
+   * pas publié ; les autres dès qu'ils ont au moins un vin coté) : la page
+   * affiche « indice indisponible » au lieu d'un « 100 pts » (#252).
+   */
+  unavailableIndices: MarketIndexUnavailable[];
   topMovers: { up: MarketWine[]; down: MarketWine[] };
   latestAuctions: AuctionResult[];
   /**

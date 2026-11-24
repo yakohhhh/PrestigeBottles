@@ -38,6 +38,7 @@ export type {
   ListAuctionsParams,
   ListMarketWinesParams,
   MarketIndexSeries,
+  MarketIndexUnavailable,
   MarketObservation,
   MarketOverview,
   MarketSourceStatus,
