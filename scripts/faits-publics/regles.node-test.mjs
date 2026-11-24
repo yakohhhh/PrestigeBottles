@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { renderCoverage, renderDataModule } from './mettre-a-jour.mjs';
-import { externalRef, isWithdrawnShelfPrice, mergeIdenticalLots, normalizeCandidate, premiumBasis, quotedVintages, renderRemovedCotes, reportCounters, sameFact } from './regles.mjs';
+import { externalRef, isWithdrawnShelfPrice, mergeIdenticalLots, normalizeCandidate, premiumBasis, quotedVintages, renderRemovedCotes, reportCounters, sameFact, spanishFirst, spanishWineKeys } from './regles.mjs';
 
 const referentiel = [
   { name: 'Petrus', producer: 'Petrus', wineType: 'vin_rouge' },
@@ -201,4 +201,33 @@ test('le module de données et la couverture sont régénérés à l’identique
   assert.match(rendered, /wine_name: 'Petrus', producer: 'Petrus', vintage: '2015', wine_type: 'vin_rouge',/);
   assert.equal(rendered.match(/Date du dernier relevé/g).length, 1);
   assert.match(renderCoverage([row], '2026-10-19'), /\*\*Total\*\* \| \*\*1\*\*/);
+});
+
+test('plafond par vente : les vins espagnols du référentiel passent devant, ordre de lecture conservé sinon', () => {
+  const ref = [
+    { producer: 'Vega Sicilia', name: 'Vega Sicilia Único', country: 'ES' },
+    { producer: 'Petrus', name: 'Petrus', country: 'FR' },
+  ];
+  const keys = spanishWineKeys(ref);
+  assert.deepEqual([...keys], ['Vega Sicilia|Vega Sicilia Único']);
+  const rows = [
+    { producer: 'Petrus', wine_name: 'Petrus', lot_number: '1' },
+    { producer: 'Petrus', wine_name: 'Petrus', lot_number: '2' },
+    { producer: 'Vega Sicilia', wine_name: 'Vega Sicilia Único', lot_number: '3' },
+    { producer: 'Dominio de Pingus', wine_name: 'Pingus', lot_number: '4' },
+  ];
+  assert.deepEqual(rows.sort(spanishFirst(keys)).map((r) => r.lot_number), ['3', '1', '2', '4']);
+});
+
+test('rejeu sans citation : la base des frais déjà établie (buyer_premium_basis) est conservée', () => {
+  const base = {
+    wine_name: 'Petrus', producer: 'Petrus', vintage: '2010', kind: 'enchere_frais_inclus', price: 3000, currency: 'EUR', format: 'bouteille',
+    observed_at: '2026-06-01', country: 'FR', venue: 'Maison Test', url: 'https://x.example/lot/1', license: 'test', source_title: 'Vente', source_published_at: '2026-06-02',
+  };
+  const avecCitation = normalizeCandidate({ ...base, evidence: 'Sold for 3,000 EUR inc. premium' }, context);
+  assert.equal(avecCitation.row.buyer_premium_basis, 'publie');
+  const rejeu = normalizeCandidate({ ...base, buyer_premium_basis: 'publie' }, context);
+  assert.equal(rejeu.row.buyer_premium_basis, 'publie', 'sans citation mais avec la base déjà établie');
+  const inconnu = normalizeCandidate({ ...base, buyer_premium_basis: 'autre' }, context);
+  assert.notEqual(inconnu.row.buyer_premium_basis, 'autre', 'une valeur inconnue est ignorée');
 });

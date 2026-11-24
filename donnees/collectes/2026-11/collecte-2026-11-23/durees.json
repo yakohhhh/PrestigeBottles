@@ -1,0 +1,41 @@
+{
+  "releve": "2026-11-23",
+  "totalMs": 265.2,
+  "outil": [
+    {
+      "etape": "lecture",
+      "ms": 61.6,
+      "fichiers": 28,
+      "lignes": 7964
+    },
+    {
+      "etape": "regles-et-legalite",
+      "ms": 59,
+      "retenues": 7918,
+      "ecartees": 46,
+      "retireesDuJeu": 0
+    },
+    {
+      "etape": "dedoublonnage",
+      "ms": 109.1,
+      "ajoutees": 1088
+    },
+    {
+      "etape": "verification",
+      "ms": 0.8,
+      "echantillon": 56,
+      "signee": false,
+      "nonConfirmees": 56
+    },
+    {
+      "etape": "ecriture",
+      "ms": 34.7,
+      "ecrit": false
+    }
+  ],
+  "humain": {
+    "collecteMinutes": null,
+    "verificationMinutes": null,
+    "consigne": "Temps passé à collecter et à vérifier (minutes), saisi par le collecteur et le vérificateur."
+  }
+}

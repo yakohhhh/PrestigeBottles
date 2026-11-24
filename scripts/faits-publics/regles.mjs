@@ -208,7 +208,9 @@ export function normalizeCandidate(raw, { referentiel, version }) {
   if (row.kind === 'transaction_bourse') row.includes_vat = false;
   if (row.kind === 'prix_marchand') row.includes_vat = true;
   if (!row.license) row.license = `Fait public publié par ${row.venue}, cité avec sa source`;
-  const basis = premiumBasis(row, evidence);
+  // Rejeu des lignes retenues (sans citation, `collecte/retenues.json`) : la base
+  // des frais déjà établie à partir de la citation est conservée telle quelle.
+  const basis = ['publie', 'deduit'].includes(raw.buyer_premium_basis) ? raw.buyer_premium_basis : premiumBasis(row, evidence);
   if (basis) row.buyer_premium_basis = basis;
   const min = minEur75(row.currency);
   if (eur75(row) < min) return { drop: `≈ ${approxEur75(row)} € / 75 cl (sous ${min})` };
@@ -262,6 +264,22 @@ export function sameFact(a, b) {
 }
 
 /** Page de la maison ou du monopole plutôt que la presse, quand le même fait apparaît deux fois. */
+/**
+ * Ordre des candidats avant le plafond `MAX_PER_SALE` : « Espagne d'abord »
+ * (docs/donnees-faits-publics.md, priorité du pilote). Dans une même vente, les
+ * lots d'un vin espagnol du référentiel passent avant les autres ; à égalité,
+ * l'ordre de lecture est conservé (tri stable). `spanish` : clés
+ * `producer|wine_name` des vins du référentiel dont le pays est ES.
+ */
+export function spanishFirst(spanish) {
+  const isSpanish = (row) => spanish.has(`${row.producer}|${row.wine_name}`);
+  return (a, b) => Number(isSpanish(b)) - Number(isSpanish(a));
+}
+
+export function spanishWineKeys(referentiel) {
+  return new Set(referentiel.filter((wine) => wine.country === 'ES').map((wine) => `${wine.producer}|${wine.name}`));
+}
+
 export function isPrimarySource(row) {
   return PRIMARY_HOSTS.test(new URL(row.url).hostname);
 }

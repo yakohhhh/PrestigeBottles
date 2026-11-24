@@ -54,6 +54,8 @@ import {
   reportCounters,
   saleKey,
   sameFact,
+  spanishFirst,
+  spanishWineKeys,
 } from './regles.mjs';
 import { couvertureEspagne } from './ventes-distinctes.mjs';
 
@@ -338,7 +340,9 @@ async function main() {
 
   const merged = mergeIdenticalLots(candidates);
   for (const row of merged.removed) dropped.push({ file: row._file, reason: 'lot identique fusionné', wine: row.wine_name, vintage: row.vintage, url: row.url });
-  candidates = merged.rows.sort((a, b) => Number(isPrimarySource(b)) - Number(isPrimarySource(a)));
+  // Sources primaires d'abord, puis vins espagnols d'abord (plafond par vente : « Espagne d'abord »).
+  const espagneDAbord = spanishFirst(spanishWineKeys(REFERENTIEL_WINES));
+  candidates = merged.rows.sort((a, b) => Number(isPrimarySource(b)) - Number(isPrimarySource(a)) || espagneDAbord(a, b));
 
   const kept = [];
   const perSale = new Map();

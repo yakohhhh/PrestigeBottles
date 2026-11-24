@@ -55,6 +55,138 @@ Rangez chaque réponse dans le registre en bas de page : l'accord doit être arc
 > Merci,
 > [Prénom Nom] — [e-mail]
 
+## Demandes issues de la collecte du 2026-11-23 (#264)
+
+Brouillons rédigés par l'agent de collecte pour les sources passées « à demander »
+dans le registre de légalité (`backend/src/market-data/legalite/fiches.data.ts`,
+fiches du 2026-11-23). **Rien n'a été envoyé** : à relire et à envoyer par le
+lead, après remplacement de la signature. Les clauses visées sont citées dans la
+fiche de chaque source ; les autres « à demander » de la collecte (Ader, Osenat,
+Interencheres, Tajan : modèle français d'Artcurial ; Koller, Wine Owners :
+modèle anglais de Dorotheum ; Vínbúðin / ÁTVR : modèle anglais d'Alko ; Abalarte,
+Templum, OeMv : modèle espagnol de Balclis) reprennent ces textes en changeant le
+nom de la maison.
+
+### Modèle 4 — Balclis (Barcelone), aviso legal : autorisation écrite préalable
+
+> **Asunto :** Solicitud de autorización para reutilizar resultados de subastas de vinos (uso agregado, fuente citada)
+>
+> Estimados señores de Balclis,
+>
+> Somos el equipo de Prestige Bottles, un proyecto estudiantil (Epitech) que publica una cotización agregada de vinos de colección, con prioridad a los vinos españoles.
+>
+> Nos gustaría reutilizar únicamente hechos públicos de sus subastas ya celebradas: lote, vino, añada, formato, fecha y precio de adjudicación (con la comisión publicada), de los últimos 36 meses.
+>
+> No reproduciríamos textos, fotografías ni descripciones, ni ningún dato personal de compradores o vendedores. Cada dato se mostraría como parte de una mediana agregada, citando siempre a Balclis como fuente, con un enlace a la página de la subasta.
+>
+> Su aviso legal exige una autorización previa para este uso: ¿podrían concedérnosla por escrito, o indicarnos las condiciones (licencia, fichero de resultados) que estimen oportunas?
+>
+> Quedamos a su disposición para cualquier precisión y les agradecemos de antemano su atención.
+>
+> Atentamente,
+> [Prénom Nom], responsable des données — Prestige Bottles (projet étudiant Epitech) — [e-mail]
+
+Note : les résultats de Balclis sont aussi publiés sur la plateforme Auctionet
+(fiche `auctionet`, `autorisé`) ; la demande ne porte que sur le site propre.
+
+### Modèle 5 — Subastas Segre (Madrid), aviso legal : reproduction et rediffusion sur autorisation
+
+> **Asunto :** Solicitud de autorización para reutilizar resultados de subastas de vinos (uso agregado, fuente citada)
+>
+> Estimados señores de Subastas Segre,
+>
+> Somos el equipo de Prestige Bottles, un proyecto estudiantil (Epitech) que publica una cotización agregada de vinos de colección, con prioridad a los vinos españoles.
+>
+> Nos gustaría reutilizar únicamente hechos públicos de sus subastas ya celebradas: lote, vino, añada, formato, fecha y precio de adjudicación (con la comisión publicada), de los últimos 36 meses.
+>
+> No reproduciríamos textos, fotografías ni descripciones, ni ningún dato personal de compradores o vendedores. Cada dato se mostraría como parte de una mediana agregada, citando siempre a Subastas Segre como fuente, con un enlace a la página de la subasta.
+>
+> Su aviso legal exige una autorización previa para este uso: ¿podrían concedérnosla por escrito, o indicarnos las condiciones (licencia, fichero de resultados) que estimen oportunas?
+>
+> Quedamos a su disposición para cualquier precisión y les agradecemos de antemano su atención.
+>
+> Atentamente,
+> [Prénom Nom], responsable des données — Prestige Bottles (projet étudiant Epitech) — [e-mail]
+
+Note : aucun lot de vin constaté le 2026-11-23 ; vérifier qu'une vente de vin
+existe avant d'envoyer.
+
+### Modèle 6 — Todocoleccion (plateforme), condiciones del servicio : consentement écrit exprès
+
+> **Asunto :** Solicitud de autorización para reutilizar resultados de ventas de vinos (uso agregado, fuente citada)
+>
+> Estimados señores de Todocoleccion,
+>
+> Somos el equipo de Prestige Bottles, un proyecto estudiantil (Epitech) que publica una cotización agregada de vinos de colección, con prioridad a los vinos españoles.
+>
+> Nos gustaría reutilizar únicamente hechos públicos de las ventas ya concluidas de su categoría de vinos: vino, añada, formato, fecha y precio de venta, de los últimos 36 meses.
+>
+> No reproduciríamos textos, fotografías ni descripciones, ni ningún dato personal de compradores o vendedores (ni seudónimo ni localidad). Cada dato se mostraría como parte de una mediana agregada, citando siempre a Todocoleccion como fuente, con un enlace a la página del lote.
+>
+> Sus condiciones del servicio exigen su consentimiento expreso por escrito para este uso: ¿podrían concedérnoslo, o indicarnos las condiciones (licencia, fichero o API de ventas concluidas) que estimen oportunas?
+>
+> Quedamos a su disposición para cualquier precisión y les agradecemos de antemano su atención.
+>
+> Atentamente,
+> [Prénom Nom], responsable des données — Prestige Bottles (projet étudiant Epitech) — [e-mail]
+
+### Modèle 7 — Dorotheum (Vienne), réserve TDM dans robots.txt et pages en 403
+
+> **Subject:** Permission request to reuse public wine auction results (aggregated price index, source credited)
+>
+> Dear Dorotheum team,
+>
+> We are Prestige Bottles, a student project (Epitech) building an aggregated price index for collectible wines, with a focus on Spanish wines.
+>
+> We would like to reuse only public facts from your past wine sales: lot number, wine, vintage, format, sale date and the price achieved (with the published buyer's premium), over the last 36 months.
+>
+> We would not reproduce any text, photograph or description, nor any personal data about buyers or sellers. Each fact would only feed an aggregated median, always crediting Dorotheum as the source with a link to the sale page.
+>
+> Your robots.txt expresses a reservation of rights under Article 4 of Directive 2019/790 and your website is not readable by our tools, so we have collected nothing. Could you grant this use in writing, or tell us the conditions (licence, results feed) you would prefer?
+>
+> We remain at your disposal for any question and thank you in advance.
+>
+> Kind regards,
+> [Prénom Nom], responsable des données — Prestige Bottles (projet étudiant Epitech) — [e-mail]
+
+### Modèle 8 — Artcurial (Paris), mentions légales : reproduction sur autorisation expresse
+
+> **Objet :** Demande d'autorisation de réutilisation de résultats de ventes de vins (cote agrégée, source citée)
+>
+> Madame, Monsieur,
+>
+> Nous sommes Prestige Bottles, un projet étudiant (Epitech) qui publie une cote agrégée de vins de collection, en priorité les vins d'Espagne.
+>
+> Nous souhaiterions réutiliser uniquement des faits publics de vos ventes passées du département Vins & Spiritueux : numéro de lot, vin, millésime, format, date et prix adjugé (avec le taux de frais publié), sur les 36 derniers mois.
+>
+> Aucun texte, photographie ou description ne serait repris, ni aucune donnée personnelle d'acheteur ou de vendeur. Chaque fait n'alimenterait qu'une médiane agrégée, en citant toujours Artcurial comme source avec un lien vers la page de la vente.
+>
+> Vos mentions légales (article 11) soumettent toute reproduction du site ou du catalogue à votre autorisation expresse : pourriez-vous nous l'accorder par écrit, ou nous indiquer vos conditions (licence, flux de résultats) ?
+>
+> Nous restons à votre disposition pour toute précision et vous remercions par avance.
+>
+> Cordialement,
+> [Prénom Nom], responsable des données — Prestige Bottles (projet étudiant Epitech) — [e-mail]
+
+### Modèle 9 — Alko (monopole finlandais), liste de prix publique disparue, site en 403
+
+> **Subject:** Request for access to Alko's public price list (aggregated price index, source credited)
+>
+> Dear Alko team,
+>
+> We are Prestige Bottles, a student project (Epitech) building an aggregated price index for collectible wines, with a focus on Spanish wines.
+>
+> We would like to reuse only public retail prices of wines sold by Alko: product, producer, vintage, format and VAT-inclusive price, as published, over the last 36 months. The former downloadable price list (« Alkon hinnasto ») no longer seems to be published, and your website is not readable by our tools, so we have collected nothing.
+>
+> We would not reproduce any text or image. Each price would be shown as a retail price (never as a sale), always crediting Alko as the source with a link to the product page, without suggesting any endorsement by Alko.
+>
+> Is there a price list file or an API you could give us access to, and under which conditions (licence, attribution, update frequency)?
+>
+> We remain at your disposal for any question and thank you in advance.
+>
+> Kind regards,
+> [Prénom Nom], responsable des données — Prestige Bottles (projet étudiant Epitech) — [e-mail]
+
 ## Registre des demandes
 
 | Fournisseur | Envoyé le | Par | Réponse | Périmètre accordé | Référence de l'accord (champ `license`) |
@@ -64,6 +196,13 @@ Rangez chaque réponse dans le registre en bas de page : l'accord doit être arc
 | Interencheres / Drouot | — | — | — | — | — |
 | Liv-ex | — | — | — | — | — |
 | Wine-Searcher | — | — | — | — | — |
+| Balclis (#264, modèle 4) | — | — | — | — | — |
+| Subastas Segre (#264, modèle 5) | — | — | — | — | — |
+| Todocoleccion (#264, modèle 6) | — | — | — | — | — |
+| Dorotheum (#264, modèle 7) | — | — | — | — | — |
+| Artcurial (#264, modèle 8) | — | — | — | — | — |
+| Alko (#264, modèle 9) | — | — | — | — | — |
+| Ader, Osenat, Tajan, Koller, Wine Owners, Vínbúðin / ÁTVR, Abalarte, Templum, OeMv (#264) | — | — | — | — | — |
 
 ## En attendant une réponse
 
