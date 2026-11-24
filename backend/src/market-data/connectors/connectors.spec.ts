@@ -154,6 +154,17 @@ describe('LWIN', () => {
     expect(output.wines).toHaveLength(1);
   });
 
+  it('traite le marqueur « NA » du fichier officiel comme un champ vide (titre, cuvée, sous-région, classement)', () => {
+    const header = ['LWIN', 'STATUS', 'DISPLAY_NAME', 'PRODUCER_TITLE', 'PRODUCER_NAME', 'WINE', 'COUNTRY', 'REGION', 'SUB_REGION', 'COLOUR', 'TYPE', 'SUB_TYPE', 'DESIGNATION', 'CLASSIFICATION'];
+    const row = (cells: string[]) => Object.fromEntries(header.map((name, i) => [name.toLowerCase(), cells[i]]));
+    const margaux = mapLwinRow(row(['1012781', 'Live', 'Chateau Margaux', 'Chateau', 'Margaux', 'NA', 'France', 'Bordeaux', 'Margaux', 'Red', 'Wine', 'Still', 'AOC', '1er Cru Classe']));
+    expect(margaux).toMatchObject({ name: 'Chateau Margaux', producer: { name: 'Chateau Margaux' }, appellation: { name: 'Margaux' }, classification: '1er Cru Classe' });
+    const schieferkopf = mapLwinRow(row(['1119999', 'Live', 'Schieferkopf Riesling', 'NA', 'Schieferkopf', 'Riesling', 'France', 'Alsace', 'NA', 'White', 'Wine', 'Still', 'NA', 'NA']));
+    expect(schieferkopf).toMatchObject({ name: 'Schieferkopf Riesling', producer: { name: 'Schieferkopf' }, appellation: null, classification: null });
+    // Producteur absent : ligne invalide, jamais un producteur « NA ».
+    expect(mapLwinRow(row(['1100001', 'Live', 'Vin sans producteur', 'NA', 'NA', 'Cuvee', 'France', 'Bordeaux', 'NA', 'Red', 'Wine', 'Still', 'NA', 'NA']))).toEqual({ reason: 'ligne_invalide' });
+  });
+
   it('applique LWIN_COUNTRIES avant le plafond LWIN_MAX_ROWS (#198)', async () => {
     vi.stubEnv('LWIN_CSV_URL', 'https://example.com/lwin.csv');
     vi.stubEnv('LWIN_COUNTRIES', 'España');

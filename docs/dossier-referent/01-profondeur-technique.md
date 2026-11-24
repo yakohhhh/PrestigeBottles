@@ -21,7 +21,7 @@ La démo écrit [`docs/demo/rapport-pipeline.md`](../demo/rapport-pipeline.md) (
 | Open Food Facts | Identification par code-barres : marque, catégories, contenance | API REST | ODbL |
 | [BCE via Frankfurter](https://frankfurter.dev) | Taux de change de référence datés | API publique | Données publiques BCE |
 | Wikidata | Producteurs et maisons de champagne | SPARQL public | CC0 |
-| LWIN (Liv-ex) | Identifiants de vins | Fichier CSV à importer | Creative Commons (variante exacte à confirmer : la page Liv-ex refuse les requêtes automatisées) |
+| LWIN (Liv-ex) | Identifiants de vins | Fichier CSV à importer | CC BY 4.0 (page de licence Liv-ex lue le 2026-11-23) |
 | [grapeminds](https://grapeminds.eu/developers/wine-api) | Fiche du vin : cépages, accords, profil gustatif, fenêtre de dégustation (pas de prix) | API REST, clé, 250 appels/mois gratuits | [Conditions](https://grapeminds.eu/terms-publicapi) : usage interne, pas de stockage ⇒ consultation à la demande, cache en mémoire seulement |
 
 Panorama complet des sources évaluées, prix compris : [`docs/sources/panorama-api.md`](../sources/panorama-api.md) et [compte rendu de la réunion données](../sources/compte-rendu-reunion-donnees.md).

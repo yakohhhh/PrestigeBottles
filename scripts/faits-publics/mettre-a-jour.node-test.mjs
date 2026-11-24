@@ -244,3 +244,30 @@ test('chaque dossier versionné de donnees/collectes a ses artefacts, sans citat
   assert.equal(rejets.retraitsLegalite.length, 90);
   assert.ok(rejets.retraitsLegalite.every((row) => /^https:\/\/(www\.|wine\.)?waddingtons\.ca\//.test(row.url)));
 });
+
+test('bilan sans --collecte ni --sortie : artefacts dans un dossier temporaire, jamais dans donnees/collectes (#261)', () => {
+  const base = mkdtempSync(join(tmpdir(), 'bilan-'));
+  const jeu = join(base, 'faits-publics.data.ts');
+  copyFileSync(DATA, jeu);
+  const mois = join(root, 'donnees/collectes/2026-11');
+  const avant = readdirSync(mois).filter((name) => name.endsWith('.json')).map((name) => [name, readFileSync(join(mois, name), 'utf8')]);
+  const result = spawnSync(process.execPath, [SCRIPT, '--jeu', jeu, '--version', '2026-11-01', '--jour', '2026-11-12'], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  const attendu = join(tmpdir(), 'faits-publics-bilan-2026-11-01');
+  assert.match(result.stdout, /Bilan sans collecte : artefacts dans /);
+  assert.ok(existsSync(join(attendu, 'rapport.json')), 'rapport dans le dossier temporaire');
+  // Le dossier du mois versionné est intact, octet pour octet.
+  for (const [name, contenu] of avant) assert.equal(readFileSync(join(mois, name), 'utf8'), contenu, name);
+});
+
+test('gabarit « à signer » : un passage sans nouvelle ligne garde les lignes à relire (#261)', () => {
+  const precedent = gabaritVerification([{ external_ref: 'a:1', url: 'https://x.example/1' }, { external_ref: 'a:2', url: 'https://x.example/2' }], null, '2026-11-01');
+  assert.equal(precedent.lignes.length, 2);
+  const apres = gabaritVerification([], precedent, '2026-11-23');
+  assert.equal(apres, precedent);
+  assert.equal(apres.lignes.length, 2);
+  // Avec un nouvel échantillon, les verdicts déjà saisis sont repris, le reste est retiré.
+  precedent.lignes[0].verdict = 'confirmé';
+  const nouveau = gabaritVerification([{ external_ref: 'a:1', url: 'https://x.example/1' }, { external_ref: 'b:1', url: 'https://x.example/3' }], precedent, '2026-12-01');
+  assert.deepEqual(nouveau.lignes.map((l) => [l.external_ref, l.verdict]), [['a:1', 'confirmé'], ['b:1', null]]);
+});
