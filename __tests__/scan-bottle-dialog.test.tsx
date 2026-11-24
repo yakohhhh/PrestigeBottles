@@ -208,6 +208,7 @@ describe("ScanBottleDialog — saisie à la main (#256)", () => {
 
   it("erreur du serveur affichée dans la fenêtre, quantité bornée à 999", async () => {
     createBottle.mockRejectedValueOnce(new Error("quantite ne peut pas dépasser 999 bouteilles"));
+    fetchScanQuote.mockResolvedValueOnce(quoted(420, "vega-sicilia-valbuena-5"));
     await scan(VEGA_SICILIA);
     fireEvent.click(screen.getByRole("radio", { name: /Valbuena/ }));
     fireEvent.change(screen.getByLabelText(/Nombre de bouteilles/), { target: { value: "20000" } });
