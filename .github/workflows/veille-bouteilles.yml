@@ -236,7 +236,7 @@ jobs:
             message="$(head -c 1500 "${RUNNER_TEMP}/ecriture.err")"
             echo "::error::mettre-a-jour.mjs --ecrire a échoué (code ${code}) : ${message}"
             if [ -n "${PR}" ]; then
-              gh pr comment "${PR}" --repo "${GITHUB_REPOSITORY}" --body "$(printf 'Vérification signée, mais rien n’est écrit (code %s) :\n\n```\n%s\n```\n\nCode 3 : plus de 25 %% de l’échantillon non confirmé, collecte à reprendre.' "${code}" "${message}")"
+              gh pr comment "${PR}" --repo "${GITHUB_REPOSITORY}" --body "$(printf 'Vérification signée, mais rien n'"'"'est écrit (code %s) :\n\n```\n%s\n```\n\nCode 3 : plus de 25 %% de l'"'"'échantillon non confirmé, collecte à reprendre.' "${code}" "${message}")"
             fi
             exit "${code}"
           fi
