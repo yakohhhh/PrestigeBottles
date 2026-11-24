@@ -160,6 +160,20 @@ describe("scanLabel", () => {
     await expect(scanLabel(image)).resolves.toEqual(scanResult);
   });
 
+  it("explique en français une photo refusée pour sa taille, même si la plateforme répond en anglais (#255)", async () => {
+    fetchMock.mockResolvedValueOnce(new Response("Request Entity Too Large", { status: 413 }));
+    const error = (await scanLabel(image).catch((e: unknown) => e)) as Error;
+    expect(error.message).toMatch(/^Photo trop lourde pour l'envoi/);
+    expect(error.message).not.toMatch(/Payload|Too Large/i);
+  });
+
+  it("garde le message en français du serveur, pas celui des validateurs en anglais", async () => {
+    fetchMock.mockResolvedValueOnce(json({ statusCode: 400, message: "Photo iPhone (HEIC) illisible : réglez l'appareil photo sur « Le plus compatible »" }, 400));
+    await expect(scanLabel(image)).rejects.toThrow(/« Le plus compatible »/);
+    fetchMock.mockResolvedValueOnce(json({ statusCode: 400, message: "Validation failed (current file type is application/pdf)" }, 400));
+    await expect(scanLabel(image)).rejects.toThrow(/^Photo refusée : envoyez une image JPG, PNG, WebP ou HEIC/);
+  });
+
   it("refuse une réponse sans étiquette exploitable au lieu de faire planter l'interface", async () => {
     fetchMock.mockResolvedValueOnce(json({ success: true }, 201));
     await expect(scanLabel(image)).rejects.toThrow(/Réponse du scan invalide/);

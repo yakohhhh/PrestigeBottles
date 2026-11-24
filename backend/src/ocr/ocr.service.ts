@@ -29,7 +29,7 @@ import {
   volumeForFormat,
   splitLines,
 } from './label-parsing';
-import { normalizeScanImage } from './scan-image';
+import { normalizeScanImage, ScanImageError } from './scan-image';
 import { SPANISH_VOCABULARY_VERSION } from './spanish-vocabulary';
 import { ocrLangs, resolveTessdata } from './tesseract-config';
 
@@ -129,8 +129,9 @@ export class OcrService {
     if (!Buffer.isBuffer(input)) throw new BadRequestException('Image invalide');
     // Normalisation dès réception (#208) : orientation appliquée, EXIF/GPS et
     // toutes les métadonnées retirés avant l'OCR, le code-barres et Ollama.
-    const image = await normalizeScanImage(input).catch(() => {
-      throw new BadRequestException('Image illisible ou format non supporté');
+    const image = await normalizeScanImage(input).catch((error: unknown) => {
+      // Message en français prévu pour l'utilisateur (HEIC illisible, photo trop grande).
+      throw new BadRequestException(error instanceof ScanImageError ? error.message : 'Image illisible ou format non supporté');
     });
 
     // Le code-barres est lu en parallèle de l'OCR : index local d'abord, puis
@@ -198,7 +199,8 @@ export class OcrService {
       barcode: barcode?.code ?? null,
       identifiedBy: barcode?.wine || product ? 'code-barres' : 'etiquette',
       productName: product?.name ?? barcode?.wine?.name ?? null,
-      outOfScope: product?.isSpirit ?? false,
+      // Spiritueux reconnu par le code-barres ou lu sur l'étiquette (#255).
+      outOfScope: identification.outOfScope,
     };
 
     return { scanData, valuation: await this.scanValuation(scanData, identification, format) };
