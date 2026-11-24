@@ -19,7 +19,7 @@
  * l'écriture et listées dans les rejets.
  *
  * Artefacts versionnés (#200) dans `donnees/collectes/AAAA-MM/` (mois du relevé,
- * ou --sortie) : `rapport.json` (volumes, motifs, compteurs Espagne / euros / sous le seuil de 50 €, cotes, couverture espagnole),
+ * avec --collecte ; ou --sortie ; sans ni l'un ni l'autre : dossier temporaire, #261) : `rapport.json` (volumes, motifs, compteurs Espagne / euros / sous le seuil de 50 €, cotes, couverture espagnole),
  * `rejets.json` (lignes écartées ou retirées, avec motif), `echantillon.json`
  * (lignes à relire, sans citation), `verification.json` (gabarit « à signer » par
  * un vérificateur qui n'a pas collecté), `durees.json` (durée de chaque étape).
@@ -37,6 +37,7 @@
  * --jeu <fichier> (module de données, défaut : faits-publics.data.ts).
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { performance } from 'node:perf_hooks';
@@ -84,7 +85,12 @@ function args(argv) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(out.jour)) throw new Error('--jour attend AAAA-MM-JJ');
   out.echantillon = Number(out.echantillon ?? 20);
   if (!(Number.isInteger(out.echantillon) && out.echantillon >= 0)) throw new Error('--echantillon attend un entier');
-  out.sortie = resolve(out.sortie ?? join(COLLECTES, out.version.slice(0, 7)));
+  // Sans --sortie : le dossier du mois seulement pour une collecte ; un simple bilan
+  // (sans --collecte) va dans un dossier temporaire, jamais dans donnees/collectes
+  // (#261 : un bilan effaçait la vérification « à signer » du mois).
+  if (out.sortie) out.sortie = resolve(out.sortie);
+  else if (out.collecte) out.sortie = join(COLLECTES, out.version.slice(0, 7));
+  else out.sortie = join(tmpdir(), `faits-publics-bilan-${out.version}`);
   out.verification = resolve(out.verification ?? join(out.sortie, 'verification.json'));
   return out;
 }
@@ -223,6 +229,9 @@ const VERDICTS = new Set(['confirmé', 'infirmé', 'non vérifiable']);
  */
 export function gabaritVerification(echantillon, precedent = null, version) {
   if (precedent && verificationSignee(precedent)) return precedent;
+  // Passage sans nouvelle ligne (bilan, retrait de légalité) : le gabarit « à signer »
+  // d'une collecte précédente garde ses lignes au lieu d'être vidé (#261).
+  if (echantillon.length === 0 && precedent?.lignes?.length) return precedent;
   const deja = new Map((precedent?.lignes ?? []).map((ligne) => [ligne.external_ref, ligne]));
   return {
     statut: 'à signer',
@@ -433,6 +442,7 @@ async function main() {
 
   const out = options.sortie;
   mkdirSync(out, { recursive: true });
+  if (!options.collecte && !process.argv.includes('--sortie')) console.log(`Bilan sans collecte : artefacts dans ${out}`);
   const relative = (path) => path.replace(`${root}/`, '');
   report.verification.fichier = relative(report.verification.fichier);
   writeJson(join(out, 'rapport.json'), report);
