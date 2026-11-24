@@ -138,6 +138,19 @@ export class BottlesService {
     return this.repository.update(id, normalizePatch(updateBottleDto), ownerId);
   }
 
+  /**
+   * Décision du membre sur le rapprochement de sa bouteille avec le
+   * référentiel (#254), enregistrée dans la trace du scan : la seule écriture
+   * de ces champs après la création (`UpdateBottleDto` les refuse).
+   */
+  async recordMarketMatchDecision(
+    id: string,
+    decision: Required<Pick<BottleScanRecord, 'scanDecision' | 'scanDecisionReason' | 'scanWineId'>>,
+    ownerId: string,
+  ): Promise<Bottle | null> {
+    return this.repository.update(id, scanRecord(decision), ownerId);
+  }
+
   /** Affecte la garde (domicile / entrepôt pro / sous douane, #85). */
   async setCustody(id: string, custody: BottleCustody, ownerId: string): Promise<Bottle | null> {
     return this.repository.update(id, { custody }, ownerId);

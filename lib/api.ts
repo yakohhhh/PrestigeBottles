@@ -519,6 +519,14 @@ export interface CellarRecommendations {
 }
 
 /**
+ * État du rapprochement (#254) : `certain` (nom ou alias), `a-confirmer`
+ * (similarité approchée, sans décision), `confirme` / `infirme` (décision du
+ * membre, enregistrée avec la bouteille). Seuls `certain` et `confirme`
+ * portent une cote.
+ */
+export type MarketMatchStatus = 'certain' | 'a-confirmer' | 'confirme' | 'infirme';
+
+/**
  * Millésime du référentiel retenu par le moteur pour la bouteille : celui dont
  * les ventes font la cote, et dont la fiche affiche le marché (un seul
  * appariement, #220). `a-confirmer` : similarité approchée, à faire confirmer
@@ -531,7 +539,7 @@ export interface BottleMarketMatch {
   vintage: string;
   method: 'exact' | 'alias' | 'trigram';
   confidence: number;
-  status: 'certain' | 'a-confirmer';
+  status: MarketMatchStatus;
 }
 
 export interface BottleInsight {
@@ -540,7 +548,8 @@ export interface BottleInsight {
   marketMatch: BottleMarketMatch | null;
   valuation: {
     basis: MarketValuationBasis;
-    status: 'valide' | 'donnees-insuffisantes' | 'suspendue';
+    /** `rapprochement-a-confirmer` : vin proposé ni confirmé ni accepté, aucune cote attribuée (#254). */
+    status: 'valide' | 'donnees-insuffisantes' | 'suspendue' | 'rapprochement-a-confirmer';
     statusReason?: string;
     currency: 'EUR';
     estimatedLow: number | null;
@@ -580,6 +589,39 @@ export interface BottleInsight {
     drinkWindow?: DrinkWindow;
     marketplacePath?: string;
   };
+}
+
+/** Une page des valorisations de la cave, calculées côté serveur (#257). */
+export interface CellarInsightsPage {
+  items: BottleInsight[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+/** Taille de page des valorisations de la cave (au plus 100 côté serveur). */
+export const CELLAR_INSIGHTS_PAGE_SIZE = 50;
+
+export function fetchCellarInsights(page = 1, pageSize = CELLAR_INSIGHTS_PAGE_SIZE): Promise<CellarInsightsPage> {
+  return requestJson(`/insights/bottles?page=${page}&pageSize=${pageSize}`);
+}
+
+/**
+ * « C'est bien ce vin » / « Ce n'est pas ce vin » (#254) : décision enregistrée
+ * avec la bouteille, renvoie la valorisation recalculée.
+ */
+export async function decideMarketMatch(
+  bottleId: string,
+  wineVintageId: string,
+  decision: 'confirmer' | 'infirmer',
+): Promise<BottleInsight> {
+  const insight = await requestJson<BottleInsight>(`/insights/bottles/${encodeURIComponent(bottleId)}/market-match`, {
+    method: 'PUT',
+    json: { wineVintageId, decision },
+  });
+  notifyDataChanged('cellar');
+  return insight;
 }
 
 export async function fetchBottleInsight(id: string): Promise<BottleInsight> {
@@ -653,6 +695,14 @@ export function fetchValuationHistory(bottleId: string): Promise<ValuationVersio
   return requestJson(`/insights/bottles/${encodeURIComponent(bottleId)}/valuations`);
 }
 
+/** Historiques de plusieurs bouteilles en une requête (#257), au plus {@link MAX_HISTORY_BOTTLES}. */
+export const MAX_HISTORY_BOTTLES = 100;
+
+export function fetchValuationHistories(bottleIds: readonly string[]): Promise<Record<string, ValuationVersion[]>> {
+  if (bottleIds.length === 0) return Promise.resolve({});
+  return requestJson(`/insights/valuations?ids=${bottleIds.map(encodeURIComponent).join(',')}`);
+}
+
 // ─── Analytique du portefeuille (#80) ────────────────────────────────────────
 
 export interface PositionAnalytics {
@@ -670,6 +720,8 @@ export interface PositionAnalytics {
   latentGainPct: number | null;
   basis: MarketValuationBasis;
   confidenceScore: number;
+  /** Rapprochement à confirmer (ou infirmé) : aucune cote attribuée (#254). */
+  matchToConfirm: boolean;
 }
 
 export interface PortfolioCoverage {
@@ -679,6 +731,9 @@ export interface PortfolioCoverage {
   bottlesWithoutMarketValue: number;
   referencesWithMarketValue: number;
   referencesWithoutMarketValue: number;
+  /** Bouteilles dont le rapprochement est à confirmer : comptées à part, hors valeur de marché (#254). */
+  bottlesToConfirm: number;
+  referencesToConfirm: number;
 }
 
 export interface PortfolioAnalytics {
@@ -769,11 +824,13 @@ export interface ReportLine {
   millesime: string;
   region: string;
   quantite: number;
-  /** Valorisation marché unitaire (mid), null si suspendue. */
+  /** Valorisation marché unitaire (mid), null si suspendue, sans cote ou rapprochement à confirmer. */
   valeurUnitaireMarche: number | null;
   basis: string;
   confidenceLevel: 'eleve' | 'moyen' | 'faible';
   authenticityVerdict: string;
+  /** État du rapprochement avec le référentiel (#254). */
+  matchStatus?: MarketMatchStatus;
 }
 
 export interface ExpertReview {

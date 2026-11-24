@@ -35,7 +35,7 @@ import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
 import { ChartPlaceholder, DataNotice, EmptyState } from "@/components/dashboard/template-state";
 import { WineProfileCard } from "@/components/dashboard/wine-profile-card";
 import { RetailBenchmarks } from "@/components/dashboard/retail-benchmarks";
-import { MarketMatchNotice, marketMatchView } from "@/components/dashboard/market-match-notice";
+import { MarketMatchNotice, marketMatchView, type MarketMatchDecision } from "@/components/dashboard/market-match-notice";
 import {
   OBSERVATION_KIND_LABELS,
   PLACEHOLDER,
@@ -56,6 +56,7 @@ import {
 } from "@/lib/realtime";
 import {
   ApiError,
+  decideMarketMatch,
   lookupBottleMarket,
   type Bottle,
   type BottleMarketLookup,
@@ -486,13 +487,36 @@ export default function BottleDetailPage() {
   // Un seul appariement pour toute la fiche (#220) : le millésime retenu par le
   // moteur de valorisation (celui dont les ventes font la cote) porte aussi la
   // section marché. Aucune seconde recherche par nom : jamais la fiche d'un vin voisin.
-  const [confirmedMatch, setConfirmedMatch] = useState<string | null>(null);
+  // Décision du membre sur un rapprochement approché : enregistrée côté serveur (#254).
+  const [decided, setDecided] = useState<{ insight: BottleInsight; fetchedAt: number | null } | null>(null);
+  const [deciding, setDeciding] = useState(false);
+  const [decisionError, setDecisionError] = useState<string | null>(null);
   const insightQuery = useBottleInsight(id, null);
   const historyQuery = useValuationHistory(id);
-  const insight = insightQuery.data && insightQuery.data.bottle.id === id ? insightQuery.data : null;
+  const fetchedInsight = insightQuery.data && insightQuery.data.bottle.id === id ? insightQuery.data : null;
+  // Réponse de la décision affichée tout de suite, jusqu'au prochain rechargement de la valorisation.
+  const insight =
+    decided && decided.insight.bottle.id === id && (!fetchedInsight || insightQuery.updatedAt === decided.fetchedAt)
+      ? decided.insight
+      : fetchedInsight;
   const marketMatch = insight?.marketMatch ?? null;
-  const matchConfirmed = marketMatch !== null && confirmedMatch === `${id}:${marketMatch.wineVintageId}`;
-  const { wineVintageId, pending: matchPending } = marketMatchView(marketMatch, matchConfirmed);
+  const { wineVintageId, pending: matchPending } = marketMatchView(marketMatch);
+
+  const decideMatch = async (decision: MarketMatchDecision) => {
+    if (!id || !marketMatch || deciding) return;
+    setDeciding(true);
+    setDecisionError(null);
+    try {
+      const fetchedAt = insightQuery.updatedAt;
+      setDecided({ insight: await decideMarketMatch(id, marketMatch.wineVintageId, decision), fetchedAt });
+      void insightQuery.refresh();
+      void historyQuery.refresh();
+    } catch (error) {
+      setDecisionError(error instanceof Error ? error.message : "Décision non enregistrée");
+    } finally {
+      setDeciding(false);
+    }
+  };
 
   const marketQuery = useMarketWine(wineVintageId);
   const market = wineVintageId && marketQuery.data?.wine.wineVintageId === wineVintageId ? marketQuery.data : null;
@@ -662,9 +686,12 @@ export default function BottleDetailPage() {
                     className="mb-4"
                     match={marketMatch}
                     bottleName={bottle.nom}
-                    confirmed={matchConfirmed}
-                    onConfirm={() => marketMatch && setConfirmedMatch(`${id}:${marketMatch.wineVintageId}`)}
+                    onDecide={(decision) => void decideMatch(decision)}
+                    deciding={deciding}
                   />
+                )}
+                {decisionError && (
+                  <DataNotice kind="error" className="mb-4" title="Décision non enregistrée" description={decisionError} />
                 )}
                 {insufficient && (
                   <DataNotice

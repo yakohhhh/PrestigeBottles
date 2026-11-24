@@ -107,6 +107,8 @@ describe('AnalyticsService (#80)', () => {
       bottlesWithoutMarketValue: 1,
       referencesWithMarketValue: 0,
       referencesWithoutMarketValue: 1,
+      bottlesToConfirm: 0,
+      referencesToConfirm: 0,
     });
     expect(result.roi.caveValueEur).toBe(25);
     expect(result.roi.marketValueEur).toBeNull();

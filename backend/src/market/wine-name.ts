@@ -145,10 +145,17 @@ export function coversTypedName(typed: string, wine: KnownWine): boolean {
   return tokens.size > 0 && tokenSetsOf(wine).some((set) => isSubset(tokens, set));
 }
 
+/** Mots significatifs d'un libellé, sans mentions génériques (domaine, château…), triés : ordre indifférent. */
+function significantWordKey(value: string): string {
+  return [...new Set(wineNameTokens(value).filter((token) => !WINE_DESCRIPTOR_WORDS.has(token)))].sort().join(' ');
+}
+
 /**
  * Vin connu que désigne EXACTEMENT un libellé saisi :
  * - `exact` : son nom canonique (casse, accents et ponctuation ignorés) ;
- * - `alias` : un libellé usuel ou « producteur + nom », à condition qu'aucun
+ * - `alias` : les mots du nom canonique dans un autre ordre (mentions
+ *   génériques ignorées, au moins deux mots, un seul vin), ou un libellé usuel
+ *   ou « producteur + nom », à condition qu'aucun
  *   autre vin connu ne contienne aussi tous les mots de ce libellé
  *   (« Cristal » est un alias de Cristal, mais Cristal Rosé le contient
  *   aussi : ambigu, donc aucun vin).
@@ -162,6 +169,15 @@ export function identifyKnownWine<T extends KnownWine>(name: string, known: read
   const byName = distinct(known.filter((wine) => normalizeWineName(wine.name) === wanted));
   if (byName.length === 1) return { wine: byName[0], method: 'exact' };
   if (byName.length > 1) return null;
+
+  // Mêmes mots que le nom canonique dans un autre ordre, mentions génériques
+  // ignorées (#254) : « Chambertin Armand Rousseau » est « Domaine Armand
+  // Rousseau Chambertin ». Au moins deux mots, et un seul vin désigné.
+  const typedWords = significantWordKey(wanted);
+  if (typedWords.includes(' ')) {
+    const byWords = distinct(known.filter((wine) => significantWordKey(wine.name) === typedWords));
+    if (byWords.length === 1) return { wine: byWords[0], method: 'alias' };
+  }
 
   const byAlias = distinct(known.filter((wine) => labelsOf(wine).includes(wanted)));
   if (byAlias.length !== 1) return null;
