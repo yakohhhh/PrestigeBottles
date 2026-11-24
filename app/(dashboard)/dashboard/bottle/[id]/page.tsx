@@ -34,6 +34,7 @@ import { AlcoholLegalNotice } from "@/components/alcohol-legal-notice";
 import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
 import { ChartPlaceholder, DataNotice, EmptyState } from "@/components/dashboard/template-state";
 import { WineProfileCard } from "@/components/dashboard/wine-profile-card";
+import { SourceAttribution } from "@/components/source-attribution";
 import { RetailBenchmarks } from "@/components/dashboard/retail-benchmarks";
 import { MarketMatchNotice, marketMatchView } from "@/components/dashboard/market-match-notice";
 import {
@@ -56,6 +57,7 @@ import {
 } from "@/lib/realtime";
 import {
   ApiError,
+  LWIN_ATTRIBUTION,
   lookupBottleMarket,
   type Bottle,
   type BottleMarketLookup,
@@ -644,6 +646,8 @@ export default function BottleDetailPage() {
                       : ""}
                   </p>
                 )}
+                {/* Licence CC BY 4.0 : mention obligatoire dès qu'une donnée LWIN est montrée (#274) */}
+                {wine?.lwin7 && <SourceAttribution attribution={LWIN_ATTRIBUTION} className="mt-2" />}
               </div>
 
               {/* Estimation */}
