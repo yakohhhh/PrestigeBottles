@@ -1,0 +1,198 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { ErreurCollecte } from './commun.mjs';
+import { collecter, creerRapprochement, extraireLots, formatDuLot, quantiteDuLot, source, URL_API_VENTES, URL_VENTE, verifierFraisPublies } from './munich-wine-company.mjs';
+
+const ici = dirname(fileURLToPath(import.meta.url));
+const fixture = (nom) => readFileSync(join(ici, '__fixtures__/munich-wine-company', nom), 'utf8');
+
+/** Référentiel réduit (noms, alias et producteurs exacts du référentiel du projet). */
+const REFERENTIEL = [
+  { producer: 'Vega Sicilia', name: 'Vega Sicilia Único', country: 'ES', wineType: 'vin_rouge', aliases: ['Vega Sicilia Unico', 'Unico'] },
+  { producer: 'Vega Sicilia', name: 'Vega Sicilia Único Reserva Especial', country: 'ES', wineType: 'vin_rouge', aliases: ['Unico Reserva Especial'], nvAllowed: true },
+  { producer: 'La Rioja Alta', name: 'La Rioja Alta Gran Reserva 904', country: 'ES', wineType: 'vin_rouge', aliases: ['Gran Reserva 904', 'La Rioja Alta 904'] },
+  { producer: 'CVNE', name: 'CVNE Imperial Gran Reserva', country: 'ES', wineType: 'vin_rouge', aliases: ['Imperial Gran Reserva'] },
+  { producer: 'Château Lafite Rothschild', name: 'Château Lafite Rothschild', country: 'FR', wineType: 'vin_rouge', aliases: ['Lafite Rothschild', 'Château Lafite'] },
+  { producer: 'Château Lafite Rothschild', name: 'Carruades de Lafite', country: 'FR', wineType: 'vin_rouge', aliases: ['Carruades de Lafite Rothschild'] },
+  { producer: 'Château Latour', name: 'Château Latour', country: 'FR', wineType: 'vin_rouge', aliases: ['Latour'] },
+  { producer: 'Château Cheval Blanc', name: 'Château Cheval Blanc', country: 'FR', wineType: 'vin_rouge', aliases: ['Cheval Blanc'] },
+  { producer: 'Château La Conseillante', name: 'Château La Conseillante', country: 'FR', wineType: 'vin_rouge', aliases: ['La Conseillante'] },
+  { producer: 'Domaine Louis Latour', name: 'Louis Latour Corton-Charlemagne', country: 'FR', wineType: 'vin_blanc', aliases: ['Latour Corton-Charlemagne'] },
+  { producer: 'Tenuta San Guido', name: 'Sassicaia', country: 'IT', wineType: 'vin_rouge', aliases: ['Tenuta San Guido Sassicaia'] },
+  { producer: 'Louis Roederer', name: 'Louis Roederer Cristal', country: 'FR', wineType: 'champagne', aliases: ['Cristal'] },
+  { producer: 'Laurent-Perrier', name: 'Laurent-Perrier Grand Siècle', country: 'FR', wineType: 'champagne', aliases: ['Grand Siècle'] },
+];
+
+/** Client `http` simulé : aucune requête réseau, plafond appliqué comme le runner. */
+function fauxHttp(routes, { maxRequetes = 400 } = {}) {
+  const appels = [];
+  const http = {
+    appels,
+    requetes: 0,
+    async get(url) {
+      if (http.requetes >= maxRequetes) throw new ErreurCollecte(`plafond de ${maxRequetes} requêtes atteint`);
+      http.requetes += 1;
+      appels.push(url);
+      const texte = routes(url);
+      if (texte === undefined) throw new ErreurCollecte(`route inconnue : ${url}`);
+      return { status: 200, texte, url, enTetes: {} };
+    },
+    async json(url) {
+      return JSON.parse((await http.get(url)).texte);
+    },
+    async pdfTexte(url) {
+      return (await http.get(url)).texte;
+    },
+  };
+  return http;
+}
+const routes = (url) => (url === URL_API_VENTES ? fixture('api-auctions.json') : url === URL_VENTE ? fixture('onlineauction.html') : undefined);
+const ctx = (http, extra = {}) => ({ depuis: '2023-11-23', jusqu: '2026-11-23', referentiel: REFERENTIEL, http, log: () => {}, ...extra });
+
+test('source : fiche autorisée, hôtes, licence', () => {
+  assert.equal(source.id, 'munich-wine-company');
+  assert.deepEqual(source.hotes, ['munichwinecompany.com', 'cms.munichwinecompany.eu']);
+  assert.equal(source.nature, 'enchères');
+  assert.match(source.license, /Munich Wine Company/);
+});
+
+test('collecte : lots vendus de la vente close, prix marteau par bouteille, frais publiés, espagnols d’abord', async () => {
+  const http = fauxHttp(routes);
+  const r = await collecter(ctx(http));
+  assert.deepEqual(http.appels, [URL_API_VENTES, URL_VENTE], 'API des dates puis page de la vente, rien d’autre');
+  assert.equal(r.pagesLues, 2);
+  const parLot = Object.fromEntries(r.lignes.map((l) => [l.lot_number, l]));
+  // Vega Sicilia Único : « Unico Gran Reserva » → alias exact « Vega Sicilia Unico » en tête du libellé
+  assert.equal(parLot['1090'].wine_name, 'Vega Sicilia Único');
+  assert.equal(parLot['1090'].producer, 'Vega Sicilia');
+  assert.equal(parLot['1090'].price, 420);
+  assert.equal(parLot['1090'].lot_quantity, 1);
+  assert.equal(parLot['1094'].price, 450, '1 350 € ÷ 3 bouteilles');
+  assert.equal(parLot['1094'].lot_quantity, 3);
+  assert.equal(parLot['1103'].wine_name, 'La Rioja Alta Gran Reserva 904');
+  assert.equal(parLot['1103'].vintage, '2007');
+  assert.equal(r.lignes[0].country, 'DE');
+  assert.ok(r.lignes.slice(0, 4).every((l) => REFERENTIEL.find((v) => v.name === l.wine_name).country === 'ES'), 'vins espagnols en tête');
+  for (const l of r.lignes) {
+    assert.equal(l.kind, 'enchere_marteau');
+    assert.equal(l.currency, 'EUR');
+    assert.equal(l.buyer_premium_pct, 15);
+    assert.equal(l.buyer_premium_vat_pct, 19);
+    assert.equal(l.observed_at, '2026-11-16', 'clôture de la vente (API : date_end 2026-11-16T21:00Z)');
+    assert.equal(l.source_published_at, '2026-11-16');
+    assert.equal(l.url, URL_VENTE);
+    assert.equal(l.license, source.license);
+    assert.equal(l.venue, 'Munich Wine Company, Taufkirchen (Munich)');
+    assert.match(l.sale_name, /222nd Online Fine Wine Auction/);
+    assert.ok(l.evidence.split(' ').length <= 15, l.evidence);
+    assert.match(l.evidence, /^Lot \d+ /);
+    assert.match(l.notes, /Buyers Premium 15% from the hammer price/);
+    assert.match(l.notes, /19% VAT/);
+    assert.match(l.external_ref, /^munich-wine-company-taufkirchen-munich:2026-11-16:lot-\d+:[a-z0-9-]+:(\d{4}|nv):[a-z-]+$/);
+    assert.ok(REFERENTIEL.some((v) => v.name === l.wine_name && v.producer === l.producer), 'wine_name et producer copiés du référentiel');
+  }
+  assert.equal(new Set(r.lignes.map((l) => l.external_ref)).size, r.lignes.length, 'external_ref uniques');
+  // formats : contenance publiée → format du pipeline
+  assert.equal(parLot['15'].format, 'double-magnum');
+  assert.equal(parLot['15'].price, 1390);
+  assert.equal(parLot['64'].format, 'magnum');
+  assert.equal(parLot['64'].price, 113.33, '340 € ÷ 3 magnums');
+  assert.equal(parLot['436'].vintage, 'NV', 'champagne sans millésime');
+  assert.equal(parLot['526'].wine_name, 'Sassicaia', '« San Guido Sassicaia » : producteur puis nom exact');
+  // écartés
+  assert.equal(parLot['1089'], undefined, 'invendu (bid null)');
+  assert.equal(parLot['1100'], undefined, 'Berberana 36 € : sous le seuil');
+  assert.equal(parLot['371'], undefined, '0,7 l : hors formats du pipeline');
+  assert.equal(parLot['1438'], undefined, 'deux contenances dans le lot');
+  assert.equal(parLot['1181'], undefined, 'millésimes multiples');
+  assert.ok(!r.lignes.some((l) => l.wine_name === 'Château Latour'), '« Pauillac de Latour » n’est pas Château Latour');
+  // hors référentiel : espagnols seulement, avec producteur et appellation publiés
+  assert.equal(r.horsReferentiel.length, 1);
+  const cvne = r.horsReferentiel[0];
+  assert.equal(cvne.lot_number, '1101');
+  assert.equal(cvne.producer_publie, 'CVNE');
+  assert.equal(cvne.appellation_publiee, 'Rioja');
+  assert.equal(cvne.price, 80, '240 € ÷ 3');
+  assert.equal(cvne.producer, '');
+  assert.ok(r.notes.some((n) => n.startsWith('compteurs :')));
+  assert.match(r.notes.at(-1), /"invendu":2/);
+});
+
+test('fenêtre : vente close avant `depuis` ou encore ouverte → rien, une seule requête', async () => {
+  let http = fauxHttp(routes);
+  let r = await collecter(ctx(http, { depuis: '2026-11-20' }));
+  assert.deepEqual([r.lignes, r.horsReferentiel], [[], []]);
+  assert.equal(http.requetes, 1);
+  assert.ok(r.notes.some((n) => /avant 2026-11-20/.test(n)));
+  http = fauxHttp(routes);
+  r = await collecter(ctx(http, { jusqu: '2026-11-10' }));
+  assert.equal(r.lignes.length, 0);
+  assert.equal(http.requetes, 1);
+  assert.ok(r.notes.some((n) => /encore ouverte/.test(n)));
+});
+
+test('plafond de requêtes respecté : le collecteur s’arrête avant, le dit, et ne lève pas', async () => {
+  let http = fauxHttp(routes, { maxRequetes: 1 });
+  let r = await collecter(ctx(http, { maxRequetes: 1 }));
+  assert.equal(http.requetes, 1);
+  assert.equal(r.lignes.length, 0);
+  assert.ok(r.notes.some((n) => /plafond de 1 requêtes/.test(n)));
+  http = fauxHttp(routes, { maxRequetes: 0 });
+  r = await collecter(ctx(http, { maxRequetes: 0 }));
+  assert.equal(http.requetes, 0);
+  assert.equal(r.pagesLues, 0);
+});
+
+test('frais publiés différents → refus (ErreurCollecte), pas de ligne devinée', async () => {
+  const http = fauxHttp((url) => (url === URL_VENTE ? fixture('onlineauction.html').replace('15% from the hammer price', '20% from the hammer price') : routes(url)));
+  await assert.rejects(() => collecter(ctx(http)), ErreurCollecte);
+  assert.throws(() => verifierFraisPublies('<p>Buyers Premium 15% from the hammer price</p>'), /TVA 19/);
+  assert.doesNotThrow(() => verifierFraisPublies(fixture('onlineauction.html')));
+});
+
+test('extraction : tableau des lots embarqué, quantités, formats', () => {
+  const lots = extraireLots(fixture('onlineauction.html'));
+  assert.equal(lots.length, 20);
+  assert.equal(lots.find((l) => l.catalogue_nr === 1094).bid, '1350.00');
+  assert.ok(lots.every((l) => l.bidder === undefined), 'fixture anonymisée : pas d’identifiant d’enchérisseur');
+  assert.throws(() => extraireLots('<html></html>'), ErreurCollecte);
+  assert.equal(quantiteDuLot('3 Flaschen OHK'), 3);
+  assert.equal(quantiteDuLot('11 Halbflaschen in 12er OHK'), 11);
+  assert.equal(quantiteDuLot('1 Doppelmagnum'), 1);
+  assert.equal(quantiteDuLot('2 Flaschen, 1 Halbflasche'), null, 'formats mêlés');
+  assert.equal(quantiteDuLot('1 Glaskunstwerk OHK'), null);
+  assert.equal(formatDuLot('0,75l', '1 Flasche'), 'bouteille');
+  assert.equal(formatDuLot('0,375l', '6 Halbflaschen'), 'demi-bouteille');
+  assert.equal(formatDuLot('1,5l', '1 Magnum'), 'magnum');
+  assert.equal(formatDuLot('3l', '1 Doppelmagnum'), 'double-magnum');
+  assert.equal(formatDuLot('6l', '1 Imperiale'), 'imperiale');
+  assert.equal(formatDuLot('0,7l', '1 Flasche'), null);
+  assert.equal(formatDuLot('0,75l, 1,0l', '2 Flaschen'), null);
+  assert.equal(formatDuLot('0.75', '1 Flasche'), null, 'sans unité : rien n’est supposé');
+});
+
+test('rapprochement : exact ou clé exacte en tête/queue du libellé, jamais approché', () => {
+  const rapprocher = creerRapprochement(REFERENTIEL);
+  assert.equal(rapprocher('Vega Sicilia Unico Gran Reserva').name, 'Vega Sicilia Único');
+  assert.equal(rapprocher('Vega Sicilia Unico Reserva Especial').name, 'Vega Sicilia Único Reserva Especial', 'la clé la plus longue gagne');
+  assert.equal(rapprocher('La Rioja Alta Gran Reserva 904').name, 'La Rioja Alta Gran Reserva 904');
+  assert.equal(rapprocher('Ch. Lafite Rothschild Pauillac 1er Cru Classe').name, 'Château Lafite Rothschild');
+  assert.equal(rapprocher('Carruades de Lafite Zweitwein von Ch. Lafite').name, 'Carruades de Lafite');
+  assert.equal(rapprocher('Ch. Latour Pauillac 1er Cru Classe').name, 'Château Latour', '« Ch. » = « Château » : producteur complet présent');
+  assert.equal(rapprocher('Pauillac de Latour Drittwein von Ch. Latour'), null, 'troisième vin : pas Château Latour');
+  assert.equal(rapprocher('Latour, Louis Corton Charlemagne'), null, 'Louis Latour n’est pas Château Latour, et « Corton Charlemagne » seul n’est pas le nom exact');
+  assert.equal(rapprocher('Latour, Louis Latour Corton-Charlemagne').name, 'Louis Latour Corton-Charlemagne');
+  assert.equal(rapprocher('Domaine Latour'), null, 'mot de titre + clé d’un mot : pas Château Latour');
+  assert.equal(rapprocher('San Guido Sassicaia').name, 'Sassicaia', 'mots sautés = mots du producteur');
+  assert.equal(rapprocher('Roederer Cristal').name, 'Louis Roederer Cristal', 'mot sauté = mot du producteur');
+  assert.equal(rapprocher('Cristal').name, 'Louis Roederer Cristal', 'alias exact du référentiel, comme « Unico »');
+  assert.equal(rapprocher('Cristal Brut Champagne'), null, 'clé d’un mot en tête d’un libellé plus long : jamais sans son producteur complet');
+  assert.equal(rapprocher('CVNE Vina Real Gran Reserva'), null);
+  assert.equal(rapprocher('Unico').name, 'Vega Sicilia Único', 'alias exact du référentiel');
+  assert.equal(rapprocher('Unico Gran Reserva', 'Bodegas Vega Sicilia, Unico Gran Reserva').name, 'Vega Sicilia Único', 'contexte : producteur dans un autre segment');
+  assert.equal(rapprocher('Unico Gran Reserva'), null, 'sans le producteur : refusé');
+  assert.equal(rapprocher(''), null);
+});

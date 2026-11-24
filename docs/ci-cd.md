@@ -86,6 +86,25 @@ montage ; le déploiement Vercel du frontend ne déploie pas NestJS. Les bundles
 mobiles ne sont pas des binaires signés ; la publication store demande des
 comptes et certificats. Ces limites sont suivies dans le ticket de refonte #90.
 
+## Veille mensuelle des bouteilles
+
+`veille-bouteilles.yml` (#200, #263) relève chaque 1er du mois (02:30 UTC, dans le créneau « Visit-time 00:00-05:00 » de Vinmonopolet, ou
+à la demande avec un mois `AAAA-MM` et des sources) les ventes publiées par
+les sources dont la fiche de légalité est `autorisé`, les trie sans écrire,
+pousse les artefacts sur `donnees/veille-AAAA-MM` et ouvre une PR
+« validez-vous cette veille ? » (labels `type: chore`, `epic: data`,
+relecteurs du CODEOWNERS). Quand une `verification.json` signée est poussée
+sur cette branche, le job `ecrire` rejoue le tri avec `--ecrire` sur la
+collecte brute conservée dans `donnees/collectes/AAAA-MM/collecte/`, lance les
+tests et commente la PR. Rien n'est fusionné : l'approbation d'un responsable
+des données reste humaine. Permissions des jobs : `contents: write` et
+`pull-requests: write` seulement ; `persist-credentials: false`, token passé
+à `git push` ; aucune entrée utilisateur n'est interpolée dans un script
+(environnement seulement) ; actions épinglées par SHA. Réglages du dépôt à
+activer par un administrateur : « Require review from Code Owners » sur `main`
+et « Allow GitHub Actions to create and approve pull requests ». Procédure :
+`docs/donnees-faits-publics.md`, « Veille mensuelle automatique ».
+
 ## GitHub Projects
 
 Tableau : https://github.com/users/yakohhhh/projects/1

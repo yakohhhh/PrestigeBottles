@@ -488,35 +488,60 @@ recommandations d'expertise) ; les anciennes, 1 incohérence (Vega Sicilia
 du référentiel (la Reserva Especial NV sous ses trois libellés). Ce taux ne dit rien des saisies réelles des membres (appellation
 libre, fautes de frappe) : il sera remesuré sur le corpus de #86.
 
-## Mise à jour mensuelle
+## Veille mensuelle automatique
 
-Le jeu ne se met pas à jour tout seul : chaque nouveau fait doit être relevé,
-contrôlé puis relu, comme la première fois. Le workflow
-`.github/workflows/collecte-mensuelle.yml` (le 1er de chaque mois, ou à la
-demande avec un mois `AAAA-MM`) ouvre un **ticket** de collecte et une
-**branche** `donnees/faits-publics-AAAA-MM` portant le bilan du jeu et les
-gabarits du mois ; il ne fusionne rien et ne touche pas à `main`. Rien
-n'entre en base avant la fusion de la PR, qui exige l'approbation d'un
-responsable des données (`.github/CODEOWNERS` : `donnees/`, jeu, référentiel,
-fiches de légalité, scripts). Pour que cette approbation bloque réellement la
+Le jeu ne se met pas à jour tout seul : chaque nouveau fait est relevé,
+contrôlé puis relu, comme la première fois. Depuis la veille automatique
+(#200, #263), le relevé et le tri sont faits par un robot ; la relecture,
+la signature et l'approbation restent humaines. Le workflow
+`.github/workflows/veille-bouteilles.yml` ne fusionne rien et ne touche pas à
+`main` : **rien n'entre en base avant l'approbation d'un responsable des
+données** (`.github/CODEOWNERS` : `donnees/`, jeu, référentiel, fiches de
+légalité, scripts, workflow). Pour que cette approbation bloque réellement la
 fusion, la protection de la branche `main` doit exiger la revue des code
-owners (« Require review from Code Owners ») : réglage du dépôt sur GitHub,
-**à activer par un administrateur**, hors du code.
-Priorité actuelle : **vins d'Espagne** (26 cuvées du référentiel : Vega Sicilia,
-Pingus, Alión, Priorat, Rioja, Toro…), les autres régions ensuite.
+owners (« Require review from Code Owners ») ; pour que le robot puisse ouvrir
+la PR, le dépôt doit autoriser les Actions à créer des pull requests
+(Settings → Actions → « Allow GitHub Actions to create and approve pull
+requests »). Ces deux réglages sont **à activer par un administrateur**, hors
+du code. Priorité actuelle : **vins d'Espagne** (26 cuvées du référentiel :
+Vega Sicilia, Pingus, Alión, Priorat, Rioja, Toro…), les autres régions ensuite.
 
-1. **Fiches de légalité** : revoir toute fiche de plus de 11 mois ; un site
-   sans fiche `autorisé` valide est refusé par l'outil.
-2. **Collecte** : des agents de recherche relèvent les ventes publiées depuis
-   la version précédente, avec les règles de cette page, au format de collecte
-   (gabarit d'import + `source_title`, `source_published_at`, `evidence`
-   — citation de 15 mots au plus, jamais versionnée —, `notes`), dans un
-   dossier **hors du dépôt**. Le collecteur note le temps passé.
-3. **Tri** : `node scripts/faits-publics/mettre-a-jour.mjs --collecte <dossier> --version AAAA-MM-JJ`
-   applique les règles (`scripts/faits-publics/regles.mjs`) et les fiches de
-   légalité, écarte les doublons du jeu existant (au plus 12 lots par vente ;
-   dans ce plafond, les vins espagnols du référentiel passent devant les
-   autres : « Espagne d'abord ») et écrit, dans
+### Étapes du robot (job `collecter`, le 1er du mois à 02:30 UTC, créneau « Visit-time » de Vinmonopolet, ou à la demande)
+
+> **CI de la PR de veille.** Les commits et la PR sont poussés avec le jeton des
+> Actions (`GITHUB_TOKEN`), qui ne déclenche pas les autres workflows : les
+> contrôles obligatoires (Lint, Test, Build) ne tournent pas d'eux-mêmes. Avant
+> la fusion, un membre relance la CI sur la branche (« Re-run » impossible sans
+> exécution : pousser un commit vide `git commit --allow-empty`, ou fermer et
+> rouvrir la PR), ou l'équipe installe une GitHub App dont le jeton déclenche la
+> CI (ticket de suite). Le `Visit-time 00:00-05:00 UTC` de Vinmonopolet n'est
+> pas vérifié par le client : la planification le respecte (02:30 UTC) ; une
+> exécution manuelle hors créneau doit exclure cette source (`sources`).
+
+1. **Collecte** : `node scripts/faits-publics/collecter.mjs --mois AAAA-MM --sortie <dossier>`
+   lance chaque collecteur de `scripts/faits-publics/collecteurs/<id>.mjs`
+   (contrat : `collecteurs/CONTRAT.md`) dont **tous les hôtes** ont une fiche
+   `autorisé` valide au jour du relevé (`verifierSource`, usage « prix ») ;
+   les autres sont ignorés et listés. Fenêtre : 36 mois avant la fin du mois →
+   dernier jour du mois, borné à aujourd'hui. Chaque collecteur passe par le
+   client `collecteurs/http.mjs` : robots.txt lu une fois par hôte et
+   respecté (`Disallow`, `Crawl-delay`), cadence ≥ 2 s par hôte, User-Agent
+   `PrestigeBottles-veille/1.0`, deux nouvelles tentatives sur 429/5xx, au
+   plus 400 requêtes par source (`--max-requetes`), aucun cookie, redirections
+   contrôlées hôte par hôte, journal `requests.log` (date, hôte, chemin,
+   statut, ms : ni paramètre d'URL ni donnée personnelle). Le rapprochement au
+   référentiel est **exact** (nom ou alias normalisé, `commun.mjs`) : un
+   collecteur refuse plutôt que de deviner (pas de prix sans « vendu »
+   explicite, pas de ligne sans page publique lue). Sortie : `<id>-<n>.json`
+   (400 lignes au plus par fichier, format de collecte), `<id>/README.md`,
+   `<id>/hors-referentiel.json` (vins vus mais absents du référentiel, sans
+   citation), `collecte.json` (résumé par source : lignes, hors référentiel,
+   requêtes, durée, erreurs). Une source qui échoue n'arrête pas les autres.
+2. **Tri** : `node scripts/faits-publics/mettre-a-jour.mjs --collecte <dossier> --version <relevé> --jour <aujourd'hui> --sortie donnees/collectes/AAAA-MM`
+   (sans `--ecrire`) applique les règles (`scripts/faits-publics/regles.mjs`)
+   et les fiches de légalité, écarte les doublons du jeu existant (au plus
+   12 lots par vente ; dans ce plafond, les vins espagnols du référentiel
+   passent devant les autres : « Espagne d'abord ») et écrit, dans
    `donnees/collectes/AAAA-MM/` (versionné) :
    - `rapport.json` : volumes (lues, ajoutées, existantes, retirées pour
      légalité), ventes conclues et prix de détail **comptés à part**, motifs
@@ -527,30 +552,57 @@ Pingus, Alión, Priorat, Rioja, Toro…), les autres régions ensuite.
    - `rejets.json` : chaque ligne écartée ou retirée, avec son motif ;
    - `echantillon.json` : 20 lignes tirées (graine fixe), sans citation ;
    - `verification.json` : gabarit « à signer » (jamais remplacé une fois
-     signé) ;
-   - `durees.json` : durée de chaque étape de l'outil (lecture, règles et
-     légalité, dédoublonnage, vérification, écriture) et, à compléter à la
-     main, les minutes de collecte et de vérification.
+     signé ; les verdicts d'un gabarit précédent sont repris) ;
+   - `durees.json` : durée de chaque étape de l'outil et, à compléter à la
+     main, les minutes de vérification.
+3. **Artefacts versionnés** (`veille.mjs publier`) : `collecte.json`, par
+   source `README.md`, `hors-referentiel.json` et `requests.log`, et les
+   **lignes retenues sans citation** (`collecte/retenues.json`) pour que
+   l'écriture rejoue exactement le même tri après la signature (vérifié :
+   0 champ différent sur 1 088 lignes). La collecte brute avec `evidence` et
+   `audit.json` (citations ≤ 15 mots) ne sont **jamais** versionnés.
+4. **Branche et PR** : commit sur `donnees/veille-AAAA-MM` (créée depuis
+   `main`, ou mise à jour tant que la vérification n'est pas signée), puis
+   PR « [DONNÉES] Veille bouteilles AAAA-MM : validez-vous ces N ventes (dont
+   E espagnoles) ? » (`veille.mjs titre-pr` / `corps-pr`, labels
+   `type: chore` et `epic: data`, relecteurs = responsables des données du
+   CODEOWNERS) : résumé, sources et requêtes, tableau de l'échantillon à
+   vérifier, checklist de validation, rappel des règles. Une collecte sans
+   aucune source réussie fait échouer le job (pas de PR).
 
-   `audit.json` (citations ≤ 15 mots) reste dans le dossier de collecte,
-   hors du dépôt.
-4. **Vérification signée** : une personne qui n'a pas collecté relit chaque
-   ligne de l'échantillon sur sa page et remplit `verification.json`
-   (`confirmé`, `infirmé`, `non vérifiable`), puis le signe (`statut:
-   "signé"`, nom, date). **Seuil d'arrêt** : si plus de 25 % de
+### Étapes humaines
+
+5. **Vérification signée** : une personne relit chaque ligne de l'échantillon
+   sur sa page et remplit `verification.json` (`confirmé`, `infirmé`,
+   `non vérifiable`), puis le signe (`statut: "signé"`, nom, date) et pousse
+   sur la branche de veille. **Seuil d'arrêt** : si plus de 25 % de
    l'échantillon n'est pas confirmé (ligne absente ou sans verdict comprise),
    l'outil s'arrête (code 3) et n'écrit rien : la collecte est à reprendre.
    En dessous, les lignes infirmées ou non vérifiables sont retirées.
-5. **Écriture** : `… --ecrire` réécrit `faits-publics.data.ts` (les lignes
-   existantes restent telles quelles, sauf retrait de légalité) et la
-   couverture de cette page ; il refuse (code 2) tant que la vérification
-   n'est pas signée, dès qu'une ligne est ajoutée. Puis
-   `npm test -- faits-publics` et `npm run test:automation`.
-6. **PR** depuis la branche du mois, avec le rapport ; fusion après
-   l'approbation d'un responsable des données.
+6. **Écriture (job `ecrire`, automatique à la poussée d'une
+   `verification.json`)** : si elle est signée (lue avec node), le workflow
+   rejoue `mettre-a-jour.mjs --collecte donnees/collectes/AAAA-MM/collecte … --ecrire`
+   avec la date du jour pour les fiches de légalité, supprime l'`audit.json`
+   produit, lance `npm test -- faits-publics` et `npm run test:automation`,
+   commit « chore(données): jeu AAAA-MM écrit après vérification signée
+   (veille) », pousse et commente la PR. Non signée : commentaire
+   « vérification non signée : rien d'écrit ». Un échec du tri (code 3 ou
+   autre) est commenté et fait échouer le job.
+7. **Référentiel et fiches** : parcourir `<source>/hors-referentiel.json`
+   (vins espagnols à ajouter), revoir toute fiche de légalité de plus de
+   11 mois et toute fiche provisoire (relue par un agent seul, valable
+   jusqu'au 2026-12-31, #263) : une fiche non valide fait ignorer sa source
+   à la collecte suivante et retire ses lignes à l'écriture.
+8. **Approbation et fusion** : un responsable des données approuve la PR,
+   puis fusion ; la base est synchronisée depuis `main`.
+
+À la main, hors workflow : les mêmes commandes fonctionnent localement
+(`collecter.mjs` vers un dossier temporaire, puis `mettre-a-jour.mjs`), par
+exemple pour rejouer une source (`--sources bonhams`) ou tester un collecteur
+sur ses fixtures (`npm run test:automation`).
 
 Les prix de monopoles relevés une fois sortent du contexte « prix de détail »
-après 90 jours : la collecte mensuelle les relève de nouveau.
+après 90 jours : la veille mensuelle les relève de nouveau.
 
 **2026-11** : `donnees/collectes/2026-11/` a été régénéré le 2026-11-12 par
 l'outil à partir du relevé du 2026-11-01 (#187 : 7 prix de monopoles, rejoués
