@@ -22,10 +22,18 @@ const LWIN_REGIONS: Record<string, WineRegionCode> = {
   provence: 'Provence',
 };
 
+/**
+ * Marqueur de champ vide du fichier officiel : le CSV `latest/LWINdatabase.csv`
+ * écrit la chaîne `NA` (jamais une cellule vide) pour un titre, une cuvée, une
+ * sous-région ou un classement absents. Lu tel quel, il produisait des noms
+ * « Chateau Margaux NA », des producteurs « NA Schieferkopf » et une appellation « NA ».
+ */
+const EMPTY_MARKERS = new Set(['na', 'n/a', 'null', '-']);
+
 function cell(values: Record<string, string>, ...names: string[]): string {
   for (const name of names) {
     const value = values[name]?.trim();
-    if (value) return value;
+    if (value && !EMPTY_MARKERS.has(value.toLowerCase())) return value;
   }
   return '';
 }
