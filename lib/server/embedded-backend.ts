@@ -68,7 +68,8 @@ function build(): EmbeddedBackend {
   const history = new ValuationHistoryService();
   // Mêmes sources que le moteur : la fiche bouteille reçoit le millésime qui a fait la cote.
   const insights = new InsightsService(bottles, market, history, sources);
-  const analytics = new AnalyticsService(bottles, market);
+  // Mêmes sources : une bouteille au rapprochement à confirmer n'entre pas dans la valeur de marché (#254).
+  const analytics = new AnalyticsService(bottles, market, sources);
   const alerts = new AlertsService(bottles, market);
   const storage = new StorageService(bottles);
   const reports = new ReportsService(bottles, insights);

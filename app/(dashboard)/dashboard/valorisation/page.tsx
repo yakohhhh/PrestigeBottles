@@ -32,8 +32,8 @@ import {
   Bar,
   Cell,
 } from "recharts";
-import { fetchBottleInsight, type BottleInsight, type MarketSourceStatus } from "@/lib/api";
-import { useCellar, useLiveQuery, useMarketOverview, useMarketSources } from "@/lib/realtime";
+import { type MarketSourceStatus } from "@/lib/api";
+import { useCellar, useCellarInsights, useMarketOverview, useMarketSources } from "@/lib/realtime";
 import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
 import { ChartPlaceholder, DataNotice, EmptyState } from "@/components/dashboard/template-state";
 import {
@@ -53,16 +53,11 @@ import {
   filterHistoryByMonths,
   historyChangePct,
   historyTickFormatter,
-  settleWithConcurrency,
-  topBottlesByValue,
   useNow,
   usePortfolioHistory,
 } from "@/components/dashboard/portfolio-history";
 
 /* ─── Constantes ─── */
-
-/** Nombre maximal de références dont on charge la valorisation détaillée. */
-const INSIGHTS_MAX_BOTTLES = 100;
 
 const TIME_RANGES = [
   { key: "6m", label: "6 mois", months: 6 },
@@ -187,11 +182,6 @@ function BarTooltip({ active, payload }: { active?: boolean; payload?: Array<{ p
 
 /* ─── Main page component ─── */
 
-interface InsightsResult {
-  insights: BottleInsight[];
-  failed: number;
-}
-
 export default function ValorisationPage() {
   const [timeRange, setTimeRange] = useState<TimeRange>("1a");
   const now = useNow();
@@ -206,32 +196,15 @@ export default function ValorisationPage() {
   const hasBottles = bottles !== null && bottles.length > 0;
   const loadingCellar = cellar.loading && bottles === null;
 
-  /* Valorisations détaillées (fourchettes) des références les plus valorisées. */
-  const insightBottles = useMemo(
-    () => (bottles ? topBottlesByValue(bottles, INSIGHTS_MAX_BOTTLES) : []),
+  /*
+   * Valorisations détaillées (fourchettes) de toute la cave, calculées côté
+   * serveur et lues page par page (#257) : plus une requête par référence.
+   */
+  const cellarKey = useMemo(
+    () => (bottles ? bottles.map((bottle) => `${bottle.id}:${bottle.quantite}`).sort().join(",") : ""),
     [bottles],
   );
-  const insightIds = useMemo(() => insightBottles.map((bottle) => bottle.id).sort(), [insightBottles]);
-  const insights = useLiveQuery<InsightsResult>({
-    privateData: true,
-    key: `insights:${insightIds.join(",")}`,
-    fetcher: async () => {
-      const settled = await settleWithConcurrency(insightIds, (id) => fetchBottleInsight(id));
-      const fulfilled = settled.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
-      if (insightIds.length > 0 && fulfilled.length === 0) {
-        const first = settled[0];
-        throw first.status === "rejected" && first.reason instanceof Error
-          ? first.reason
-          : new Error("Valorisations indisponibles");
-      }
-      return { insights: fulfilled, failed: settled.length - fulfilled.length };
-    },
-    topics: ["cellar"],
-    tables: [{ table: "wine_market_summary" }],
-    pollMs: 60_000,
-    debounceMs: 3_000,
-    enabled: insightIds.length > 0,
-  });
+  const insights = useCellarInsights(cellarKey, hasBottles);
 
   const summary = useMemo(() => {
     if (!insights.data || !bottles) return null;
@@ -243,7 +216,8 @@ export default function ValorisationPage() {
     let insufficient = 0;
     let suspended = 0;
     let latestAsOf = NaN;
-    for (const insight of insights.data.insights) {
+    let toConfirm = 0;
+    for (const insight of insights.data.items) {
       const valuation = insight.valuation;
       const quantity = quantities.get(insight.bottle.id) ?? insight.bottle.quantite;
       const asOf = Date.parse(valuation.asOf);
@@ -256,6 +230,8 @@ export default function ValorisationPage() {
         valid += 1;
       } else if (valuation.status === "suspendue") {
         suspended += 1;
+      } else if (valuation.status === "rapprochement-a-confirmer") {
+        toConfirm += 1;
       } else {
         insufficient += 1;
       }
@@ -267,7 +243,10 @@ export default function ValorisationPage() {
       valid,
       insufficient,
       suspended,
-      failed: insights.data.failed,
+      toConfirm,
+      loaded: insights.data.items.length,
+      total: insights.data.total,
+      complete: insights.data.complete,
       asOf: Number.isFinite(latestAsOf) ? latestAsOf : null,
     };
   }, [insights.data, bottles]);
@@ -385,11 +364,17 @@ export default function ValorisationPage() {
                   <div className="text-xs text-slate space-y-1 mt-2">
                     <p>
                       {summary.valid} référence{summary.valid > 1 ? "s" : ""} valorisée
-                      {summary.valid > 1 ? "s" : ""} sur {bottles.length}
-                      {bottles.length > INSIGHTS_MAX_BOTTLES &&
-                        ` (calcul limité aux ${INSIGHTS_MAX_BOTTLES} références les plus valorisées)`}
+                      {summary.valid > 1 ? "s" : ""} sur {summary.total}
+                      {summary.loaded < summary.total &&
+                        ` (${formatNumber(summary.loaded)} chargée${summary.loaded > 1 ? "s" : ""} sur ${formatNumber(summary.total)}${summary.complete ? "" : ", chargement des suivantes…"})`}
                       .
                     </p>
+                    {summary.toConfirm > 0 && (
+                      <p className="text-amber-700">
+                        {summary.toConfirm} référence{summary.toConfirm > 1 ? "s" : ""} à confirmer (rapprochement
+                        incertain, à valider sur sa fiche), exclue{summary.toConfirm > 1 ? "s" : ""} du total.
+                      </p>
+                    )}
                     {summary.insufficient > 0 && (
                       <p className="text-amber-700">
                         {summary.insufficient} référence{summary.insufficient > 1 ? "s" : ""} sans cote (données
@@ -401,12 +386,6 @@ export default function ValorisationPage() {
                       <p className="text-amber-700">
                         {summary.suspended} référence{summary.suspended > 1 ? "s" : ""} à valorisation suspendue
                         (incohérences à vérifier), exclue{summary.suspended > 1 ? "s" : ""} du total.
-                      </p>
-                    )}
-                    {summary.failed > 0 && (
-                      <p className="text-red-600">
-                        {summary.failed} valorisation{summary.failed > 1 ? "s" : ""} n&apos;a pas pu être chargée
-                        {summary.failed > 1 ? "s" : ""}.
                       </p>
                     )}
                   </div>

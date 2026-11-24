@@ -38,6 +38,27 @@ describe('embedded API security', () => {
     expect((await request('bottles/' + saved.id, 'DELETE', undefined, 'owner-b')).status).toBe(404);
     expect((await request('bottles/' + saved.id, 'GET', undefined, 'owner-a')).status).toBe(200);
   });
+  it('serves grouped cellar valuations and histories, validated and scoped to the owner (#257)', async () => {
+    expect((await request('insights/bottles')).status).toBe(401);
+    const created = await (await request('bottles', 'POST', bottle, 'grouped-owner')).json();
+    const withQuery = async (path: string, query: string, id: string) => handle(new NextRequest(`http://localhost/api/embedded/${path}?${query}`, { headers: { authorization: 'Bearer ' + await token(id) } }), { params: Promise.resolve({ path: path.split('/') }) });
+    const page = await withQuery('insights/bottles', 'page=1&pageSize=50', 'grouped-owner');
+    expect(page.status).toBe(200);
+    expect(await page.json()).toMatchObject({ total: 1, page: 1, pageSize: 50, totalPages: 1, items: [{ bottle: { id: created.id } }] });
+    expect((await withQuery('insights/bottles', 'pageSize=500', 'grouped-owner')).status).toBe(400);
+    const histories = await withQuery('insights/valuations', `ids=${created.id}`, 'grouped-owner');
+    expect(Object.keys(await histories.json())).toEqual([created.id]);
+    expect(await (await withQuery('insights/valuations', `ids=${created.id}`, 'someone-else')).json()).toEqual({});
+    expect((await withQuery('insights/valuations', 'ids=not-a-uuid', 'grouped-owner')).status).toBe(400);
+  });
+  it('validates the market match decision (#254)', async () => {
+    const created = await (await request('bottles', 'POST', bottle, 'match-owner')).json();
+    expect((await request(`insights/bottles/${created.id}/market-match`, 'PUT', { wineVintageId: 'x', decision: 'confirmer' }, 'match-owner')).status).toBe(400);
+    expect((await request(`insights/bottles/${created.id}/market-match`, 'PUT', { wineVintageId: '00000000-0000-4000-8000-000000000000', decision: 'peut-etre' }, 'match-owner')).status).toBe(400);
+    // Aucun rapprochement proposé pour cette bouteille : la décision est refusée (page périmée).
+    expect((await request(`insights/bottles/${created.id}/market-match`, 'PUT', { wineVintageId: '00000000-0000-4000-8000-000000000000', decision: 'confirmer' }, 'match-owner')).status).toBe(409);
+    expect((await request(`insights/bottles/${created.id}/market-match`, 'PUT', { wineVintageId: '00000000-0000-4000-8000-000000000000', decision: 'confirmer' }, 'intruder')).status).toBe(404);
+  });
   it('validates create, update and pagination using the Nest contract', async () => {
     expect((await request('bottles', 'POST', { ...bottle, quantite: -1 }, 'validator')).status).toBe(400);
     const response = await handle(new NextRequest('http://localhost/api/embedded/bottles?page=0', { headers: { authorization: 'Bearer ' + await token('validator') } }), { params: Promise.resolve({ path: ['bottles'] }) });

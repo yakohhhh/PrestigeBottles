@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { fetchValuationHistory, type Bottle, type ValuationVersion } from "@/lib/api";
+import { fetchValuationHistories, type Bottle, type ValuationVersion } from "@/lib/api";
 import { useLiveQuery, type RealtimeStatus } from "@/lib/realtime";
 
 /**
@@ -25,8 +25,6 @@ export interface BottleValuationHistory {
 
 /** Nombre maximal de bouteilles dont on charge l'historique (les plus valorisées). */
 export const HISTORY_MAX_BOTTLES = 50;
-/** Requêtes simultanées vers l'API pour les chargements par bouteille. */
-const CONCURRENCY = 6;
 
 function dayOf(iso: string): string | null {
   const time = Date.parse(iso);
@@ -121,31 +119,6 @@ export function historyChangePct(points: PortfolioHistoryPoint[]): number | null
   return ((last - first) / first) * 100;
 }
 
-/**
- * Exécute `task` pour chaque élément avec un nombre limité de requêtes
- * simultanées ; les échecs individuels sont renvoyés sans interrompre le lot.
- */
-export async function settleWithConcurrency<T, R>(
-  items: readonly T[],
-  task: (item: T) => Promise<R>,
-  concurrency = CONCURRENCY,
-): Promise<PromiseSettledResult<R>[]> {
-  const results: PromiseSettledResult<R>[] = new Array(items.length);
-  let next = 0;
-  async function worker() {
-    while (next < items.length) {
-      const index = next++;
-      try {
-        results[index] = { status: "fulfilled", value: await task(items[index]) };
-      } catch (reason) {
-        results[index] = { status: "rejected", reason };
-      }
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, worker));
-  return results;
-}
-
 /** Les `limit` bouteilles les plus valorisées (valeur unitaire × quantité). */
 export function topBottlesByValue(bottles: readonly Bottle[], limit: number): Bottle[] {
   return [...bottles]
@@ -177,21 +150,8 @@ export function usePortfolioHistory(bottles: Bottle[] | null): PortfolioHistoryR
   const query = useLiveQuery<Record<string, ValuationVersion[]>>({
     privateData: true,
     key: `portfolio-history:${ids.join(",")}`,
-    fetcher: async () => {
-      const settled = await settleWithConcurrency(ids, (id) => fetchValuationHistory(id));
-      const fulfilled = settled.filter((result) => result.status === "fulfilled");
-      if (ids.length > 0 && fulfilled.length === 0) {
-        const first = settled[0];
-        throw first.status === "rejected" && first.reason instanceof Error
-          ? first.reason
-          : new Error("Historique de valorisation indisponible");
-      }
-      const byId: Record<string, ValuationVersion[]> = {};
-      settled.forEach((result, index) => {
-        if (result.status === "fulfilled") byId[ids[index]] = result.value;
-      });
-      return byId;
-    },
+    // Une seule requête pour toutes les bouteilles suivies (#257), au lieu d'une par référence.
+    fetcher: () => fetchValuationHistories(ids),
     topics: ["cellar"],
     pollMs: 60_000,
     debounceMs: 2_000,
