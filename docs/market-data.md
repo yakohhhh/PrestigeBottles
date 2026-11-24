@@ -123,10 +123,19 @@ domaines étrangers ayant au moins `WIKIDATA_MIN_SITELINKS` articles (défaut 8)
 `WIKIDATA_LIMIT` lignes (défaut 3000). Complète `wikidata_id` / site des
 producteurs existants (même slug ou même nom) et crée les autres.
 
-**LWIN** — télécharger l'export CSV officiel depuis
-<https://www.liv-ex.com/lwin/> (inscription gratuite), l'héberger à une URL
-`https://` privée (bucket Supabase Storage signé, par exemple) et la renseigner
-dans `LWIN_CSV_URL`. Colonnes lues par nom : `LWIN`, `STATUS`, `DISPLAY_NAME`,
+**LWIN** — le fichier officiel est public : Liv-ex le publie sur
+`https://s3-eu-west-1.amazonaws.com/lwin-dictionary/latest/LWINdatabase.csv`
+(49 Mo, 22 colonnes, ~213 000 lignes, régénéré au moins chaque jour ; le
+formulaire de <https://www.liv-ex.com/lwin-database-download/> ne sert qu'à
+recevoir les mises à jour, il renvoie ce même lien). Renseigner cette URL dans
+`LWIN_CSV_URL` (ou celle d'un miroir Supabase Storage si l'on veut figer une
+version relue). Licence **CC BY 4.0** (page de licence Liv-ex, lue le
+2026-11-23) : attribution à afficher avec les données, « Identifiants LWIN et
+données descriptives issus de la base LWIN de Liv-ex Ltd
+(liv-ex.com/lwin), licence Creative Commons Attribution 4.0 ; données adaptées
+par Prestige Bottles ; Liv-ex n'approuve ni ne garantit cette utilisation ».
+Un champ absent y vaut la chaîne `NA` : le connecteur la traite comme vide
+(sinon « Chateau Margaux NA », producteurs « NA … »). Colonnes lues par nom : `LWIN`, `STATUS`, `DISPLAY_NAME`,
 `PRODUCER_TITLE`, `PRODUCER_NAME`, `WINE`, `COUNTRY`, `REGION`, `SUB_REGION`,
 `COLOUR`, `TYPE`, `SUB_TYPE`, `DESIGNATION`, `CLASSIFICATION`. Seuls les
 `TYPE` contenant « Wine » sont gardés (fortifiés, Jerez compris → `vin_mute`).
