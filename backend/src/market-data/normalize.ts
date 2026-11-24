@@ -246,6 +246,7 @@ const REGION_HINTS: [RegExp, WineRegionCode][] = [
   [/\b(jerez|xeres|sherry|manzanilla|sanlucar de barrameda)\b/, 'Jerez'],
   [/\bcava\b/, 'Cava'],
   [/\bpenedes\b/, 'Penedes'],
+  [/\brias baixas\b/, 'RiasBaixas'],
   [/\b(espana|espagne|spain)\b/, 'EspagneAutre'],
 ];
 

@@ -1,6 +1,8 @@
 # Taxonomie des régions — note de décision (#197)
 
-Statut : **validée**, appliquée par les migrations `20261117000100` et `20261117000200`.
+Statut : **validée**, appliquée par les migrations `20261117000100` et `20261117000200` ;
+région `RiasBaixas` ajoutée par `20261123000700` (albariños du référentiel
+étendu, voir `docs/referentiel-espagne.md`).
 
 ## Contexte
 
@@ -56,6 +58,7 @@ d'indice `PB-<CODE>`. Libellés FR/ES dans `regions.ts`.
 | `Penedes` | Penedès | ES | `PB-PENEDES` |
 | `Cava` | Cava | ES | `PB-CAVA` |
 | `Bierzo` | Bierzo | ES | `PB-BIERZO` |
+| `RiasBaixas` | Rías Baixas | ES | `PB-RIASBAIXAS` (ajoutée par `20261123000700`, extension du référentiel espagnol) |
 | `EspagneAutre` | Autres régions d'Espagne | ES | `PB-ESPAGNEAUTRE` |
 
 `Autre` reste la région des vins hors France et hors Espagne, sans pays déduit.
@@ -101,6 +104,12 @@ recréer le type et les 6 colonnes : à ne faire que si l'abandon est définitif
   laissée vide.
 - **Rueda et autres DO de Castille-et-León** : `EspagneAutre`. `CastillaYLeon`
   désigne la mention « Vino de la Tierra de Castilla y León ».
+- **Rías Baixas** : région à part depuis l'extension du référentiel
+  (8 albariños, vendus en volume dans les monopoles) ; les autres DO de
+  Galice (Valdeorras, Ribeiro, Ribeira Sacra) restent en `EspagneAutre`, comme
+  Montsant, Jumilla, Navarra, Somontano, Montilla-Moriles, Málaga, les
+  txakolis et Conca de Barberà. Une région n'est créée qu'à partir d'une
+  demi-douzaine de cuvées au référentiel.
 - **Cava** est une DO répartie sur plusieurs régions (surtout le Penedès) :
   gardée comme région à part, comme le demande le ticket.
 

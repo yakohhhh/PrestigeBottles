@@ -93,14 +93,16 @@ const COMPOUND_NAMES: [string, string][] = [
 ];
 
 const OTHER_CUVEES: [string[], string][] = [
-  [['BODEGAS MAURO', 'VENDIMIA SELECCIONADA'], 'Castilla y León'],
-  [['BODEGAS MUGA', 'RESERVA'], 'Rioja'],
-  [['LA RIOJA ALTA', 'VIÑA ARDANZA'], 'Rioja'],
-  [['MARQUÉS DE MURRIETA', 'RESERVA'], 'Rioja'],
+  // Cuvées réelles absentes du référentiel (Mauro VS, Muga Reserva, Viña Ardanza, Murrieta Reserva, Roda I et
+  // Viña Real y sont entrés avec l'extension espagnole : remplacées par d'autres cuvées des mêmes maisons).
+  [['BODEGAS MAURO', 'GODELLO'], 'Castilla y León'],
+  [['BODEGAS MUGA', 'FLOR DE MUGA'], 'Rioja'],
+  [['LA RIOJA ALTA', 'MARQUÉS DE HARO'], 'Rioja'],
+  [['MARQUÉS DE MURRIETA', 'PRIMER ROSÉ'], 'Rioja'],
   [['VEGA SICILIA'], 'Ribera del Duero'],
-  [['BODEGAS RODA', 'RODA I'], 'Rioja'],
+  [['BODEGAS RODA', 'SELA'], 'Rioja'],
   [['ÁLVARO PALACIOS', 'CAMINS DEL PRIORAT'], 'Priorat'],
-  [['CVNE', 'VIÑA REAL'], 'Rioja'],
+  [['CVNE', 'MONOPOLE'], 'Rioja'],
 ];
 
 export function buildDecisionCorpus(seed = 20261112): CorpusSample[] {

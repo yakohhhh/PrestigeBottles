@@ -25,8 +25,8 @@ describe('décision du scan — critères d’acceptation (#209)', () => {
     expect(result.decision.reason).toContain('choisissez');
   });
 
-  it('le référentiel compte bien 26 vins espagnols', () => {
-    expect(SPANISH_WINES).toHaveLength(26);
+  it('le référentiel compte bien 155 vins espagnols', () => {
+    expect(SPANISH_WINES).toHaveLength(155);
   });
 
   it.each(SPANISH_WINES.map((wine) => [wine.name, wine] as const))('reconnaît « %s » (étiquette espagnole)', (_name, wine) => {
@@ -135,9 +135,10 @@ describe('décision du scan — règles', () => {
   });
 
   it('producteur à cuvée unique au référentiel : proposition à valider, jamais confirmée', () => {
-    const result = decideText('BODEGAS MAURO\nVENDIMIA SELECCIONADA\nCastilla y León');
+    // Bodegas Mauro compte deux cuvées depuis l'extension espagnole : Protos n'en a qu'une au référentiel.
+    const result = decideText('BODEGAS PROTOS\nCOSECHA 2016\nRibera del Duero');
     expect(result.decision).toMatchObject({ outcome: 'corriger', code: 'producteur-cuvee-unique' });
-    expect(result.candidates.map((c) => c.wineId)).toEqual(['mauro-terreus']);
+    expect(result.candidates.map((c) => c.wineId)).toEqual(['protos-gran-reserva']);
   });
 
   it('lecture approchée : proposition à vérifier', () => {

@@ -2,8 +2,11 @@
 
 Statut : **en cours**. Livré : registre des indications géographiques (IG)
 espagnoles, appellations alignées sur le MAPA, mention de vieillissement
-discriminante dans l'appariement, alias usuels. Reste : ajout de vins sur
-critère (voir la dernière section).
+discriminante dans l'appariement, alias usuels, puis **extension du
+référentiel pour le pilote Espagne** : 129 cuvées ajoutées (155 vins
+espagnols au total), 62 producteurs, 16 appellations et la région
+`RiasBaixas` (voir « Vins ajoutés »). Reste : relecture par une personne
+nommée des points « non vérifiés » listés en fin de page.
 
 ## Indications géographiques espagnoles (eAmbrosia × MAPA)
 
@@ -114,6 +117,29 @@ registre propose un export Excel (`…/gi-applications/xlsfilter`).
 | Priorat | DOP Priorat / Priorato | DOCa | PDO-ES-A1560 |
 | Toro | DOP Toro | DO | PDO-ES-A0886 |
 | Castilla y León | IGP Castilla y León | VT (« Vino de la Tierra ») | PGI-ES-A0948 |
+| Bierzo | DOP Bierzo | DO | PDO-ES-A0615 |
+| Jerez-Xérès-Sherry | DOP Jerez-Xérès-Sherry / Jerez / Xérès / Sherry | DO | PDO-ES-A1483 |
+| Manzanilla-Sanlúcar de Barrameda | DOP Manzanilla (4 variantes) | DO | PDO-ES-A1482 |
+| Montilla-Moriles | DOP Montilla-Moriles | DO | PDO-ES-A1479 |
+| Málaga | DOP Málaga | DO | PDO-ES-A1481 |
+| Rías Baixas | DOP Rías Baixas | DO | PDO-ES-A1119 |
+| Valdeorras | DOP Valdeorras | DO | PDO-ES-A1132 |
+| Rueda | DOP Rueda | DO | PDO-ES-A0889 |
+| Jumilla | DOP Jumilla | DO | PDO-ES-A0109 |
+| Penedès | DOP Penedès | DO | PDO-ES-A1551 |
+| Conca de Barberà | DOP Conca de Barberà | DO | PDO-ES-A1422 |
+| Cava | DOP Cava | DO | PDO-ES-A0735 |
+| Montsant | DOP Montsant | DO | PDO-ES-A1550 |
+| Somontano | DOP Somontano | DO | PDO-ES-A0534 |
+| Getariako Txakolina | DOP Getariako Txakolina / Chacolí de Getaria / Txakoli de Getaria | DO | PDO-ES-A0741 |
+| Cebreros | DOP Cebreros | VC (« Vino de Calidad ») | PDO-ES-02348 |
+
+Les 16 dernières lignes viennent de l'extension (groupe « Espagne » de
+`APPELLATION_GROUPS`). Le nom retenu est toujours l'une des variantes du nom
+protégé d'eAmbrosia (« Jerez-Xérès-Sherry », « Manzanilla-Sanlúcar de
+Barrameda », « Getariako Txakolina »). Les appellations des petites DO vont
+dans la région `EspagneAutre`, sauf Bierzo, Jerez et Manzanilla (région
+`Jerez`), Penedès, Cava et Rías Baixas (région créée, voir plus bas).
 
 Priorat était noté « DOQ » : c'est le nom catalan du même terme
 (Denominació d'Origen Qualificada), employé sur les étiquettes en catalan ; le
@@ -122,14 +148,16 @@ registre du MAPA utilise « DOCa ». La désignation devient `DOCa` (migration
 catalan, noté en commentaire dans `referentiel.data.ts`. Le nom de
 l'appellation reste « Priorat » (slug inchangé, variante « Priorato » au
 registre). Le test `les appellations espagnoles du référentiel suivent le
-registre MAPA` vérifie les 5 désignations contre `IG_ESPAGNE`.
+registre MAPA` vérifie les 21 désignations contre `IG_ESPAGNE`.
 
 ## Mention de vieillissement
 
 Champ `agingMention` des vins espagnols (`referentiel.data.ts`, semé dans
 `wines.metadata.agingMention`) : `joven`, `roble`, `crianza`, `reserva`,
-`gran_reserva`, ou `null` si l'étiquette n'en porte pas. 8 vins sont des Gran
-Reserva, les 18 autres n'ont pas de mention.
+`gran_reserva`, ou `null` si l'étiquette n'en porte pas. Sur les 155 vins
+espagnols : 24 Gran Reserva, 21 Reserva, 2 Crianza, 108 sans mention (dont
+les « Reserva Especial » — Vega Sicilia Único, Hacienda Monasterio —, nom de
+cuvée et non mention, et les vins de Jerez).
 
 Règles de lecture (`backend/src/market-data/aging-mention.ts`) :
 
@@ -165,8 +193,96 @@ l'appellation quand elle suit le nom) : Flor de Pingus, Teso La Monja, Clos
 Erasmus, Clos Mogador. `barcodes` et `lwin7` restent vides : ils ne seront
 renseignés que depuis une bouteille ou une licence vérifiée.
 
-## Vins ajoutés
+## Vins ajoutés (extension pour le pilote Espagne)
 
-Aucun pour l'instant. Critère d'entrée : prix ≥ 50 € daté **et** vente
-publique ou 2 citations en entretien ; au plus 20 vins. Chaque vin ajouté doit
-avoir sa preuve ici (prix, date, source) : travail de collecte reporté.
+Le critère initial (prix ≥ 50 € daté et vente publique, au plus 20 vins) a été
+remplacé par l'objectif du pilote : que les ventes et prix relevés
+(Vinmonopolet, maisons de ventes, scans d'étiquettes) trouvent leur vin.
+**129 cuvées** sont ajoutées le 2026-11-23, soit 155 vins espagnols, avec
+62 producteurs et 16 appellations ; quelques cuvées courantes sous 50 €
+(Tío Pepe, Martín Códax, Faustino I, albariños et txakolis) sont admises parce
+que les monopoles et les scans les rencontrent.
+
+Chaque groupe de lignes de `referentiel.data.ts` cite la source consultée
+(site du producteur en priorité, sinon fiche d'importateur, Vinissimus,
+Decanter, BBR ou le Consejo Regulador), et les noms sont ceux que le
+producteur écrit (« Tinto Pesquera Reserva », « Parcela El Nogal », « Protos
+Gran Reserva », « Valdeginés », « Clos Figueres »…). Rien n'est repris sans
+source.
+
+| Région (`wine_region`) | Cuvées ajoutées | Producteurs ajoutés | Appellations |
+| --- | --- | --- | --- |
+| `RiberaDelDuero` | 21 | 10 | Ribera del Duero |
+| `CastillaYLeon` | 4 | 2 | Castilla y León (VT) : Abadía Retuerta, Mauro VS, Ossian |
+| `Rioja` | 37 | 11 | Rioja ; Artadi sans appellation (hors DOCa depuis 2015) |
+| `Priorat` | 11 | 6 | Priorat |
+| `Toro` | 5 | 2 | Toro |
+| `Bierzo` | 5 | 1 | Bierzo |
+| `Jerez` | 14 | 7 | Jerez-Xérès-Sherry (10), Manzanilla-Sanlúcar de Barrameda (4) |
+| `RiasBaixas` (créée) | 8 | 6 | Rías Baixas |
+| `Penedes` | 7 | 4 | Penedès (2), Corpinnat / Conca del Riu Anoia sans appellation (5) |
+| `Cava` | 1 | 1 | Cava (Juvé & Camps) |
+| `EspagneAutre` | 16 | 12 | Montsant, Montilla-Moriles, Málaga, Valdeorras, Rueda, Jumilla, Conca de Barberà, Somontano, Getariako Txakolina, Cebreros |
+
+Conventions appliquées :
+
+- **mention de vieillissement dans le nom** quand l'étiquette la porte
+  (« Muga Reserva », « Faustino I Gran Reserva ») ; les alias sans mention
+  (« Dalmau », « Vina Ardanza ») restent compatibles, un alias portant une
+  autre mention est interdit (test `referentiel-espagne.spec.ts`) ;
+- **Jerez, Manzanilla et PX de solera** : `wineType: 'vin_mute'`
+  (`vin_liquoreux` pour les PX et moscatels non mutés), `agingMention: null`,
+  `nvAllowed: true` avec la fiche du producteur qui atteste la vente sans
+  millésime (Tío Pepe, Apóstoles, Lustau, Solear, Tradición, Alvear 1927…) ;
+  Don PX Gran Reserva (Toro Albalá) et Molino Real sont millésimés ;
+- **Equipo Navazos** : une entrée par style (« La Bota de Palo Cortado »,
+  « La Bota de Manzanilla »), le numéro de bota restant dans le libellé
+  source ;
+- **Corpinnat** (Gramona, Recaredo, Raventós i Blanc) : hors DO Cava, donc
+  `appellation: null`, région `Penedes` ; Juvé & Camps reste « Cava » (passage
+  à Corpinnat annoncé pour avril 2026, bouteilles en circulation DO Cava) ;
+- **Abadía Retuerta** : Vino de Pago « Abadía Retuerta » depuis le 31/05/2022
+  (registre), mais les millésimes ≤ 2019 des ventes portent « Vino de la
+  Tierra de Castilla y León », appellation retenue ;
+- **Artadi Pagos Viejos** : cuvée arrêtée (dernier millésime vers 2011, sous
+  la DOCa) gardée avec l'appellation Rioja pour les ventes de ces millésimes ;
+  les parcellaires actuels (Valdeginés, La Poza de Ballesteros) sont sans
+  appellation ;
+- les noms d'un seul mot (« Pintia », « Doix », « Noé ») sont confirmés par
+  l'appellation lue sur l'étiquette ; un vin sans appellation (Corpinnat,
+  Artadi) a un nom d'au moins deux mots et huit lettres, exigence du corpus
+  synthétique du scan (`scan-decision.corpus.spec.ts`).
+
+Effets sur les tests : les trois compteurs (155 vins espagnols, 21
+appellations) sont mis à jour ; le corpus synthétique du scan remplace les
+« autres cuvées d'un producteur connu » entrées au référentiel (Muga Reserva,
+Viña Ardanza, Murrieta Reserva, Roda I, Viña Real, Mauro VS) par d'autres
+cuvées absentes (Flor de Muga, Marqués de Haro, Primer Rosé, Sela, Monopole,
+Godello) ; le test d'appariement sans Supabase utilise Viña Bosconia Reserva
+(hors référentiel) au lieu de Viña Tondonia Reserva ; le bloc
+« fausses-alertes » de `docs/donnees-faits-publics.md` passe de 335 à 838 cas
+(0 alerte) ; `docs/demo/rapport-pipeline.{md,json}` comptent 284 cuvées.
+
+### Non vérifiés / à relire
+
+- Sites producteurs inaccessibles (403, certificat, page vide) : Dominio de
+  Atauta, Dominio de Es, Dominio del Águila, Finca Allende, Remelluri, Vall
+  Llach, Álvaro Palacios, Descendientes de J. Palacios, San Román, Valdespino,
+  Toro Albalá, Pazo de Señorans, Do Ferreiro, Pazo Barrantes, Rafael
+  Palacios : noms et appellations repris de Vinissimus, Decanter, BBR ou
+  fiches d'importateur (URL en commentaire).
+- Mentions lues chez des revendeurs et non sur une étiquette du producteur :
+  « Reserva » de Dalmau, Roda et Roda I ; « Gran Reserva » de Canta la Perdiz
+  et de Don PX ; Viña Alberdi (Reserva depuis 2019-2021, Crianza avant) ;
+  Tinto Pesquera Millenium (Gran Reserva depuis 2018, Reserva avant : l'alias
+  sans mention couvre les deux).
+- Appellations déduites de revendeurs : Mauro VS et Ossian (VT Castilla y
+  León), Molino Real (DO Málaga), Espectacle (société écrite « Spectacle
+  Vins » par deux sources).
+- Premier millésime d'Abadía Retuerta étiqueté DOP ; libellé « Gran Reserva »
+  de Gramona III Lustros ; mention légale réelle des Raventós i Blanc.
+- Écartés faute de vérification ou de continuité : Artadi El Carretil, Mas
+  Doix 1902 (renommé), Cims de Porrera Classic, Scala Dei Cartoixa (mention
+  Reserva non relue), Chivite Colección 125 (appellation en cours de
+  changement), Kripta (producteur renommé, hors DO), El Maestro Sierra (la
+  solera « 1830 » serait lue comme un millésime par `matchKey`).
