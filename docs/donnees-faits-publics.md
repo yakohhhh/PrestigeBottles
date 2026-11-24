@@ -506,7 +506,17 @@ requests »). Ces deux réglages sont **à activer par un administrateur**, hors
 du code. Priorité actuelle : **vins d'Espagne** (26 cuvées du référentiel :
 Vega Sicilia, Pingus, Alión, Priorat, Rioja, Toro…), les autres régions ensuite.
 
-### Étapes du robot (job `collecter`, le 1er du mois à 05:30 UTC ou à la demande)
+### Étapes du robot (job `collecter`, le 1er du mois à 02:30 UTC, créneau « Visit-time » de Vinmonopolet, ou à la demande)
+
+> **CI de la PR de veille.** Les commits et la PR sont poussés avec le jeton des
+> Actions (`GITHUB_TOKEN`), qui ne déclenche pas les autres workflows : les
+> contrôles obligatoires (Lint, Test, Build) ne tournent pas d'eux-mêmes. Avant
+> la fusion, un membre relance la CI sur la branche (« Re-run » impossible sans
+> exécution : pousser un commit vide `git commit --allow-empty`, ou fermer et
+> rouvrir la PR), ou l'équipe installe une GitHub App dont le jeton déclenche la
+> CI (ticket de suite). Le `Visit-time 00:00-05:00 UTC` de Vinmonopolet n'est
+> pas vérifié par le client : la planification le respecte (02:30 UTC) ; une
+> exécution manuelle hors créneau doit exclure cette source (`sources`).
 
 1. **Collecte** : `node scripts/faits-publics/collecter.mjs --mois AAAA-MM --sortie <dossier>`
    lance chaque collecteur de `scripts/faits-publics/collecteurs/<id>.mjs`

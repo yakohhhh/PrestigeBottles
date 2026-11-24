@@ -88,7 +88,7 @@ comptes et certificats. Ces limites sont suivies dans le ticket de refonte #90.
 
 ## Veille mensuelle des bouteilles
 
-`veille-bouteilles.yml` (#200, #263) relève chaque 1er du mois (05:30 UTC, ou
+`veille-bouteilles.yml` (#200, #263) relève chaque 1er du mois (02:30 UTC, dans le créneau « Visit-time 00:00-05:00 » de Vinmonopolet, ou
 à la demande avec un mois `AAAA-MM` et des sources) les ventes publiées par
 les sources dont la fiche de légalité est `autorisé`, les trie sans écrire,
 pousse les artefacts sur `donnees/veille-AAAA-MM` et ouvre une PR
