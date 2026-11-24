@@ -88,6 +88,8 @@ export class BottlesService {
       ...(input.color ? { color: input.color } : {}),
       ...(input.barcode ? { barcode: input.barcode } : {}),
       ...(input.condition ? { condition: input.condition } : {}),
+      ...(input.format ? { format: input.format } : {}),
+      ...(input.emplacement?.trim() ? { emplacement: input.emplacement.trim() } : {}),
       ...scanRecord(input),
       id: uuidv4(),
       ownerId,
@@ -135,7 +137,16 @@ export class BottlesService {
     updateBottleDto: Partial<CreateBottleInput>,
     ownerId: string,
   ): Promise<Bottle | null> {
-    return this.repository.update(id, normalizePatch(updateBottleDto), ownerId);
+    const patch = normalizePatch(updateBottleDto);
+    if (patch.condition) {
+      // Fusion partielle de l'état (#256) : modifier le niveau ne doit pas effacer l'étiquette ou la provenance.
+      const current = await this.repository.findById(id, ownerId);
+      if (!current) return null;
+      const provided = Object.fromEntries(Object.entries(patch.condition).filter(([, value]) => value !== undefined));
+      patch.condition = { ...(current.condition ?? {}), ...provided };
+    }
+    if (typeof patch.emplacement === 'string') patch.emplacement = patch.emplacement.trim() || null;
+    return this.repository.update(id, patch, ownerId);
   }
 
   /**

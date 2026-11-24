@@ -3,6 +3,7 @@
  */
 
 import type { Region } from '@/backend/src/shared/regions';
+import type { BottleCondition, BottleFormatCode } from '@/backend/src/shared/types';
 import { getApiBase } from './api-base';
 import { notifyDataChanged } from './realtime/invalidation';
 import type {
@@ -133,6 +134,12 @@ export interface Bottle {
   tendance12m: number;
   addedAt: string;
   color?: string;
+  /** État et provenance (#71). */
+  condition?: BottleCondition;
+  /** Format (absent = 75 cl) : la cote est multipliée par son facteur (#256). */
+  format?: BottleFormatCode;
+  /** Emplacement en cave, texte libre (#256). */
+  emplacement?: string;
   /** Trace du scan (#209) : décision affichée avant l'ajout et sa raison. */
   scanDecision?: ScanOutcome;
   scanDecisionReason?: string;
@@ -321,6 +328,18 @@ export async function deleteBottle(id: string): Promise<void> {
   const res = await fetch(`${API_BASE}/bottles/${id}`, { method: 'DELETE' });
   if (!res.ok) throw await toApiError(res, `Failed to delete bottle: ${res.status}`);
   notifyDataChanged('cellar');
+}
+
+/** Région déduite du référentiel pour une saisie à la main (#256) ; `region: null` si rien n'est reconnu. */
+export interface RegionHint {
+  region: Region | null;
+  source: 'vin' | 'domaine' | 'appellation' | null;
+}
+
+export function fetchRegionHint(nom: string, appellation = ''): Promise<RegionHint> {
+  const query = new URLSearchParams({ nom: nom.trim().slice(0, 200) });
+  if (appellation.trim()) query.set('appellation', appellation.trim().slice(0, 200));
+  return requestJson(`/bottles/region-hint?${query.toString()}`);
 }
 
 export async function createBottle(data: Omit<Bottle, 'id' | 'addedAt'>): Promise<Bottle> {

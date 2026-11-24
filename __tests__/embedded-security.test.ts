@@ -51,6 +51,14 @@ describe('embedded API security', () => {
     expect(await (await withQuery('insights/valuations', `ids=${created.id}`, 'someone-else')).json()).toEqual({});
     expect((await withQuery('insights/valuations', 'ids=not-a-uuid', 'grouped-owner')).status).toBe(400);
   });
+  it('suggests a region from the referentiel for manual entry (#256)', async () => {
+    const hint = async (query: string) => handle(new NextRequest(`http://localhost/api/embedded/bottles/region-hint?${query}`, { headers: { authorization: 'Bearer ' + await token('hint-owner') } }), { params: Promise.resolve({ path: ['bottles', 'region-hint'] }) });
+    expect(await (await hint('nom=Vega%20Sicilia%20%C3%9Anico')).json()).toEqual({ region: 'RiberaDelDuero', source: 'vin' });
+    expect(await (await hint('nom=Mon%20vin&appellation=Pauillac')).json()).toEqual({ region: 'Bordeaux', source: 'appellation' });
+    expect(await (await hint('nom=Inconnu%20total')).json()).toEqual({ region: null, source: null });
+    expect((await hint('appellation=Pauillac')).status).toBe(400);
+    expect((await request('bottles/region-hint?nom=x')).status).toBe(401);
+  });
   it('validates the market match decision (#254)', async () => {
     const created = await (await request('bottles', 'POST', bottle, 'match-owner')).json();
     expect((await request(`insights/bottles/${created.id}/market-match`, 'PUT', { wineVintageId: 'x', decision: 'confirmer' }, 'match-owner')).status).toBe(400);

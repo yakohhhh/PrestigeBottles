@@ -1,5 +1,5 @@
 import type { Bottle, BottleScanRecord } from '../shared/types';
-import { matchEngineWine, type EngineWineMatch, type MarketSource } from './market-source.interface';
+import { BOTTLE_FORMATS, matchEngineWine, type EngineWineMatch, type MarketSource } from './market-source.interface';
 import type { MarketValuation, MarketValuationService, ValuationQuery } from './market-valuation.service';
 
 /**
@@ -64,7 +64,25 @@ export interface BottleAssessment {
   attributable: boolean;
 }
 
-type AssessableBottle = Pick<Bottle, 'nom' | 'millesime' | 'appellation' | 'condition'> & BottleScanRecord;
+type AssessableBottle = Pick<Bottle, 'nom' | 'millesime' | 'appellation' | 'condition'> & Partial<Pick<Bottle, 'format'>> & BottleScanRecord;
+
+/**
+ * Cote ramenée au format de la bouteille (#256) : les ventes sont exprimées
+ * en équivalent 75 cl, un magnum vaut deux fois la cote. Sans format, ou pour
+ * une 75 cl, la valorisation est inchangée.
+ */
+export function valuationForFormat(valuation: MarketValuation, format: Bottle['format']): MarketValuation {
+  const factor = format ? BOTTLE_FORMATS[format] : 1;
+  if (!factor || factor === 1) return valuation;
+  const scale = (value: number | null) => (value === null ? null : Math.round(value * factor));
+  return {
+    ...valuation,
+    estimatedLow: scale(valuation.estimatedLow),
+    estimatedMid: scale(valuation.estimatedMid),
+    estimatedHigh: scale(valuation.estimatedHigh),
+    explanation: [...valuation.explanation, `Format ${format} : cote 75 cl × ${factor}`],
+  };
+}
 
 /**
  * Valorisation ET rapprochement d'une bouteille, par les mêmes sources (même
@@ -83,10 +101,11 @@ export async function assessBottle(
     appellation: bottle.appellation,
     condition: bottle.condition,
   };
-  const [valuation, match] = await Promise.all([
+  const [estimate, match] = await Promise.all([
     marketValuation.estimate(query),
     matchEngineWine(sources, { nom: query.nom, millesime: query.millesime }),
   ]);
+  const valuation = valuationForFormat(estimate, bottle.format);
   const matchStatus = marketMatchStatus(match, bottle);
   return { query, valuation, match, matchStatus, attributable: !matchWithholdsValuation(matchStatus) };
 }

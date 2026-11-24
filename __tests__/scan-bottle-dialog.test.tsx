@@ -5,11 +5,16 @@ import type { ScanResult, ScanValuation } from "@/lib/api";
 const scanLabel = vi.fn<(file: File) => Promise<ScanResult>>();
 const fetchScanQuote = vi.fn<(wineId: string, millesime: string, format?: string | null) => Promise<ScanValuation>>();
 const createBottle = vi.fn(async (data: object) => ({ id: "b1", addedAt: "2026-11-12T00:00:00Z", ...data }));
+const fetchRegionHint = vi.fn(async (nom: string, appellation?: string) => {
+  void nom;
+  return /pauillac/i.test(appellation ?? "") ? { region: "Bordeaux", source: "appellation" } : { region: null, source: null };
+});
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
   scanLabel: (file: File) => scanLabel(file),
   fetchScanQuote: (wineId: string, millesime: string, format?: string | null) => fetchScanQuote(wineId, millesime, format),
   createBottle: (data: object) => createBottle(data),
+  fetchRegionHint: (nom: string, appellation?: string) => fetchRegionHint(nom, appellation),
 }));
 
 const { ScanBottleDialog, draftCorrected, formatLabel } = await import("@/components/dashboard/ScanBottleDialog");
@@ -98,6 +103,7 @@ afterEach(() => {
   scanLabel.mockReset();
   fetchScanQuote.mockReset();
   createBottle.mockClear();
+  fetchRegionHint.mockClear();
 });
 
 describe("ScanBottleDialog — décision du scan (#209)", () => {
@@ -180,6 +186,56 @@ describe("ScanBottleDialog — décision du scan (#209)", () => {
     expect(screen.queryByText(/« NV » impossible/)).not.toBeInTheDocument();
     fireEvent.change(screen.getByPlaceholderText("2018 ou NV"), { target: { value: "NV" } });
     expect(screen.getByPlaceholderText("2018 ou NV")).toHaveAttribute("aria-invalid", "false");
+  });
+});
+
+describe("ScanBottleDialog — saisie à la main (#256)", () => {
+  const ABSTAIN_AUTRE: ScanResult = { ...SULFITOS, scanData: { ...SULFITOS.scanData, detectedRegion: "Autre" } };
+
+  it("après un scan raté : région déduite du référentiel, jamais « Autre » imposée", async () => {
+    await scan(ABSTAIN_AUTRE);
+    // Aucune région tant que rien n'est reconnu : le membre doit choisir.
+    expect(screen.getByLabelText("Région")).toHaveValue("");
+    fireEvent.change(screen.getByPlaceholderText("Château, domaine ou cuvée"), { target: { value: "Mon Pauillac" } });
+    fireEvent.change(screen.getByPlaceholderText("2018 ou NV"), { target: { value: "2015" } });
+    expect(screen.getByRole("button", { name: /Ajouter a ma cave/ })).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText("Pays"), { target: { value: "FR" } });
+    fireEvent.change(screen.getByLabelText("Région"), { target: { value: "Bordeaux" } });
+    fireEvent.click(screen.getByRole("button", { name: /Ajouter a ma cave/ }));
+    await waitFor(() => expect(createBottle).toHaveBeenCalledWith(expect.objectContaining({ nom: "Mon Pauillac", region: "Bordeaux" })));
+  });
+
+  it("erreur du serveur affichée dans la fenêtre, quantité bornée à 999", async () => {
+    createBottle.mockRejectedValueOnce(new Error("quantite ne peut pas dépasser 999 bouteilles"));
+    await scan(VEGA_SICILIA);
+    fireEvent.click(screen.getByRole("radio", { name: /Valbuena/ }));
+    fireEvent.change(screen.getByLabelText(/Nombre de bouteilles/), { target: { value: "20000" } });
+    expect(screen.getByText("999 bouteilles au plus par ligne de cave.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Ajouter a ma cave/ })).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText(/Nombre de bouteilles/), { target: { value: "12" } });
+    fireEvent.click(screen.getByRole("button", { name: /Ajouter a ma cave/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("quantite ne peut pas dépasser 999 bouteilles");
+    expect(createBottle).toHaveBeenCalledWith(expect.objectContaining({ quantite: 12, region: "RiberaDelDuero" }));
+  });
+
+  it("« Ajouter sans photo » : même formulaire, région proposée d'après l'appellation", async () => {
+    const onBottleAdded = vi.fn();
+    render(<ScanBottleDialog onClose={vi.fn()} onBottleAdded={onBottleAdded} />);
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter sans photo" }));
+    fireEvent.change(screen.getByPlaceholderText("ex. Vega Sicilia Único"), { target: { value: "Cuvée du château" } });
+    fireEvent.change(screen.getByPlaceholderText("ex. Pauillac"), { target: { value: "Pauillac" } });
+    fireEvent.change(screen.getByPlaceholderText("2015 ou NV"), { target: { value: "2016" } });
+    await waitFor(() => expect(screen.getByLabelText("Région")).toHaveValue("Bordeaux"));
+    expect(screen.getByText(/appellation reconnue/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Format"), { target: { value: "magnum" } });
+    fireEvent.click(screen.getByRole("button", { name: /Ajouter a ma cave/ }));
+    await waitFor(() => expect(onBottleAdded).toHaveBeenCalled());
+    expect(createBottle).toHaveBeenCalledWith(
+      expect.objectContaining({ nom: "Cuvée du château", appellation: "Pauillac", region: "Bordeaux", millesime: "2016", format: "magnum", quantite: 1 }),
+    );
+    expect(createBottle.mock.calls[0][0]).not.toHaveProperty("scanDecision");
   });
 });
 

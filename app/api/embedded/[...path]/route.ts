@@ -10,6 +10,8 @@ import { UpdateProfileDto } from '@/backend/src/auth/dto/update-profile.dto';
 import { CreateBottleDto } from '@/backend/src/bottles/dto/create-bottle.dto';
 import { UpdateBottleDto } from '@/backend/src/bottles/dto/update-bottle.dto';
 import { ListBottlesQueryDto } from '@/backend/src/bottles/dto/list-bottles-query.dto';
+import { RegionHintQueryDto } from '@/backend/src/bottles/dto/region-hint-query.dto';
+import { deduceRegion } from '@/backend/src/market/authenticity';
 import { ScanQuoteQueryDto } from '@/backend/src/ocr/dto/scan-quote-query.dto';
 import { AssignCustodyDto } from '@/backend/src/storage/dto/assign-custody.dto';
 import { ReviewReportDto } from '@/backend/src/reports/dto/review-report.dto';
@@ -304,6 +306,11 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
     }
     if (path === 'bottles/stats' && method === 'GET') {
       return json(await backend.bottles.getCellarStats(ownerId));
+    }
+    // Région déduite du référentiel pour une saisie à la main (#256).
+    if (path === 'bottles/region-hint' && method === 'GET') {
+      const query = await validateDto(RegionHintQueryDto, Object.fromEntries(request.nextUrl.searchParams.entries()));
+      return json(deduceRegion(query.nom, query.appellation ?? '') ?? { region: null, source: null });
     }
     const bottleMatch = path.match(/^bottles\/([^/]+)$/);
     if (bottleMatch) {

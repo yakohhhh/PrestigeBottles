@@ -13,11 +13,22 @@ import {
   Calendar,
   Star,
   LineChart,
+  PenLine,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { mentionRequiresVintage } from "@/backend/src/shared/types";
+import { BOTTLE_FORMAT_CODES, mentionRequiresVintage, type BottleFormatCode } from "@/backend/src/shared/types";
+import {
+  FieldHint,
+  FORMAT_LABELS,
+  HINT_SOURCE_LABELS,
+  MAX_BOTTLE_QUANTITY,
+  parseQuantity,
+  RegionSelect,
+  selectClassName,
+  useRegionHint,
+} from "@/components/dashboard/bottle-fields";
 import {
   scanLabel,
   createBottle,
@@ -30,7 +41,8 @@ import {
   Region,
 } from "@/lib/api";
 
-type Step = "upload" | "camera" | "processing" | "result" | "error";
+/** `manual` : saisie sans photo (#256), même formulaire que la correction d'un scan. */
+type Step = "upload" | "camera" | "processing" | "result" | "manual" | "error";
 
 interface Props {
   onClose: () => void;
@@ -82,7 +94,12 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [quantite, setQuantite] = useState(1);
+  // Quantité saisie telle quelle : bornée à 999 comme l'API, jamais corrigée en silence (#256).
+  const [quantiteRaw, setQuantiteRaw] = useState("1");
+  // Région choisie par le membre ; null = pas encore choisie (déduite du scan ou du référentiel).
+  const [regionChoice, setRegionChoice] = useState<Region | "" | null>(null);
+  // Format choisi en saisie sans photo (absent = 75 cl).
+  const [manualFormat, setManualFormat] = useState<BottleFormatCode | "">("");
   // Résultat corrigeable avant l'ajout : l'OCR peut se tromper et une
   // contre-étiquette n'indique souvent pas le millésime.
   const [draft, setDraft] = useState<Draft>({ nom: "", appellation: "", millesime: "" });
@@ -237,10 +254,12 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
   const millesimePattern = vintageMandatory ? /^\d{4}$/ : /^(\d{4}|NV)$/i;
   const draftMillesimeInvalid = draft.millesime.trim() !== "" && !millesimePattern.test(draft.millesime.trim());
   const declaredValue = parseDeclaredValue(valeurDeclaree);
+  const quantity = parseQuantity(quantiteRaw);
   const draftComplete =
     draft.nom.trim().length > 0 &&
     millesimePattern.test(draft.millesime.trim()) &&
     declaredValue !== null &&
+    "value" in quantity &&
     !scanResult?.scanData.outOfScope;
 
   const quoteKey = (wineId: string | null, millesime: string) =>
@@ -270,6 +289,24 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
 
   const candidates: ScanCandidate[] = scanResult?.scanData.candidates ?? [];
   const selectedCandidate = candidates.find((c) => c.wineId === selectedWineId) ?? null;
+
+  // Région (#256) : choix du membre, sinon cuvée retenue ou région lue au scan,
+  // sinon déduite du référentiel (vin, domaine, appellation) ; jamais « Autre » par défaut.
+  const scanRegion: Region | null =
+    selectedCandidate?.region ??
+    (scanResult && scanResult.scanData.detectedRegion !== "Autre" ? scanResult.scanData.detectedRegion : null);
+  const regionHint = useRegionHint(
+    draft.nom,
+    draft.appellation,
+    (step === "result" || step === "manual") && regionChoice === null && !scanRegion,
+  );
+  const region: Region | "" = regionChoice ?? scanRegion ?? regionHint?.region ?? "";
+  const regionHintText =
+    regionChoice === null && !scanRegion && regionHint?.region && regionHint.source
+      ? `Région proposée d'après le référentiel (${HINT_SOURCE_LABELS[regionHint.source]}) : modifiable.`
+      : region === ""
+        ? "Choisissez le pays puis la région : elle sert au contrôle de cohérence de la bouteille."
+        : null;
 
   const selectCandidate = (candidate: ScanCandidate) => {
     setSelectedWineId(candidate.wineId);
@@ -315,19 +352,27 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
       : "Saisissez le millésime pour obtenir la cote."
     : null;
 
+  const scanFormat = scanResult?.scanData.format?.format;
+  const knownScanFormat = (BOTTLE_FORMAT_CODES as readonly string[]).includes(scanFormat ?? "")
+    ? (scanFormat as BottleFormatCode)
+    : null;
+
   const handleConfirm = async () => {
-    if (!scanResult || !draftComplete) return;
+    if (!scanResult || !draftComplete || region === "" || !("value" in quantity)) return;
     setAdding(true);
+    setError(null);
     try {
       const { scanData } = scanResult;
       const bottle = await createBottle({
         nom: draft.nom.trim(),
         appellation: draft.appellation.trim() || draft.nom.trim(),
-        region: (selectedCandidate?.region ?? scanData.detectedRegion) as Region,
+        region,
         millesime: draft.millesime.trim().toUpperCase(),
+        // Contenance lue sur l'étiquette : la cote est multipliée par le facteur du format.
+        ...(knownScanFormat && knownScanFormat !== "bouteille" ? { format: knownScanFormat } : {}),
         // Code-barres lu : la fiche de la bouteille s'en sert pour retrouver ses prix.
         ...(scanData.barcode ? { barcode: scanData.barcode } : {}),
-        quantite,
+        quantite: quantity.value,
         // Valeur en cave = valeur déclarée par le propriétaire (0 si non
         // renseignée) ; la cote de marché est recalculée à part, à partir des
         // ventes comparables, et n'est jamais recopiée ici.
@@ -347,12 +392,62 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
       onBottleAdded(bottle);
       onClose();
     } catch (err) {
+      // Affichée dans la fenêtre, au-dessus du bouton d'ajout (#256).
       setError(
         err instanceof Error ? err.message : "Erreur lors de l'ajout de la bouteille"
       );
     } finally {
       setAdding(false);
     }
+  };
+
+  /** Saisie sans photo (#256) : mêmes champs, sans trace de scan. */
+  const manualComplete =
+    draft.nom.trim().length > 0 &&
+    /^(\d{4}|NV)$/i.test(draft.millesime.trim()) &&
+    declaredValue !== null &&
+    "value" in quantity &&
+    region !== "";
+
+  const handleManualConfirm = async () => {
+    if (!manualComplete || !("value" in quantity)) return;
+    setAdding(true);
+    setError(null);
+    try {
+      const bottle = await createBottle({
+        nom: draft.nom.trim(),
+        appellation: draft.appellation.trim() || draft.nom.trim(),
+        region,
+        millesime: draft.millesime.trim().toUpperCase(),
+        quantite: quantity.value,
+        valeurUnitaire: declaredValue ?? 0,
+        confiance: 0,
+        liquidite: 0,
+        tendance12m: 0,
+        ...(manualFormat ? { format: manualFormat } : {}),
+      });
+      onBottleAdded(bottle);
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erreur lors de l'ajout de la bouteille");
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  const startManual = () => {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    const empty = { nom: "", appellation: "", millesime: "" };
+    setScanResult(null);
+    setPreview(null);
+    setSelectedWineId(null);
+    setQuote(null);
+    setDraft(empty);
+    setInitialDraft(empty);
+    setRegionChoice(null);
+    setError(null);
+    setStep("manual");
   };
 
   const handleRetry = () => {
@@ -362,6 +457,9 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
     setSelectedWineId(null);
     setQuote(null);
     setValeurDeclaree("");
+    setQuantiteRaw("1");
+    setRegionChoice(null);
+    setManualFormat("");
     setError(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
@@ -434,6 +532,14 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
               >
                 <Camera className="w-4 h-4" />
                 Utiliser la camera
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full border-surface-border text-slate hover:text-charcoal gap-2"
+                onClick={startManual}
+              >
+                <PenLine className="w-4 h-4" />
+                Ajouter sans photo
               </Button>
             </div>
           )}
@@ -742,20 +848,92 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                 </span>
               </label>
 
-              {/* Quantity */}
-              <div className="flex items-center gap-3">
-                <label className="text-xs font-medium text-charcoal whitespace-nowrap">
-                  Nombre de bouteilles :
-                </label>
-                <Input
-                  type="number"
-                  min={1}
-                  max={999}
-                  value={quantite}
-                  onChange={(e) => setQuantite(Math.max(1, parseInt(e.target.value) || 1))}
-                  className="w-24 border-surface-border text-sm"
-                />
+              {/* Région (#256) */}
+              <div>
+                <RegionSelect idPrefix="scan" value={region} onChange={(next) => setRegionChoice(next)} />
+                {regionHintText && <FieldHint>{regionHintText}</FieldHint>}
               </div>
+
+              {/* Quantity */}
+              <QuantityField value={quantiteRaw} onChange={setQuantiteRaw} error={"error" in quantity ? quantity.error : null} />
+
+              {error && <AddError message={error} />}
+            </div>
+          )}
+
+          {/* ── STEP: MANUAL (sans photo, #256) ───────────── */}
+          {step === "manual" && (
+            <div className="space-y-4">
+              <p className="text-xs text-slate">
+                Saisissez la bouteille : la région est proposée d&apos;après le référentiel quand le vin, le domaine ou
+                l&apos;appellation sont reconnus.
+              </p>
+              <label className="block space-y-1 text-xs font-medium text-charcoal">
+                Nom du vin
+                <Input
+                  value={draft.nom}
+                  maxLength={200}
+                  placeholder="ex. Vega Sicilia Único"
+                  onChange={(e) => setDraft((d) => ({ ...d, nom: e.target.value }))}
+                  className="border-surface-border text-sm font-normal"
+                />
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block space-y-1 text-xs font-medium text-charcoal">
+                  Appellation
+                  <Input
+                    value={draft.appellation}
+                    maxLength={200}
+                    placeholder="ex. Pauillac"
+                    onChange={(e) => setDraft((d) => ({ ...d, appellation: e.target.value }))}
+                    className="border-surface-border text-sm font-normal"
+                  />
+                </label>
+                <label className="block space-y-1 text-xs font-medium text-charcoal">
+                  Millésime
+                  <Input
+                    value={draft.millesime}
+                    maxLength={4}
+                    placeholder="2015 ou NV"
+                    onChange={(e) => setDraft((d) => ({ ...d, millesime: e.target.value }))}
+                    className="border-surface-border text-sm font-normal"
+                  />
+                </label>
+              </div>
+              <div>
+                <RegionSelect idPrefix="manuel" value={region} onChange={(next) => setRegionChoice(next)} />
+                {regionHintText && <FieldHint>{regionHintText}</FieldHint>}
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block space-y-1 text-xs font-medium text-charcoal">
+                  Format
+                  <select
+                    className={selectClassName}
+                    value={manualFormat}
+                    onChange={(e) => setManualFormat(e.target.value as BottleFormatCode | "")}
+                  >
+                    <option value="">Bouteille (75 cl)</option>
+                    {BOTTLE_FORMAT_CODES.filter((code) => code !== "bouteille").map((code) => (
+                      <option key={code} value={code}>
+                        {FORMAT_LABELS[code]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block space-y-1 text-xs font-medium text-charcoal">
+                  Valeur déclarée (€ / bouteille)
+                  <Input
+                    inputMode="decimal"
+                    value={valeurDeclaree}
+                    placeholder="Facultatif"
+                    onChange={(e) => setValeurDeclaree(e.target.value)}
+                    className="border-surface-border text-sm font-normal"
+                  />
+                  {declaredValue === null && <FieldHint tone="error">Saisissez un montant positif (ex. 25 ou 25,50).</FieldHint>}
+                </label>
+              </div>
+              <QuantityField value={quantiteRaw} onChange={setQuantiteRaw} error={"error" in quantity ? quantity.error : null} />
+              {error && <AddError message={error} />}
             </div>
           )}
 
@@ -771,6 +949,10 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                 </p>
                 <p className="text-xs text-slate max-w-xs mx-auto">{error}</p>
               </div>
+              <Button variant="outline" size="sm" onClick={startManual} className="border-surface-border text-slate text-xs gap-2">
+                <PenLine className="w-3.5 h-3.5" />
+                Saisir la bouteille à la main
+              </Button>
             </div>
           )}
         </div>
@@ -810,7 +992,31 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
               <Button
                 size="sm"
                 onClick={handleConfirm}
-                disabled={adding || !draftComplete}
+                disabled={adding || !draftComplete || region === ""}
+                className="bg-wine hover:bg-wine-hover text-white text-xs px-5 shadow-sm"
+              >
+                {adding ? (
+                  <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
+                )}
+                Ajouter a ma cave
+              </Button>
+            </>
+          ) : step === "manual" ? (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleRetry}
+                className="border-surface-border text-slate text-xs"
+              >
+                Scanner plutôt
+              </Button>
+              <Button
+                size="sm"
+                onClick={handleManualConfirm}
+                disabled={adding || !manualComplete}
                 className="bg-wine hover:bg-wine-hover text-white text-xs px-5 shadow-sm"
               >
                 {adding ? (
@@ -852,6 +1058,41 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Nombre de bouteilles : 1 à 999, message sous le champ au-delà (#256). */
+function QuantityField({ value, onChange, error }: { value: string; onChange: (value: string) => void; error: string | null }) {
+  return (
+    <div>
+      <div className="flex items-center gap-3">
+        <label htmlFor="scan-quantite" className="text-xs font-medium text-charcoal whitespace-nowrap">
+          Nombre de bouteilles :
+        </label>
+        <Input
+          id="scan-quantite"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={MAX_BOTTLE_QUANTITY}
+          value={value}
+          aria-invalid={error ? true : undefined}
+          onChange={(e) => onChange(e.target.value)}
+          className="w-24 border-surface-border text-sm"
+        />
+      </div>
+      {error && <FieldHint tone="error">{error}</FieldHint>}
+    </div>
+  );
+}
+
+/** Erreur du serveur à l'ajout : affichée dans la fenêtre, jamais avalée (#256). */
+function AddError({ message }: { message: string }) {
+  return (
+    <div role="alert" className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span>{message}</span>
     </div>
   );
 }

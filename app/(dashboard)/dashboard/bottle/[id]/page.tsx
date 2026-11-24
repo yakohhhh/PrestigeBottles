@@ -11,6 +11,7 @@ import {
   Search,
   ExternalLink,
   Gavel,
+  Pencil,
   Shield,
   ShoppingBag,
   Store,
@@ -36,6 +37,7 @@ import { ChartPlaceholder, DataNotice, EmptyState } from "@/components/dashboard
 import { WineProfileCard } from "@/components/dashboard/wine-profile-card";
 import { RetailBenchmarks } from "@/components/dashboard/retail-benchmarks";
 import { MarketMatchNotice, marketMatchView, type MarketMatchDecision } from "@/components/dashboard/market-match-notice";
+import { EditBottleDialog } from "@/components/dashboard/edit-bottle-dialog";
 import {
   OBSERVATION_KIND_LABELS,
   PLACEHOLDER,
@@ -490,6 +492,8 @@ export default function BottleDetailPage() {
   // Décision du membre sur un rapprochement approché : enregistrée côté serveur (#254).
   const [decided, setDecided] = useState<{ insight: BottleInsight; fetchedAt: number | null } | null>(null);
   const [deciding, setDeciding] = useState(false);
+  // Écran « Modifier la bouteille » (#256).
+  const [editOpen, setEditOpen] = useState(false);
   const [decisionError, setDecisionError] = useState<string | null>(null);
   const insightQuery = useBottleInsight(id, null);
   const historyQuery = useValuationHistory(id);
@@ -615,8 +619,30 @@ export default function BottleDetailPage() {
         <div className="mx-auto max-w-5xl space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             {backLink}
-            <RealtimeIndicator status={indicator.status} updatedAt={indicator.updatedAt} />
+            <div className="flex items-center gap-3">
+              {bottle && (
+                <button
+                  type="button"
+                  onClick={() => setEditOpen(true)}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-surface-border bg-white px-3 text-xs font-medium text-charcoal transition-colors hover:border-wine/30"
+                >
+                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                  Modifier la bouteille
+                </button>
+              )}
+              <RealtimeIndicator status={indicator.status} updatedAt={indicator.updatedAt} />
+            </div>
           </div>
+          {bottle && editOpen && (
+            <EditBottleDialog
+              bottle={bottle}
+              onClose={() => setEditOpen(false)}
+              onSaved={() => {
+                void bottleQuery.refresh();
+                void insightQuery.refresh();
+              }}
+            />
+          )}
 
           {bottleQuery.error && !bottle && (
             <DataNotice kind="error" description={bottleQuery.error.message} onRetry={() => void bottleQuery.refresh()} />
