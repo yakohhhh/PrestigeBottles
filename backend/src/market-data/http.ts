@@ -20,19 +20,24 @@ export class BudgetExceededError extends Error {
   }
 }
 
-const SECRET_PARAM = /(key|token|secret|signature|password|auth)/i;
-
-/** URL sans les valeurs de paramètres sensibles (`Xkey=…` → `Xkey=***`). */
+/**
+ * URL réduite à son origine (#253) : ni identifiants (`user:pass@`), ni chemin,
+ * ni query (`sig=`…). Un flux sous contrat a souvent une adresse signée.
+ */
 export function redactUrl(url: string): string {
   try {
     const parsed = new URL(url);
-    for (const name of [...parsed.searchParams.keys()]) {
-      if (SECRET_PARAM.test(name)) parsed.searchParams.set(name, '***');
-    }
-    return parsed.toString();
+    return `${parsed.protocol}//${parsed.host}`;
   } catch {
     return '[url invalide]';
   }
+}
+
+const URL_IN_TEXT = /\b[a-z][a-z0-9+.-]*:\/\/[^\s"'<>]+/gi;
+
+/** Masque toute URL d'un texte (message d'erreur, avertissement de connecteur). */
+export function redactUrls(text: string): string {
+  return text.replace(URL_IN_TEXT, (url) => redactUrl(url));
 }
 
 export interface RequestOptions {
@@ -144,5 +149,5 @@ export const defaultSleep = (ms: number): Promise<void> => new Promise((resolve)
 /** Message d'erreur sûr à stocker en base (`sync_runs.error`), borné. */
 export function safeErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
-  return message.replace(/(Bearer|Token|Basic)\s+[A-Za-z0-9._~+/=-]+/g, '$1 ***').slice(0, 500);
+  return redactUrls(message).replace(/(Bearer|Token|Basic)\s+[A-Za-z0-9._~+/=-]+/g, '$1 ***').slice(0, 500);
 }
