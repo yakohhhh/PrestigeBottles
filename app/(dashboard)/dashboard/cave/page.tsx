@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense, useCallback, useMemo, useState } from "react";
+import { csvCell } from "@/lib/csv-cell";
 import {
   Search,
   Filter,
@@ -77,11 +78,6 @@ const CSV_COLUMNS: (keyof Bottle)[] = [
   "liquidite",
   "tendance12m",
 ];
-
-function csvCell(value: unknown): string {
-  const text = value === null || value === undefined ? "" : String(value);
-  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
 
 function downloadCsv(bottles: Bottle[]) {
   const rows = [

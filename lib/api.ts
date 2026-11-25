@@ -851,6 +851,11 @@ export function fetchMarketSources(): Promise<MarketSourceStatus[]> {
   return requestJson('/market/sources');
 }
 
+/** Administration : sources avec le message d'erreur complet (#253). */
+export function fetchMarketSourceDetails(): Promise<MarketSourceStatus[]> {
+  return requestJson('/market/sources/details');
+}
+
 /** Administration : derniers passages de synchronisation, toutes sources. */
 export function fetchSyncRuns(): Promise<SyncRunSummary[]> {
   return requestJson('/market/sync-runs');
