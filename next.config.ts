@@ -45,7 +45,7 @@ const nextConfig: NextConfig = {
     ],
   },
   // Modules natifs / lourds à ne pas bundler (OCR serverless).
-  serverExternalPackages: ["tesseract.js", "sharp", "@nestjs/mapped-types", "class-transformer", "class-validator"],
+  serverExternalPackages: ["tesseract.js", "sharp", "heic-decode", "libheif-js", "@nestjs/mapped-types", "class-transformer", "class-validator"],
 };
 
 export default nextConfig;

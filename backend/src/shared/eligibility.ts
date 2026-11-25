@@ -75,6 +75,42 @@ export function looksLikeSpirit(label: string): boolean {
   return SPIRIT_PATTERN.test(label.normalize('NFD').replace(/[̀-ͯ]/g, ''));
 }
 
+/**
+ * Titre alcoométrique au-delà duquel l'étiquette est celle d'un spiritueux :
+ * les vins mutés les plus forts (porto, madère, Jerez) plafonnent à 22 % vol,
+ * les spiritueux commencent à 37,5 % vol (règlement (UE) 2019/787), les
+ * liqueurs à 15 %.
+ */
+export const SPIRIT_MIN_ABV = 23;
+
+/** « 40 % vol », « 40%vol », « 43° vol », « Alc. 40 % by vol », « 46,3 % alc./vol ». */
+const ABV_PATTERN = /(\d{1,2}(?:[.,]\d{1,2})?)\s*(?:%|°|º)\s*(?:alc\.?|alcohol|by)?\s*\/?\s*(?:vol\b|v\/v)/gi;
+/** « 80 proof » (étiquettes américaines) : titre = proof / 2. */
+const PROOF_PATTERN = /\b(\d{2,3})\s*proof\b/gi;
+
+/** Plus fort titre alcoométrique lu sur un texte d'étiquette, en % vol, ou null. */
+export function alcoholByVolume(text: string): number | null {
+  const values = [
+    ...[...text.matchAll(ABV_PATTERN)].map((m) => Number(m[1].replace(',', '.'))),
+    ...[...text.matchAll(PROOF_PATTERN)].map((m) => Number(m[1]) / 2),
+  ].filter((value) => Number.isFinite(value) && value > 0 && value < 100);
+  return values.length > 0 ? Math.max(...values) : null;
+}
+
+/**
+ * Indice de spiritueux lu sur le texte d'une étiquette (#255), ou null :
+ * titre ≥ 23 % vol, ou mot du lexique (cognac, whisky, rhum, gin, ron…) sans
+ * titre de vin lu à côté (« porto, muté à l'eau-de-vie… 20 % vol » reste un
+ * vin). Renvoie ce qui a été lu, pour le motif affiché.
+ */
+export function spiritOnLabel(text: string): string | null {
+  const abv = alcoholByVolume(text);
+  if (abv !== null && abv >= SPIRIT_MIN_ABV) return `${String(abv).replace('.', ',')}\u00a0% vol`;
+  if (abv !== null) return null;
+  const term = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(SPIRIT_PATTERN);
+  return term ? `«\u00a0${term[0].toLowerCase()}\u00a0»` : null;
+}
+
 export type EligibilityRejection = 'spiritueux' | 'prix_inferieur_seuil' | 'prix_invalide';
 
 /** Raison d'exclusion d'une bouteille ou d'une observation, ou `null` si elle est éligible. */

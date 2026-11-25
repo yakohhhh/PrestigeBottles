@@ -31,5 +31,7 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "backend", "mobile"]
+  "exclude": ["node_modules", "backend", "mobile"],
+  // Déclarations du backend non importées (backend/ est exclu ci-dessus) : modules sans types.
+  "files": ["backend/src/ocr/heic-decode.d.ts"]
 }
