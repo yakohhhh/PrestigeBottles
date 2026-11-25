@@ -6,6 +6,7 @@ import {
   referentielIndex,
   TermMatch,
 } from '../shared/label-recognition';
+import { spiritOnLabel } from '../shared/eligibility';
 import { regionLabel } from '../shared/regions';
 import type { ScanCandidate, ScanDecision, ScanEngine, ScanOutcome } from '../shared/types';
 
@@ -59,6 +60,8 @@ export interface Identification {
   candidates: ScanCandidate[];
   /** Nom à pré-remplir (vide pour s'abstenir). */
   displayName: string | null;
+  /** Spiritueux (code-barres ou étiquette) : hors périmètre, aucun ajout en cave possible. */
+  outOfScope: boolean;
 }
 
 function decision(outcome: ScanOutcome, code: string, reason: string): ScanDecision {
@@ -150,15 +153,17 @@ function producerOf(wines: IndexedWine[]): string | null {
 
 /**
  * Identification et décision. Ordre des règles :
- * 1. spiritueux → s'abstenir ;
+ * 1. spiritueux reconnu par le code-barres → s'abstenir ;
  * 2. code-barres connu de l'index local → confirmer (sauf étiquette contraire) ;
- * 3. aucun texte → s'abstenir ;
- * 4. une seule cuvée lue exactement, avec un libellé fort, le producteur ou
+ * 3. spiritueux lu sur l'étiquette (titre ≥ 23 % vol, cognac, whisky, rhum,
+ *    gin…), sans cuvée du référentiel lue exactement → s'abstenir (#255) ;
+ * 4. aucun texte → s'abstenir ;
+ * 5. une seule cuvée lue exactement, avec un libellé fort, le producteur ou
  *    l'appellation concordante, sans appellation contraire → confirmer ;
  *    sinon corriger ;
- * 5. plusieurs cuvées, producteur seul (multi-cuvées : choix explicite, aucune
+ * 6. plusieurs cuvées, producteur seul (multi-cuvées : choix explicite, aucune
  *    cote avant le choix), lecture approchée → corriger ;
- * 6. nom lu hors référentiel → corriger ; rien de fiable (mentions légales
+ * 7. nom lu hors référentiel → corriger ; rien de fiable (mentions légales
  *    seules, « Contiene Sulfitos ») → s'abstenir.
  */
 export function identifyWine(input: IdentificationInput): Identification {
@@ -170,10 +175,14 @@ export function identifyWine(input: IdentificationInput): Identification {
     producer: null,
     candidates: [],
     displayName,
+    outOfScope: false,
   });
 
   if (input.outOfScope) {
-    return none("s'abstenir", 'hors-perimetre', 'Spiritueux identifié par le code-barres : hors périmètre (vins et champagnes uniquement).');
+    return {
+      ...none("s'abstenir", 'hors-perimetre', 'Spiritueux identifié par le code-barres : hors périmètre (vins et champagnes uniquement).'),
+      outOfScope: true,
+    };
   }
 
   const matches = matchTerms(input.text, index);
@@ -201,6 +210,7 @@ export function identifyWine(input: IdentificationInput): Identification {
         producer: null,
         candidates: [candidate(wine, 'code-barres'), ...contrary.map((other) => candidate(other, 'exacte'))],
         displayName: null,
+        outOfScope: false,
       };
     }
     return {
@@ -210,6 +220,17 @@ export function identifyWine(input: IdentificationInput): Identification {
       producer: wine.producer,
       candidates: [candidate(wine, 'code-barres')],
       displayName: wine.name,
+      outOfScope: false,
+    };
+  }
+
+  // Spiritueux lu sur l'étiquette (#255) : jamais quand une cuvée du référentiel
+  // est lue exactement (un vin ne devient pas un spiritueux sur un mot bruité).
+  const spirit = exactWines.length === 0 ? spiritOnLabel(input.text) : null;
+  if (spirit) {
+    return {
+      ...none("s'abstenir", 'hors-perimetre', `Spiritueux : hors périmètre (${spirit} lu sur l'étiquette). Prestige Bottles ne suit que les vins et champagnes.`),
+      outOfScope: true,
     };
   }
 
@@ -237,6 +258,7 @@ export function identifyWine(input: IdentificationInput): Identification {
         producer: wine.producer,
         candidates: [candidate(wine, 'exacte')],
         displayName: wine.name,
+        outOfScope: false,
       };
     }
     // Nom plus long lu de façon approchée qui contient le nom exact (« Pavillon
@@ -254,6 +276,7 @@ export function identifyWine(input: IdentificationInput): Identification {
         producer: producerOf([wine, ...longer]),
         candidates: [wine, ...longer].slice(0, DECISION_THRESHOLDS.maxCandidates).map((other) => candidate(other, other === wine ? 'exacte' : 'approchee')),
         displayName: producerOf([wine, ...longer]) ?? wine.name,
+        outOfScope: false,
       };
     }
     if (evidence.strong || evidence.producer || evidence.appellation || product) {
@@ -270,6 +293,7 @@ export function identifyWine(input: IdentificationInput): Identification {
         producer: wine.producer,
         candidates: [candidate(wine, 'exacte')],
         displayName: wine.name,
+        outOfScope: false,
       };
     }
     return {
@@ -279,6 +303,7 @@ export function identifyWine(input: IdentificationInput): Identification {
       producer: wine.producer,
       candidates: [candidate(wine, 'exacte')],
       displayName: wine.name,
+      outOfScope: false,
     };
   }
 
@@ -297,6 +322,7 @@ export function identifyWine(input: IdentificationInput): Identification {
       producer,
       candidates: exactWines.slice(0, DECISION_THRESHOLDS.maxCandidates).map((wine) => candidate(wine, 'exacte')),
       displayName: producer,
+      outOfScope: false,
     };
   }
 
@@ -320,6 +346,7 @@ export function identifyWine(input: IdentificationInput): Identification {
       producer: producer ?? choices[0].producer,
       candidates: choices.map((wine) => candidate(wine, 'producteur')),
       displayName: choices.length === 1 ? choices[0].name : (producer ?? choices[0].producer),
+      outOfScope: false,
     };
   }
 
@@ -345,6 +372,7 @@ export function identifyWine(input: IdentificationInput): Identification {
       producer: producerOf(choices),
       candidates: choices.map((wine) => candidate(wine, 'approchee')),
       displayName: choices.length === 1 ? choices[0].name : producerOf(choices),
+      outOfScope: false,
     };
   }
 

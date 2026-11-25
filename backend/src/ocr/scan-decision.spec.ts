@@ -70,7 +70,30 @@ describe('décision du scan — critères d’acceptation (#209)', () => {
 
 describe('décision du scan — règles', () => {
   it('s’abstient pour un spiritueux', () => {
-    expect(identifyWine(input({ text: 'CHATEAU MARGAUX', outOfScope: true })).decision).toMatchObject({ outcome: "s'abstenir", code: 'hors-perimetre' });
+    const result = identifyWine(input({ text: 'CHATEAU MARGAUX', outOfScope: true }));
+    expect(result.decision).toMatchObject({ outcome: "s'abstenir", code: 'hors-perimetre' });
+    expect(result.outOfScope).toBe(true);
+  });
+
+  it('s’abstient pour un spiritueux lu sur l’étiquette, sans code-barres (#255)', () => {
+    const result = decideText('COGNAC HENNESSY XO 40% VOL');
+    expect(result.decision).toMatchObject({ outcome: "s'abstenir", code: 'hors-perimetre' });
+    expect(result.decision.reason).toContain('Spiritueux : hors périmètre');
+    expect(result.decision.reason).toContain('40\u00a0% vol');
+    expect(result).toMatchObject({ outOfScope: true, wine: null, confirmed: false, candidates: [], displayName: null });
+    expect(decideText('LONDON DRY GIN\n70 cl').decision.reason).toContain('«\u00a0gin\u00a0»');
+  });
+
+  it('ne prend pas un vin pour un spiritueux : titre de vin lu, ou cuvée du référentiel lue exactement', () => {
+    // Porto muté à l'eau-de-vie : le titre de 20 % vol l'emporte sur le mot « brandy ».
+    expect(decideText('VINTAGE PORT 2017\nfortified with grape brandy\n20% vol').outOfScope).toBe(false);
+    // Cuvée du référentiel lue exactement : un mot bruité ne la fait pas refuser.
+    const margaux = decideText('CHÂTEAU MARGAUX\nMARGAUX\nGIN 2015');
+    expect(margaux.outOfScope).toBe(false);
+    expect(margaux.decision.code).not.toBe('hors-perimetre');
+    // Code-barres de l'index local : il prime sur l'étiquette.
+    const barcode = identifyWine(input({ text: 'RHUM 40% vol', barcode: '1', barcodeWine: { wineId: 'chateau-margaux', name: 'Château Margaux', producer: 'Château Margaux' } }));
+    expect(barcode.outOfScope).toBe(false);
   });
 
   it('s’abstient sans texte, en distinguant OCR indisponible et image illisible', () => {

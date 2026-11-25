@@ -597,6 +597,24 @@ export async function fetchRecommendations(): Promise<CellarRecommendations> {
 // ─── OCR / Scan ───────────────────────────────────────────────────────────────
 
 /**
+ * Message en français d'un scan refusé (#255). 413 : refus de taille, parfois
+ * émis par la plateforme avant le serveur, en anglais (« Payload Too Large »).
+ * Les messages du serveur en français sont gardés (HEIC illisible…), pas ceux
+ * des validateurs Nest en anglais.
+ */
+async function scanErrorMessage(res: Response): Promise<string> {
+  if (res.status === 413) {
+    return "Photo trop lourde pour l'envoi : reprenez-la en plus basse résolution ou faites une capture d'écran de l'étiquette.";
+  }
+  const body = await res.json().catch(() => undefined);
+  const message = errorMessage(body, '');
+  if (res.status === 400 && message && !/^validation failed/i.test(message)) return message;
+  if (res.status === 400) return "Photo refusée : envoyez une image JPG, PNG, WebP ou HEIC de moins de 4 Mo.";
+  if (res.status === 401 || res.status === 403) return 'Session expirée : reconnectez-vous, puis relancez le scan.';
+  return `Le scan a échoué (erreur ${res.status}) : réessayez dans un instant.`;
+}
+
+/**
  * Scan a wine label image and get back OCR + valuation data.
  * Returns the scan result WITHOUT saving the bottle.
  */
@@ -604,10 +622,7 @@ export async function scanLabel(imageFile: File): Promise<ScanResult> {
   const form = new FormData();
   form.append('image', imageFile);
   const res = await fetch(`${API_BASE}/ocr/scan`, { method: 'POST', body: form });
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(`OCR failed (${res.status}): ${text}`);
-  }
+  if (!res.ok) throw new Error(await scanErrorMessage(res));
   // Le backend (Nest et embarqué) enveloppe le résultat : { success, message, scanResult, timestamp }.
   const body = (await res.json()) as { scanResult?: ScanResult } & Partial<ScanResult>;
   const result = body.scanResult ?? (body.scanData && body.valuation ? (body as ScanResult) : undefined);
@@ -835,6 +850,11 @@ export function fetchAuctions(params: ListAuctionsParams = {}): Promise<Paginate
 
 export function fetchMarketSources(): Promise<MarketSourceStatus[]> {
   return requestJson('/market/sources');
+}
+
+/** Administration : sources avec le message d'erreur complet (#253). */
+export function fetchMarketSourceDetails(): Promise<MarketSourceStatus[]> {
+  return requestJson('/market/sources/details');
 }
 
 /** Administration : derniers passages de synchronisation, toutes sources. */

@@ -15,7 +15,7 @@ import {
   formatNumber,
   formatRelativeTime,
 } from "@/components/dashboard/format";
-import { useMarketOverview, useMarketSources, useSyncRuns } from "@/lib/realtime";
+import { useMarketOverview, useMarketSourceDetails, useSyncRuns } from "@/lib/realtime";
 import {
   ApiError,
   importMarketData,
@@ -174,7 +174,8 @@ function RejectionReasons({ reasons }: { reasons: Record<string, number> }) {
 export default function AdminSourcesPage() {
   const now = useNow();
   const overview = useMarketOverview();
-  const sourcesQuery = useMarketSources();
+  // Détail des erreurs réservé à l'admin (#253) ; la liste publique ne garde qu'un libellé.
+  const sourcesQuery = useMarketSourceDetails();
   const runsQuery = useSyncRuns();
 
   const sources = useMemo(

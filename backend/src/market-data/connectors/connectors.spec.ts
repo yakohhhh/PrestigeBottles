@@ -277,7 +277,8 @@ describe('Wine-Searcher', () => {
     expect(output.observations![0].currency).toBe('GBP');
 
     const failing = context(() => jsonResponse({}, 401));
-    await expect(new WineSearcherConnector().fetch(failing)).rejects.toThrow(/Xkey=\*\*\*/);
+    // #253 : l'URL est réduite à son origine, la clé (et toute la query) disparaît.
+    await expect(new WineSearcherConnector().fetch(failing)).rejects.toThrow(/^HTTP 401 sur https:\/\/[^/?\s]+$/);
   });
 });
 

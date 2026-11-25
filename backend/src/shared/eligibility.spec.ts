@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'fs';
 import { resolve } from 'path';
 import { WINE_TYPE_CODES } from '../market-data/normalize';
-import { eligibilityRejection, looksLikeSpirit, WINE_TYPES } from './eligibility';
+import { alcoholByVolume, eligibilityRejection, looksLikeSpirit, spiritOnLabel, SPIRIT_MIN_ABV, WINE_TYPES } from './eligibility';
 
 /** Valeurs de l'enum `public.wine_type`, dans l'ordre, rejouées depuis les migrations. */
 function sqlWineTypes(): string[] {
@@ -38,5 +38,39 @@ describe('périmètre vins et champagnes', () => {
       expect(looksLikeSpirit(label), label).toBe(false);
     }
     expect(eligibilityRejection({ label: 'Lustau Oloroso Jerez', priceEur75cl: 55 })).toBeNull();
+  });
+});
+
+describe('spiritueux lu sur une étiquette (#255)', () => {
+  it.each([
+    ['COGNAC HENNESSY XO 40% VOL', 40],
+    ['70 cl 40%vol', 40],
+    ['Alc. 43 % by vol', 43],
+    ['46,3 % alc./vol', 46.3],
+    ['43° vol', 43],
+    ['80 PROOF', 40],
+    ['Alc. 13,5% vol\n75 cl', 13.5],
+    ['RIOJA\nCOSECHA 2015', null],
+  ])('titre alcoométrique de %j : %s', (text, expected) => {
+    expect(alcoholByVolume(text)).toBe(expected);
+  });
+
+  it('refuse au-delà de 22 % vol, le plafond des vins mutés', () => {
+    expect(SPIRIT_MIN_ABV).toBe(23);
+    expect(spiritOnLabel('XO\nGRANDE RÉSERVE\n40 % vol')).toBe('40\u00a0% vol');
+    expect(spiritOnLabel('PACHARÁN NAVARRO 25% vol')).toBe('25\u00a0% vol');
+    expect(spiritOnLabel('MADEIRA 19% vol')).toBeNull();
+  });
+
+  it('reconnaît le lexique sans titre lu, accents compris', () => {
+    for (const [text, term] of [['ARMAGNAC', 'armagnac'], ['Single Malt Scotch Whisky', 'single malt'], ['RHUM AGRICOLE', 'rhum'], ['Ron añejo', 'ron'], ['VODKA', 'vodka'], ['Pacharán', 'pacharan']]) {
+      expect(spiritOnLabel(text), text).toBe(`«\u00a0${term}\u00a0»`);
+    }
+  });
+
+  it('garde les vins : titre de vin lu à côté du mot, ou aucun indice', () => {
+    expect(spiritOnLabel('VINTAGE PORT\nfortified with grape brandy\n20% vol')).toBeNull();
+    expect(spiritOnLabel('Tío Pepe Fino en Rama\nJerez-Xérès-Sherry\n15% vol')).toBeNull();
+    expect(spiritOnLabel('CHÂTEAU MARGAUX\nPremier Grand Cru Classé\n2015')).toBeNull();
   });
 });
