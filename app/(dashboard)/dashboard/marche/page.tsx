@@ -32,6 +32,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
 import { ChartPlaceholder, DataNotice, EmptyState } from "@/components/dashboard/template-state";
+import { SourceAttribution } from "@/components/source-attribution";
 import {
   PLACEHOLDER,
   formatDate,
@@ -1077,6 +1078,9 @@ function SourceCard({ source, now }: { source: MarketSourceStatus; now: number }
           </dd>
         </div>
       </dl>
+      {source.attribution && (
+        <SourceAttribution attribution={source.attribution} className="mt-3 border-t border-surface-border pt-3" />
+      )}
     </li>
   );
 }

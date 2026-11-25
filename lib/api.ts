@@ -58,6 +58,7 @@ export type {
   WineProfileStatus,
   WineTypeCode,
 } from '@/backend/src/market-data/contract';
+export { LWIN_ATTRIBUTION, type SourceAttribution } from '@/backend/src/market-data/contract';
 
 const API_BASE = getApiBase();
 

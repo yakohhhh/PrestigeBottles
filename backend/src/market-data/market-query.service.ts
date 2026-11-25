@@ -193,6 +193,8 @@ export function mapSourceRow(row: Row): MarketSourceStatus {
     access: String(row.access),
     homepage: str(row.homepage),
     licenseNote: String(row.license_note ?? ''),
+    // Jamais stockée en base : toujours celle du registre.
+    attribution: sourceDefinition(String(row.id))?.attribution ?? null,
     requiredEnv,
     configured: isEnvConfigured(requiredEnv),
     enabled: row.enabled !== false,

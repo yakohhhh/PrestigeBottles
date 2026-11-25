@@ -1,4 +1,4 @@
-import type { MarketSourceStatus, ObservationKind } from './contract';
+import { LWIN_ATTRIBUTION, type MarketSourceStatus, type ObservationKind, type SourceAttribution } from './contract';
 import { envPresent } from './env';
 
 export type SourceKind =
@@ -22,6 +22,11 @@ export interface SourceDefinition {
   requiredEnv: string[];
   produces: ObservationKind[];
   licenseNote: string;
+  /**
+   * Mention exigée par la licence, affichée avec les données de la source
+   * (page Marché, fiche bouteille, mentions légales).
+   */
+  attribution?: SourceAttribution;
   syncIntervalMinutes: number;
   /** Fiche de légalité (`legalite/fiches.data.ts`) : conditions lues, décision, date de revue. */
   ficheLegalite?: string;
@@ -96,6 +101,7 @@ export const SOURCE_REGISTRY: readonly SourceDefinition[] = [
     produces: [],
     licenseNote:
       'Base LWIN sous licence CC BY 4.0 (page de licence Liv-ex, lien vers creativecommons.org/licenses/by/4.0, lue le 2026-11-12) ; import du fichier CSV officiel, attribution à Liv-ex.',
+    attribution: LWIN_ATTRIBUTION,
     syncIntervalMinutes: 10080,
     ficheLegalite: 'lwin',
   },
@@ -255,6 +261,11 @@ export function sourceDefinition(id: string): SourceDefinition | undefined {
   return BY_ID.get(id);
 }
 
+/** Sources dont la licence exige une mention affichée avec leurs données. */
+export function sourceAttributions(): { id: string; attribution: SourceAttribution }[] {
+  return SOURCE_REGISTRY.flatMap((source) => (source.attribution ? [{ id: source.id, attribution: source.attribution }] : []));
+}
+
 export function sourceName(id: string): string {
   return BY_ID.get(id)?.name ?? id;
 }
@@ -284,6 +295,7 @@ export function staticSourceStatus(source: SourceDefinition): MarketSourceStatus
     access: source.access,
     homepage: source.homepage,
     licenseNote: source.licenseNote,
+    attribution: source.attribution ?? null,
     requiredEnv: [...source.requiredEnv],
     configured: isEnvConfigured(source.requiredEnv),
     enabled: true,
