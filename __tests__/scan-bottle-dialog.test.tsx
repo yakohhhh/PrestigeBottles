@@ -166,6 +166,37 @@ describe("ScanBottleDialog — décision du scan (#209)", () => {
     expect(screen.queryByDisplayValue(/sulfitos/i)).not.toBeInTheDocument();
   });
 
+  it("spiritueux lu sur l'étiquette : motif affiché, aucun ajout possible même après saisie (#255)", async () => {
+    await scan({
+      ...SULFITOS,
+      scanData: {
+        ...SULFITOS.scanData,
+        rawText: "COGNAC HENNESSY XO 40% VOL",
+        identifiedBy: "etiquette",
+        outOfScope: true,
+        decision: { outcome: "s'abstenir", code: "hors-perimetre", reason: "Spiritueux : hors périmètre (40 % vol lu sur l'étiquette). Prestige Bottles ne suit que les vins et champagnes.", thresholdsVersion: "synthetique-2026-11-12" },
+      },
+    });
+    expect(screen.getByTestId("scan-decision")).toHaveTextContent("Non identifié");
+    expect(screen.getByText(/Spiritueux : hors périmètre/)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Cette étiquette est celle d'un spiritueux");
+    fireEvent.change(screen.getByPlaceholderText("Château, domaine ou cuvée"), { target: { value: "Hennessy XO" } });
+    fireEvent.change(screen.getByPlaceholderText("2018 ou NV"), { target: { value: "NV" } });
+    fireEvent.change(screen.getByPlaceholderText("Optionnel — ex. 25"), { target: { value: "200" } });
+    expect(screen.getByRole("button", { name: /Ajouter a ma cave/ })).toBeDisabled();
+    expect(createBottle).not.toHaveBeenCalled();
+  });
+
+  it("HEIC que le navigateur ne sait pas afficher : envoyé en image/heic, sans aperçu cassé (#255)", async () => {
+    scanLabel.mockResolvedValueOnce(SULFITOS);
+    const { container } = render(<ScanBottleDialog onClose={vi.fn()} onBottleAdded={vi.fn()} />);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(["heic"], "IMG_0005.heic", { type: "" })] } });
+    await screen.findByTestId("scan-decision");
+    expect(scanLabel.mock.calls[0][0]).toMatchObject({ name: "IMG_0005.heic", type: "image/heic" });
+    expect(screen.queryByAltText("Etiquette scannee")).not.toBeInTheDocument();
+  });
+
   it("mention de vieillissement : « NV » refusé", async () => {
     await scan({
       ...VEGA_SICILIA,

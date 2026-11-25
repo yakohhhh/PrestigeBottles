@@ -2,7 +2,7 @@ import { BadRequestException, NotFoundException, ServiceUnavailableException } f
 import { databaseConfigured } from '../database/supabase-admin';
 import type { ImportRequest, ImportResult, SyncRunSummary, SyncStatus } from './contract';
 import { envInt } from './env';
-import { BudgetExceededError, defaultSleep, safeErrorMessage } from './http';
+import { BudgetExceededError, defaultSleep, redactUrls, safeErrorMessage } from './http';
 import { parseTemplate } from './import-template';
 import type { IngestReport, MarketIngestionService } from './ingestion.service';
 import type { MarketSummaryService } from './market-summary.service';
@@ -275,7 +275,7 @@ export class MarketSyncService {
         });
         affected = report.affectedVintageIds;
         if (output.partial) status = 'partiel';
-        if (output.warnings?.length) error = output.warnings.join(' ; ').slice(0, 500);
+        if (output.warnings?.length) error = redactUrls(output.warnings.join(' ; ')).slice(0, 500);
       }
     } catch (caught) {
       status = caught instanceof BudgetExceededError ? 'partiel' : 'echec';

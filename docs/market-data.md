@@ -130,10 +130,22 @@ formulaire de <https://www.liv-ex.com/lwin-database-download/> ne sert qu'à
 recevoir les mises à jour, il renvoie ce même lien). Renseigner cette URL dans
 `LWIN_CSV_URL` (ou celle d'un miroir Supabase Storage si l'on veut figer une
 version relue). Licence **CC BY 4.0** (page de licence Liv-ex, lue le
-2026-11-23) : attribution à afficher avec les données, « Identifiants LWIN et
-données descriptives issus de la base LWIN de Liv-ex Ltd
-(liv-ex.com/lwin), licence Creative Commons Attribution 4.0 ; données adaptées
-par Prestige Bottles ; Liv-ex n'approuve ni ne garantit cette utilisation ».
+2026-11-23) : l'attribution s'affiche là où les données sont montrées, pas
+seulement dans cette documentation (#274). Texte exact :
+
+> Identifiants LWIN et données descriptives : base LWIN de Liv-ex Ltd
+> (liv-ex.com/lwin), licence CC BY 4.0 ; données adaptées par Prestige Bottles
+
+Il est défini une seule fois, `LWIN_ATTRIBUTION` dans
+`backend/src/market-data/contract.ts`, rattaché à la source `lwin` du registre
+(`registry.ts`, champ `attribution`, à côté de `licenseNote`) et affiché par le
+composant `components/source-attribution.tsx`, avec un lien vers la page LWIN
+et vers le texte de la licence, sur : la page Marché (`/dashboard/marche`,
+carte de la source dans le bloc « Sources de données »), la fiche bouteille
+quand le vin rapproché porte un `lwin7`, les mentions légales
+(`/mentions-legales`, section « Sources de données ») et l'administration des
+sources. Il n'existe pas de page publique des sources. **Ne pas renseigner
+`LWIN_CSV_URL` en production avant la mise en ligne de ces mentions.**
 Un champ absent y vaut la chaîne `NA` : le connecteur la traite comme vide
 (sinon « Chateau Margaux NA », producteurs « NA … »). Colonnes lues par nom : `LWIN`, `STATUS`, `DISPLAY_NAME`,
 `PRODUCER_TITLE`, `PRODUCER_NAME`, `WINE`, `COUNTRY`, `REGION`, `SUB_REGION`,

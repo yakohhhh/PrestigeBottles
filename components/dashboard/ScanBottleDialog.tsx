@@ -29,6 +29,7 @@ import {
   selectClassName,
   useRegionHint,
 } from "@/components/dashboard/bottle-fields";
+import { isHeicFile, prepareScanImage } from "@/lib/scan/prepare-image";
 import {
   scanLabel,
   createBottle,
@@ -129,21 +130,22 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
     }
   }, [step]);
 
-  const processFile = useCallback(async (file: File) => {
-    if (!file.type.startsWith("image/")) {
-      setError("Veuillez selectionner un fichier image (JPG, PNG, WebP...)");
-      setStep("error");
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (e) => setPreview(e.target?.result as string);
-    reader.readAsDataURL(file);
-
+  const processFile = useCallback(async (original: File) => {
     setStep("processing");
     setError(null);
+    setPreview(null);
 
     try {
+      // Photo réduite (2 000 px, ≈ 1,5 Mo) et HEIC converti quand le navigateur le lit (#255).
+      const file = await prepareScanImage(original);
+
+      // HEIC resté tel quel (Chrome, Firefox) : le navigateur ne sait pas l'afficher, pas d'aperçu.
+      if (!isHeicFile(file)) {
+        const reader = new FileReader();
+        reader.onload = (e) => setPreview(e.target?.result as string);
+        reader.readAsDataURL(file);
+      }
+
       const result = await scanLabel(file);
       setScanResult(result);
       // S'abstenir : rien n'est pré-rempli, la fiche est à saisir.
@@ -467,9 +469,10 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
   return (
     /* Overlay */
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+      {/* Bornée à l'écran : en-tête et pied restent visibles, le contenu défile. */}
+      <div className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-surface-border">
+        <div className="flex shrink-0 items-center justify-between px-6 py-5 border-b border-surface-border">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 bg-wine/10 rounded-lg flex items-center justify-center">
               <ScanLine className="w-5 h-5 text-wine" />
@@ -492,7 +495,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
         </div>
 
         {/* Body */}
-        <div className="p-6">
+        <div className="min-h-0 flex-1 overflow-y-auto p-6">
           {/* ── STEP: UPLOAD ─────────────────────────────── */}
           {step === "upload" && (
             <div className="space-y-3">
@@ -515,12 +518,12 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                   Deposez ou cliquez pour selectionner
                 </p>
                 <p className="text-xs text-slate">
-                  JPG, PNG, WebP — photo de l&apos;etiquette de votre bouteille
+                  JPG, PNG, WebP, HEIC (iPhone) — photo de l&apos;etiquette de votre bouteille
                 </p>
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/*"
+                  accept="image/*,.heic,.heif"
                   className="hidden"
                   onChange={handleFileInput}
                 />
@@ -715,7 +718,10 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
 
               {scanResult.scanData.outOfScope && (
                 <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
-                  Ce code-barres correspond à un spiritueux : Prestige Bottles ne suit que les vins et champagnes.
+                  {scanResult.scanData.identifiedBy === "code-barres"
+                    ? "Ce code-barres correspond à un spiritueux"
+                    : "Cette étiquette est celle d'un spiritueux"}
+                  {" "}: Prestige Bottles ne suit que les vins et champagnes, la bouteille ne peut pas être ajoutée.
                 </p>
               )}
 
@@ -958,7 +964,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-surface-border bg-surface-bg/40">
+        <div className="flex shrink-0 items-center justify-between gap-3 px-6 py-4 border-t border-surface-border bg-surface-bg/40">
           {step === "camera" ? (
             <>
               <Button

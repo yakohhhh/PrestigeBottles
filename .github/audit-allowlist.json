@@ -1,13 +1,4 @@
 {
-  "$comment": "Exceptions à l'audit npm bloquant, lues par scripts/github/audit.mjs. Chaque entrée est justifiée, rattachée à un ticket ouvert et expire au plus tard 92 jours après sa création : passé sa date, l'avis redevient bloquant. Tout autre avis high/critical reste bloquant. Aucune exception du 2026-11-10 (#192, voir docs/security/dependency-audit-2026-11-10.md) au 2026-11-17 : picomatch (GHSA-fc5q-39xc-vjpf) n'a aucune version corrigée publiée.",
-  "advisories": [
-    {
-      "id": "GHSA-fc5q-39xc-vjpf",
-      "package": "picomatch",
-      "scopes": ["web-backend", "mobile"],
-      "expires": "2026-12-17",
-      "ticket": "#236",
-      "reason": "Aucune version corrigée : l'avis (publié le 19 octobre, revu par GitHub et remonté par npm audit le 17 novembre) vise picomatch jusqu'à 4.0.7, dernière version publiée ; le correctif amont (micromatch/picomatch#194) n'est pas fusionné. Aucun override possible, et aucune mise à jour d'ESLint, Vitest, Vite, lint-staged ou Expo n'en sort : toutes les versions de picomatch sont visées. Côté web, picomatch n'est installé que pour le développement (npm ls picomatch --omit=dev est vide) : ESLint (eslint-config-next, typescript-eslint), Vitest/Vite, lint-staged et ts-node-dev (chokidar). Côté mobile, il sert à l'outillage de build (Metro, Jest, Expo CLI) et n'est pas embarqué dans l'application exportée. Ces outils n'évaluent que des motifs écrits dans le dépôt ou leur configuration : aucun motif fourni par un utilisateur n'atteint picomatch. Supprimer l'entrée dès la publication d'une version corrigée (npm update picomatch à la racine et dans mobile/)."
-    }
-  ]
+  "$comment": "Exceptions à l'audit npm bloquant, lues par scripts/github/audit.mjs. Chaque entrée est justifiée, rattachée à un ticket ouvert et expire au plus tard 92 jours après sa création : passé sa date, l'avis redevient bloquant. Tout autre avis high/critical reste bloquant. Aucune exception en cours : celle de picomatch (GHSA-fc5q-39xc-vjpf, #236) est supprimée, GitHub ayant retiré cet avis le 2026-11-18.",
+  "advisories": []
 }

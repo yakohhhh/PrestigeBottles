@@ -204,7 +204,7 @@ export interface ScanData {
   identifiedBy?: 'code-barres' | 'etiquette';
   /** Nom du produit tel que publié par Open Food Facts. */
   productName?: string | null;
-  /** Spiritueux reconnu par le code-barres : hors périmètre du site. */
+  /** Spiritueux reconnu par le code-barres ou lu sur l'étiquette : hors périmètre du site. */
   outOfScope?: boolean;
 }
 

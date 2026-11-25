@@ -195,6 +195,8 @@ export function mapSourceRow(row: Row): MarketSourceStatus {
     access: String(row.access),
     homepage: str(row.homepage),
     licenseNote: String(row.license_note ?? ''),
+    // Jamais stockée en base : toujours celle du registre.
+    attribution: sourceDefinition(String(row.id))?.attribution ?? null,
     requiredEnv,
     configured: isEnvConfigured(requiredEnv),
     enabled: row.enabled !== false,
@@ -203,6 +205,24 @@ export function mapSourceRow(row: Row): MarketSourceStatus {
     lastError: str(row.last_error),
     observationsCount: num(row.observations_count) ?? 0,
   };
+}
+
+/**
+ * Erreur de source montrée au public (#253) : un code ou un libellé générique,
+ * jamais le message brut (adresse de flux, variables). Le détail reste à l'admin.
+ */
+export function publicSourceError(error: string | null): string | null {
+  if (!error) return null;
+  const http = /\bHTTP (\d{3})\b/.exec(error);
+  if (http) return `HTTP ${http[1]}`;
+  if (/délai dépassé|budget de temps/i.test(error)) return 'délai dépassé';
+  if (/erreur réseau/i.test(error)) return 'erreur réseau';
+  if (/non configurée/i.test(error)) return 'non configurée';
+  return 'erreur de synchronisation';
+}
+
+export function publicSourceStatus(source: MarketSourceStatus): MarketSourceStatus {
+  return { ...source, lastError: publicSourceError(source.lastError) };
 }
 
 export function mapSyncRun(row: Row): SyncRunSummary {

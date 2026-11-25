@@ -8,13 +8,14 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
 import { DataNotice, EmptyState } from "@/components/dashboard/template-state";
+import { SourceAttribution } from "@/components/source-attribution";
 import {
   PLACEHOLDER,
   formatDateTime,
   formatNumber,
   formatRelativeTime,
 } from "@/components/dashboard/format";
-import { useMarketOverview, useMarketSources, useSyncRuns } from "@/lib/realtime";
+import { useMarketOverview, useMarketSourceDetails, useSyncRuns } from "@/lib/realtime";
 import {
   ApiError,
   importMarketData,
@@ -173,7 +174,8 @@ function RejectionReasons({ reasons }: { reasons: Record<string, number> }) {
 export default function AdminSourcesPage() {
   const now = useNow();
   const overview = useMarketOverview();
-  const sourcesQuery = useMarketSources();
+  // Détail des erreurs réservé à l'admin (#253) ; la liste publique ne garde qu'un libellé.
+  const sourcesQuery = useMarketSourceDetails();
   const runsQuery = useSyncRuns();
 
   const sources = useMemo(
@@ -478,6 +480,7 @@ function SourceItem({
       )}
 
       {source.licenseNote && <p className="text-xs leading-relaxed text-slate">{source.licenseNote}</p>}
+      {source.attribution && <SourceAttribution attribution={source.attribution} />}
     </li>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildDecisionCorpus, measureCorpus } from './testing/decision-corpus';
+import { buildDecisionCorpus, decideText, measureCorpus } from './testing/decision-corpus';
 
 /**
  * Mesure du calibrage provisoire (#209) sur le corpus synthétique : part de
@@ -36,6 +36,24 @@ describe('corpus synthétique de décision', () => {
       expect(measure.rightWineProposed).toBe(measure.total);
     }
   });
+
+  it('les spiritueux s’abstiennent, hors périmètre (#255)', () => {
+    const spirits = samples.filter((s) => s.family === 'spiritueux');
+    expect(spirits.length).toBeGreaterThanOrEqual(15);
+    for (const sample of spirits) {
+      const result = decideText(sample.text);
+      expect(result.decision, sample.id).toMatchObject({ outcome: "s'abstenir", code: 'hors-perimetre' });
+      expect(result.outOfScope, sample.id).toBe(true);
+    }
+  });
+
+  it('aucun vin du corpus n’est pris pour un spiritueux', () => {
+    const wrong = samples
+      .filter((s) => s.family !== 'spiritueux')
+      .filter((s) => decideText(s.text).outOfScope)
+      .map((s) => s.id);
+    expect(wrong).toEqual([]);
+  }, 60_000);
 
   it('avec erreurs OCR, le bon vin reste le plus souvent proposé', () => {
     expect(family('bruit-10').rightWineProposed / family('bruit-10').total).toBeGreaterThanOrEqual(0.8);

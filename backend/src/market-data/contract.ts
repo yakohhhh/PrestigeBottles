@@ -257,6 +257,30 @@ export interface MarketIndexSeries {
 }
 
 /**
+ * Mention exigée par la licence d'une source, à afficher là où ses données
+ * sont montrées (pas seulement dans la documentation).
+ */
+export interface SourceAttribution {
+  /** Texte affiché tel quel. */
+  text: string;
+  /** Page de la source. */
+  url: string;
+  /** Texte de la licence. */
+  licenseUrl: string;
+}
+
+/**
+ * Attribution de la base LWIN (licence CC BY 4.0, #274). Texte repris à
+ * l'identique dans `docs/market-data.md` (section LWIN) : la synchro LWIN ne
+ * s'active en production (`LWIN_CSV_URL`) qu'une fois cette mention en ligne.
+ */
+export const LWIN_ATTRIBUTION: SourceAttribution = {
+  text: 'Identifiants LWIN et données descriptives : base LWIN de Liv-ex Ltd (liv-ex.com/lwin), licence CC BY 4.0 ; données adaptées par Prestige Bottles',
+  url: 'https://www.liv-ex.com/lwin/',
+  licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+};
+
+/**
  * Nombre minimal de vins cotés (synthèses éligibles fondées sur des ventes
  * conclues) pour publier un indice (#252) : une moyenne de une ou deux cotes
  * n'est pas un indice. Même seuil dans `refresh_market_indices()` et
@@ -281,6 +305,8 @@ export interface MarketSourceStatus {
   access: string;
   homepage: string | null;
   licenseNote: string;
+  /** Attribution exigée par la licence (registre des sources), null si aucune. */
+  attribution: SourceAttribution | null;
   /** Noms des variables d'environnement attendues (jamais leurs valeurs). */
   requiredEnv: string[];
   /** Identifiants présents côté serveur. */

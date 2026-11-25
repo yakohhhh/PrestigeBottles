@@ -15,6 +15,7 @@ import { BottleLookupDto } from '@/backend/src/market-data/dto/bottle-lookup.dto
 import { ImportRequestDto, TriggerSyncDto } from '@/backend/src/market-data/dto/market-admin.dto';
 import { ListAuctionsQueryDto, ListMarketWinesQueryDto, ListSyncRunsQueryDto } from '@/backend/src/market-data/dto/market-query.dto';
 import { toWineProfileRequest, WineProfileQueryDto } from '@/backend/src/market-data/dto/wine-profile.dto';
+import { publicSourceStatus } from '@/backend/src/market-data/market-query.service';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -76,8 +77,17 @@ export async function handleMarketRoute(request: NextRequest, path: string, user
     startMarketAutoSync(services, { origin: 'next' });
 
     if (method === 'GET') {
-      if (route === 'overview') return apiJson(await services.query.overview());
-      if (route === 'sources') return apiJson(await services.query.sources());
+      // Public : erreurs de source réduites à un libellé générique (#253).
+      if (route === 'overview') {
+        const overview = await services.query.overview();
+        return apiJson({ ...overview, sources: overview.sources.map(publicSourceStatus) });
+      }
+      if (route === 'sources') return apiJson((await services.query.sources()).map(publicSourceStatus));
+      if (route === 'sources/details') {
+        const denied = requireAdmin();
+        if (denied) return denied;
+        return apiJson(await services.query.sources());
+      }
       if (route === 'wines') {
         const query = await validateDto(ListMarketWinesQueryDto, searchParams(request));
         return apiJson(await services.query.listWines(query));
