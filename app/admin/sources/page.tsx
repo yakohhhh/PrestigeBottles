@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
 import { DataNotice, EmptyState } from "@/components/dashboard/template-state";
+import { SourceAttribution } from "@/components/source-attribution";
 import {
   PLACEHOLDER,
   formatDateTime,
@@ -479,6 +480,7 @@ function SourceItem({
       )}
 
       {source.licenseNote && <p className="text-xs leading-relaxed text-slate">{source.licenseNote}</p>}
+      {source.attribution && <SourceAttribution attribution={source.attribution} />}
     </li>
   );
 }

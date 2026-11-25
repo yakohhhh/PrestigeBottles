@@ -310,6 +310,18 @@ describe('OcrService — identification sur le référentiel et décision (#209)
     expect(estimate).not.toHaveBeenCalled();
   });
 
+  it('spiritueux lu sur l’étiquette, sans code-barres : s’abstenir, hors périmètre, aucune cote (#255)', async () => {
+    const { market, estimate } = stubMarket(100);
+    const { scanData, valuation } = await ocrWithText(market, 'COGNAC HENNESSY XO 40% VOL').scanLabel(await photoWithGps());
+    expect(scanData.outOfScope).toBe(true);
+    expect(scanData.identifiedBy).toBe('etiquette');
+    expect(scanData.decision).toMatchObject({ outcome: "s'abstenir", code: 'hors-perimetre' });
+    expect(scanData.decision?.reason).toContain('Spiritueux : hors périmètre');
+    expect(scanData.wineId).toBeNull();
+    expect(estimate).not.toHaveBeenCalled();
+    expect(valuation.estimatedMid ?? null).toBeNull();
+  });
+
   it('« Contiene Sulfitos » seul : s’abstenir, rien de pré-rempli, aucune cote', async () => {
     const { market, estimate } = stubMarket(100);
     const { scanData, valuation } = await ocrWithText(market, 'CONTIENE SULFITOS\nProducto de España').scanLabel(await photoWithGps());

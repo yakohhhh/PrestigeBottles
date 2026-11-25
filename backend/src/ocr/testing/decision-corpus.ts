@@ -105,6 +105,26 @@ const OTHER_CUVEES: [string[], string][] = [
   [['CVNE', 'MONOPOLE'], 'Rioja'],
 ];
 
+/** Étiquettes de spiritueux (noms de marque inventés sauf l'exemple de #255). */
+export const SPIRIT_LABELS: readonly (readonly string[])[] = [
+  ['COGNAC HENNESSY XO', '40% VOL'],
+  ['FINE CHAMPAGNE', 'COGNAC', 'MAISON EXEMPLE', 'V.S.O.P.'],
+  ['BAS-ARMAGNAC', 'DOMAINE DU LAC', 'HORS D\'ÂGE', '70 cl 42% vol'],
+  ['SINGLE MALT SCOTCH WHISKY', 'AGED 12 YEARS', '70cl 43% vol'],
+  ['KENTUCKY STRAIGHT BOURBON WHISKEY', '90 PROOF'],
+  ['RHUM AGRICOLE', 'MARTINIQUE', '50% vol'],
+  ['RON AÑEJO', 'RESERVA ESPECIAL', 'Producto de España'],
+  ['LONDON DRY GIN', '70 cl'],
+  ['VODKA', 'TRIPLE DISTILLED'],
+  ['BRANDY DE JEREZ', 'SOLERA GRAN RESERVA'],
+  ['ORUJO DE GALICIA', 'Aguardiente de orujo'],
+  ['PACHARÁN NAVARRO', '25% vol'],
+  ['CALVADOS PAYS D\'AUGE', '15 ANS'],
+  ['EAU-DE-VIE DE POIRE WILLIAMS', '40 % vol'],
+  ['XO', 'GRANDE RÉSERVE', '70 cl', 'Alc. 40 % by vol'],
+  ['TEQUILA AÑEJO', '100% AGAVE', '38% vol'],
+];
+
 export function buildDecisionCorpus(seed = 20261112): CorpusSample[] {
   const random = rng(seed);
   const samples: CorpusSample[] = [];
@@ -170,6 +190,11 @@ export function buildDecisionCorpus(seed = 20261112): CorpusSample[] {
   for (const [name, appellation] of COMPOUND_NAMES) {
     samples.push({ id: `compose:${name}`, family: 'negatif-compose', text: [name.toUpperCase(), appellation, '2015', ...LEGAL_FR].join('\n'), truth: null });
     samples.push({ id: `compose-sans-appellation:${name}`, family: 'negatif-compose', text: [name.toUpperCase(), '2015'].join('\n'), truth: null });
+  }
+
+  // Spiritueux (#255) : lexique, titre alcoométrique seul, vocabulaire espagnol.
+  for (const lines of SPIRIT_LABELS) {
+    samples.push({ id: `spiritueux:${lines.join(' ')}`, family: 'spiritueux', text: lines.join('\n'), truth: null });
   }
 
   for (const [lines, appellation] of OTHER_CUVEES) {

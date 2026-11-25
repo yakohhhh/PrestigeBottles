@@ -9,7 +9,8 @@ et propose une fiche à vérifier avant l'ajout en cave. Code : `backend/src/ocr
    appliquée aux pixels, image bornée à 3 000 px, réencodée en JPEG **sans
    aucune métadonnée** (EXIF dont GPS, XMP, IPTC, profil ICC). Seule cette
    image normalisée est transmise à l'OCR, au lecteur de code-barres et à
-   Ollama. Un fichier illisible est refusé (400).
+   Ollama. Un fichier illisible est refusé (400). Les photos HEIC sont
+   décodées à part (voir [Photos](#photos--heic-et-poids-255)).
 2. **Code-barres** (`barcode.ts`) : EAN-13, EAN-8, UPC, jusqu'à 12 variantes
    (rotations × tailles). Les avertissements « aucun code trouvé » de
    `@zxing/library` 0.23 sont écartés autour du seul décodage (#224) ; les
@@ -22,6 +23,41 @@ et propose une fiche à vérifier avant l'ajout en cave. Code : `backend/src/ocr
    vieillissement, contenance.
 5. **Cote** : ventes comparables conclues uniquement (voir
    [valorisation](valuation.md)), ajustée au format lu.
+
+## Photos : HEIC et poids (#255)
+
+**Dans le navigateur, avant l'envoi** (`lib/scan/prepare-image.ts`) : une
+photo de plus de 2 000 px ou de plus de 1,5 Mo est redessinée en JPEG,
+2 000 px au plus sur son plus grand côté, qualité abaissée par paliers
+(0,85 → 0,55) jusqu'à passer sous 1,5 Mo. En production, le site tourne sur
+des fonctions Vercel, qui refusent toute requête de plus de 4,5 Mo avec un
+message en anglais (« Payload Too Large ») avant même d'atteindre le code :
+la réduction ne peut se faire que dans le navigateur. Au-delà de 4 Mo après
+réduction, la photo est refusée avec un message en français ; un refus 413
+du serveur ou de la plateforme est lui aussi traduit (`scanLabel`,
+`lib/api.ts`).
+
+**HEIC (photos iPhone « Haute efficacité »)** :
+
+- Safari sait lire le HEIC : la photo est convertie en JPEG dans le
+  navigateur, comme les autres.
+- Chrome et Firefox ne le savent pas : la photo est envoyée telle quelle
+  (type `image/heic` forcé, Chrome n'en donne aucun sous Windows ou Linux),
+  à condition de peser 4 Mo au plus ; sinon un message demande de régler
+  l'iPhone sur « Le plus compatible » (Réglages > Appareil photo > Formats).
+- Côté serveur, le sharp précompilé lit l'en-tête HEIF mais ne décode pas le
+  HEVC (« Support for this compression format has not been built in ») :
+  `normalizeScanImage` décode alors la photo avec libheif en WebAssembly
+  (`heic-decode`), taille vérifiée avant le décodage (40 Mpx au plus), puis
+  suit le même chemin. Un HEIC illisible donne le même message « Le plus
+  compatible ».
+- La conversion n'est pas faite dans le navigateur avec une bibliothèque
+  (heic2any, heic-to) : la CSP n'autorise pas le WebAssembly dans les pages
+  (`script-src 'self'`), et la bibliothèque pèserait plus de 1 Mo.
+
+Test : `__tests__/scan-heic.test.ts`, sur une étiquette encodée en HEVC
+(`__tests__/fixtures/scan/etiquette-rioja.heic`, libheif + x265, le codec
+des iPhone).
 
 ## Moteurs de lecture
 
@@ -119,7 +155,19 @@ Chaque scan rend une décision et sa raison, affichées avant l'ajout
 | --- | --- | --- |
 | **confirmer** | cuvée lue exactement avec une preuve (libellé fort, producteur ou appellation compatible), ou code-barres de l'index local | calculée sur ce vin (id du référentiel) |
 | **corriger** | producteur multi-cuvées (« Vega Sicilia » → 3 cuvées proposées), cuvée ambiguë, appellation contraire, nom court sans preuve, code-barres contredit par l'étiquette | aucune avant le choix de l'utilisateur |
-| **s'abstenir** | mentions légales seules (« Contiene Sulfitos »), texte illisible, OCR indisponible, spiritueux | aucune |
+| **s'abstenir** | mentions légales seules (« Contiene Sulfitos »), texte illisible, OCR indisponible, spiritueux (code-barres ou étiquette) | aucune |
+
+**Spiritueux (#255)** : refusés au code-barres (Open Food Facts) comme à
+l'étiquette (`spiritOnLabel`, `shared/eligibility.ts`). Sur le texte lu, deux
+indices : un titre alcoométrique d'au moins 23 % vol (« 40 % vol »,
+« 43° vol », « Alc. 40 % by vol », « 80 proof » ; les vins mutés plafonnent à
+22 %) ou un mot du lexique (cognac, armagnac, whisky, bourbon, rhum, ron, gin,
+vodka, brandy, calvados, eau-de-vie, orujo, pacharán…). Un mot du lexique à
+côté d'un titre de vin (« porto… brandy… 20 % vol ») ne suffit pas, et rien
+n'est refusé quand une cuvée du référentiel est lue exactement. Décision
+« s'abstenir », code `hors-perimetre`, motif « Spiritueux : hors périmètre
+(… lu sur l'étiquette) » ; `scanData.outOfScope` bloque l'ajout dans la
+fenêtre de scan, même après saisie manuelle.
 
 La bouteille n'est enregistrée qu'après validation dans le formulaire ;
 l'ajout direct `/scan-and-add` a été retiré. La décision, sa raison, le vin
@@ -148,6 +196,10 @@ généré de façon déterministe depuis le référentiel
 | producteurs inventés | 16 | 0 | 16 | 0 | 0 | — |
 | noms composés hors référentiel | 16 | 0 | 16 | 0 | 0 | — |
 | autre cuvée d'un producteur connu | 8 | 0 | 8 | 0 | 0 | — |
+
+Famille ajoutée le 24/11/2026 (#255) : 16 étiquettes de **spiritueux**,
+toutes « s'abstenir » (`hors-perimetre`), et aucun des autres textes du
+corpus pris pour un spiritueux.
 
 Objectif fixé : au plus 2 % de mauvais vins parmi les « confirmer » ;
 mesuré : 0 sur 652. Ce corpus est synthétique : les erreurs OCR y sont
