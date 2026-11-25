@@ -8,6 +8,7 @@ import {
   fetchBottles,
   fetchListings,
   fetchMarketOverview,
+  fetchMarketSourceDetails,
   fetchMarketSources,
   fetchMarketWine,
   fetchMarketWines,
@@ -214,6 +215,19 @@ export function useMarketSources() {
     tables: [{ table: 'market_sources' }],
     topics: ['market-sync'],
     pollMs: MARKET_POLL_MS,
+  });
+}
+
+/** Administration : sources avec l'erreur complète, réservée à l'admin (#253). */
+export function useMarketSourceDetails() {
+  return useLiveQuery({
+    privateData: true,
+    key: 'market-source-details',
+    fetcher: fetchMarketSourceDetails,
+    tables: [{ table: 'market_sources' }],
+    topics: ['market-sync'],
+    pollMs: 15_000,
+    debounceMs: 500,
   });
 }
 

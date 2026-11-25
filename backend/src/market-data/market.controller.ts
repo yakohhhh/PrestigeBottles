@@ -22,6 +22,7 @@ import { ImportRequestDto, TriggerSyncDto } from './dto/market-admin.dto';
 import { ListAuctionsQueryDto, ListMarketWinesQueryDto, ListSyncRunsQueryDto } from './dto/market-query.dto';
 import { toWineProfileRequest, WineProfileQueryDto } from './dto/wine-profile.dto';
 import { MARKET_DATA_SERVICES } from './market-data.tokens';
+import { publicSourceStatus } from './market-query.service';
 
 /**
  * Données de marché (contrat `market-data/contract.ts`) : lecture publique,
@@ -33,8 +34,9 @@ export class MarketController {
   constructor(@Inject(MARKET_DATA_SERVICES) private readonly services: MarketDataServices) {}
 
   @Get('overview')
-  overview(): Promise<MarketOverview> {
-    return this.services.query.overview();
+  async overview(): Promise<MarketOverview> {
+    const overview = await this.services.query.overview();
+    return { ...overview, sources: overview.sources.map(publicSourceStatus) };
   }
 
   @Get('wines')
@@ -53,7 +55,15 @@ export class MarketController {
   }
 
   @Get('sources')
-  sources(): Promise<MarketSourceStatus[]> {
+  async sources(): Promise<MarketSourceStatus[]> {
+    return (await this.services.query.sources()).map(publicSourceStatus);
+  }
+
+  /** Administration : sources avec le message d'erreur complet (#253). */
+  @Get('sources/details')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin')
+  sourceDetails(): Promise<MarketSourceStatus[]> {
     return this.services.query.sources();
   }
 
