@@ -86,10 +86,11 @@ test("l'outil refuse une ligne dont l'hôte n'a pas de fiche de légalité « au
 
 test('une fiche « autorisé » de plus de 12 mois ne laisse plus rien entrer', () => {
   const ws = workspace([lot()]);
-  assert.equal(ws.run('--jour', '2027-11-12').status, 0);
+  // Fiche bonhams relue par une personne le 2026-11-27 (#263) : 12 mois, jusqu'au 2027-11-26 inclus.
+  assert.equal(ws.run('--jour', '2027-11-27').status, 0);
   const report = ws.read('rapport.json');
   assert.equal(report.ajoutees, 0);
-  assert.match(ws.read('rejets.json').collecte[0].reason, /fiche bonhams revue le 2026-11-12, plus de 12 mois/);
+  assert.match(ws.read('rejets.json').collecte[0].reason, /fiche bonhams revue le 2026-11-27, plus de 12 mois/);
   // Les lignes existantes de ces sites seraient retirées à l'écriture.
   assert.equal(report.total, 0);
   assert.equal(report.retireesLegalite, report.existantesAvant);
@@ -234,8 +235,10 @@ test('chaque dossier versionné de donnees/collectes a ses artefacts, sans citat
     assert.equal(report.ventesConclues + report.prixDeDetail, report.total);
     assert.ok(JSON.parse(readFileSync(join(dir, 'durees.json'), 'utf8')).outil.length >= 4);
   }
-  // 2026-11 : régénéré par l'outil, vérification laissée à signer.
-  assert.equal(JSON.parse(readFileSync(join(base, '2026-11/verification.json'), 'utf8')).statut, 'à signer');
+  // 2026-11 : régénéré par l'outil, vérification signée par une personne le 2026-11-27 (#263) : 6 lignes confirmées.
+  const novembre = JSON.parse(readFileSync(join(base, '2026-11/verification.json'), 'utf8'));
+  assert.deepEqual([novembre.statut, novembre.verificateur, novembre.date], ['signé', 'Paul Bast (paullz57)', '2026-11-27']);
+  assert.ok(novembre.lignes.length === 6 && novembre.lignes.every((ligne) => ligne.verdict === 'confirmé'));
   // Retrait de Waddington's (fiche « à demander », revue de #225) : 90 lignes retirées, aucune ajoutée, plus aucune cote.
   const retrait = JSON.parse(readFileSync(join(base, '2026-11/retrait-waddingtons/rapport.json'), 'utf8'));
   assert.deepEqual([retrait.existantesAvant, retrait.retireesLegalite, retrait.ajoutees, retrait.total, retrait.cotes], [257, 90, 0, 167, 0]);

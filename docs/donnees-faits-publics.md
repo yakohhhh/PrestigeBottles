@@ -608,9 +608,10 @@ après 90 jours : la veille mensuelle les relève de nouveau.
 l'outil à partir du relevé du 2026-11-01 (#187 : 7 prix de monopoles, rejoués
 sur le jeu qui le précédait) avec les règles et les fiches du 2026-11-12 :
 6 lignes retenues (Vinmonopolet), 1 refusée (Systembolaget), 288 lignes
-existantes retirées pour légalité, 257 au total. La vérification de ce relevé
-avait été faite par un agent, jamais relue : `verification.json` est laissé
-**à signer**, et les durées humaines sont inconnues (`null`).
+existantes retirées pour légalité, 257 au total. La vérification de ce relevé,
+d'abord faite par un agent, a été relue et **signée** le 2026-11-27 par
+Paul Bast (paullz57, #263) : les 6 lignes sont confirmées sur leur page
+(`verification.json`) ; les durées humaines restent inconnues (`null`).
 
 **2026-11-23, retrait de Waddington's** (fiche passée `à demander`, revue de
 #225) : passage de l'outil sans collecte,
