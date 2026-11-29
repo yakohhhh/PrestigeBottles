@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "main": "index.ts",
   "scripts": {
-    "dev": "npm --prefix .. run mobile",
+    "dev": "node scripts/dev.mjs",
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",

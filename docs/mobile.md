@@ -25,8 +25,12 @@ Depuis `mobile/` :
 npm run dev
 ```
 
-(ou `npm run mobile` à la racine) lance ensemble le site (port 3000), le
-backend (port 3001) et Expo, qui affiche le QR code. Il faut Expo Go pour le
+(ou `npm run mobile` à la racine) lance le site (port 3000) et le backend
+(port 3001) en arrière-plan, et Expo au premier plan, qui affiche le QR code et
+ses raccourcis. Les journaux du site et du backend vont dans
+`mobile/.expo/serveurs.log` (leurs dernières lignes s'affichent s'ils
+s'arrêtent) ; Ctrl+C arrête tout. Expo n'est pas lancé derrière `concurrently` :
+sa sortie n'y est pas un terminal, et il n'affiche alors aucun QR code. Il faut Expo Go pour le
 SDK 58 (la version actuelle des stores). `npx expo start` seul ne lance que
 l'application, sans backend. Sur un téléphone
 (Expo Go) du même réseau, l'application joint le site par l'adresse du
