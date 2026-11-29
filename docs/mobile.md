@@ -32,10 +32,17 @@ ses raccourcis. Les journaux du site et du backend vont dans
 s'arrêtent) ; Ctrl+C arrête tout. Expo n'est pas lancé derrière `concurrently` :
 sa sortie n'y est pas un terminal, et il n'affiche alors aucun QR code. Il faut Expo Go pour le
 SDK 58 (la version actuelle des stores). `npx expo start` seul ne lance que
-l'application, sans backend. Sur un téléphone
-(Expo Go) du même réseau, l'application joint le site par l'adresse du
-serveur Metro : `http://<IP de la machine>:3000/backend-api`. L'émulateur
-Android passe par `10.0.2.2`. Pour viser un autre serveur (production,
+l'application, sans backend. L'application joint
+l'API par Metro lui-même (`http://<IP de la machine>:8081/backend-api`),
+qui la relaie vers le site local (`metro.config.js`) : un seul port à joindre.
+Si Expo Go affiche « offline » (Wi-Fi qui isole les appareils, pare-feu, VPN),
+passer par le tunnel d'Expo, qui sert aussi l'API, en HTTPS :
+
+```bash
+npm run dev -- --tunnel
+```
+
+L'émulateur Android passe par `10.0.2.2`. Pour viser un autre serveur (production,
 préproduction), définir l'adresse au build :
 
 ```bash
