@@ -49,6 +49,18 @@ Le service email intégré de Supabase est restreint et limité : configurer un
 [SMTP dédié](https://supabase.com/docs/guides/auth/auth-smtp) avant d'ouvrir
 l'inscription à tous les utilisateurs.
 
+## Application mobile : jeton Bearer et rafraîchissement
+
+L'application mobile n'a pas de cookie : elle envoie le jeton d'accès dans
+`Authorization: Bearer` (le proxy `/backend-api` le relaie tel quel) et le
+garde dans le trousseau du téléphone. `POST /api/auth/refresh`
+(`{ "refreshToken": "…" }`, Nest et backend embarqué, 10 par minute et par IP)
+échange le jeton de rafraîchissement Supabase contre une nouvelle session. Un
+jeton révoqué, expiré ou déjà utilisé donne 401 « Session expirée :
+reconnectez-vous », sans détail du fournisseur. Sans Supabase, la route répond
+401 : le JWT local dure 7 jours. Le site n'utilise pas cette route : ses cookies
+sont renouvelés par `proxy.ts`. Voir [l'application mobile](mobile.md).
+
 ## Mot de passe oublié (#24)
 
 `/forgot-password` envoie un lien de réinitialisation (`resetPasswordForEmail`,

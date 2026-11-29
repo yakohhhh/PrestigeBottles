@@ -69,6 +69,27 @@ export class AuthService {
     }
   }
 
+  /**
+   * Prolonge une session de l'application mobile (jeton Bearer) à partir de son
+   * jeton de rafraîchissement Supabase. Le navigateur n'en a pas besoin : ses
+   * cookies sont renouvelés par `proxy.ts`. Sans Supabase, le JWT local dure
+   * 7 jours et ne se rafraîchit pas : reconnexion.
+   */
+  async refresh(refreshToken: string): Promise<AuthResult> {
+    if (!usesSupabaseAuth()) {
+      throw new UnauthorizedException('Session expirée : reconnectez-vous');
+    }
+    const { data, error } = await supabaseClient().auth.refreshSession({ refresh_token: refreshToken });
+    // Jeton révoqué, déjà utilisé ou expiré : reconnexion, sans détail du fournisseur.
+    if (error && error.status !== undefined && error.status >= 400 && error.status < 500 && error.status !== 429) {
+      throw new UnauthorizedException('Session expirée : reconnectez-vous');
+    }
+    assertSupabaseSuccess(error);
+    if (!data.session || !data.user) throw new UnauthorizedException('Session expirée : reconnectez-vous');
+    return { accessToken: data.session.access_token, refreshToken: data.session.refresh_token,
+      expiresAt: data.session.expires_at, user: supabaseUser(data.user) };
+  }
+
   /** Ré-émet un jeton pour un utilisateur (après mise à jour du profil, #25). */
   issueForUser(userId: string): AuthResult {
     const user = this.usersService.findById(userId);

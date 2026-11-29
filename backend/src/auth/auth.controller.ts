@@ -4,6 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
+import { RefreshSessionDto } from './dto/refresh-session.dto';
 import { RegisterDto } from './dto/register.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { AuthenticatedRequest, JwtAuthGuard, SESSION_COOKIE_NAME, extractToken } from './jwt-auth.guard';
@@ -38,6 +39,14 @@ export class AuthController {
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   async login(@Body() dto: LoginDto, @Ip() ip: string) {
     return this.authService.login(dto.email, dto.password, ip ?? 'unknown');
+  }
+
+  /** Rafraîchissement d'une session Bearer (application mobile). */
+  @Post('refresh')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async refresh(@Body() dto: RefreshSessionDto) {
+    return this.authService.refresh(dto.refreshToken);
   }
 
   /** Limites renforcées : 3 inscriptions / minute / IP. */

@@ -1,39 +1,44 @@
 import React from 'react';
-import { Platform } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Feather } from '@expo/vector-icons';
 import { colors, typography, spacing } from '../design-system/tokens';
-import {
-  TAB_BAR_HEIGHT,
-  TAB_BAR_PADDING_BOTTOM,
-  TAB_BAR_PADDING_TOP,
-} from '../design-system/platform';
+import { TAB_BAR_HEIGHT, TAB_BAR_PADDING_BOTTOM, TAB_BAR_PADDING_TOP } from '../design-system/platform';
+import { useSession } from '../services';
 
-// Screens
+import { LoginScreen } from '../screens/auth/LoginScreen';
+import { RegisterScreen } from '../screens/auth/RegisterScreen';
 import { DashboardScreen } from '../screens/dashboard/DashboardScreen';
 import { CaveScreen } from '../screens/bottles/CaveScreen';
 import { BottleDetailScreen } from '../screens/bottles/BottleDetailScreen';
 import { ScannerScreen } from '../screens/scanner/ScannerScreen';
-import { MarketplaceScreen } from '../screens/marketplace/MarketplaceScreen';
-import { SuccessionScreen } from '../screens/succession/SuccessionScreen';
+import { MarketScreen } from '../screens/market/MarketScreen';
+import { MarketWineScreen } from '../screens/market/MarketWineScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
-import { NotaireScreen } from '../screens/notaire/NotaireScreen';
+import { RecommendationsScreen } from '../screens/insights/RecommendationsScreen';
+import { ReportsScreen } from '../screens/reports/ReportsScreen';
 
 // ---------------------------------------------------------------------------
 // Navigator types
 // ---------------------------------------------------------------------------
 
+export type AuthStackParamList = { Login: undefined; Register: undefined };
+
 export type DashboardStackParamList = {
   Dashboard: undefined;
   BottleDetail: { bottleId: string };
-  Succession: undefined;
-  Notaire: undefined;
+  Recommandations: undefined;
+  Reports: undefined;
 };
 
-export type CaveStackParamList = {
-  Cave: undefined;
+export type CaveStackParamList = { Cave: undefined; BottleDetail: { bottleId: string } };
+export type MarketStackParamList = { Market: undefined; MarketWine: { wineVintageId: string; title?: string } };
+export type ProfileStackParamList = {
+  Profile: undefined;
+  Recommandations: undefined;
+  Reports: undefined;
   BottleDetail: { bottleId: string };
 };
 
@@ -41,59 +46,70 @@ export type MainTabParamList = {
   DashboardTab: undefined;
   CaveTab: undefined;
   ScanTab: undefined;
-  MarketplaceTab: undefined;
+  MarketTab: undefined;
   ProfileTab: undefined;
 };
 
-// ---------------------------------------------------------------------------
-// Navigator instances
-// ---------------------------------------------------------------------------
-
+const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 const DashboardStack = createNativeStackNavigator<DashboardStackParamList>();
 const CaveStack = createNativeStackNavigator<CaveStackParamList>();
+const MarketStack = createNativeStackNavigator<MarketStackParamList>();
+const ProfileStack = createNativeStackNavigator<ProfileStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
-// ---------------------------------------------------------------------------
-// Dashboard stack
-// ---------------------------------------------------------------------------
+const stackOptions = { headerShown: false, animation: Platform.OS === 'ios' ? 'default' : 'slide_from_right' } as const;
+
+// Les écrans reçoivent `navigation` et `route` : leurs types de props sont volontairement souples.
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const screen = (component: React.ComponentType<any>) => component as React.ComponentType<any>;
 
 function DashboardNavigator() {
   return (
-    <DashboardStack.Navigator
-      screenOptions={{
-        headerShown: false,
-        animation: Platform.OS === 'ios' ? 'default' : 'slide_from_right',
-      }}
-    >
-      <DashboardStack.Screen name="Dashboard" component={DashboardScreen} />
-      <DashboardStack.Screen name="BottleDetail" component={BottleDetailScreen} />
-      <DashboardStack.Screen name="Succession" component={SuccessionScreen} />
-      <DashboardStack.Screen name="Notaire" component={NotaireScreen} />
+    <DashboardStack.Navigator screenOptions={stackOptions}>
+      <DashboardStack.Screen name="Dashboard" component={screen(DashboardScreen)} />
+      <DashboardStack.Screen name="BottleDetail" component={screen(BottleDetailScreen)} />
+      <DashboardStack.Screen name="Recommandations" component={screen(RecommendationsScreen)} />
+      <DashboardStack.Screen name="Reports" component={screen(ReportsScreen)} />
     </DashboardStack.Navigator>
   );
 }
 
-// ---------------------------------------------------------------------------
-// Cave stack
-// ---------------------------------------------------------------------------
-
 function CaveNavigator() {
   return (
-    <CaveStack.Navigator
-      screenOptions={{
-        headerShown: false,
-        animation: Platform.OS === 'ios' ? 'default' : 'slide_from_right',
-      }}
-    >
-      <CaveStack.Screen name="Cave" component={CaveScreen} />
-      <CaveStack.Screen name="BottleDetail" component={BottleDetailScreen} />
+    <CaveStack.Navigator screenOptions={stackOptions}>
+      <CaveStack.Screen name="Cave" component={screen(CaveScreen)} />
+      <CaveStack.Screen name="BottleDetail" component={screen(BottleDetailScreen)} />
     </CaveStack.Navigator>
   );
 }
 
-// ---------------------------------------------------------------------------
-// Main tabs
-// ---------------------------------------------------------------------------
+function MarketNavigator() {
+  return (
+    <MarketStack.Navigator screenOptions={stackOptions}>
+      <MarketStack.Screen name="Market" component={screen(MarketScreen)} />
+      <MarketStack.Screen name="MarketWine" component={screen(MarketWineScreen)} />
+    </MarketStack.Navigator>
+  );
+}
+
+function ProfileNavigator() {
+  return (
+    <ProfileStack.Navigator screenOptions={stackOptions}>
+      <ProfileStack.Screen name="Profile" component={screen(ProfileScreen)} />
+      <ProfileStack.Screen name="Recommandations" component={screen(RecommendationsScreen)} />
+      <ProfileStack.Screen name="Reports" component={screen(ReportsScreen)} />
+      <ProfileStack.Screen name="BottleDetail" component={screen(BottleDetailScreen)} />
+    </ProfileStack.Navigator>
+  );
+}
+
+const TAB_ICONS: Record<keyof MainTabParamList, keyof typeof Feather.glyphMap> = {
+  DashboardTab: 'home',
+  CaveTab: 'grid',
+  ScanTab: 'camera',
+  MarketTab: 'bar-chart-2',
+  ProfileTab: 'user',
+};
 
 function MainTabs() {
   return (
@@ -117,74 +133,40 @@ function MainTabs() {
           letterSpacing: 0.3,
           marginTop: Platform.OS === 'android' ? spacing.xxs : 0,
         },
-        tabBarIconStyle: {
-          marginBottom: Platform.OS === 'android' ? -spacing.xxs : 0,
-        },
-        tabBarIcon: ({ color }) => {
-          let iconName: keyof typeof Feather.glyphMap = 'home';
-
-          switch (route.name) {
-            case 'DashboardTab':
-              iconName = 'home';
-              break;
-            case 'CaveTab':
-              iconName = 'grid';
-              break;
-            case 'ScanTab':
-              iconName = 'camera';
-              break;
-            case 'MarketplaceTab':
-              iconName = 'shopping-bag';
-              break;
-            case 'ProfileTab':
-              iconName = 'user';
-              break;
-          }
-
-          return <Feather name={iconName} size={20} color={color} />;
-        },
+        tabBarIcon: ({ color }) => <Feather name={TAB_ICONS[route.name]} size={20} color={color} />,
       })}
     >
-      <Tab.Screen
-        name="DashboardTab"
-        component={DashboardNavigator}
-        options={{ tabBarLabel: 'Accueil' }}
-      />
-      <Tab.Screen
-        name="CaveTab"
-        component={CaveNavigator}
-        options={{ tabBarLabel: 'Cave' }}
-      />
-      <Tab.Screen
-        name="ScanTab"
-        component={ScannerScreen}
-        options={{
-          tabBarLabel: 'Scanner',
-          tabBarStyle: { display: 'none' },
-        }}
-      />
-      <Tab.Screen
-        name="MarketplaceTab"
-        component={MarketplaceScreen}
-        options={{ tabBarLabel: 'Marche' }}
-      />
-      <Tab.Screen
-        name="ProfileTab"
-        component={ProfileScreen}
-        options={{ tabBarLabel: 'Profil' }}
-      />
+      <Tab.Screen name="DashboardTab" component={DashboardNavigator} options={{ tabBarLabel: 'Accueil' }} />
+      <Tab.Screen name="CaveTab" component={CaveNavigator} options={{ tabBarLabel: 'Cave' }} />
+      <Tab.Screen name="ScanTab" component={screen(ScannerScreen)} options={{ tabBarLabel: 'Scanner', tabBarStyle: { display: 'none' } }} />
+      <Tab.Screen name="MarketTab" component={MarketNavigator} options={{ tabBarLabel: 'Marché' }} />
+      <Tab.Screen name="ProfileTab" component={ProfileNavigator} options={{ tabBarLabel: 'Profil' }} />
     </Tab.Navigator>
   );
 }
 
-// ---------------------------------------------------------------------------
-// Root navigator -- direct to dashboard, no auth
-// ---------------------------------------------------------------------------
-
-export function RootNavigator() {
+function AuthNavigator() {
   return (
-    <NavigationContainer>
-      <MainTabs />
-    </NavigationContainer>
+    <AuthStack.Navigator screenOptions={stackOptions}>
+      <AuthStack.Screen name="Login" component={screen(LoginScreen)} />
+      <AuthStack.Screen name="Register" component={screen(RegisterScreen)} />
+    </AuthStack.Navigator>
   );
 }
+
+/** Connexion requise : sans session, seuls la connexion et l'inscription sont accessibles. */
+export function RootNavigator() {
+  const status = useSession((state) => state.status);
+  if (status === 'restoring') {
+    return (
+      <View style={styles.splash} testID="session-restoring">
+        <ActivityIndicator size="large" color={colors.wine[700]} />
+      </View>
+    );
+  }
+  return <NavigationContainer>{status === 'signedIn' ? <MainTabs /> : <AuthNavigator />}</NavigationContainer>;
+}
+
+const styles = StyleSheet.create({
+  splash: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface.secondary },
+});

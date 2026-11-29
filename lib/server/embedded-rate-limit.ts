@@ -14,6 +14,7 @@ export function limitEmbeddedRequest(ip: string, path: string, now = Date.now())
   const limits: [string, number][] = [['all', 100]];
   if (path === 'auth/login') limits.push([path, 5]);
   if (path === 'auth/register') limits.push([path, 3]);
+  if (path === 'auth/refresh') limits.push([path, 10]);
   if (path === 'auth/change-password') limits.push([path, 5]);
   if (path === 'auth/forgot-password') limits.push([path, 3]);
   if (path === 'auth/reset-password') limits.push([path, 5]);

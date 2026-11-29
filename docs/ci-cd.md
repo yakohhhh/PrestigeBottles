@@ -17,6 +17,7 @@ npm run build:backend
 npm run build
 npm run test:smoke
 npm --prefix mobile run typecheck
+npm --prefix mobile test
 npm --prefix mobile run build:check
 ```
 
@@ -34,7 +35,7 @@ npm et font toujours `npm ci` : aucun cache de `node_modules` partagé entre job
 - **Lint** : ESLint sur le dépôt.
 - **Test** : Vitest et tests Node des automatisations.
 - **Build** : types web, compilation NestJS et Next.js, smoke tests et Lighthouse local.
-- **Mobile** : types et export des bundles iOS/Android, sans publication store.
+- **Mobile** : types, tests Jest (`npm test`, voir [mobile](mobile.md)) et export des bundles iOS/Android, sans publication store. Il tourne aussi quand `backend/src/shared/` ou `backend/src/market-data/contract.ts` change : le mobile importe ces sources.
 - **Workflows** : actionlint, y compris les expressions et scripts shell.
 - **CI gate** : échoue si un contrôle applicable échoue, est annulé ou manque.
 

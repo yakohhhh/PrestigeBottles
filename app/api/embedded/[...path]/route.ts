@@ -5,6 +5,7 @@ import { readBoundedBody, readJsonBody, validateDto } from '@/lib/server/validat
 import { limitEmbeddedRequest } from '@/lib/server/embedded-rate-limit';
 import { RegisterDto } from '@/backend/src/auth/dto/register.dto';
 import { LoginDto } from '@/backend/src/auth/dto/login.dto';
+import { RefreshSessionDto } from '@/backend/src/auth/dto/refresh-session.dto';
 import { ChangePasswordDto } from '@/backend/src/auth/dto/change-password.dto';
 import { UpdateProfileDto } from '@/backend/src/auth/dto/update-profile.dto';
 import { CreateBottleDto } from '@/backend/src/bottles/dto/create-bottle.dto';
@@ -152,6 +153,10 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
     if (method === 'POST' && path === 'auth/login') {
       const body = await validateDto(LoginDto, await readJsonBody(request));
       return json(await backend.auth.login(body.email, body.password, getTrustedClientIp(request)));
+    }
+    if (method === 'POST' && path === 'auth/refresh') {
+      const body = await validateDto(RefreshSessionDto, await readJsonBody(request));
+      return json(await backend.auth.refresh(body.refreshToken));
     }
     if (method === 'POST' && path === 'auth/register') {
       const body = await validateDto(RegisterDto, await readJsonBody(request));

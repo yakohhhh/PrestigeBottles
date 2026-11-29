@@ -1,594 +1,252 @@
 import React, { useMemo } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  StyleSheet,
-  SafeAreaView,
-} from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { colors, typography, spacing, radius, shadows } from '../../design-system/tokens';
+import { colors, radius, spacing, typography } from '../../design-system/tokens';
+import { Screen } from '../../components/common/Screen';
+import { ErrorNotice, InfoNotice, LoadingView } from '../../components/common/StateViews';
 import { KPICard } from '../../components/ui/KPICard';
 import { Card } from '../../components/ui/Card';
-import { useAppStore } from '../../store';
-import { formatCurrency, formatPercentage } from '../../utils/format';
-import { SimplifiedModePopup } from '../../components/ui/SimplifiedModePopup';
-import { useSimplifiedMode } from '../../hooks/useSimplifiedMode';
-import { regionColor, regionLabel } from '../../../../backend/src/shared/regions';
+import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { api, useSession } from '../../services';
+import { useApiQuery } from '../../hooks/useApiQuery';
+import { aggregateByRegion, bottleValue, cellarTotals, sortAlerts, topByDeclaredValue } from '../../features/portfolio';
+import { ALERT_SEVERITY_LABELS, formatEur, formatNumber, formatScore, initials, plural, regionColor, regionLabel } from '../../utils/format';
+import type { AlertSeverity, PortfolioAnalytics } from '../../api/types';
+import type { CellarTotals } from '../../features/portfolio';
 
-const CHART_BAR_MAX_HEIGHT = 120;
+type Props = { navigation: { navigate: (screen: string, params?: Record<string, unknown>) => void } };
 
-type NavProps = { navigation: { navigate: (screen: string, params?: Record<string, unknown>) => void; goBack: () => void } };
+const SEVERITY_BADGE: Record<AlertSeverity, 'danger' | 'gold' | 'success' | 'info'> = {
+  critique: 'danger',
+  attention: 'gold',
+  opportunite: 'success',
+  info: 'info',
+};
 
-function DashboardScreen({ navigation }: NavProps) {
-  const user = useAppStore((s) => s.user);
-  const portfolio = useAppStore((s) => s.portfolio);
-  const bottles = useAppStore((s) => s.bottles);
-  const { isSimplified } = useSimplifiedMode();
+/** Indications sous les indicateurs, mêmes règles que le site. */
+export function dashboardHints(totals: CellarTotals | null, portfolio: PortfolioAnalytics | undefined) {
+  const market: string[] = [];
+  if (totals && totals.bottles > 0) market.push(totals.value > 0 ? `Valeur déclarée : ${formatEur(totals.value)}` : 'Valeur déclarée non renseignée');
+  const without = portfolio?.coverage.bottlesWithoutMarketValue ?? 0;
+  if (without > 0) market.push(`${plural(without, 'bouteille')} sans cote (données insuffisantes)`);
+  const confidence = !portfolio
+    ? undefined
+    : portfolio.coverage.referencesWithMarketValue === 0
+    ? 'Aucune vente comparable : confiance faible'
+    : 'Fondée sur les ventes comparables';
+  const liquidityScore = portfolio ? portfolio.liquidity.weightedScore : null;
+  const withoutLiquidity = portfolio?.liquidity.referencesWithoutLiquidity ?? 0;
+  const liquidity = !portfolio
+    ? undefined
+    : liquidityScore === null
+    ? 'Non renseignée'
+    : withoutLiquidity > 0
+    ? `Hors ${withoutLiquidity} référence${withoutLiquidity > 1 ? 's' : ''} non renseignée${withoutLiquidity > 1 ? 's' : ''}`
+    : 'Moyenne pondérée par la valeur';
+  return { market: market.join(' · ') || undefined, confidence, liquidity, liquidityScore };
+}
 
-  // --- KPI computed values ---
-  const totalValueChange = useMemo(() => {
-    if (portfolio.previousTotalValue === 0) return 0;
-    return (
-      ((portfolio.totalValue - portfolio.previousTotalValue) /
-        portfolio.previousTotalValue) *
-      100
-    );
-  }, [portfolio.totalValue, portfolio.previousTotalValue]);
+export function DashboardScreen({ navigation }: Props) {
+  const user = useSession((state) => state.user);
+  const cellar = useApiQuery(() => api.listBottles(), [], { topics: ['cellar'] });
+  const bottles = useMemo(() => cellar.data ?? [], [cellar.data]);
+  const hasBottles = bottles.length > 0;
+  const analytics = useApiQuery(() => api.portfolioAnalytics(), [], { topics: ['cellar'] });
+  const alerts = useApiQuery(() => api.alerts(), [], { topics: ['cellar'] });
 
-  // --- Valuation chart: last 6 months ---
-  const chartData = useMemo(() => {
-    const history = portfolio.valuationHistory;
-    const slice = history.slice(-6);
-    if (slice.length === 0) return [];
-    const maxValue = Math.max(...slice.map((d) => d.value));
-    const minValue = Math.min(...slice.map((d) => d.value));
-    const range = maxValue - minValue || 1;
-    return slice.map((entry) => {
-      const monthLabel = entry.date.split('-')[1];
-      const monthNames: Record<string, string> = {
-        '01': 'Jan',
-        '02': 'Fev',
-        '03': 'Mar',
-        '04': 'Avr',
-        '05': 'Mai',
-        '06': 'Jun',
-        '07': 'Jul',
-        '08': 'Aou',
-        '09': 'Sep',
-        '10': 'Oct',
-        '11': 'Nov',
-        '12': 'Dec',
-      };
-      return {
-        label: monthNames[monthLabel] || monthLabel,
-        heightRatio: 0.2 + 0.8 * ((entry.value - minValue) / range),
-      };
-    });
-  }, [portfolio.valuationHistory]);
-  //}, [portfolio.valuationHistory]);
+  const totals = useMemo(() => (cellar.data ? cellarTotals(bottles) : null), [bottles, cellar.data]);
+  const regions = useMemo(() => aggregateByRegion(bottles), [bottles]);
+  const top = useMemo(() => topByDeclaredValue(bottles), [bottles]);
+  const portfolio = hasBottles ? analytics.data : undefined;
+  const roi = portfolio?.roi;
+  const hints = dashboardHints(totals, portfolio);
+  const alertItems = useMemo(() => sortAlerts(alerts.data?.items ?? []), [alerts.data]);
 
-  const latestValuation =
-    portfolio.valuationHistory.length > 0
-      ? portfolio.valuationHistory[portfolio.valuationHistory.length - 1].value
-      : portfolio.totalValue;
+  const refresh = () => {
+    void cellar.refresh();
+    void analytics.refresh();
+    void alerts.refresh();
+  };
 
-  // --- Region distribution sorted descending ---
-  const sortedRegions = useMemo(() => {
-    return [...portfolio.regionDistribution].sort(
-      (a, b) => b.percentage - a.percentage
-    );
-  }, [portfolio.regionDistribution]);
-
-  // --- Top 3 bottles ---
-  const topBottles = useMemo(() => {
-    return bottles.slice(0, 3);
-  }, [bottles]);
+  const avatar = user ? (
+    <TouchableOpacity style={styles.avatar} onPress={() => navigation.navigate('ProfileTab')} accessibilityRole="button" accessibilityLabel="Mon profil">
+      <Text style={styles.avatarText}>{initials(user.name, user.email)}</Text>
+    </TouchableOpacity>
+  ) : null;
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <SimplifiedModePopup />
-      {isSimplified ? (
-        <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-          <View style={styles.headerSection}>
-            <Text style={[styles.greeting, { fontSize: typography.sizes.h1 }]}>Bonjour, {user.firstName} 👋</Text>
-            <Text style={[styles.headerSubtitle, { fontSize: typography.sizes.body }]}>Voici votre cave</Text>
-          </View>
+    <Screen
+      title={user?.name ? `Bonjour ${user.name.split(' ')[0]}` : 'Tableau de bord'}
+      subtitle="Vue d'ensemble de la valorisation de votre cave"
+      right={avatar}
+      refreshing={cellar.refreshing || analytics.refreshing}
+      onRefresh={refresh}
+      testID="dashboard"
+    >
+      {cellar.error ? <ErrorNotice message={cellar.error} onRetry={() => void cellar.refresh()} /> : null}
+      {cellar.loading && !cellar.data ? <LoadingView label="Chargement de la cave…" /> : null}
 
-          {/* Valeur + Bouteilles */}
-          <View style={simplifiedStyles.bigCardRow}>
-            <View style={[simplifiedStyles.bigCard, { borderLeftColor: colors.wine[700] }]}>
-              <Text style={simplifiedStyles.bigCardLabel}>Valeur de votre cave</Text>
-              <Text style={simplifiedStyles.bigCardValue}>{formatCurrency(portfolio.totalValue)}</Text>
-            </View>
-            <View style={[simplifiedStyles.bigCard, { borderLeftColor: colors.gold[600] }]}>
-              <Text style={simplifiedStyles.bigCardLabel}>Nombre de bouteilles</Text>
-              <Text style={simplifiedStyles.bigCardValue}>{portfolio.bottleCount}</Text>
-            </View>
-          </View>
-
-          {/* Liste simple des bouteilles */}
-          <View style={simplifiedStyles.section}>
-            <Text style={simplifiedStyles.sectionTitle}>Vos bouteilles</Text>
-            {bottles.slice(0, 5).map((bottle) => (
-              <TouchableOpacity
-                key={bottle.id}
-                style={simplifiedStyles.bottleRow}
-                onPress={() => navigation.navigate('BottleDetail', { bottleId: bottle.id })}
-                activeOpacity={0.6}
-              >
-                <View style={simplifiedStyles.bottleIcon}>
-                  <Feather name="circle" size={16} color={colors.wine[700]} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={simplifiedStyles.bottleName} numberOfLines={1}>{bottle.name}</Text>
-                  <Text style={simplifiedStyles.bottleYear}>{bottle.vintage}</Text>
-                </View>
-                <Text style={simplifiedStyles.bottlePrice}>{formatCurrency(bottle.unitValue)}</Text>
-                <Feather name="chevron-right" size={18} color={colors.text.disabled} style={{ marginLeft: spacing.sm }} />
-              </TouchableOpacity>
-            ))}
-            <TouchableOpacity style={simplifiedStyles.seeAllBtn} onPress={() => navigation.navigate('Cave')} activeOpacity={0.7}>
-              <Text style={simplifiedStyles.seeAllText}>Voir toutes mes bouteilles</Text>
-            </TouchableOpacity>
-          </View>
-          <View style={styles.bottomSpacer} />
-        </ScrollView>
-      ) : (
-        <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* ========== HEADER ========== */}
-        <View style={styles.headerSection}>
-          <Text style={styles.greeting}>Bonjour, {user.firstName}</Text>
-          <Text style={styles.headerSubtitle}>
-            {"Vue d'ensemble de votre patrimoine vinicole"}
+      {cellar.data && !hasBottles ? (
+        <Card>
+          <Text style={styles.emptyTitle}>Votre cave est vide</Text>
+          <Text style={styles.caption}>
+            Ajoutez vos premières bouteilles par le scan d&apos;étiquette : valeur, scores et cotes s&apos;afficheront ici à partir de vos données.
           </Text>
-        </View>
+          <Button title="Scanner une étiquette" variant="wine" onPress={() => navigation.navigate('ScanTab')} style={styles.emptyButton} />
+        </Card>
+      ) : null}
 
-        {/* ========== KPI ROW ========== */}
-        <View style={styles.kpiGrid}>
+      {hasBottles ? (
+        <>
           <View style={styles.kpiRow}>
             <KPICard
-              label="Valeur totale"
-              value={formatCurrency(portfolio.totalValue)}
-              change={totalValueChange}
+              label="Valeur de marché"
+              value={roi ? formatEur(roi.marketValueEur) : analytics.loading ? '…' : '—'}
+              change={roi && roi.latentGainPct !== null ? roi.latentGainPct : undefined}
+              subtitle={hints.market}
               icon="trending-up"
-              accentColor={colors.wine[700]}
             />
-            <KPICard
-              label="Bouteilles"
-              value={portfolio.bottleCount.toString()}
-              icon="package"
-              accentColor={colors.gold[600]}
-            />
+            <KPICard label="Bouteilles" value={formatNumber(totals?.bottles)} subtitle={plural(totals?.references ?? 0, 'référence')} icon="grid" />
           </View>
           <View style={styles.kpiRow}>
             <KPICard
-              label="Score confiance"
-              value={`${portfolio.confidenceScore}/100`}
+              label="Confiance des cotes"
+              value={portfolio ? formatScore(portfolio.confidence.averageScore) : '—'}
+              subtitle={hints.confidence}
               icon="shield"
-              accentColor={colors.olive[500]}
+              accentColor={colors.gold[700]}
             />
-            <KPICard
-              label="Liquidite"
-              value={`${portfolio.liquidityScore}/100`}
-              icon="droplet"
-              accentColor={colors.status.info}
-            />
+            <KPICard label="Liquidité" value={formatScore(hints.liquidityScore)} subtitle={hints.liquidity} icon="droplet" accentColor={colors.gold[700]} />
           </View>
-        </View>
+          {analytics.error ? (
+            <ErrorNotice
+              title="Analyse de marché indisponible"
+              message="La valeur de marché et la plus-value latente ne peuvent pas être calculées pour le moment."
+              onRetry={() => void analytics.refresh()}
+            />
+          ) : null}
+          {roi && roi.latentGainEur !== null ? (
+            <InfoNotice
+              message={`Plus-value latente ${roi.latentGainEur >= 0 ? '+' : ''}${formatEur(roi.latentGainEur)} sur les bouteilles cotées (cote ${formatEur(
+                roi.comparedMarketValueEur,
+              )} pour ${formatEur(roi.comparedCaveValueEur)} déclarés).`}
+            />
+          ) : null}
 
-        {/* ========== VALUATION CHART ========== */}
-        <Card
-          header="Evolution de la valorisation"
-          variant="default"
-          style={styles.sectionCard}
-        >
-          <Text style={styles.chartLatestValue}>
-            {formatCurrency(latestValuation)}
-          </Text>
-          <Text style={styles.chartLatestLabel}>Valeur actuelle</Text>
-
-          <View style={styles.chartContainer}>
-            {chartData.map((bar, index) => (
-              <View key={index} style={styles.chartBarColumn}>
-                <View style={styles.chartBarWrapper}>
-                  <View
-                    style={[
-                      styles.chartBar,
-                      {
-                        height: bar.heightRatio * CHART_BAR_MAX_HEIGHT,
-                      },
-                    ]}
-                  />
-                </View>
-                <Text style={styles.chartBarLabel}>{bar.label}</Text>
-              </View>
+          <View style={styles.shortcuts}>
+            {[
+              { icon: 'check-square' as const, label: 'Actions', screen: 'Recommandations' },
+              { icon: 'file-text' as const, label: 'Rapports', screen: 'Reports' },
+              { icon: 'bar-chart-2' as const, label: 'Marché', screen: 'MarketTab' },
+            ].map((item) => (
+              <TouchableOpacity key={item.screen} style={styles.shortcut} onPress={() => navigation.navigate(item.screen)} accessibilityRole="button">
+                <Feather name={item.icon} size={18} color={colors.wine[700]} />
+                <Text style={styles.shortcutText}>{item.label}</Text>
+              </TouchableOpacity>
             ))}
           </View>
-        </Card>
 
-        {/* ========== DISTRIBUTION BY REGION ========== */}
-        <Card
-          header="Repartition par region"
-          variant="default"
-          style={styles.sectionCard}
-        >
-          {sortedRegions.map((item, index) => {
-            const barColor = regionColor(item.region);
-            return (
-              <View
-                key={item.region}
-                style={[
-                  styles.regionRow,
-                  index < sortedRegions.length - 1 && styles.regionRowBorder,
-                ]}
-              >
+          <Card header="Répartition du portefeuille">
+            {regions.map((region) => (
+              <View key={region.region} style={styles.regionRow}>
                 <View style={styles.regionHeader}>
-                  <Text style={styles.regionName}>{regionLabel(item.region)}</Text>
-                  <Text style={styles.regionPercentage}>
-                    {item.percentage}%
+                  <View style={[styles.dot, { backgroundColor: regionColor(region.region) }]} />
+                  <Text style={styles.regionName}>{regionLabel(region.region)}</Text>
+                  <Text style={styles.regionValue}>
+                    {region.value > 0 ? formatEur(region.value) : plural(region.bottles, 'bouteille')} · {Math.round(region.pct)} %
                   </Text>
                 </View>
-                <View style={styles.regionBarTrack}>
-                  <View
-                    style={[
-                      styles.regionBarFill,
-                      {
-                        width: `${item.percentage}%`,
-                        backgroundColor: barColor,
-                      },
-                    ]}
-                  />
+                <View style={styles.bar}>
+                  <View style={[styles.barFill, { width: `${Math.min(100, Math.max(2, region.pct))}%`, backgroundColor: regionColor(region.region) }]} />
                 </View>
               </View>
-            );
-          })}
-        </Card>
+            ))}
+          </Card>
 
-        {/* ========== TOP BOTTLES ========== */}
-        <Card
-          header="Top bouteilles"
-          headerRight={
-            <TouchableOpacity
-              onPress={() => navigation.navigate('Cave')}
-              activeOpacity={0.6}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            >
-              <Text style={styles.seeAllText}>Voir tout</Text>
-            </TouchableOpacity>
-          }
-          variant="default"
-          style={styles.sectionCard}
-        >
-          {topBottles.map((bottle, index) => {
-            const isPositive = bottle.trend12m >= 0;
-            const trendColor = isPositive
-              ? colors.status.buy
-              : colors.status.sell;
+          <Card header="Alertes" headerRight={alerts.data ? <Text style={styles.caption}>{alertItems.length}</Text> : undefined}>
+            {alerts.loading && !alerts.data ? <LoadingView /> : null}
+            {alerts.error ? <ErrorNotice title="Alertes indisponibles" message={alerts.error} onRetry={() => void alerts.refresh()} /> : null}
+            {alerts.data && alertItems.length === 0 ? <Text style={styles.caption}>Aucune alerte sur votre cave.</Text> : null}
+            {alertItems.slice(0, 5).map((alert) => (
+              <TouchableOpacity
+                key={alert.id}
+                style={styles.alertRow}
+                onPress={() => navigation.navigate('BottleDetail', { bottleId: alert.bottleId })}
+                accessibilityRole="button"
+              >
+                <View style={styles.flex}>
+                  <Text style={styles.alertTitle}>
+                    {alert.nom} {alert.millesime}
+                  </Text>
+                  <Text style={styles.caption}>{alert.message}</Text>
+                  <Text style={styles.alertAction}>{alert.suggestedAction}</Text>
+                </View>
+                <Badge label={ALERT_SEVERITY_LABELS[alert.severity]} variant={SEVERITY_BADGE[alert.severity]} />
+              </TouchableOpacity>
+            ))}
+          </Card>
 
-            return (
+          <Card header="Top 5 par valeur déclarée">
+            {top.length === 0 ? <Text style={styles.caption}>Aucune valeur déclarée : renseignez vos prix d&apos;achat depuis la fiche de chaque bouteille.</Text> : null}
+            {top.map((bottle, index) => (
               <TouchableOpacity
                 key={bottle.id}
-                style={[
-                  styles.bottleRow,
-                  index < topBottles.length - 1 && styles.bottleRowBorder,
-                ]}
-                onPress={() =>
-                  navigation.navigate('BottleDetail', { bottleId: bottle.id })
-                }
-                activeOpacity={0.6}
+                style={styles.topRow}
+                onPress={() => navigation.navigate('BottleDetail', { bottleId: bottle.id })}
+                accessibilityRole="button"
               >
-                <View style={styles.bottleInfo}>
-                  <Text style={styles.bottleName} numberOfLines={1}>
-                    {bottle.name}
+                <Text style={styles.rank}>{index + 1}</Text>
+                <View style={styles.flex}>
+                  <Text style={styles.alertTitle} numberOfLines={1}>
+                    {bottle.nom}
                   </Text>
-                  <Text style={styles.bottleVintage}>{bottle.vintage}</Text>
-                </View>
-                <View style={styles.bottleValues}>
-                  <Text style={styles.bottlePrice}>
-                    {formatCurrency(bottle.unitValue)}
+                  <Text style={styles.caption}>
+                    {bottle.millesime} · × {bottle.quantite}
                   </Text>
-                  <View style={styles.bottleTrendRow}>
-                    <Feather
-                      name={isPositive ? 'arrow-up-right' : 'arrow-down-right'}
-                      size={12}
-                      color={trendColor}
-                    />
-                    <Text style={[styles.bottleTrendText, { color: trendColor }]}>
-                      {formatPercentage(bottle.trend12m)}
-                    </Text>
-                  </View>
                 </View>
+                <Text style={styles.regionValue}>{formatEur(bottleValue(bottle))}</Text>
               </TouchableOpacity>
-            );
-          })}
-        </Card>
-
-        {/* Bottom spacing */}
-        <View style={styles.bottomSpacer} />
-      </ScrollView>
-      )}
-    </SafeAreaView>
+            ))}
+          </Card>
+        </>
+      ) : null}
+    </Screen>
   );
 }
 
-export { DashboardScreen };
 export default DashboardScreen;
 
-// ---------------------------------------------------------------------------
-// Styles
-// ---------------------------------------------------------------------------
-
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.surface.secondary,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingBottom: spacing.xxl,
-  },
-
-  // -- Header --
-  headerSection: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.base,
-  },
-  greeting: {
-    fontFamily: typography.families.heading,
-    fontSize: typography.sizes.h2,
-    color: colors.text.primary,
-  },
-  headerSubtitle: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.bodySm,
-    color: colors.text.tertiary,
-    marginTop: spacing.xs,
-  },
-
-  // -- KPI Grid --
-  kpiGrid: {
-    paddingHorizontal: spacing.lg,
-    gap: spacing.md,
-    marginBottom: spacing.xl,
-  },
-  kpiRow: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
-
-  // -- Section Card common --
-  sectionCard: {
-    marginHorizontal: spacing.lg,
-    marginBottom: spacing.xl,
-  },
-
-  // -- Chart --
-  chartLatestValue: {
-    fontFamily: typography.families.display,
-    fontSize: typography.sizes.h1,
-    color: colors.text.primary,
-    letterSpacing: typography.letterSpacing.tight,
-  },
-  chartLatestLabel: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.caption,
-    color: colors.text.tertiary,
-    marginBottom: spacing.base,
-  },
-  chartContainer: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    height: CHART_BAR_MAX_HEIGHT + spacing.xl,
-    paddingTop: spacing.sm,
-  },
-  chartBarColumn: {
+  flex: { flex: 1 },
+  avatar: { width: 40, height: 40, borderRadius: radius.full, backgroundColor: colors.wine[700], alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontFamily: typography.families.heading, fontSize: typography.sizes.bodySm, color: colors.white },
+  kpiRow: { flexDirection: 'row', gap: spacing.md },
+  caption: { fontFamily: typography.families.body, fontSize: typography.sizes.caption, color: colors.text.tertiary, lineHeight: 17 },
+  emptyTitle: { fontFamily: typography.families.heading, fontSize: typography.sizes.h4, color: colors.text.primary, marginBottom: spacing.xs },
+  emptyButton: { marginTop: spacing.md },
+  shortcuts: { flexDirection: 'row', gap: spacing.sm },
+  shortcut: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'flex-end',
-  },
-  chartBarWrapper: {
-    width: '60%',
-    alignItems: 'stretch',
-    justifyContent: 'flex-end',
-    backgroundColor: colors.wine[100],
-    borderRadius: radius.xs,
-    overflow: 'hidden',
-  },
-  chartBar: {
-    backgroundColor: colors.wine[700],
-    borderRadius: radius.xs,
-    width: '100%',
-  },
-  chartBarLabel: {
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.micro,
-    color: colors.text.tertiary,
-    marginTop: spacing.xs,
-    letterSpacing: typography.letterSpacing.wide,
-    textTransform: 'uppercase',
-  },
-
-  // -- Region distribution --
-  regionRow: {
+    gap: spacing.xs,
     paddingVertical: spacing.md,
-  },
-  regionRowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.subtle,
-  },
-  regionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.sm,
-  },
-  regionName: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.bodySm,
-    color: colors.text.secondary,
-  },
-  regionPercentage: {
-    fontFamily: typography.families.heading,
-    fontSize: typography.sizes.h4,
-    color: colors.text.primary,
-  },
-  regionBarTrack: {
-    height: 6,
-    backgroundColor: colors.slate[200],
-    borderRadius: radius.full,
-    overflow: 'hidden',
-  },
-  regionBarFill: {
-    height: '100%',
-    borderRadius: radius.full,
-  },
-
-  // -- Top bottles --
-  seeAllText: {
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.bodySm,
-    color: colors.wine[700],
-  },
-  bottleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: spacing.md,
-  },
-  bottleRowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.subtle,
-  },
-  bottleInfo: {
-    flex: 1,
-    marginRight: spacing.md,
-    gap: spacing.xxs,
-  },
-  bottleName: {
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.bodySm,
-    color: colors.text.primary,
-  },
-  bottleVintage: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.caption,
-    color: colors.text.tertiary,
-  },
-  bottleValues: {
-    alignItems: 'flex-end',
-    gap: spacing.xxs,
-  },
-  bottlePrice: {
-    fontFamily: typography.families.heading,
-    fontSize: typography.sizes.bodySm,
-    color: colors.text.primary,
-  },
-  bottleTrendRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xxs,
-  },
-  bottleTrendText: {
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.caption,
-  },
-
-  // -- Bottom --
-  bottomSpacer: {
-    height: spacing.xxl,
-  },
-});
-
-const simplifiedStyles = StyleSheet.create({
-  bigCardRow: {
-    paddingHorizontal: spacing.lg,
-    gap: spacing.md,
-    marginBottom: spacing.xl,
-  },
-  bigCard: {
     backgroundColor: colors.surface.primary,
     borderRadius: radius.lg,
-    padding: spacing.xl,
-    borderLeftWidth: 4,
-    ...shadows.sm,
-    marginBottom: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border.default,
   },
-  bigCardLabel: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.body,
-    color: colors.text.secondary,
-    marginBottom: spacing.sm,
-  },
-  bigCardValue: {
-    fontFamily: typography.families.display,
-    fontSize: typography.sizes.h1,
-    color: colors.text.primary,
-  },
-  section: {
-    marginHorizontal: spacing.lg,
-    backgroundColor: colors.surface.primary,
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    ...shadows.sm,
-  },
-  sectionTitle: {
-    fontFamily: typography.families.heading,
-    fontSize: typography.sizes.h3,
-    color: colors.text.primary,
-    marginBottom: spacing.lg,
-  },
-  bottleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.subtle,
-  },
-  bottleIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.full,
-    backgroundColor: colors.wine[50],
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: spacing.md,
-  },
-  bottleName: {
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.body,
-    color: colors.text.primary,
-  },
-  bottleYear: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.bodySm,
-    color: colors.text.tertiary,
-    marginTop: spacing.xxs,
-  },
-  bottlePrice: {
-    fontFamily: typography.families.heading,
-    fontSize: typography.sizes.body,
-    color: colors.text.primary,
-  },
-  seeAllBtn: {
-    marginTop: spacing.lg,
-    paddingVertical: spacing.md,
-    alignItems: 'center',
-    backgroundColor: colors.wine[50],
-    borderRadius: radius.md,
-  },
-  seeAllText: {
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.body,
-    color: colors.wine[700],
-  },
+  shortcutText: { fontFamily: typography.families.bodyMedium, fontSize: typography.sizes.caption, color: colors.text.primary },
+  regionRow: { paddingVertical: spacing.xs, gap: spacing.xs },
+  regionHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  regionName: { flex: 1, fontFamily: typography.families.bodyMedium, fontSize: typography.sizes.bodySm, color: colors.text.primary },
+  regionValue: { fontFamily: typography.families.heading, fontSize: typography.sizes.caption, color: colors.text.secondary },
+  bar: { height: 6, borderRadius: 3, backgroundColor: colors.slate[200], overflow: 'hidden' },
+  barFill: { height: 6, borderRadius: 3 },
+  alertRow: { flexDirection: 'row', gap: spacing.sm, paddingVertical: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border.subtle, alignItems: 'flex-start' },
+  alertTitle: { fontFamily: typography.families.bodyMedium, fontSize: typography.sizes.bodySm, color: colors.text.primary },
+  alertAction: { fontFamily: typography.families.bodyMedium, fontSize: typography.sizes.caption, color: colors.wine[700], marginTop: spacing.xxs },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border.subtle },
+  rank: { width: 20, fontFamily: typography.families.heading, fontSize: typography.sizes.bodySm, color: colors.gold[700] },
 });

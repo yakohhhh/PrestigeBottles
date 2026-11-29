@@ -15,7 +15,8 @@
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "NSCameraUsageDescription": "Prestige Bottles utilise la camera pour scanner les etiquettes et codes-barres de vos bouteilles."
+        "NSCameraUsageDescription": "Prestige Bottles utilise la caméra pour scanner les étiquettes et codes-barres de vos bouteilles.",
+        "NSPhotoLibraryUsageDescription": "Prestige Bottles accède à vos photos pour analyser l'étiquette d'une bouteille que vous choisissez."
       }
     },
     "android": {
@@ -25,7 +26,9 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "permissions": ["CAMERA"]
+      "permissions": [
+        "CAMERA"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -35,9 +38,20 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Prestige Bottles utilise la camera pour scanner les etiquettes et codes-barres de vos bouteilles."
+          "cameraPermission": "Prestige Bottles utilise la caméra pour scanner les étiquettes et codes-barres de vos bouteilles.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
         }
-      ]
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Prestige Bottles accède à vos photos pour analyser l'étiquette d'une bouteille que vous choisissez.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      "expo-secure-store"
     ]
   }
 }

@@ -45,6 +45,9 @@ npm ci
 npm start
 ```
 
+L'application utilise les vraies données du site (connexion requise) : voir
+[docs/mobile.md](docs/mobile.md) pour l'adresse de l'API et les tests.
+
 ## Structure du projet
 
 ```
@@ -70,6 +73,7 @@ PrestigeBottles/
 
 - [Fichiers versionnés, caches et modèles OCR](docs/repository.md)
 - [Tests et validation](docs/testing.md)
+- [Application mobile : écrans, session, scan, tests](docs/mobile.md)
 - [API catalogue produits](docs/catalog-api.md)
 - [Configuration des sessions](docs/auth-configuration.md)
 - [Monitoring serveur (métriques, dashboard, alertes)](docs/monitoring.md)

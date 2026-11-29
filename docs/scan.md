@@ -2,6 +2,8 @@
 
 Le scan lit une photo de bouteille (étiquette, contre-étiquette, code-barres)
 et propose une fiche à vérifier avant l'ajout en cave. Code : `backend/src/ocr/`.
+Le site et l'application mobile ([mobile](mobile.md)) appliquent les mêmes
+règles avant l'envoi et à la vérification.
 
 ## Chaîne de traitement
 

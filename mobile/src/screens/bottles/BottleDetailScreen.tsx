@@ -1,333 +1,368 @@
-import React from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  StyleSheet,
-  SafeAreaView,
-  TouchableOpacity,
-  Pressable,
-} from 'react-native';
+import React, { useState } from 'react';
+import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { colors, typography, spacing, radius, shadows } from '../../design-system/tokens';
+import { colors, spacing, typography } from '../../design-system/tokens';
+import { Screen } from '../../components/common/Screen';
+import { ErrorNotice, InfoNotice, LoadingView } from '../../components/common/StateViews';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { Input } from '../../components/ui/Input';
 import { ScoreBar } from '../../components/ui/ScoreBar';
-import { Divider } from '../../components/ui/Layout';
-import { useAppStore } from '../../store';
-import { formatCurrency, formatPercentage, formatDate, getConfidenceLabel, getLiquidityLabel } from '../../utils/format';
-import { regionLabel } from '../../../../backend/src/shared/regions';
+import { api } from '../../services';
+import { invalidate, useApiQuery } from '../../hooks/useApiQuery';
+import { displayMessage } from '../../api/errors';
+import { parseDeclaredValue, parseQuantity } from '../../features/scan/logic';
+import {
+  AUTHENTICITY_LABELS,
+  CONFIDENCE_LEVEL_LABELS,
+  HORIZON_LABELS,
+  OBSERVATION_KIND_LABELS,
+  RECOMMENDATION_LABELS,
+  formatDate,
+  formatEur,
+  formatNumber,
+  formatPct,
+  regionLabel,
+} from '../../utils/format';
+import type { BottleInsight, BottleMarketMatch } from '../../api/types';
+import { LWIN_ATTRIBUTION } from '../../../../backend/src/market-data/contract';
 
-type RouteNavProps = { navigation: { goBack: () => void }; route: { params: { bottleId: string } } };
+type Props = {
+  route: { params: { bottleId: string } };
+  navigation: { goBack: () => void };
+};
 
-export function BottleDetailScreen({ route, navigation }: RouteNavProps) {
-  const bottleId = route.params?.bottleId;
-  const bottles = useAppStore((s) => s.bottles);
-  const bottle = bottles.find((b) => b.id === bottleId);
+/** Millésime du référentiel dont la cote est montrée : approché = seulement après confirmation (#220). */
+export function marketMatchView(match: BottleMarketMatch | null | undefined, confirmed: boolean) {
+  if (!match) return { wineVintageId: null as string | null, pending: false };
+  if (match.status === 'certain' || confirmed) return { wineVintageId: match.wineVintageId, pending: false };
+  return { wineVintageId: null as string | null, pending: true };
+}
 
-  if (!bottle) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.centered}>
-          <Text style={styles.errorText}>Bouteille introuvable</Text>
-        </View>
-      </SafeAreaView>
-    );
-  }
-
-  const totalValue = bottle.unitValue * bottle.quantity;
-  const gainLoss = bottle.acquisitionPrice
-    ? ((bottle.unitValue - bottle.acquisitionPrice) / bottle.acquisitionPrice) * 100
-    : undefined;
-  const isPositive = bottle.trend12m >= 0;
-
+function Row({ label, value }: { label: string; value: string }) {
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <Feather name="arrow-left" size={22} color={colors.text.primary} />
-          </TouchableOpacity>
-          <View style={styles.headerContent}>
-            <Text style={styles.title}>{bottle.name}</Text>
-            <Text style={styles.subtitle}>
-              {bottle.appellation} -- {regionLabel(bottle.region)}
-            </Text>
-          </View>
-        </View>
-
-        {/* Main value */}
-        <Card variant="elevated" style={styles.valueCard}>
-          <View style={styles.valueRow}>
-            <View>
-              <Text style={styles.valueLabel}>Valeur unitaire</Text>
-              <Text style={styles.valueAmount}>{formatCurrency(bottle.unitValue)}</Text>
-            </View>
-            <View style={styles.valueRight}>
-              <Text style={styles.valueLabel}>Valeur totale</Text>
-              <Text style={styles.valueTotalAmount}>{formatCurrency(totalValue)}</Text>
-            </View>
-          </View>
-          <Divider style={styles.divider} />
-          <View style={styles.trendRow}>
-            <View style={[styles.trendBadge, { backgroundColor: (isPositive ? colors.status.buy : colors.status.sell) + '12' }]}>
-              <Feather
-                name={isPositive ? 'trending-up' : 'trending-down'}
-                size={14}
-                color={isPositive ? colors.status.buy : colors.status.sell}
-              />
-              <Text style={[styles.trendText, { color: isPositive ? colors.status.buy : colors.status.sell }]}>
-                {formatPercentage(bottle.trend12m)} sur 12 mois
-              </Text>
-            </View>
-            {gainLoss !== undefined && (
-              <Text style={styles.gainText}>
-                Plus-value: {formatPercentage(gainLoss)}
-              </Text>
-            )}
-          </View>
-        </Card>
-
-        {/* Info grid */}
-        <Card header="Informations" style={styles.section}>
-          <InfoRow label="Millesime" value={bottle.vintage.toString()} />
-          <InfoRow label="Appellation" value={bottle.appellation} />
-          <InfoRow label="Region" value={regionLabel(bottle.region)} />
-          <InfoRow label="Quantite" value={`${bottle.quantity} bouteille${bottle.quantity > 1 ? 's' : ''}`} />
-          {bottle.acquisitionDate && (
-            <InfoRow label="Date d'acquisition" value={formatDate(bottle.acquisitionDate)} />
-          )}
-          {bottle.acquisitionPrice !== undefined && (
-            <InfoRow label="Prix d'acquisition" value={formatCurrency(bottle.acquisitionPrice)} />
-          )}
-          <InfoRow
-            label="Statut"
-            value={
-              <Badge
-                label={
-                  bottle.status === 'en_cave' ? 'En cave' :
-                  bottle.status === 'en_vente' ? 'En vente' :
-                  bottle.status === 'vendue' ? 'Vendue' : 'En attente'
-                }
-                variant={
-                  bottle.status === 'en_cave' ? 'success' :
-                  bottle.status === 'en_vente' ? 'gold' :
-                  bottle.status === 'vendue' ? 'neutral' : 'wine'
-                }
-              />
-            }
-          />
-        </Card>
-
-        {/* Scores */}
-        <Card header="Scores d'analyse" style={styles.section}>
-          <ScoreBar
-            score={bottle.confidenceScore}
-            label={`Confiance -- ${getConfidenceLabel(bottle.confidenceScore)}`}
-            color={colors.wine[700]}
-            style={styles.scoreItem}
-          />
-          <ScoreBar
-            score={bottle.liquidityScore}
-            label={`Liquidite -- ${getLiquidityLabel(bottle.liquidityScore)}`}
-            color={colors.gold[600]}
-            style={styles.scoreItem}
-          />
-        </Card>
-
-        {/* Actions */}
-        <View style={styles.actions}>
-          <Pressable
-            style={({ pressed }) => [styles.actionButton, pressed && styles.actionPressed]}
-            android_ripple={{ color: colors.slate[300], borderless: false }}
-          >
-            <Feather name="file-text" size={18} color={colors.wine[700]} />
-            <Text style={styles.actionText}>Generer un rapport</Text>
-          </Pressable>
-          <Pressable
-            style={({ pressed }) => [styles.actionButton, pressed && styles.actionPressed]}
-            android_ripple={{ color: colors.slate[300], borderless: false }}
-          >
-            <Feather name="shopping-bag" size={18} color={colors.gold[600]} />
-            <Text style={styles.actionText}>Mettre en vente</Text>
-          </Pressable>
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+    <View style={styles.kv}>
+      <Text style={styles.kvLabel}>{label}</Text>
+      <Text style={styles.kvValue}>{value}</Text>
+    </View>
   );
 }
 
-function InfoRow({ label, value }: { label: string; value: string | React.ReactNode }) {
+function ValuationCard({ insight, pendingMatch }: { insight: BottleInsight; pendingMatch: boolean }) {
+  const { valuation } = insight;
+  const hasQuote = !pendingMatch && valuation.basis === 'ventes-comparables' && valuation.estimatedMid !== null && valuation.status === 'valide';
+  const count = valuation.stats.comparablesCount;
   return (
-    <View style={styles.infoRow}>
-      <Text style={styles.infoLabel}>{label}</Text>
-      {typeof value === 'string' ? (
-        <Text style={styles.infoValue}>{value}</Text>
+    <Card header="Cote de marché">
+      {hasQuote ? (
+        <View testID="bottle-quote">
+          <Text style={styles.quoteMid}>{formatEur(valuation.estimatedMid)}</Text>
+          <Text style={styles.quoteRange}>
+            Fourchette {formatEur(valuation.estimatedLow)} – {formatEur(valuation.estimatedHigh)} par bouteille
+          </Text>
+          <Text style={styles.caption}>
+            {`Basé sur ${formatNumber(count)} vente${count > 1 ? 's' : ''} comparable${count > 1 ? 's' : ''} conclue${count > 1 ? 's' : ''}`}
+            {valuation.sources.length ? ` (${valuation.sources.join(', ')})` : ''} · au {formatDate(valuation.asOf)}
+          </Text>
+          {insight.bottle.quantite > 1 ? (
+            <Text style={styles.caption}>
+              {formatNumber(insight.bottle.quantite)} bouteilles : {formatEur((valuation.estimatedMid ?? 0) * insight.bottle.quantite)}
+            </Text>
+          ) : null}
+        </View>
+      ) : pendingMatch ? (
+        <Text style={styles.caption}>La cote s&apos;affichera après confirmation du rapprochement ci-dessus.</Text>
       ) : (
-        value
+        <InfoNotice
+          title={valuation.status === 'suspendue' ? 'Cote suspendue' : 'Données insuffisantes'}
+          message={
+            valuation.statusReason ||
+            valuation.insufficientReason ||
+            "Aucune vente conclue récente ne permet d'établir une cote fiable pour cette référence. Nous ne publions pas d'estimation sans comparables."
+          }
+        />
       )}
-    </View>
+    </Card>
+  );
+}
+
+export function BottleDetailScreen({ route, navigation }: Props) {
+  const { bottleId } = route.params;
+  const insightQuery = useApiQuery(() => api.bottleInsight(bottleId), [bottleId], { topics: ['cellar'] });
+  const historyQuery = useApiQuery(() => api.valuationHistory(bottleId), [bottleId], { topics: ['cellar'] });
+  const [confirmed, setConfirmed] = useState(false);
+  const insight = insightQuery.data;
+  const matchView = marketMatchView(insight?.marketMatch, confirmed);
+  const marketQuery = useApiQuery(() => api.marketWine(matchView.wineVintageId!), [matchView.wineVintageId], {
+    enabled: !!matchView.wineVintageId,
+  });
+
+  const [editing, setEditing] = useState(false);
+  const [quantity, setQuantity] = useState('');
+  const [declared, setDeclared] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const bottle = insight?.bottle;
+
+  const startEdit = () => {
+    if (!bottle) return;
+    setQuantity(String(bottle.quantite));
+    setDeclared(bottle.valeurUnitaire > 0 ? String(bottle.valeurUnitaire).replace('.', ',') : '');
+    setActionError(null);
+    setEditing(true);
+  };
+
+  const save = async () => {
+    const value = parseDeclaredValue(declared);
+    if (value === null) {
+      setActionError('Saisissez un montant positif (ex. 25 ou 25,50).');
+      return;
+    }
+    setSaving(true);
+    setActionError(null);
+    try {
+      await api.updateBottle(bottleId, { quantite: parseQuantity(quantity), valeurUnitaire: value });
+      setEditing(false);
+      invalidate('cellar');
+    } catch (error) {
+      setActionError(displayMessage(error));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const remove = () => {
+    if (!bottle) return;
+    Alert.alert('Retirer de la cave ?', `${bottle.nom} ${bottle.millesime} sera retirée de votre cave.`, [
+      { text: 'Annuler', style: 'cancel' },
+      {
+        text: 'Retirer',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await api.deleteBottle(bottleId);
+            invalidate('cellar');
+            navigation.goBack();
+          } catch (error) {
+            setActionError(displayMessage(error));
+          }
+        },
+      },
+    ]);
+  };
+
+  const back = (
+    <TouchableOpacity onPress={navigation.goBack} accessibilityRole="button" accessibilityLabel="Retour" hitSlop={10}>
+      <Feather name="chevron-left" size={26} color={colors.text.primary} />
+    </TouchableOpacity>
+  );
+
+  const wine = marketQuery.data?.wine;
+  const sales = marketQuery.data?.sales ?? [];
+  const offers = marketQuery.data?.offers ?? [];
+
+  return (
+    <Screen
+      title={bottle?.nom ?? (insightQuery.loading ? 'Chargement…' : 'Bouteille')}
+      subtitle={
+        bottle
+          ? [wine?.producerName, bottle.appellation !== bottle.nom ? bottle.appellation : null, regionLabel(bottle.region), `Millésime ${bottle.millesime}`]
+              .filter(Boolean)
+              .join(' · ')
+          : undefined
+      }
+      left={back}
+      refreshing={insightQuery.refreshing}
+      onRefresh={() => {
+        void insightQuery.refresh();
+        void historyQuery.refresh();
+      }}
+      testID="bottle-detail"
+    >
+      {insightQuery.loading && !insight ? <LoadingView label="Analyse de la bouteille…" /> : null}
+      {insightQuery.error && !insight ? <ErrorNotice title="Estimation indisponible" message={insightQuery.error} onRetry={() => void insightQuery.refresh()} /> : null}
+      {actionError ? <ErrorNotice title="Action impossible" message={actionError} /> : null}
+
+      {bottle && insight ? (
+        <>
+          <Card>
+            <Row label="En cave" value={`${formatNumber(bottle.quantite)} bouteille${bottle.quantite > 1 ? 's' : ''}`} />
+            <Row label="Valeur déclarée" value={bottle.valeurUnitaire > 0 ? `${formatEur(bottle.valeurUnitaire)} / bouteille` : 'Non renseignée'} />
+            {wine && (wine.drinkFrom || wine.drinkTo) ? <Row label="À boire" value={`${wine.drinkFrom ?? '?'} – ${wine.drinkTo ?? '?'}`} /> : null}
+            {bottle.barcode ? <Row label="Code-barres" value={bottle.barcode} /> : null}
+            {editing ? (
+              <View style={styles.editForm}>
+                <Input label="Quantité" value={quantity} onChangeText={setQuantity} keyboardType="number-pad" testID="edit-quantity" />
+                <Input
+                  label="Prix d'achat / valeur déclarée (€)"
+                  value={declared}
+                  onChangeText={setDeclared}
+                  keyboardType="decimal-pad"
+                  placeholder="Optionnel"
+                  testID="edit-declared"
+                />
+                <View style={styles.actions}>
+                  <Button title="Annuler" variant="outline" size="sm" onPress={() => setEditing(false)} />
+                  <Button title="Enregistrer" variant="wine" size="sm" loading={saving} onPress={save} testID="edit-save" />
+                </View>
+              </View>
+            ) : (
+              <View style={styles.actions}>
+                <Button title="Modifier" variant="outline" size="sm" onPress={startEdit} testID="edit-start" />
+                <Button title="Retirer" variant="ghost" size="sm" onPress={remove} />
+              </View>
+            )}
+          </Card>
+
+          {insight.marketMatch && matchView.pending ? (
+            <View style={styles.notice}>
+              <InfoNotice
+                tone="warning"
+                title="Rapprochement à confirmer"
+                message={`Cette bouteille ressemble à « ${insight.marketMatch.wineName} ${insight.marketMatch.vintage} » (similarité ${Math.round(
+                  insight.marketMatch.confidence * 100,
+                )} %), sans certitude qu'il s'agisse du même vin. Sa cote et son marché ne sont affichés qu'après votre confirmation.`}
+              />
+              <Button title="C'est bien ce vin" variant="outline" size="sm" onPress={() => setConfirmed(true)} testID="confirm-match" />
+            </View>
+          ) : insight.marketMatch && insight.marketMatch.wineName.trim().toLowerCase() !== bottle.nom.trim().toLowerCase() ? (
+            <Text style={styles.caption}>
+              {insight.marketMatch.status === 'a-confirmer' ? 'Rapprochement confirmé par vous : cote' : 'Cote'} et marché de la référence « {insight.marketMatch.wineName}{' '}
+              {insight.marketMatch.vintage} ».
+            </Text>
+          ) : null}
+
+          <ValuationCard insight={insight} pendingMatch={matchView.pending} />
+
+          <Card header="Score de confiance">
+            <ScoreBar score={insight.confidence.score} label={`Niveau ${CONFIDENCE_LEVEL_LABELS[insight.confidence.level].toLowerCase()}`} />
+            {insight.confidence.reasons.map((reason) => (
+              <Text key={reason} style={styles.bullet}>
+                • {reason}
+              </Text>
+            ))}
+          </Card>
+
+          <Card header="Recommandation" headerRight={<Badge label={RECOMMENDATION_LABELS[insight.recommendation.action]} variant="wine" />}>
+            <Text style={styles.caption}>Horizon : {HORIZON_LABELS[insight.recommendation.horizon]}</Text>
+            {insight.recommendation.drinkWindow ? (
+              <Text style={styles.caption}>
+                Fenêtre de dégustation {insight.recommendation.drinkWindow.from}–{insight.recommendation.drinkWindow.to} : {insight.recommendation.drinkWindow.label}
+              </Text>
+            ) : null}
+            {insight.recommendation.reasons.map((reason) => (
+              <Text key={reason} style={styles.bullet}>
+                • {reason}
+              </Text>
+            ))}
+          </Card>
+
+          <Card
+            header="Authenticité"
+            headerRight={
+              <Badge
+                label={AUTHENTICITY_LABELS[insight.authenticity.verdict]}
+                variant={insight.authenticity.verdict === 'ok' ? 'success' : insight.authenticity.verdict === 'suspect' ? 'danger' : 'gold'}
+              />
+            }
+          >
+            {insight.authenticity.flags.length === 0 ? (
+              <Text style={styles.caption}>Aucun signal d&apos;alerte sur les données de cette bouteille.</Text>
+            ) : (
+              insight.authenticity.flags.map((flag) => (
+                <Text key={flag.code} style={styles.bullet}>
+                  • {flag.message}
+                </Text>
+              ))
+            )}
+          </Card>
+
+          {!matchView.pending && insight.valuation.comparablesUsed.length > 0 ? (
+            <Card header="Ventes comparables retenues">
+              {insight.valuation.comparablesUsed.slice(0, 10).map((sale, index) => (
+                <View key={`${sale.source}-${sale.saleDate}-${index}`} style={styles.saleRow}>
+                  <View style={styles.flex}>
+                    <Text style={styles.saleTitle}>{sale.source}</Text>
+                    <Text style={styles.caption}>
+                      {formatDate(sale.saleDate)} · {sale.format}
+                    </Text>
+                  </View>
+                  <Text style={styles.salePrice}>{formatEur(sale.normalizedPriceEur)}</Text>
+                </View>
+              ))}
+            </Card>
+          ) : null}
+
+          {matchView.wineVintageId ? (
+            <Card header="Marché de la référence">
+              {marketQuery.loading ? <LoadingView label="Recherche des ventes et des prix…" /> : null}
+              {marketQuery.error ? <ErrorNotice message={marketQuery.error} onRetry={() => void marketQuery.refresh()} /> : null}
+              {wine ? (
+                <>
+                  <Row label="Tendance 12 mois" value={formatPct(wine.trend12mPct)} />
+                  <Row label="Dernière vente" value={wine.lastSaleEur ? `${formatEur(wine.lastSaleEur)} · ${formatDate(wine.lastSaleAt)}` : '—'} />
+                  <Row label="Prix marchands" value={wine.retailMinEur ? `${formatEur(wine.retailMinEur)} – ${formatEur(wine.retailMaxEur)}` : '—'} />
+                  {sales.slice(0, 5).map((sale) => (
+                    <View key={sale.id} style={styles.saleRow}>
+                      <View style={styles.flex}>
+                        <Text style={styles.saleTitle}>{sale.venue ?? sale.sourceName}</Text>
+                        <Text style={styles.caption}>
+                          {OBSERVATION_KIND_LABELS[sale.kind] ?? sale.kind} · {formatDate(sale.observedAt)}
+                        </Text>
+                      </View>
+                      <Text style={styles.salePrice}>{formatEur(sale.priceEur75cl)}</Text>
+                    </View>
+                  ))}
+                  {offers.length > 0 ? <Text style={styles.caption}>{offers.length} offre(s) et prix marchands relevés : contexte, pas des ventes.</Text> : null}
+                  {wine.lwin7 || wine.lwin11 ? <Text style={styles.attribution}>{LWIN_ATTRIBUTION.text}</Text> : null}
+                </>
+              ) : null}
+            </Card>
+          ) : null}
+
+          <Card header="Historique de la cote">
+            {historyQuery.loading ? <LoadingView /> : null}
+            {historyQuery.error ? <ErrorNotice message={historyQuery.error} onRetry={() => void historyQuery.refresh()} /> : null}
+            {historyQuery.data && historyQuery.data.filter((v) => v.basis === 'ventes-comparables').length === 0 ? (
+              <Text style={styles.caption}>Aucune cote enregistrée : l&apos;historique se constitue à chaque nouvelle cote issue de ventes comparables.</Text>
+            ) : null}
+            {historyQuery.data
+              ?.filter((version) => version.basis === 'ventes-comparables')
+              .slice(-8)
+              .reverse()
+              .map((version) => (
+                <View key={version.version} style={styles.saleRow}>
+                  <Text style={[styles.caption, styles.flex]}>
+                    {formatDate(version.recordedAt)} (v{version.version})
+                  </Text>
+                  <Text style={styles.salePrice}>{formatEur(version.estimatedMid)}</Text>
+                </View>
+              ))}
+          </Card>
+        </>
+      ) : null}
+    </Screen>
   );
 }
 
 export default BottleDetailScreen;
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.surface.secondary,
-  },
-  centered: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  errorText: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.body,
-    color: colors.text.tertiary,
-  },
-  content: {
-    paddingBottom: spacing.xxxl,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.base,
-    paddingBottom: spacing.md,
-    gap: spacing.md,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...shadows.xs,
-    marginTop: spacing.xxs,
-  },
-  headerContent: {
-    flex: 1,
-    gap: spacing.xxs,
-  },
-  title: {
-    fontFamily: typography.families.heading,
-    fontSize: typography.sizes.h2,
-    color: colors.text.primary,
-  },
-  subtitle: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.bodySm,
-    color: colors.text.tertiary,
-  },
-  valueCard: {
-    marginHorizontal: spacing.lg,
-    marginBottom: spacing.base,
-  },
-  valueRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  valueLabel: {
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.caption,
-    color: colors.text.tertiary,
-    textTransform: 'uppercase',
-    letterSpacing: typography.letterSpacing.wider,
-    marginBottom: spacing.xs,
-  },
-  valueAmount: {
-    fontFamily: typography.families.display,
-    fontSize: typography.sizes.h1,
-    color: colors.text.primary,
-  },
-  valueRight: {
-    alignItems: 'flex-end',
-  },
-  valueTotalAmount: {
-    fontFamily: typography.families.heading,
-    fontSize: typography.sizes.h2,
-    color: colors.wine[700],
-  },
-  divider: {
-    marginVertical: spacing.md,
-  },
-  trendRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  trendBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.sm,
-  },
-  trendText: {
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.bodySm,
-  },
-  gainText: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.caption,
-    color: colors.text.tertiary,
-  },
-  section: {
-    marginHorizontal: spacing.lg,
-    marginBottom: spacing.base,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.subtle,
-  },
-  infoLabel: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.bodySm,
-    color: colors.text.tertiary,
-  },
-  infoValue: {
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.bodySm,
-    color: colors.text.primary,
-  },
-  scoreItem: {
-    marginTop: spacing.md,
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    marginTop: spacing.sm,
-  },
-  actionButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.md,
-    minHeight: 48,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    backgroundColor: colors.surface.primary,
-    overflow: 'hidden',
-  },
-  actionPressed: {
-    opacity: 0.78,
-  },
-  actionText: {
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.bodySm,
-    color: colors.text.primary,
-  },
+  flex: { flex: 1 },
+  kv: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: spacing.xs, gap: spacing.md },
+  kvLabel: { fontFamily: typography.families.body, fontSize: typography.sizes.bodySm, color: colors.text.tertiary },
+  kvValue: { flexShrink: 1, textAlign: 'right', fontFamily: typography.families.bodyMedium, fontSize: typography.sizes.bodySm, color: colors.text.primary },
+  quoteMid: { fontFamily: typography.families.display, fontSize: typography.sizes.d2, color: colors.wine[700] },
+  quoteRange: { fontFamily: typography.families.bodyMedium, fontSize: typography.sizes.bodySm, color: colors.text.secondary, marginTop: spacing.xxs },
+  caption: { fontFamily: typography.families.body, fontSize: typography.sizes.caption, color: colors.text.tertiary, marginTop: spacing.xs, lineHeight: 17 },
+  bullet: { fontFamily: typography.families.body, fontSize: typography.sizes.bodyXs, color: colors.text.secondary, marginTop: spacing.xs, lineHeight: 18 },
+  actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md, justifyContent: 'flex-end' },
+  editForm: { gap: spacing.sm, marginTop: spacing.md },
+  notice: { gap: spacing.sm },
+  saleRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border.subtle, gap: spacing.md },
+  saleTitle: { fontFamily: typography.families.bodyMedium, fontSize: typography.sizes.bodySm, color: colors.text.primary },
+  salePrice: { fontFamily: typography.families.heading, fontSize: typography.sizes.bodySm, color: colors.text.primary },
+  attribution: { fontFamily: typography.families.body, fontSize: typography.sizes.micro, color: colors.text.disabled, marginTop: spacing.sm },
 });

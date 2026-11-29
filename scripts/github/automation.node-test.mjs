@@ -33,6 +33,12 @@ test('frontend changes do not rebuild mobile', () => {
 test('mobile changes still run repository lint and mobile validation', () => {
   assert.deepEqual(classify(['mobile/App.tsx']), { app: true, mobile: true });
 });
+test('backend sources imported by the mobile app also validate mobile', () => {
+  for (const path of ['backend/src/shared/regions.ts', 'backend/src/shared/types.ts', 'backend/src/market-data/contract.ts']) {
+    assert.deepEqual(classify([path]), { app: true, mobile: true });
+  }
+  assert.deepEqual(classify(['backend/src/ocr/ocr.service.ts']), { app: true, mobile: false });
+});
 test('shared toolchain or workflow changes validate everything', () => {
   for (const path of ['package-lock.json', '.nvmrc', '.github/workflows/ci.yml', 'scripts/github/project-sync.mjs']) {
     assert.deepEqual(classify([path]), { app: true, mobile: true });
