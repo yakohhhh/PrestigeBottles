@@ -19,11 +19,16 @@ La marketplace reste gelée (#210) : elle n'apparaît pas dans l'application.
 
 ## Lancer l'application
 
+Depuis `mobile/` :
+
 ```bash
-npm run mobile
+npm run dev
 ```
 
-lance le site (port 3000), le backend (port 3001) et Metro. Sur un téléphone
+(ou `npm run mobile` à la racine) lance ensemble le site (port 3000), le
+backend (port 3001) et Expo, qui affiche le QR code. Il faut Expo Go pour le
+SDK 58 (la version actuelle des stores). `npx expo start` seul ne lance que
+l'application, sans backend. Sur un téléphone
 (Expo Go) du même réseau, l'application joint le site par l'adresse du
 serveur Metro : `http://<IP de la machine>:3000/backend-api`. L'émulateur
 Android passe par `10.0.2.2`. Pour viser un autre serveur (production,

@@ -1,6 +1,8 @@
 {
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
-    "strict": true
+    "strict": true,
+    // TypeScript 6 ne charge plus tous les @types : Jest (tests) et Node (process.env, tests e2e).
+    "types": ["jest", "node"]
   }
 }

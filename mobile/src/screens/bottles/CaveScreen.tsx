@@ -133,7 +133,7 @@ export function CaveScreen({ navigation }: Props) {
         ListEmptyComponent={
           cellar.loading ? (
             <LoadingView label="Chargement de la cave…" />
-          ) : cellar.error ? null : bottles.length === 0 ? (
+          ) : cellar.error ? undefined : bottles.length === 0 ? (
             <EmptyState
               title="Votre cave est vide"
               message="Scannez l'étiquette d'une bouteille : la fiche est pré-remplie, vous la vérifiez puis l'ajoutez."
