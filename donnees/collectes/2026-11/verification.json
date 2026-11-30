@@ -1,45 +1,45 @@
 {
-  "statut": "à signer",
+  "statut": "signé",
   "releve": "2026-11-01",
   "consigne": "À remplir par un vérificateur qui n'a pas collecté : relire chaque ligne sur sa page (vin, millésime, prix ramené à la bouteille, devise, format, date, vente conclue), verdict « confirmé », « infirmé » ou « non vérifiable », puis statut « signé », nom et date.",
-  "verificateur": null,
-  "date": null,
+  "verificateur": "Paul Bast (paullz57)",
+  "date": "2026-11-27",
   "lignes": [
     {
       "external_ref": "vinmonopolet:2026-11-01:vente:marques-de-murrieta-castillo-ygay-gran-reserva-especial:2012:magnum",
       "url": "https://vinmonopolet.no/Land/Spania/Castillo-Ygay-Gran-Reserva-Especial-2010/p/773105",
-      "verdict": null,
-      "note": null
+      "verdict": "confirmé",
+      "note": "Page relue le 2026-11-27 : Castillo Ygay Gran Reserva Especial 2012, 150 cl, 6 999,90 kr (URL 2010 redirigée vers la fiche 2012). Prix marchand identique au relevé."
     },
     {
       "external_ref": "vinmonopolet:2026-11-01:vente:la-rioja-alta-gran-reserva-904:2016:magnum",
       "url": "https://www.vinmonopolet.no/Land/Spania/Rioja/La-Rioja-Alta-Gran-Reserva-904-2016/p/4317805",
-      "verdict": null,
-      "note": null
+      "verdict": "confirmé",
+      "note": "Page relue le 2026-11-27 : La Rioja Alta Gran Reserva 904 2016, 150 cl, 1 849,90 kr. Prix marchand identique au relevé."
     },
     {
       "external_ref": "vinmonopolet:2026-11-01:vente:aalto-ps:2023:bouteille",
       "url": "https://www.vinmonopolet.no/Land/Spania/Castilla-y-Le%C3%B3n/Ribera-del-Duero/Bod-Aalto-PS-2022/p/9433201",
-      "verdict": null,
-      "note": null
+      "verdict": "confirmé",
+      "note": "Page relue le 2026-11-27 : Bod. Aalto PS 2023, 75 cl, 1 199,90 kr (URL 2022 redirigée vers la fiche 2023). Prix marchand identique au relevé."
     },
     {
       "external_ref": "vinmonopolet:2026-11-01:vente:muga-prado-enea-gran-reserva:2019:magnum",
       "url": "https://www.vinmonopolet.no/Land/Spania/Rioja/Prado-Enea-Gran-Reserva-2019/p/9587205",
-      "verdict": null,
-      "note": null
+      "verdict": "confirmé",
+      "note": "Page relue le 2026-11-27 : Prado Enea Gran Reserva 2019 (Bod. Muga), 150 cl, 1 799,90 kr. Prix marchand identique au relevé."
     },
     {
       "external_ref": "vinmonopolet:2026-11-01:vente:la-rioja-alta-gran-reserva-890:2011:bouteille",
       "url": "https://www.vinmonopolet.no/Land/Spania/Rioja/La-Rioja-Alta-Gran-Reserva-890-2011/p/5030101",
-      "verdict": null,
-      "note": null
+      "verdict": "confirmé",
+      "note": "Page relue le 2026-11-27 : La Rioja Alta Gran Reserva 890 2011, 75 cl, 2 199,90 kr. Prix marchand identique au relevé."
     },
     {
       "external_ref": "vinmonopolet:2026-11-01:vente:mauro-terreus:2022:bouteille",
       "url": "https://www.vinmonopolet.no/Land/Spania/Castilla-y-Le%C3%B3n/Terreus-2021/p/5834201",
-      "verdict": null,
-      "note": null
+      "verdict": "confirmé",
+      "note": "Page relue le 2026-11-27 : Terreus 2022 (Bod. Mauro), 75 cl, 1 189,90 kr (URL 2021 redirigée vers la fiche 2022). Prix marchand identique au relevé."
     }
   ]
 }
