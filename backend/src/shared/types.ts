@@ -5,6 +5,32 @@ export { REGIONS, type Region };
 export const WINE_COLORS = ['Rouge', 'Blanc', 'Rose', 'Effervescent'] as const;
 export type WineColor = (typeof WINE_COLORS)[number];
 
+/**
+ * Quantité maximale d'une ligne de cave saisie par le membre (#256) : même
+ * borne dans le formulaire et dans l'API (la table accepte davantage pour les
+ * stocks professionnels à venir).
+ */
+export const MAX_BOTTLE_QUANTITY = 999;
+
+/**
+ * Formats de bouteille, dans l'ordre d'affichage : mêmes codes que le moteur
+ * de cote (`BOTTLE_FORMATS`, facteur par rapport à 75 cl).
+ */
+export const BOTTLE_FORMAT_CODES = [
+  'demi-bouteille',
+  'bouteille',
+  'magnum',
+  'double-magnum',
+  'jeroboam',
+  'rehoboam',
+  'mathusalem',
+  'imperiale',
+] as const;
+export type BottleFormatCode = (typeof BOTTLE_FORMAT_CODES)[number];
+
+/** Longueur maximale de l'emplacement en cave saisi par le membre (« Cave, casier B3 »). */
+export const MAX_EMPLACEMENT_LENGTH = 120;
+
 // ─── État & provenance (#71) ─────────────────────────────────────────────────
 
 /** Niveau de remplissage (ullage), du meilleur au pire. */
@@ -249,6 +275,10 @@ export interface Bottle extends BottleScanRecord {
   barcode?: string;
   condition?: BottleCondition;
   custody?: BottleCustody;
+  /** Format (absent = bouteille de 75 cl) : la cote est multipliée par son facteur (#256). */
+  format?: BottleFormatCode;
+  /** Emplacement en cave, texte libre (#256). */
+  emplacement?: string;
 }
 
 /**
@@ -281,4 +311,6 @@ export interface CreateBottleInput extends BottleScanRecord {
   /** Code EAN lu au scan : sert à retrouver les prix observés de la bouteille. */
   barcode?: string;
   condition?: BottleCondition;
+  format?: BottleFormatCode;
+  emplacement?: string;
 }

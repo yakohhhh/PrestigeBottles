@@ -1,8 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { BottlesService } from '../bottles/bottles.service';
 import { checkAuthenticity } from '../market/authenticity';
 import { computeDrinkWindow } from '../market/drink-window';
+import { MARKET_SOURCES, type MarketSource } from '../market/market-source.interface';
 import { MarketValuationService, hasMarketEstimate } from '../market/market-valuation.service';
+import { assessBottle } from '../market/match-status';
 
 export type AlertType =
   | 'apogee-atteinte'
@@ -55,6 +57,8 @@ export class AlertsService {
   constructor(
     private readonly bottlesService: BottlesService,
     private readonly marketValuation: MarketValuationService,
+    // Mêmes sources que le moteur : la règle du rapprochement à confirmer (#254) s'applique aussi aux alertes.
+    @Optional() @Inject(MARKET_SOURCES) private readonly sources: MarketSource[] = [],
   ) {}
 
   async getAlerts(ownerId: string): Promise<CellarAlerts> {
@@ -62,13 +66,9 @@ export class AlertsService {
     const items: CellarAlert[] = [];
 
     for (const bottle of bottles) {
-      const valuation = await this.marketValuation.estimate({
-        nom: bottle.nom,
-        millesime: bottle.millesime,
-        appellation: bottle.appellation,
-        condition: bottle.condition,
-      });
-      const authenticity = checkAuthenticity(bottle, valuation.estimatedMid);
+      // Cote ramenée au format (#256) et attribuée seulement si le rapprochement est certain ou confirmé (#254).
+      const { valuation, attributable } = await assessBottle(this.marketValuation, this.sources, bottle);
+      const authenticity = checkAuthenticity(bottle, attributable ? valuation.estimatedMid : null);
       const window = computeDrinkWindow(bottle.region, bottle.millesime);
       const label = `${bottle.nom}${bottle.millesime !== 'NV' ? ` ${bottle.millesime}` : ''}`;
 
@@ -112,6 +112,7 @@ export class AlertsService {
       // Pic de valeur : uniquement avec une vraie cote (≥ 3 ventes comparables)
       // et une valeur déclarée à laquelle la comparer.
       if (
+        attributable &&
         authenticity.verdict !== 'suspect' &&
         valuation.basis === 'ventes-comparables' &&
         hasMarketEstimate(valuation) &&

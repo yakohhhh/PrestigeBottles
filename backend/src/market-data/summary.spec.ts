@@ -118,8 +118,8 @@ describe('synthèse de marché par millésime', () => {
     cote('Bordeaux', 'Château Margaux', 900);
     await store.refreshIndices(new Date('2026-11-17T00:00:00Z'));
     const constituents = Object.fromEntries(store.indexPoints.map((p) => [p.indexCode, p.constituents]));
-    // PB-RIOJA (2 cotes) et PB-RIBERADELDUERO (1) attendent leur 3e cote ; PB-BORDEAUX ne change pas.
-    expect(constituents).toEqual({ 'PB-ALL': 4, 'PB-ES': 3, 'PB-BORDEAUX': 1 });
+    // PB-RIOJA (2 cotes), PB-RIBERADELDUERO et PB-BORDEAUX (1) attendent leur 3e cote (#252 : même seuil partout).
+    expect(constituents).toEqual({ 'PB-ALL': 4, 'PB-ES': 3 });
   });
 
   it('écrit synthèses, historique (si ventes) et rafraîchit les indices', async () => {
@@ -162,12 +162,10 @@ describe('synthèse de marché par millésime', () => {
       });
     }
     const report = await new MarketSummaryService(store).recompute([v2015, v2016], { now: () => NOW });
-    // Indices recalculés en mémoire : PB-ALL et la série de la région du vin (« Autre » ici).
-    expect(report).toMatchObject({ recomputed: 2, valuationsRecorded: 1, indicesUpdated: 2 });
-    expect(store.indexPoints.map((p) => [p.indexCode, p.value, p.constituents])).toEqual([
-      ['PB-ALL', 100, 1],
-      ['PB-AUTRE', 100, 1],
-    ]);
+    // Indices recalculés en mémoire : une seule cote, sous le seuil de 3 → aucun indice publié (#252).
+    expect(report).toMatchObject({ recomputed: 2, valuationsRecorded: 1, indicesUpdated: 0 });
+    expect(store.indexRefreshes).toBe(1);
+    expect(store.indexPoints).toEqual([]);
     expect(store.summaries.get(v2015)).toMatchObject({ basis: 'ventes-comparables', estimate_mid: 920 });
     expect(store.summaries.get(v2016)).toMatchObject({ basis: 'donnees-insuffisantes', comparables_count: 0 });
     // Recalcul sans nouvelle preuve : pas de nouvelle ligne d'historique.

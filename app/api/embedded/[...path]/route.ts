@@ -10,6 +10,8 @@ import { UpdateProfileDto } from '@/backend/src/auth/dto/update-profile.dto';
 import { CreateBottleDto } from '@/backend/src/bottles/dto/create-bottle.dto';
 import { UpdateBottleDto } from '@/backend/src/bottles/dto/update-bottle.dto';
 import { ListBottlesQueryDto } from '@/backend/src/bottles/dto/list-bottles-query.dto';
+import { RegionHintQueryDto } from '@/backend/src/bottles/dto/region-hint-query.dto';
+import { deduceRegion } from '@/backend/src/market/authenticity';
 import { ScanQuoteQueryDto } from '@/backend/src/ocr/dto/scan-quote-query.dto';
 import { AssignCustodyDto } from '@/backend/src/storage/dto/assign-custody.dto';
 import { ReviewReportDto } from '@/backend/src/reports/dto/review-report.dto';
@@ -22,6 +24,9 @@ import { CreateListingDto } from '@/backend/src/listings/dto/create-listing.dto'
 import { UpdateListingDto } from '@/backend/src/listings/dto/update-listing.dto';
 import { ListListingsQueryDto } from '@/backend/src/listings/dto/list-listings-query.dto';
 import { MarkSoldDto } from '@/backend/src/listings/dto/mark-sold.dto';
+import { CellarInsightsQueryDto } from '@/backend/src/insights/dto/cellar-insights-query.dto';
+import { MarketMatchDecisionDto } from '@/backend/src/insights/dto/market-match-decision.dto';
+import { MAX_HISTORY_BOTTLES } from '@/backend/src/insights/insights.service';
 import { NextRequest, NextResponse } from 'next/server';
 import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS, SessionUser, verifySessionToken } from '@/lib/auth/session';
 import { getTrustedClientIp } from '@/lib/auth/client-ip';
@@ -302,6 +307,11 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
     if (path === 'bottles/stats' && method === 'GET') {
       return json(await backend.bottles.getCellarStats(ownerId));
     }
+    // Région déduite du référentiel pour une saisie à la main (#256).
+    if (path === 'bottles/region-hint' && method === 'GET') {
+      const query = await validateDto(RegionHintQueryDto, Object.fromEntries(request.nextUrl.searchParams.entries()));
+      return json(deduceRegion(query.nom, query.appellation ?? '') ?? { region: null, source: null });
+    }
     const bottleMatch = path.match(/^bottles\/([^/]+)$/);
     if (bottleMatch) {
       const id = bottleMatch[1];
@@ -325,6 +335,27 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
     // Insights
     if (path === 'insights/recommendations' && method === 'GET') {
       return json(await backend.insights.getCellarRecommendations(ownerId));
+    }
+    // Valorisations de la cave par pages et historiques groupés (#257) : même contrat que le contrôleur Nest.
+    if (path === 'insights/bottles' && method === 'GET') {
+      const query = await validateDto(CellarInsightsQueryDto, Object.fromEntries(request.nextUrl.searchParams.entries()));
+      return json(await backend.insights.getCellarInsights(ownerId, query.page, query.pageSize));
+    }
+    if (path === 'insights/valuations' && method === 'GET') {
+      const ids = (request.nextUrl.searchParams.get('ids') ?? '').split(',').map((id) => id.trim()).filter(Boolean);
+      if (ids.length > MAX_HISTORY_BOTTLES) {
+        return json({ statusCode: 400, message: `Au plus ${MAX_HISTORY_BOTTLES} bouteilles par requête` }, 400);
+      }
+      if (ids.some((id) => !UUID_PATTERN.test(id))) {
+        return json({ statusCode: 400, message: "ids doit être une liste d'identifiants de bouteilles séparés par des virgules" }, 400);
+      }
+      return json(await backend.insights.getValuationHistories(ids, ownerId));
+    }
+    // Décision du membre sur un rapprochement à confirmer (#254).
+    const matchDecision = path.match(/^insights\/bottles\/([^/]+)\/market-match$/);
+    if (matchDecision && method === 'PUT') {
+      const body = await validateDto(MarketMatchDecisionDto, await readJsonBody(request));
+      return json(await backend.insights.decideMarketMatch(matchDecision[1], ownerId, body.wineVintageId, body.decision));
     }
     const valuationsMatch = path.match(/^insights\/bottles\/([^/]+)\/valuations$/);
     if (valuationsMatch && method === 'GET') {

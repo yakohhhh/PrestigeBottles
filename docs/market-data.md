@@ -560,9 +560,26 @@ la valorisation des caves (`computeComparableStats`) :
   vente) n'est lisible que par le serveur ; une ligne qui cite une vente
   retirée du jeu de sa source est supprimée (`dataset-withdrawal.ts`).
 - **Indices** (`refresh_market_indices()`, ou son équivalent TypeScript en
-  mode mémoire) : PB-ALL et par région, base 100 au premier point, à partir des
-  synthèses éligibles `ventes-comparables` (aucun indice tant qu'aucune vente
-  conclue n'est connue).
+  mode mémoire) : PB-ALL, par région et PB-ES, base 100 au premier point, à
+  partir des synthèses éligibles `ventes-comparables`. Un indice n'est publié
+  qu'à partir de 3 vins cotés (`MIN_INDEX_CONSTITUENTS`) ; chaque recalcul
+  repart des cotes courantes et supprime toute la série d'un indice retombé
+  sous ce seuil (#252 : plus de « 100 pts » figé après le retrait de ventes).
+  `GET /api/market/overview` liste ces indices dans `unavailableIndices`
+  (« indice indisponible : X vins cotés, 3 requis »).
+- **Compteur des sources** (`market_sources.observations_count`) : observations
+  actives seulement, recompté après une écriture ou une réconciliation du jeu.
+
+Rapprochement d'une bouteille de cave (#254) : un nom identique, un alias
+sans ambiguïté ou les mêmes mots dans un autre ordre (« Chambertin Armand
+Rousseau ») donnent un rapprochement `certain`. Une similarité approchée reste
+`a-confirmer` : la cote du vin proposé n'est attribuée à la bouteille (valeur
+de marché, plus-value, top 5, rapport et seuil expert) qu'après « C'est bien ce
+vin » sur sa fiche (`PUT /api/insights/bottles/:id/market-match`). La décision
+(`confirmer` / `infirmer`) est enregistrée dans `cellar_bottles.scan_decision`
+et `scan_wine_id` (identifiant du vin rapproché) ; les bouteilles à confirmer
+sont comptées à part (`coverage.bottlesToConfirm`). Règle unique :
+`backend/src/market/match-status.ts`.
 
 La valorisation des caves (`MarketValuationService`) lit les mêmes ventes via
 `SupabaseObservationsSource`, ou sans Supabase via `MemoryObservationsSource`

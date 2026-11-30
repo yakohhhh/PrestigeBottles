@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { BottlesService } from '../bottles/bottles.service';
 import { checkAuthenticity } from '../market/authenticity';
 import { ConfidenceLevel, computeConfidence } from '../market/confidence';
@@ -7,6 +7,8 @@ import {
   MarketValuationService,
   hasMarketEstimate,
 } from '../market/market-valuation.service';
+import { MARKET_SOURCES, type MarketSource } from '../market/market-source.interface';
+import { assessBottle } from '../market/match-status';
 import { Bottle } from '../shared/types';
 
 export interface PositionAnalytics {
@@ -25,6 +27,8 @@ export interface PositionAnalytics {
   basis: MarketValuationBasis;
   /** Score de confiance basé données (#70). */
   confidenceScore: number;
+  /** Rapprochement à confirmer (ou infirmé) par le membre : aucune cote attribuée (#254). */
+  matchToConfirm: boolean;
 }
 
 export interface PortfolioCoverage {
@@ -34,6 +38,12 @@ export interface PortfolioCoverage {
   bottlesWithoutMarketValue: number;
   referencesWithMarketValue: number;
   referencesWithoutMarketValue: number;
+  /**
+   * Bouteilles dont le rapprochement avec le référentiel est à confirmer (ou
+   * a été infirmé) : comptées à part, hors valeur de marché (#254).
+   */
+  bottlesToConfirm: number;
+  referencesToConfirm: number;
 }
 
 export interface PortfolioAnalytics {
@@ -117,6 +127,8 @@ export class AnalyticsService {
   constructor(
     private readonly bottlesService: BottlesService,
     private readonly marketValuation: MarketValuationService,
+    // Mêmes sources que le moteur : le rapprochement est celui qui a produit la cote (#254).
+    @Optional() @Inject(MARKET_SOURCES) private readonly sources: MarketSource[] = [],
   ) {}
 
   async getPortfolioAnalytics(ownerId: string): Promise<PortfolioAnalytics> {
@@ -124,21 +136,17 @@ export class AnalyticsService {
 
     const positions: PositionAnalytics[] = [];
     for (const bottle of bottles) {
-      const valuation = await this.marketValuation.estimate({
-        nom: bottle.nom,
-        millesime: bottle.millesime,
-        appellation: bottle.appellation,
-        condition: bottle.condition,
-      });
-      const authenticity = checkAuthenticity(bottle, valuation.estimatedMid);
+      const { valuation, attributable } = await assessBottle(this.marketValuation, this.sources, bottle);
+      // Rapprochement à confirmer ou infirmé : ni cote, ni comparables, ni contrôle face à la cote d'un autre vin.
+      const authenticity = checkAuthenticity(bottle, attributable ? valuation.estimatedMid : null);
       const suspect = authenticity.verdict === 'suspect';
-      const marketMid = !suspect && hasMarketEstimate(valuation) ? valuation.estimatedMid : null;
+      const marketMid = attributable && !suspect && hasMarketEstimate(valuation) ? valuation.estimatedMid : null;
 
       const confidence = computeConfidence({
-        comparablesCount: valuation.stats.comparablesCount,
-        sourcesCount: valuation.stats.sourcesCount,
-        dispersionRatio: valuation.stats.dispersionRatio,
-        medianAgeDays: valuation.stats.medianAgeDays,
+        comparablesCount: attributable ? valuation.stats.comparablesCount : 0,
+        sourcesCount: attributable ? valuation.stats.sourcesCount : 0,
+        dispersionRatio: attributable ? valuation.stats.dispersionRatio : null,
+        medianAgeDays: attributable ? valuation.stats.medianAgeDays : null,
         ocrConfidence: bottle.confiance > 0 ? bottle.confiance : undefined,
         authenticityRiskScore: authenticity.riskScore,
         hasCondition: !!bottle.condition,
@@ -157,19 +165,23 @@ export class AnalyticsService {
         marketValueEur,
         latentGainEur: comparable ? marketValueEur - caveValueEur : null,
         latentGainPct: comparable ? round1(((marketValueEur - caveValueEur) / caveValueEur) * 100) : null,
-        basis: valuation.basis,
+        basis: attributable ? valuation.basis : 'donnees-insuffisantes',
         confidenceScore: suspect ? Math.min(confidence.score, 30) : confidence.score,
+        matchToConfirm: !attributable,
       });
     }
 
     // ── Couverture & ROI : uniquement sur les positions cotées ──────────────
     const covered = positions.filter((p) => p.marketValueEur !== null);
-    const uncovered = positions.filter((p) => p.marketValueEur === null);
+    const toConfirm = positions.filter((p) => p.matchToConfirm);
+    const uncovered = positions.filter((p) => p.marketValueEur === null && !p.matchToConfirm);
     const coverage: PortfolioCoverage = {
       bottlesWithMarketValue: covered.reduce((sum, p) => sum + p.quantite, 0),
       bottlesWithoutMarketValue: uncovered.reduce((sum, p) => sum + p.quantite, 0),
       referencesWithMarketValue: covered.length,
       referencesWithoutMarketValue: uncovered.length,
+      bottlesToConfirm: toConfirm.reduce((sum, p) => sum + p.quantite, 0),
+      referencesToConfirm: toConfirm.length,
     };
 
     const caveValueEur = positions.reduce((sum, p) => sum + p.caveValueEur, 0);

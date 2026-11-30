@@ -85,11 +85,14 @@ describe('identifyKnownWine', () => {
     ['Cristal Rose', 'Louis Roederer Cristal Rosé', 'alias'],
     ['La Rioja Alta 904', 'La Rioja Alta Gran Reserva 904', 'alias'],
     ['Dom Perignon P2', 'Dom Pérignon P2', 'exact'],
+    // Mêmes mots dans un autre ordre, « Domaine » ignoré (#254) : le Chambertin, pas le Clos de Bèze.
+    ['Chambertin Armand Rousseau', 'Domaine Armand Rousseau Chambertin', 'alias'],
+    ['Armand Rousseau Chambertin', 'Domaine Armand Rousseau Chambertin', 'alias'],
   ] as const)('« %s » → « %s » (%s)', (typed, name, method) => {
     expect(identifyKnownWine(typed, KNOWN)).toMatchObject({ wine: { name }, method });
   });
 
-  it.each([['Cristal'], ['Roederer Cristal'], ['Unico'], ['Dominio de Pingus'], ['Inconnu'], ['  ']])(
+  it.each([['Cristal'], ['Roederer Cristal'], ['Unico'], ['Dominio de Pingus'], ['Inconnu'], ['  '], ['Chambertin Rousseau']])(
     '« %s » : alias ambigu ou inconnu, aucun vin',
     (typed) => {
       expect(identifyKnownWine(typed, KNOWN)).toBeNull();

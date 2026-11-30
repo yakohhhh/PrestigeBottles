@@ -18,6 +18,7 @@ import {
   ScanLine,
   Trash2,
   RefreshCw,
+  Pencil,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useSearchParams } from "next/navigation";
@@ -31,6 +32,7 @@ import { deleteBottle as apiDeleteBottle, Bottle, Region } from "@/lib/api";
 import { COUNTRY_LABELS, REGION_COUNTRIES, regionCountry, regionsOfCountry, type RegionCountry } from "@/backend/src/shared/regions";
 import { useCellar } from "@/lib/realtime";
 import { ScanBottleDialog } from "@/components/dashboard/ScanBottleDialog";
+import { EditBottleDialog } from "@/components/dashboard/edit-bottle-dialog";
 import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
 import { DataNotice, EmptyState } from "@/components/dashboard/template-state";
 import { formatEur, formatNumber, formatPct, PLACEHOLDER, regionBadgeStyle, regionLabel } from "@/components/dashboard/format";
@@ -235,6 +237,8 @@ function CaveContent() {
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
+  // Bouteille en cours de modification (#256).
+  const [editing, setEditing] = useState<Bottle | null>(null);
 
   const bottles = useMemo(() => data ?? [], [data]);
   const pending = loading && data === null;
@@ -244,6 +248,14 @@ function CaveContent() {
     (bottle: Bottle) => {
       // Affichage immédiat ; la notification de lib/api déclenche aussi un rechargement.
       mutate((current) => [bottle, ...(current ?? []).filter((b) => b.id !== bottle.id)]);
+    },
+    [mutate],
+  );
+
+  const handleBottleSaved = useCallback(
+    (bottle: Bottle) => {
+      mutate((current) => (current ?? []).map((b) => (b.id === bottle.id ? bottle : b)));
+      toast.success("Bouteille modifiée.");
     },
     [mutate],
   );
@@ -659,6 +671,16 @@ function CaveContent() {
                               type="button"
                               variant="ghost"
                               size="sm"
+                              onClick={() => setEditing(bottle)}
+                              aria-label={`Modifier ${bottle.nom}`}
+                              className="text-slate hover:text-wine hover:bg-wine/5 opacity-60 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
+                            >
+                              <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
                               onClick={() => void handleDelete(bottle)}
                               aria-label={`Supprimer ${bottle.nom} de ma cave`}
                               className="text-slate hover:text-red-500 hover:bg-red-50 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
@@ -694,6 +716,7 @@ function CaveContent() {
       </main>
 
       {scanOpen && <ScanBottleDialog onClose={() => setScanOpen(false)} onBottleAdded={handleBottleAdded} />}
+      {editing && <EditBottleDialog bottle={editing} onClose={() => setEditing(null)} onSaved={handleBottleSaved} />}
     </div>
   );
 }
