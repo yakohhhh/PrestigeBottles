@@ -1,6 +1,6 @@
 # Demandes d'accès aux données de ventes — modèles prêts à envoyer
 
-Les résultats d'enchères ne sont disponibles par aucune API ouverte. Le seul chemin propre est de **demander l'accord écrit** de la maison de ventes ou de la plateforme. Ces modèles sont à envoyer par un membre de l'équipe ; aucun envoi n'a encore été fait.
+Les résultats d'enchères ne sont disponibles par aucune API ouverte. Le seul chemin propre est de **demander l'accord écrit** de la maison de ventes ou de la plateforme. Ces modèles sont à envoyer par un membre de l'équipe ; les envois faits sont datés dans le registre en bas de page.
 
 Rangez chaque réponse dans le registre en bas de page : l'accord doit être archivé avant toute ingestion.
 
@@ -31,29 +31,65 @@ Rangez chaque réponse dans le registre en bas de page : l'accord doit être arc
 > Bien cordialement,
 > [Prénom Nom], pour l'équipe Prestige Bottles — [e-mail], [téléphone]
 
-## Modèle 2 — Plateforme d'enchères en ligne (ex. iDealwine)
+## Modèle 2 — iDealwine (France et España) : accord écrit exigé (CGU XVI bis.8), envoyé le 2026-11-30
 
-> **Objet :** Demande d'autorisation de réutilisation de résultats d'adjudication (projet étudiant)
+Conditions relues le 2026-11-30 (version modifiée le 2026-11-16). Le site ES
+appartient à la même société : une seule demande suffit. Les conditions
+interdisent d'alimenter un « outil de valorisation » sans accord écrit : le
+message le dit clairement et reprend chaque point que l'accord doit préciser.
+
+> **À :** info@idealwine.com (adresse publiée dans les conditions)
+> **Objet :** Demande d'accord écrit : réutilisation limitée de résultats d'adjudication (projet étudiant, France et Espagne)
 >
 > Madame, Monsieur,
 >
-> Vos conditions générales (section XVI) réservent à iDealwine la reproduction et la réutilisation de votre base, y compris les cotes et l'historique des prix. Nous ne collectons donc aucune de vos données sans votre accord.
+> Nous sommes Prestige Bottles, un projet étudiant (Epitech) qui estime la valeur de revente des vins à partir de ventes conclues et sourcées, en priorité les vins d'Espagne. Il s'agit donc d'un outil de valorisation au sens de vos conditions (section XVI bis) : nous n'avons repris aucun de vos résultats ni aucune de vos cotes, et ne le ferons pas sans votre accord.
 >
-> Notre équipe d'étudiants développe un outil qui aide les collectionneurs à comprendre la valeur de revente d'une bouteille et à voir les preuves derrière une estimation. Serait-il envisageable d'obtenir, pour un test limité (une trentaine de références, sur 12 mois), un accès à des résultats d'adjudication, sous la forme et aux conditions que vous jugerez appropriées ? Nous pouvons aussi étudier un partenariat où l'utilisateur est orienté vers votre service d'estimation ou de vente.
+> Conformément à la section XVI bis.8, voici ce que nous vous proposons d'examiner :
+>
+> - **Données :** pour des adjudications passées de vins espagnols, le vin, le millésime, le format, la date, le prix d'adjudication et les frais acheteur ; ni vos cotes, ni textes, ni images, ni données personnelles.
+> - **Finalité :** d'abord un test interne et non publié de l'exactitude de nos estimations ; un affichage public ne serait possible qu'avec un second accord. Aucun entraînement de modèle d'IA.
+> - **Volume et durée :** une trentaine de références sur 36 mois, pour un test de 3 mois.
+> - **Accès :** un fichier que vous nous transmettriez, sans aucune collecte sur votre site.
+> - **Attribution :** selon vos consignes, avec un lien vers votre site.
+> - **Sécurité et tiers :** accès réservé à l'équipe, aucune transmission à un tiers.
+> - **Fin de l'accord :** suppression du fichier et des données qui en sont tirées, confirmée par écrit.
+> - **Conditions financières :** pourriez-vous nous indiquer les vôtres ?
+>
+> Si cet usage est exclu, pourriez-vous nous le confirmer par écrit ? Nous en prendrons acte et n'utiliserons aucune de vos données.
 >
 > Bien cordialement,
-> [Prénom Nom] — [e-mail]
+> Paul Bast, pour l'équipe Prestige Bottles (projet étudiant Epitech)
 
-## Modèle 3 — Bourse ou agrégateur (Liv-ex, Wine-Searcher)
+## Modèle 3 — Bourse ou agrégateur (Wine-Searcher, Liv-ex) : demande de devis (Wine-Searcher : envoyé le 2026-11-30)
 
-> **Objet :** Demande de devis — accès aux données de prix pour un pilote limité
+Wine-Searcher : pas d'adresse mail publiée. Utilisez le
+[formulaire de contact](https://www.wine-searcher.com/contact-general?subject_F=Use%20Our%20Data),
+sujet « Use Our Data » (il n'y a pas de champ objet). Ses prix marchands ne
+sont jamais une cote.
+
+- **Tarifs publics vus le 2026-11-30**, pour 500 appels par jour : 335 $ par mois (Wine Check) ou 350 $ par mois (Market Price). Un essai gratuit de 5 jours, à 100 appels par jour, est possible sur demande.
+- **Conditions générales du 2026-11-16 :** elles couvrent aussi l'API. Tout accès automatisé non autorisé est interdit, quel qu'en soit le but. **N'utilisez aucun agent sur ce site**, même pour lire une page.
+- **Non lu :** les « Trade Terms of Use ». Une personne doit les lire avant de demander un essai ou une clé, car utiliser le service vaut acceptation des conditions.
+
+> **Subject:** Quote request — price data for a limited student pilot (Spanish wines first)
 >
-> Bonjour,
+> Hello,
 >
-> Nous préparons un pilote d'estimation de valeur de revente de vins (France, bouteilles à partir de 50 €, environ 50 références). Pourriez-vous nous indiquer les conditions d'un accès à vos données de prix et de transactions : périmètre, format (API ou export), droits de stockage et d'affichage d'une fourchette dérivée, coût d'un essai et d'une licence à 50, 500 et 5 000 références ?
+> We are Prestige Bottles, a student project (Epitech) that estimates the resale value of wines, starting with Spanish wines (about 50 references). We would like to ask for a quote and the licence that would apply to your price data.
 >
-> Merci,
-> [Prénom Nom] — [e-mail]
+> Could you please tell us:
+>
+> - which product and format would suit this need, and whether there is a smaller plan or a student rate;
+> - whether we may store the data, for how long, and what must be deleted when the contract ends;
+> - whether we may use it as an internal plausibility check, and whether we may display a derived range with attribution (these are two separate uses);
+> - the cost for 50, 500 and 5,000 references, and the conditions of any trial;
+> - whether a student project without a company can sign the contract.
+>
+> This is only a request for information. We are not ordering a plan or requesting a trial or an API key at this stage. We will not use any of your price data without a written agreement.
+>
+> Kind regards,
+> [Prénom Nom] — Prestige Bottles (student project, Epitech) — [e-mail]
 
 ## Demandes issues de la collecte du 2026-11-23 (#264)
 
@@ -187,15 +223,153 @@ existe avant d'envoyer.
 > Kind regards,
 > [Prénom Nom], responsable des données — Prestige Bottles (projet étudiant Epitech) — [e-mail]
 
+## Demandes espagnoles (#195)
+
+Conditions relues le 2026-11-30 (lecture par un agent, relecture humaine à
+faire). Envois et réponses : registre en bas de page. Les citations et les motifs sont dans les
+fiches (`backend/src/market-data/legalite/fiches.data.ts`).
+
+| Source | Texte lu | Décision proposée |
+| --- | --- | --- |
+| Setdart | aviso legal | `à demander` : accord écrit avant tout usage |
+| iDealwine | CGU ES, version du 2026-11-16 | `refusé` sauf accord écrit (XVI bis.8) |
+| Catawiki | **non lu** : les conditions sont un fichier à télécharger depuis la [page d'aide](https://www.catawiki.com/es/help/terms/general-terms-of-use) | `à demander` : lecture par une personne |
+| Lavinia | aviso legal du 2023-12-31 et conditions du réseau Awin AG, série 2026 ; **conditions du programme non lues** (compte requis) | `refusé` sauf accord écrit (extraction et usage commercial interdits) ; être affilié ne suffit pas |
+| Decántalo | conditions d'utilisation et conditions du réseau Daisycon, version 15 ; **conditions de la campagne 18645 non lues** (compte requis) | `refusé` sauf accord écrit (usage personnel seulement) ; être affilié ne suffit pas |
+| Vinissimus | conditions, version 3.0 du 2026-09-22 | `refusé` sauf accord écrit (usage commercial interdit) |
+| Wine-Searcher | conditions générales du 2026-11-16 et tarifs publics ; **« Trade Terms of Use » non lus** | accès automatisé interdit ; devis et accord écrit à demander, aucune donnée |
+
+**Vente Setdart du 16/11/2026 :** aucun accord n'est consigné dans ce registre
+avant cette date. Aucun résultat ne doit donc être relevé et le test facultatif
+de #70 n'a pas lieu. Le modèle 10 demande à Setdart de fournir elle-même le
+fichier de cette vente.
+
+**Tout peut se faire par mail.** Pour Lavinia et Decántalo, écrivez d'abord au
+marchand : un fichier fourni directement, avec son accord écrit, évite de
+s'inscrire à un réseau. Ne postulez que s'il vous renvoie vers son programme.
+
+**Avant de postuler à Awin ou Daisycon :** l'inscription vaut acceptation du
+contrat et doit être faite par une personne majeure, après accord de l'équipe.
+
+- Awin peut demander un dépôt, remboursé avec la première commission (1.2 et 7.1).
+- Awin reçoit une licence perpétuelle et irrévocable sur les données de trafic des robots qui visitent notre site (3.12 et clause 10).
+- Daisycon peut retenir des frais administratifs sur le premier versement (4.8) et demande de déclarer précisément le site utilisé (1.5).
+- Publier des liens d'affiliation vers de l'alcool est un sujet distinct, à voir avec le juriste (#207) : la candidature n'autorise pas à en publier.
+
+Faites lire les conditions du programme par une personne avant de charger le
+moindre flux. Si les données passent par le réseau, seul un accord écrit du
+marchand **et** du réseau permet le contrôle de vraisemblance.
+
+### Modèle 10 — Setdart (Barcelone) : licence des adjudications (envoyé le 2026-11-30)
+
+Texte envoyé par mail : **un accord oral ne suffit pas**. L'appel
+(932 463 241) est facultatif, par exemple pour relancer. L'entretien (#215)
+n'est pas dans ce mail : proposez-le dans un second message, quand le guide et
+le consentement seront validés.
+
+Pour l'appel facultatif :
+
+> Buenos días, me llamo [Prénom Nom] y llamo de Prestige Bottles, un proyecto de estudiantes de Epitech sobre el valor de reventa del vino. Nos gustaría solicitar por escrito una autorización para utilizar resultados de sus subastas de vino. ¿Con qué persona y a qué dirección de correo debemos dirigirnos?
+
+> **À :** admin@setdart.com (adresse de l'aviso legal) ; **copie :** customercare@setdart.com
+> **Asunto :** Solicitud de licencia de resultados de subastas de vino (proyecto de estudiantes)
+>
+> Estimado equipo de Setdart:
+>
+> Somos Prestige Bottles, un proyecto de estudiantes de Epitech que estima el valor de reventa de los vinos a partir de ventas concluidas y con fuente citada, con prioridad a los vinos españoles.
+>
+> Su aviso legal exige una autorización previa y por escrito. Por ello, no hemos recopilado ningún resultado de sus subastas y les solicitamos una licencia con este alcance:
+>
+> - **Datos:** adjudicaciones de vino de los últimos 36 meses, incluida, si es posible, la subasta del 16 de noviembre de 2026: lote, vino, añada, formato, número de botellas, estado, fecha, precio de remate y comisión del comprador (indicando si incluye el IVA). Sin textos, fotografías ni datos personales de compradores o vendedores.
+> - **Acceso:** un fichero facilitado por ustedes (por ejemplo, CSV), sin recopilación automática en su sitio web.
+> - **Uso 1, interno:** conservar los datos y comprobar la exactitud de nuestras estimaciones, sin publicarlos.
+> - **Uso 2, público:** calcular una cotización agregada y mostrar las ventas en las que se basa, citando a Setdart y con un enlace a su sitio web.
+>
+> ¿Podrían indicarnos por escrito si autorizan cada uno de estos usos y en qué condiciones (duración, coste, atribución y supresión de los datos al finalizar)? Si solo fuera posible el primero, nos limitaríamos a él. Sin su autorización escrita, no utilizaremos ningún dato.
+>
+> Atentamente,
+> Paul Bast, por el equipo de Prestige Bottles (proyecto de estudiantes de Epitech)
+
+### Modèle 11 — Lavinia (Espagne) : mail direct au marchand (envoyé le 2026-11-30)
+
+> **À :** clientes@lavinia.com (adresse de l'aviso legal, vue le 2026-11-30)
+> **Asunto:** Solicitud de autorización para utilizar precios de oferta como control interno
+>
+> Estimado equipo de Lavinia:
+>
+> Somos Prestige Bottles, un proyecto de estudiantes de Epitech que estima el valor de reventa de los vinos, con prioridad a los vinos españoles. ¿Podrían remitir este mensaje a la persona responsable de datos o colaboraciones?
+>
+> El apartado 3 de su aviso legal prohíbe la extracción y la reutilización de sus contenidos, así como su reproducción con fines comerciales. No hemos recopilado sus precios. Por ello, les solicitamos una autorización escrita para utilizar un fichero facilitado directamente por ustedes (vino, añada, formato, precio con IVA y fecha) como control interno de verosimilitud: compararíamos esos precios con nuestras estimaciones para detectar errores.
+>
+> Serían siempre precios de oferta: no entrarían en el cálculo de ninguna cotización, no se publicarían y no se cederían a terceros. No utilizaríamos textos ni imágenes. ¿Autorizarían este uso y en qué condiciones (duración, coste, conservación y supresión de los datos)?
+>
+> Si solo facilitan estos datos mediante su programa de afiliación, ¿podrían indicarnos las condiciones aplicables y si autorizarían este uso, que va más allá de la promoción? Sin su autorización escrita, no utilizaremos ningún precio.
+>
+> Atentamente,
+> Paul Bast — Prestige Bottles (proyecto de estudiantes de Epitech)
+
+Si Lavinia renvoie vers Awin : le numéro de programme 128737, donné par un site
+tiers, n'a pas pu être confirmé. Vérifiez dans Awin qu'il s'agit bien de Lavinia
+en Espagne, puis demandez aussi l'accord écrit d'Awin.
+
+### Modèle 12 — Decántalo : mail direct au marchand (envoyé le 2026-11-30)
+
+> **À :** info@decantalo.com (adresse des mentions légales, vue le 2026-11-30)
+> **Asunto:** Solicitud de autorización para utilizar precios de oferta como control interno
+>
+> Estimado equipo de Decántalo:
+>
+> Somos Prestige Bottles, un proyecto de estudiantes de Epitech que estima el valor de reventa de los vinos, con prioridad a los vinos españoles. ¿Podrían remitir este mensaje a la persona responsable de datos o colaboraciones?
+>
+> La sección 11 de sus condiciones de uso limita el uso de sus contenidos al ámbito personal. No hemos recopilado sus precios. Por ello, les solicitamos una autorización escrita para utilizar un fichero facilitado directamente por ustedes (vino, añada, formato, precio con IVA y fecha) como control interno de verosimilitud: compararíamos esos precios con nuestras estimaciones para detectar errores.
+>
+> Serían siempre precios de oferta: no entrarían en el cálculo de ninguna cotización, no se publicarían y no se cederían a terceros. No utilizaríamos textos ni imágenes. ¿Autorizarían este uso y en qué condiciones (duración, coste, conservación y supresión de los datos)?
+>
+> Si solo facilitan estos datos mediante su programa de afiliación, ¿podrían indicarnos las condiciones aplicables y si autorizarían este uso, que va más allá de la promoción? Sin su autorización escrita, no utilizaremos ningún precio.
+>
+> Atentamente,
+> Paul Bast — Prestige Bottles (proyecto de estudiantes de Epitech)
+
+Si Decántalo renvoie vers Daisycon : campagne
+[Decantalo (INT), 18645](https://daisycon.com/es/campanas/18645-decantalo-int),
+active en Espagne, dont la page publique ne dit rien du flux. Demandez aussi
+l'accord écrit de Daisycon (articles 2.6 et 2.7).
+
+### Modèle 13 — Vinissimus (Barcelone) : accord écrit (envoyé le 2026-11-30)
+
+> **À :** at_cliente@vinissimus.com (service clients, adresse publiée sur le site)
+> **Asunto :** Solicitud de autorización para utilizar precios de oferta como control interno
+>
+> Estimado equipo de Vinissimus:
+>
+> Somos Prestige Bottles, un proyecto de estudiantes de Epitech que estima el valor de reventa de los vinos, con prioridad a los vinos españoles. ¿Podrían remitir este mensaje a la persona responsable de datos o colaboraciones?
+>
+> La sección 3 de sus condiciones prohíbe el uso comercial de sus contenidos. Por ello, no hemos recopilado sus precios y les solicitamos una autorización escrita para utilizar un fichero facilitado por ustedes (vino, añada, formato, precio con IVA y fecha) como control interno de verosimilitud de nuestras estimaciones.
+>
+> Serían siempre precios de oferta: no entrarían en el cálculo de ninguna cotización, no se publicarían y no se cederían a terceros. No utilizaríamos textos ni imágenes. ¿Autorizarían este uso y en qué condiciones (duración, coste, conservación y supresión de los datos)? Sin su autorización escrita, no utilizaremos ningún precio.
+>
+> Atentamente,
+> Paul Bast — Prestige Bottles (proyecto de estudiantes de Epitech)
+
 ## Registre des demandes
+
+Notez la date d'envoi (AAAA-MM-JJ), l'expéditeur, puis la date et le sens de la
+réponse. Une absence de réponse **n'est pas un accord** ; relancez une fois après
+15 jours et notez la date. Archivez l'accord dans l'espace privé de l'équipe,
+hors du dépôt : seule sa référence figure ici. Une personne nommée met ensuite
+la fiche à jour **avant** toute collecte.
 
 | Fournisseur | Envoyé le | Par | Réponse | Périmètre accordé | Référence de l'accord (champ `license`) |
 | --- | --- | --- | --- | --- | --- |
 | Dupont & Associés | — | — | — | — | — |
-| iDealwine | — | — | — | — | — |
+| iDealwine (#195, modèle 2) | 2026-11-30 | Paul Bast | en attente (relance le 2026-12-15) | — | — |
 | Interencheres / Drouot | — | — | — | — | — |
 | Liv-ex | — | — | — | — | — |
-| Wine-Searcher | — | — | — | — | — |
+| Wine-Searcher (#195, modèle 3, formulaire) | 2026-11-30 | Paul Bast | en attente (relance le 2026-12-15) | — | — |
+| Setdart (#195, modèle 10) | 2026-11-30 | Paul Bast | en attente (relance le 2026-12-15) | — | — |
+| Lavinia (#195, modèle 11 ; Awin si nécessaire) | 2026-11-30 | Paul Bast | en attente (relance le 2026-12-15) | — | — |
+| Decántalo (#195, modèle 12 ; Daisycon si nécessaire) | 2026-11-30 | Paul Bast | en attente (relance le 2026-12-15) | — | — |
+| Vinissimus (#195, modèle 13) | 2026-11-30 | Paul Bast | en attente (relance le 2026-12-15) | — | — |
 | Balclis (#264, modèle 4) | — | — | — | — | — |
 | Subastas Segre (#264, modèle 5) | — | — | — | — | — |
 | Todocoleccion (#264, modèle 6) | — | — | — | — | — |

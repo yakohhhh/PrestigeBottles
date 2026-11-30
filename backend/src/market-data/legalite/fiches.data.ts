@@ -874,6 +874,12 @@ const FAITS_PUBLICS_FICHES: FicheLegalite[] = [
 ];
 
 /**
+ * Relecture des conditions seules pour les demandes d'accès (#195) ;
+ * robots.txt et réserve TDM restent ceux de la `revue`.
+ */
+const LU_195 = '2026-11-30';
+
+/**
  * Sources espagnoles passées en revue (#69, #195) : aucune ligne du jeu n'en
  * vient. Les 12 dernières fiches viennent de la collecte du 2026-11-23 (#264) ;
  * Subarna, seule « autorisé », n'avait aucun lot de vin.
@@ -889,7 +895,7 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
     nature: 'Enchères en ligne, catégorie « Vinos y licores » ; lots adjugés publics avec prix et date.',
     cgu: {
       url: 'https://www.setdart.com/setdart/legal/newlang=spanish.html',
-      lu: LU,
+      lu: LU_195,
       statutHttp: 200,
       clauses: [
         {
@@ -898,7 +904,7 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
             'Independientemente de la finalidad para la que fueran destinados, la reproducción total o parcial, uso, explotación, distribución y comercialización de los contenidos, requiere en todo caso de la autorización escrita previa por parte del RESPONSABLE.',
         },
       ],
-      constat: 'Tout usage des contenus soumis à autorisation écrite préalable.',
+      constat: 'Tout usage des contenus soumis à autorisation écrite préalable (clause inchangée entre le 2026-11-12 et le 2026-11-30) ; seuls les liens vers le site sont autorisés.',
     },
     robots: { statutHttp: 200, pagesInterdites: false, robotsIa: 'Aucun groupe d’IA (SemrushBot, *alexa*, Fasterfox : « Disallow: / ») ; /subasta/catalogo/ non interdit.' },
     reserveTdm: PAS_DE_TDM('tdmrep.json 404, ni en-tête ni balise'),
@@ -908,7 +914,7 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
     reaffichage: 'Aucun sans licence.',
     decision: 'à demander',
     motif: 'Autorisation écrite préalable exigée pour tout usage.',
-    prochaineEtape: 'Demander une licence des adjudications de vin sur 36 mois (#195, point 1) ; ne rien relever avant la réponse.',
+    prochaineEtape: 'Demande de licence des adjudications de vin sur 36 mois envoyée le 2026-11-30, réponse attendue (#195, point 1 : modèle 10 de docs/sources/demandes-acces.md) ; ne rien relever avant un accord écrit.',
     relecteur: RELECTEUR,
     typeRelecteur: 'agent',
     revue: LU,
@@ -924,7 +930,7 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
     nature: 'Résultats d’enchères, cotations et historiques de prix, prix boutique.',
     cgu: {
       url: 'https://www.idealwine.com/es/corporate/conditions_generales',
-      lu: LU,
+      lu: LU_195,
       statutHttp: 200,
       clauses: [
         { sujet: 'base dérivée interdite (XVI bis)', texte: 'la creación de una base de datos, un repertorio de precios, un historial de mercado o un conjunto de datos derivado de los contenidos de iDealwine;' },
@@ -934,7 +940,8 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
             'Toda extracción, reutilización con fines comerciales, constitución de una base de datos derivada de los datos de iDealwine o de su uso en un sistema de inteligencia artificial más allá de las necesidades normales de indexación debe ser objeto de un acuerdo escrito previo celebrado con iDealwine.',
         },
       ],
-      constat: 'Répertoire de prix et outil de valorisation tirés de ses données interdits sans accord écrit.',
+      constat:
+        'Version modifiée le 2026-11-16 : répertoire de prix et outil de valorisation tirés de ses données interdits sans accord écrit (clauses citées inchangées). XVI bis.3 vise aussi l’extraction par navigateur automatisé ; XVI bis.8 liste ce que l’accord doit préciser (données, finalité, durée, volumes, accès, attribution, conditions financières, sécurité, réutilisation, tiers, suppression).',
     },
     robots: { statutHttp: 200, pagesInterdites: false, robotsIa: 'Meta-ExternalAgent, Bytespider, Diffbot, AI2Bot… : « Disallow: / » ; « bulk extraction, derivative datasets and AI training prohibited » en commentaire.' },
     reserveTdm: { constat: 'tdmrep.json : [{"location": "/*", "tdm-reservation": 1}] ; en-tête « tdm-reservation: 1 » sur /fr et /es ; réserve aussi dans les conditions.', reserve: true },
@@ -944,7 +951,7 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
     reaffichage: 'Aucun sans accord écrit.',
     decision: 'refusé',
     motif: 'Conditions et réserve TDM excluent expressément un répertoire de prix ou un outil de valorisation ; aucune ligne relevée (règle du tri depuis 2026-10-19).',
-    prochaineEtape: 'Accord écrit à demander à iDealwine (#195, point 3) ; source `idealwine` du registre en attente d’un flux licencié.',
+    prochaineEtape: 'Accord écrit demandé à iDealwine le 2026-11-30, réponse attendue (#195, point 3 : modèle 2 de docs/sources/demandes-acces.md) ; source `idealwine` du registre en attente d’un flux licencié.',
     relecteur: RELECTEUR,
     typeRelecteur: 'agent',
     revue: LU,
@@ -958,7 +965,14 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
     editeur: 'non vérifié',
     pays: 'non vérifié',
     nature: 'Plateforme d’enchères en ligne (vins) : non vérifié.',
-    cgu: { url: 'https://www.catawiki.com/es/help/terms', lu: LU, statutHttp: 403, clauses: [], constat: 'Non vérifié : HTTP 403 (Akamai) sur tout le domaine.' },
+    cgu: {
+      url: 'https://www.catawiki.com/es/help/terms',
+      lu: LU,
+      statutHttp: 403,
+      clauses: [],
+      constat:
+        'Non vérifié : HTTP 403 (Akamai) sur tout le domaine. Le 2026-11-30, la page d’aide s’ouvre dans un navigateur mais sans le texte, servi en fichier à télécharger (https://www.catawiki.com/es/pages/p/terms-of-use) : non lu.',
+    },
     robots: { statutHttp: 403, pagesInterdites: null, robotsIa: 'non vérifié (403)' },
     reserveTdm: { constat: 'Non vérifié (403).', reserve: null },
     volume: null,
@@ -966,8 +980,8 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
     donneesPersonnelles: 'non vérifié',
     reaffichage: 'Aucun avant lecture des conditions.',
     decision: 'à demander',
-    motif: 'Conditions illisibles.',
-    prochaineEtape: 'Lire les conditions de Catawiki dans un navigateur (#195, point 3).',
+    motif: 'Conditions non lues (fichier à télécharger).',
+    prochaineEtape: 'Faire télécharger et lire les « Condiciones de uso » de Catawiki par une personne (#195, point 3).',
     relecteur: RELECTEUR,
     typeRelecteur: 'agent',
     revue: LU,
@@ -1042,10 +1056,17 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
     nom: 'Lavinia (caviste)',
     hotes: ['lavinia.es', 'lavinia.com'],
     perimetre: 'espagne',
-    editeur: 'non vérifié',
-    pays: 'non vérifié',
+    editeur: 'Lavinia España Selección, SLU (B-83546119)',
+    pays: 'ES',
     nature: 'Prix d’offre de caviste (contrôle de vraisemblance, jamais une cote).',
-    cgu: { url: 'https://www.lavinia.com/es-es/aviso-legal', lu: LU, statutHttp: 403, clauses: [], constat: 'Non vérifié : défi Cloudflare (403).' },
+    cgu: {
+      url: 'https://www.lavinia.com/es-es/aviso-legal',
+      lu: LU_195,
+      statutHttp: 200,
+      clauses: [{ sujet: 'reproduction interdite (section 3)', texte: 'contenidos del Sitio Web realizada con ánimo de lucro o fines comerciales' }],
+      constat:
+        'Aviso legal du 2023-12-31, lu dans Chrome (403 hors navigateur) : extraction et réutilisation des contenus interdites, sauf cas permis par la loi ; reproduction à des fins commerciales interdite (3) ; même un lien exige une autorisation écrite (5). Réseau Awin AG (affiliés ayant leur résidence fiscale dans l’UE, conditions 2026) : contenus pour la promotion seulement (10.1), tout autre usage des données interdit (clause 10), retrait en fin de contrat (15.2.1). Conditions du programme Lavinia_ES non vérifiées (compte requis).',
+    },
     robots: {
       statutHttp: 200,
       pagesInterdites: false,
@@ -1058,10 +1079,10 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
     volume: null,
     modeCollecte: ['flux'],
     donneesPersonnelles: 'Aucune attendue.',
-    reaffichage: 'Selon la licence du flux d’affiliation (non lue).',
-    decision: 'à demander',
-    motif: 'Conditions illisibles ; réserve TDM ; le flux Awin (Lavinia_ES) a sa propre licence, non lue.',
-    prochaineEtape: 'Postuler au programme Lavinia_ES (Awin) et lire la licence du flux (#195, point 4).',
+    reaffichage: 'Aucun sans accord écrit ; en affiliation, contenus non modifiés et pour la promotion seulement.',
+    decision: 'refusé',
+    motif: 'Extraction, réutilisation et usage commercial interdits, sans voie d’autorisation prévue pour les données (décision du 2026-11-30) ; réserve TDM ; la licence Awin ne couvre que la promotion, donc pas un contrôle de vraisemblance.',
+    prochaineEtape: 'Fichier et accord écrit demandés par mail à Lavinia le 2026-11-30, réponse attendue (#195, point 4 : modèle 11 de docs/sources/demandes-acces.md) ; si elle renvoie vers Awin, lire les conditions du programme et obtenir aussi l’accord écrit d’Awin. Ne charger aucun flux avant.',
     relecteur: RELECTEUR,
     typeRelecteur: 'agent',
     revue: LU,
@@ -1072,19 +1093,26 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
     nom: 'Decántalo (caviste)',
     hotes: ['decantalo.com'],
     perimetre: 'espagne',
-    editeur: 'non vérifié',
-    pays: 'non vérifié',
+    editeur: 'Decántalo Vinos SL (B65335606)',
+    pays: 'ES',
     nature: 'Prix d’offre de caviste (contrôle de vraisemblance, jamais une cote).',
-    cgu: { url: 'https://www.decantalo.com/es/content/2-aviso-legal', lu: LU, statutHttp: 403, clauses: [], constat: 'Non vérifié : HTTP 403 (Cloudflare).' },
+    cgu: {
+      url: 'https://www.decantalo.com/es/fr/content/conditions-d-utilisation.html',
+      lu: LU_195,
+      statutHttp: 200,
+      clauses: [{ sujet: 'usage des informations (section 11)', texte: 'Toute autre utilisation (commerciale ou non) des informations contenues sur le site internet est interdite.' }],
+      constat:
+        'Conditions lues dans Chrome, version française du site (403 hors navigateur), sans date : contenus réservés à l’usage personnel des utilisateurs enregistrés ; droits sur les bases de données invoqués (11). Réseau Daisycon (version 15 du 2026-09-27) : flux réservé à la campagne, sans modification (2.6), tout autre usage des données du réseau interdit (2.7), destruction des données en fin de contrat (6.4). Conditions de la campagne 18645 non vérifiées (compte requis).',
+    },
     robots: { statutHttp: 200, pagesInterdites: false, robotsIa: 'Aucun groupe d’IA ; Python-urllib, ExtractorPro, WebCopier… : « Disallow: / ».' },
     reserveTdm: { constat: 'tdmrep.json 404 ; en-tête et balise non vérifiés (403).', reserve: null },
     volume: null,
     modeCollecte: ['flux'],
     donneesPersonnelles: 'Aucune attendue.',
-    reaffichage: 'Selon la licence du flux d’affiliation (non lue).',
-    decision: 'à demander',
-    motif: 'Conditions illisibles ; licence du flux Daisycon non lue.',
-    prochaineEtape: 'Postuler à la campagne Decántalo (Daisycon) et lire la licence du flux (#195, point 4).',
+    reaffichage: 'Aucun sans accord écrit ; en affiliation, matériel non modifié et pour la campagne seulement.',
+    decision: 'refusé',
+    motif: 'Tout usage autre que personnel interdit, sans voie d’autorisation prévue (décision du 2026-11-30) ; Daisycon réserve le flux à la promotion (2.6, 2.7), ce qui ne couvre pas un contrôle de vraisemblance.',
+    prochaineEtape: 'Fichier et accord écrit demandés par mail à Decántalo le 2026-11-30, réponse attendue (#195, point 4 : modèle 12 de docs/sources/demandes-acces.md) ; s’il renvoie vers Daisycon, lire les conditions de la campagne et obtenir aussi l’accord écrit de Daisycon. Ne charger aucun flux avant.',
     relecteur: RELECTEUR,
     typeRelecteur: 'agent',
     revue: LU,
@@ -1100,10 +1128,11 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
     nature: 'Prix d’offre de caviste.',
     cgu: {
       url: 'https://www.vinissimus.com/es/conditions/',
-      lu: LU,
+      lu: LU_195,
       statutHttp: 200,
-      clauses: [],
-      constat: 'Section « 3. Derechos de autor, derechos de propiedad intelectual y derechos sobre bases de datos » non vérifiée (contenu chargé en JavaScript, vide dans le HTML).',
+      clauses: [{ sujet: 'usage commercial (section 3)', texte: 'queda terminantemente prohibida su utilización y distribución con fines comerciales' }],
+      constat:
+        'Version 3.0 du 2026-09-22, section 3 lue dans un navigateur : usage personnel et privé seulement, usage commercial interdit. Liens autorisés, ainsi que la mention partielle, non modifiée, attribuée et avec lien. Malgré son titre, aucune clause propre aux bases de données.',
     },
     robots: { statutHttp: 200, pagesInterdites: false, robotsIa: 'CCBot, Bytespider, meta-externalagent, Diffbot… : « Disallow: / » ; GPTBot, ClaudeBot, Google-Extended soumis au groupe *.' },
     reserveTdm: { constat: 'tdmrep.json : boucle de redirections ; en-tête et balise absents.', reserve: null },
@@ -1111,9 +1140,9 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
     modeCollecte: ['manuel'],
     donneesPersonnelles: 'Aucune attendue.',
     reaffichage: 'Aucun avant accord.',
-    decision: 'à demander',
-    motif: 'Clause sur les bases de données illisible.',
-    prochaineEtape: 'Contact direct avec Vinissimus (#195, point 4).',
+    decision: 'refusé',
+    motif: 'Usage commercial des contenus interdit, sans voie d’autorisation prévue ; la mention attribuée avec lien n’autorise pas une reprise de prix (décision du 2026-11-30).',
+    prochaineEtape: 'Accord écrit demandé à Vinissimus le 2026-11-30, réponse attendue (#195, point 4 : modèle 13 de docs/sources/demandes-acces.md) ; ne rien relever avant.',
     relecteur: RELECTEUR,
     typeRelecteur: 'agent',
     revue: LU,

@@ -271,14 +271,14 @@ Segre et Todocoleccion sont dans [`sources/demandes-acces.md`](sources/demandes-
 
 | Source | Ce qu'elle publie | Décision | Prochaine étape |
 | --- | --- | --- | --- |
-| Setdart (Barcelone) | lots adjugés publics, vins | `à demander` : autorisation écrite préalable pour tout usage (aviso legal) | licence des adjudications sur 36 mois (#195) |
-| iDealwine (FR, España) | enchères, cotations | `refusé` : base de prix et outil de valorisation interdits sans accord (CGU XVI bis), réserve TDM (tdmrep.json, en-tête) | accord écrit (#195) |
-| Catawiki | enchères | `à demander` : conditions en 403 | lecture dans un navigateur (#195) |
+| Setdart (Barcelone) | lots adjugés publics, vins | `à demander` : autorisation écrite préalable pour tout usage (aviso legal, relu le 2026-11-30) | licence des adjudications sur 36 mois demandée le 2026-11-30, réponse attendue (#195, modèle 10) |
+| iDealwine (FR, España) | enchères, cotations | `refusé` : base de prix et outil de valorisation interdits sans accord (CGU XVI bis, version du 2026-11-16), réserve TDM (tdmrep.json, en-tête) | accord écrit demandé le 2026-11-30, réponse attendue (#195, modèle 2) |
+| Catawiki | enchères | `à demander` : conditions en fichier à télécharger, non lues | lecture du fichier par une personne (#195) |
 | Ansorena (Madrid) | enchères (vin non vérifié) | `à demander` : aucun droit d'exploitation cédé | vérifier les ventes de vin, puis demander |
 | Subastas Durán (Madrid) | enchères | `à demander` : usage commercial sur autorisation expresse | vérifier les ventes de vin, puis demander |
-| Lavinia | prix d'offre | `à demander` : conditions en 403, réserve TDM dans robots.txt | flux Awin Lavinia_ES (#195) |
-| Decántalo | prix d'offre | `à demander` : conditions en 403 | flux Daisycon (#195) |
-| Vinissimus (Barcelone) | prix d'offre | `à demander` : clause sur les bases illisible | contact direct (#195) |
+| Lavinia | prix d'offre | `refusé` : extraction, réutilisation et usage commercial interdits (aviso legal, 3), sans voie d'autorisation ; réserve TDM dans robots.txt ; Awin limite le flux à la promotion (clause 10), conditions du programme non lues | accord écrit demandé par mail au marchand le 2026-11-30, réponse attendue ; Awin seulement si nécessaire (#195, modèle 11) |
+| Decántalo | prix d'offre | `refusé` : tout usage autre que personnel interdit (conditions, 11), sans voie d'autorisation ; Daisycon limite le flux à la campagne (v15, 2.6 et 2.7), conditions de la campagne non lues | accord écrit demandé par mail au marchand le 2026-11-30, réponse attendue ; Daisycon seulement si nécessaire (#195, modèle 12) |
+| Vinissimus (Barcelone) | prix d'offre | `refusé` : usage commercial des contenus interdit (section 3, version 3.0 du 2026-09-22), sans voie d'autorisation | accord écrit demandé le 2026-11-30, réponse attendue (#195, modèle 13) |
 | Bodeboca | non vérifié | `à demander` : 403 | lecture dans un navigateur |
 | Uvinum | plus une source de vin | `exclu` | aucune |
 | INE | statistiques | `autorisé` : CC BY 4.0, source citée | contexte de marché seulement |
