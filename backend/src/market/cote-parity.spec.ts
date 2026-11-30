@@ -111,11 +111,11 @@ describe('cote unique : parité cave / synthèse / fiche marché / script de tri
     expect(real.length).toBeGreaterThanOrEqual(40);
     expect(real).toContain('Vega Sicilia Único 2010');
     expect(real).not.toContain('Dominus 2013');
-    // Vega Sicilia Único 2009 : 2 ventes fictives + 3 réelles → coté dans le jeu fictif seulement (5e cote fictive).
+    // Vega Sicilia Único 2009 : 3 ventes réelles (+ 2 fictives), donc coté dans les deux jeux.
     expect(byScript.length).toBe(real.length + 5);
     expect(byScript).toContain('Vega Sicilia Único 2009');
     expect(real).toContain('Vega Sicilia Único 2009');
-  });
+  }, 30_000); // ~0,4 s en local, ~2,6 s sur les runners GitHub avec plus de 700 couples : marge large.
 
   it('plusieurs lots d’une seule vente : « données insuffisantes » partout (Louis Roederer Cristal 2012, 5 lots d’une vente fictive)', async () => {
     const services = await setup();
