@@ -92,6 +92,12 @@ describe('fiches de légalité des sources (#69)', () => {
     }
     expect(spanish.find((x) => x.id === 'idealwine')?.decision).toBe('refusé');
     expect(spanish.find((x) => x.id === 'setdart')?.decision).toBe('à demander');
+    // Conditions des cavistes lues le 2026-11-30 (#195) : usage commercial interdit, accord écrit seulement.
+    for (const id of ['lavinia', 'decantalo', 'vinissimus']) {
+      const f = spanish.find((x) => x.id === id)!;
+      expect([f.cgu.lu, f.cgu.clauses.length], id).toEqual(['2026-11-30', 1]);
+      expect(motif(verifierSource(`https://${f.hotes[0]}/`, '2026-11-30', FICHES_LEGALITE)), id).toBe(`fiche ${id} : refusé`);
+    }
     // Collecte du 2026-11-23 (#264) : 11 maisons espagnoles de plus (Subarna, « autorisé », est comptée avec les faits publics).
     for (const id of ['balclis', 'subastas-segre', 'todocoleccion', 'abalarte', 'oemv-oive', 'templum-fine-art']) {
       const f = spanish.find((x) => x.id === id);
