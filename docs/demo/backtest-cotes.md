@@ -2,8 +2,8 @@
 
 Généré par `npm run backtest:cotes` (`scripts/backtest-cotes.mjs`, méthode `backtest-cotes-v1`, cote `cote-v2`). Déterministe : aucune horloge, aucun appel réseau ; deux exécutions donnent ce fichier au caractère près (vérifié par `backend/src/market/backtest.spec.ts`).
 
-- Jeu « faits publics » : version 2026-11-01, 167 lignes, 167 observations écrites par le pipeline (aucun refus)
-- Change : taux BCE du jour de chaque vente, instantané `docs/demo/donnees/taux-bce-backtest-2026-11-12.json` (capturé le 2026-11-12)
+- Jeu « faits publics » : version 2026-11-23, 1190 lignes, 1190 observations écrites par le pipeline (aucun refus)
+- Change : taux BCE du jour de chaque vente, instantané `docs/demo/donnees/taux-bce-backtest-2026-11-24.json` (capturé le 2026-11-24)
 
 ## Méthode
 
@@ -12,58 +12,82 @@ Généré par `npm run backtest:cotes` (`scripts/backtest-cotes.mjs`, méthode `
 - **Mesures** : erreur absolue médiane |médiane estimée − réalisé| / réalisé ; couverture = part des ventes dont le prix réalisé tombe dans [P25 ; P75] ; abstention = part des ventes sans cote (« données insuffisantes »). Sous 20 estimations, erreur et couverture sont « non mesurables » (seuil : `--n-min`).
 - **Décision** : table codée `coteDecision` (`backend/src/market/cote.ts`), appliquée à la confiance mesurée de chaque estimation.
 
-Jeu : 121 lots vendus, 105 vins × millésimes, 113 ventes cibles.
+Jeu : 1144 lots vendus, 759 vins × millésimes, 1010 ventes cibles.
 
 ## Résultats (production)
 
 | Segment | Ventes | Estimées | Abstention | Erreur médiane | Couverture P25–P75 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Tous les vins | 113 | 0 | 100,0 % | non mesurable (n = 0) | — |
-| Vins espagnols | 1 | 0 | 100,0 % | non mesurable (n = 0) | — |
-| Vins français | 107 | 0 | 100,0 % | non mesurable (n = 0) | — |
-| Vins italiens | 0 | 0 | — | non mesurable (n = 0) | — |
+| Tous les vins | 1010 | 24 | 97,6 % | 7,7 % | 25,0 % |
+| Vins espagnols | 152 | 10 | 93,4 % | non mesurable (n = 10) | — |
+| Vins français | 822 | 14 | 98,3 % | non mesurable (n = 14) | — |
+| Vins italiens | 28 | 0 | 100,0 % | non mesurable (n = 0) | — |
 | Vins des États-Unis | 2 | 0 | 100,0 % | non mesurable (n = 0) | — |
-| Champagnes | 8 | 0 | 100,0 % | non mesurable (n = 0) | — |
-| Ventes aux enchères | 113 | 0 | 100,0 % | non mesurable (n = 0) | — |
+| Champagnes | 120 | 1 | 99,2 % | non mesurable (n = 1) | — |
+| Ventes aux enchères | 1010 | 24 | 97,6 % | 7,7 % | 25,0 % |
 
 ### Par niveau de confiance
 
 | Confiance | Ventes | Estimées | Abstention | Erreur médiane | Couverture P25–P75 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| faible | 0 | 0 | — | non mesurable (n = 0) | — |
-| moyenne | 0 | 0 | — | non mesurable (n = 0) | — |
+| faible | 19 | 19 | 0,0 % | non mesurable (n = 19) | — |
+| moyenne | 5 | 5 | 0,0 % | non mesurable (n = 5) | — |
 | élevée | 0 | 0 | — | non mesurable (n = 0) | — |
 
 ### Par décision
 
 | Décision | Ventes | Estimées | Abstention | Erreur médiane | Couverture P25–P75 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| abstention | 113 | 0 | 100,0 % | non mesurable (n = 0) | — |
-| indicative | 0 | 0 | — | non mesurable (n = 0) | — |
+| abstention | 986 | 0 | 100,0 % | non mesurable (n = 0) | — |
+| indicative | 24 | 24 | 0,0 % | 7,7 % | 25,0 % |
 | confirmée | 0 | 0 | — | non mesurable (n = 0) | — |
 
 ## Sensibilité (tous les vins, puis vins espagnols)
 
 | Variante | Ventes | Estimées | Abstention | Erreur médiane | Couverture P25–P75 | Espagne : estimées | Espagne : erreur |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Production : 3 lots et 3 ventes distinctes, poids par vente, demi-vie 365 j, sans prix HT ni in bond | 113 | 0 | 100,0 % | non mesurable (n = 0) | — | 0 | non mesurable (n = 0) |
-| Règle d’avant #194 : 3 lots, un lot = un poids, prix in bond compris | 113 | 0 | 100,0 % | non mesurable (n = 0) | — | 0 | non mesurable (n = 0) |
-| 3 lots et 2 ventes distinctes | 113 | 0 | 100,0 % | non mesurable (n = 0) | — | 0 | non mesurable (n = 0) |
-| Prix in bond admis (transactions de bourse hors droits et TVA, règle d’avant #199) | 113 | 0 | 100,0 % | non mesurable (n = 0) | — | 0 | non mesurable (n = 0) |
-| Demi-vie 180 j | 113 | 0 | 100,0 % | non mesurable (n = 0) | — | 0 | non mesurable (n = 0) |
-| Demi-vie 730 j | 113 | 0 | 100,0 % | non mesurable (n = 0) | — | 0 | non mesurable (n = 0) |
+| Production : 3 lots et 3 ventes distinctes, poids par vente, demi-vie 365 j, sans prix HT ni in bond | 1010 | 24 | 97,6 % | 7,7 % | 25,0 % | 10 | non mesurable (n = 10) |
+| Règle d’avant #194 : 3 lots, un lot = un poids, prix in bond compris | 1010 | 45 | 95,5 % | 7,7 % | 28,9 % | 17 | non mesurable (n = 17) |
+| 3 lots et 2 ventes distinctes | 1010 | 40 | 96,0 % | 8,4 % | 32,5 % | 15 | non mesurable (n = 15) |
+| Prix in bond admis (transactions de bourse hors droits et TVA, règle d’avant #199) | 1010 | 24 | 97,6 % | 7,7 % | 25,0 % | 10 | non mesurable (n = 10) |
+| Demi-vie 180 j | 1010 | 24 | 97,6 % | 8,4 % | 25,0 % | 10 | non mesurable (n = 10) |
+| Demi-vie 730 j | 1010 | 24 | 97,6 % | 8,0 % | 37,5 % | 10 | non mesurable (n = 10) |
 
 ## Notes
 
-- Seuils de confiance 70 / 45 conservés : estimations par niveau (faible 0, moyenne 0, élevée 0) sous le seuil de 20, aucune différence d'erreur n'est mesurable entre niveaux. La table de décision garde donc ces bornes ; à recalibrer quand chaque niveau dépasse 20 estimations.
-- Règle des ventes distinctes (#194) : 0 ventes estimables contre 0 avec la règle des 3 lots (abstention 100,0 % contre 100,0 %). Erreur non comparable au seuil de 20 (avant : non mesurable, après : non mesurable) : la règle est retenue pour sa définition (3 ventes = 3 ventes), pas pour un gain mesuré.
-- Prix in bond (transactions de bourse, hors droits et TVA, #199) : écartés de la cote, 0 ventes estimables contre 0 en les admettant ; écart d'erreur non mesurable au seuil de 20. Écartés par définition (la cote est en € TTC payés), pas pour un gain mesuré.
-- Demi-vie : 365 j conservés (demi-vie 180 j : 0 estimées, non mesurable ; demi-vie 730 j : 0 estimées, non mesurable).
-- Déflateur IPC « Vino de uva » de l'INE (CC BY 4.0) : non appliqué. Aucune vente espagnole n'est estimable sans fuite (0 sur 1) : un gain d'erreur ne pourrait pas être mesuré, et la série n'est pas versionnée (le backtest reste sans réseau).
+- Seuils de confiance 70 / 45 conservés : estimations par niveau (faible 19, moyenne 5, élevée 0) sous le seuil de 20, aucune différence d'erreur n'est mesurable entre niveaux. La table de décision garde donc ces bornes ; à recalibrer quand chaque niveau dépasse 20 estimations.
+- Règle des ventes distinctes (#194) : 24 ventes estimables contre 45 avec la règle des 3 lots (abstention 97,6 % contre 95,5 %). Erreur médiane 7,7 % contre 7,7 %.
+- Prix in bond (transactions de bourse, hors droits et TVA, #199) : écartés de la cote, 24 ventes estimables contre 24 en les admettant, erreur médiane 7,7 % contre 7,7 %.
+- Demi-vie : 365 j conservés (demi-vie 180 j : 24 estimées, 8,4 % ; demi-vie 730 j : 24 estimées, 8,0 %).
+- Déflateur IPC « Vino de uva » de l'INE (CC BY 4.0) : non appliqué. Aucune vente espagnole n'est estimable sans fuite (10 sur 152) : un gain d'erreur ne pourrait pas être mesuré, et la série n'est pas versionnée (le backtest reste sans réseau).
 
-## Estimations de la variante de production (0)
+## Estimations de la variante de production (24)
 
 | Vin × millésime | Vente | Réalisé (€) | P25 / médiane / P75 (€) | Ventes antérieures | Confiance | Décision | Erreur | Dans P25–P75 |
 | --- | --- | ---: | --- | ---: | ---: | --- | ---: | :---: |
+| Château Lafite Rothschild 1982 | Bonhams, 2025-04-28 | 1210,60 | 1645,05 / 2004,17 / 2004,17 | 3 (3 lots) | 48 | indicative | 65,5 % | non |
+| Château Lafite Rothschild 1982 | Bonhams, 2026-02-24 | 1562,25 | 1210,60 / 1645,05 / 2004,17 | 4 (4 lots) | 43 | indicative | 5,3 % | oui |
+| Château Lafite Rothschild 1982 | Bonhams, 2026-11-20 | 1692,78 | 1562,25 / 1562,25 / 2004,17 | 5 (5 lots) | 51 | indicative | 7,7 % | oui |
+| Château Lafite Rothschild 1990 | Bonhams, 2026-11-20 | 592,48 | 593,71 / 602,21 / 602,21 | 3 (3 lots) | 35 | indicative | 1,6 % | non |
+| Château Lafite Rothschild 2000 | Bonhams, 2025-11-22 | 813,09 | 859,86 / 880,44 / 880,44 | 3 (3 lots) | 35 | indicative | 8,3 % | non |
+| Château Lafite Rothschild 2000 | Bonhams, 2026-03-09 | 856,41 | 813,09 / 859,86 / 880,44 | 4 (4 lots) | 35 | indicative | 0,4 % | oui |
+| Château Lafite Rothschild 2001 | Bonhams, 2026-03-09 | 459,76 | 462,06 / 462,06 / 546,21 | 3 (3 lots) | 35 | indicative | 0,5 % | non |
+| Château Lafite Rothschild 2010 | Bonhams, 2026-11-20 | 604,57 | 622,00 / 649,67 / 672,87 | 3 (5 lots) | 35 | indicative | 7,5 % | non |
+| Château Latour 1982 | Bonhams, 2025-12-09 | 1342,70 | 1393,86 / 1393,86 / 1550,88 | 3 (3 lots) | 50 | indicative | 3,8 % | non |
+| Château Latour 1999 | Bonhams, 2026-05-30 | 479,52 | 346,77 / 346,77 / 371,70 | 3 (3 lots) | 40 | indicative | 27,7 % | non |
+| Dom Pérignon Rosé 2008 | Bonhams, 2025-07-15 | 228,60 | 294,58 / 296,29 / 351,33 | 3 (4 lots) | 35 | indicative | 29,6 % | non |
+| Domaine de la Romanée-Conti La Tâche 2006 | Bonhams, 2026-05-21 | 4216,00 | 4024,30 / 4024,30 / 4024,30 | 3 (3 lots) | 40 | indicative | 4,5 % | non |
+| Domaine de la Romanée-Conti Romanée-Conti 2005 | Bonhams, 2026-09-16 | 19335,52 | 17952,23 / 17952,23 / 17952,23 | 3 (3 lots) | 61 | indicative | 7,1 % | non |
+| Domaine de la Romanée-Conti Romanée-Conti 2005 | Bonhams, 2026-11-07 | 24800,00 | 17952,23 / 17952,23 / 19335,52 | 4 (4 lots) | 61 | indicative | 27,6 % | non |
+| La Rioja Alta Gran Reserva 890 2004 | Bonhams, 2026-09-22 | 144,67 | 143,67 / 143,67 / 224,62 | 3 (3 lots) | 40 | indicative | 0,7 % | oui |
+| La Rioja Alta Gran Reserva 904 2011 | Bonhams, 2026-04-29 | 57,84 | 64,20 / 72,12 / 72,12 | 3 (3 lots) | 35 | indicative | 24,7 % | non |
+| La Rioja Alta Gran Reserva 904 2011 | Bonhams, 2026-09-28 | 69,58 | 57,84 / 64,20 / 72,12 | 4 (4 lots) | 40 | indicative | 7,7 % | oui |
+| Vega Sicilia Único 1990 | Bonhams, 2026-10-22 | 532,89 | 506,31 / 506,31 / 506,31 | 3 (3 lots) | 35 | indicative | 5,0 % | non |
+| Vega Sicilia Único 1994 | Bonhams, 2026-11-21 | 725,48 | 470,77 / 470,77 / 473,68 | 3 (4 lots) | 35 | indicative | 35,1 % | non |
+| Vega Sicilia Único 2004 | Bonhams, 2026-02-19 | 283,82 | 323,47 / 323,47 / 353,08 | 3 (3 lots) | 40 | indicative | 14,0 % | non |
+| Vega Sicilia Único 2010 | Bonhams, 2025-12-10 | 331,00 | 359,42 / 359,42 / 467,73 | 3 (3 lots) | 40 | indicative | 8,6 % | non |
+| Vega Sicilia Único 2010 | Bonhams, 2026-02-19 | 331,12 | 331,00 / 359,42 / 359,42 | 4 (4 lots) | 40 | indicative | 8,6 % | oui |
+| Vega Sicilia Único Reserva Especial NV | Bonhams, 2026-09-15 | 299,20 | 307,72 / 307,72 / 323,47 | 3 (6 lots) | 40 | indicative | 2,9 % | non |
+| Vega Sicilia Único Reserva Especial NV | Bonhams, 2026-09-29 | 361,65 | 299,20 / 305,50 / 307,72 | 4 (7 lots) | 40 | indicative | 15,5 % | non |
 
 Demi-vie de référence : 365 jours.
