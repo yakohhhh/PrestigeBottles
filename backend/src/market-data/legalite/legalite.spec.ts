@@ -28,8 +28,13 @@ const motif = (verdict: VerdictSource) => ('motif' in verdict ? verdict.motif : 
 const JOUR_DU_JEU = FAITS_PUBLICS_VERSION;
 const fiche = (overrides: Partial<FicheLegalite> = {}): FicheLegalite => ({
   ...FICHES_LEGALITE.find((f) => f.id === 'bonhams')!,
+  relecteur: 'agent (test), relecture humaine à faire',
+  typeRelecteur: 'agent',
   ...overrides,
 });
+/** Fiches « autorisé » relues par une personne nommée le 2026-11-27 (#263) ; Baghera/wines y a été exclue. */
+const RELUES_263 = ['wine-industry-advisor', 'vinmonopolet', 'lyon-encheres', 'bonhams', 'avignon-encheres', 'endeavour-group', 'winenews',
+  'ine', 'eambrosia', 'mapa', 'subarna', 'auctionet', 'baghera-wines', 'munich-wine-company', 'lwin'];
 /** Fiche relue par une personne nommée : vaut 12 mois. */
 const humaine = (overrides: Partial<FicheLegalite> = {}) => fiche({ relecteur: 'Relectrice Nommée (juriste)', typeRelecteur: 'humain', ...overrides });
 
@@ -103,27 +108,27 @@ describe('fiches de légalité des sources (#69)', () => {
     for (const id of ['goya-subastas', 'soler-y-llach', 'subastas-darley']) expect(spanish.find((x) => x.id === id)?.decision, id).toBe('exclu');
   });
 
-  it('les 30 sources évaluées le 2026-11-23 (collecte, #264) : fiches provisoires, clauses courtes, 4 « autorisé »', () => {
-    const collecte = FICHES_LEGALITE.filter((f) => f.relecteur === 'agent (collecte 2026-11-23), relecture humaine à faire');
+  it('les 30 sources évaluées le 2026-11-23 (collecte, #264) : clauses courtes, 3 « autorisé » relues (#263), Baghera exclue', () => {
+    const collecte = FICHES_LEGALITE.filter((f) => f.cgu.lu === '2026-11-23' && !['eambrosia', 'mapa'].includes(f.id));
     expect(collecte).toHaveLength(30);
     for (const f of collecte) {
-      expect([f.id, f.typeRelecteur, f.revue, f.cgu.lu]).toEqual([f.id, 'agent', '2026-11-23', '2026-11-23']);
-      expect(estProvisoire(f), f.id).toBe(true);
+      const relue = RELUES_263.includes(f.id);
+      expect([f.id, f.typeRelecteur, f.revue]).toEqual(relue ? [f.id, 'humain', '2026-11-27'] : [f.id, 'agent', '2026-11-23']);
+      expect(estProvisoire(f), f.id).toBe(!relue);
       for (const clause of f.cgu.clauses) expect(clause.texte.split(/\s+/).length, `${f.id} : ${clause.texte}`).toBeLessThanOrEqual(15);
       if (f.decision !== 'autorisé') expect(f.prochaineEtape, f.id).toBeTruthy();
     }
     const parDecision = Object.fromEntries(
       (['autorisé', 'à demander', 'refusé', 'exclu'] as const).map((d) => [d, collecte.filter((f) => f.decision === d).map((f) => f.id).sort()]),
     );
-    expect(parDecision['autorisé']).toEqual(['auctionet', 'baghera-wines', 'munich-wine-company', 'subarna']);
+    expect(parDecision['autorisé']).toEqual(['auctionet', 'munich-wine-company', 'subarna']);
     expect(parDecision['refusé']).toEqual(['alcala-subastas', 'la-suite-subastas']);
-    expect(parDecision['exclu']).toEqual(['besch-cannes-encheres', 'cavex', 'goya-subastas', 'lempertz', 'soler-y-llach', 'steinfels', 'subastas-darley', 'van-ham']);
+    expect(parDecision['exclu']).toEqual(['baghera-wines', 'besch-cannes-encheres', 'cavex', 'goya-subastas', 'lempertz', 'soler-y-llach', 'steinfels', 'subastas-darley', 'van-ham']);
     expect(parDecision['à demander']).toHaveLength(16);
     // Les demandes d'accès sont suivies dans #264.
     for (const f of collecte.filter((x) => x.decision === 'à demander')) expect(f.prochaineEtape, f.id).toContain('#264');
-    // Les 4 « autorisé » ont un relevé du 2026-11-23 et laissent passer leurs hôtes jusqu'à la fin provisoire, pas au-delà.
+    // Les 3 « autorisé » ont un relevé du 2026-11-23 ; relues par une personne, elles valent 12 mois à compter du 2026-11-27.
     const hotes: Record<string, string[]> = {
-      'baghera-wines': ['https://www.bagherawines.com/en/terms-of-use/', 'https://www.bagherawines.auction/assets/uploads/bilan/catalogues/144/sale_Kipling11-report.pdf'],
       'munich-wine-company': ['https://www.munichwinecompany.com/auctions/341', 'https://cms.munichwinecompany.eu/api/auctions'],
       auctionet: ['https://auctionet.com/en/2851234-vega-sicilia-unico-1994'],
       subarna: ['https://www.subarna.net/es/lote/1'],
@@ -133,11 +138,15 @@ describe('fiches de légalité des sources (#69)', () => {
       expect(f.modeCollecte, f.id).toEqual(['agent', 'manuel']);
       for (const url of hotes[f.id]) {
         expect(verifierSource(url, '2026-11-23', FICHES_LEGALITE), url).toEqual({ ok: true, fiche: f });
-        expect(verifierSource(url, '2026-12-31', FICHES_LEGALITE).ok, url).toBe(true);
-        expect(motif(verifierSource(url, '2027-01-01', FICHES_LEGALITE)), url).toContain('provisoire');
+        expect(verifierSource(url, '2027-11-26', FICHES_LEGALITE).ok, url).toBe(true);
+        expect(motif(verifierSource(url, '2027-11-27', FICHES_LEGALITE)), url).toContain('plus de 12 mois');
       }
     }
-    expect(collecte.filter((f) => f.decision === 'autorisé').reduce((sum, f) => sum + (f.volume?.lignes ?? 0), 0)).toBe(875 + 64 + 35);
+    expect(collecte.filter((f) => f.decision === 'autorisé').reduce((sum, f) => sum + (f.volume?.lignes ?? 0), 0)).toBe(64 + 35);
+    // Baghera/wines, exclue pour données inexactes : aucun de ses hôtes ne passe.
+    for (const url of ['https://www.bagherawines.com/en/terms-of-use/', 'https://www.bagherawines.auction/assets/uploads/bilan/catalogues/144/sale_Kipling11-report.pdf']) {
+      expect(motif(verifierSource(url, '2026-11-27', FICHES_LEGALITE)), url).toBe('fiche baghera-wines : exclu');
+    }
     // Un hôte « à demander » ou « refusé » de la collecte ne passe pas, même le jour de la revue.
     expect(motif(verifierSource('https://www.artcurial.com/fr/resultats', '2026-11-23', FICHES_LEGALITE))).toBe('fiche artcurial : à demander');
     expect(motif(verifierSource('https://www.alcalasubastas.es/es/lote/1', '2026-11-23', FICHES_LEGALITE))).toBe('fiche alcala-subastas : refusé');
@@ -176,7 +185,7 @@ describe('fiches de légalité des sources (#69)', () => {
     expect(sourceDefinition('lwin')?.licenseNote).toContain('CC BY 4.0');
   });
 
-  it('eAmbrosia et MAPA (référentiel des IG espagnoles, #196) : réutilisation autorisée, fiches provisoires, clauses courtes', () => {
+  it('eAmbrosia et MAPA (référentiel des IG espagnoles, #196) : réutilisation autorisée, relues par une personne (#263), clauses courtes', () => {
     const eambrosia = FICHES_LEGALITE.find((f) => f.id === 'eambrosia')!;
     const mapa = FICHES_LEGALITE.find((f) => f.id === 'mapa')!;
     expect(eambrosia.cgu.url).toBe('https://commission.europa.eu/legal-notice_en');
@@ -186,15 +195,15 @@ describe('fiches de légalité des sources (#69)', () => {
     expect(mapa.cgu.clauses.map((c) => c.texte).join(' ')).toContain('sin necesidad de autorización expresa');
     expect(mapa.cgu.clauses.map((c) => c.sujet).join(' ')).toContain('Ley 37/2007');
     for (const f of [eambrosia, mapa]) {
-      expect([f.id, f.decision, f.typeRelecteur, f.revue]).toEqual([f.id, 'autorisé', 'agent', '2026-11-23']);
-      expect(estProvisoire(f), f.id).toBe(true);
+      expect([f.id, f.decision, f.typeRelecteur, f.revue]).toEqual([f.id, 'autorisé', 'humain', '2026-11-27']);
+      expect(estProvisoire(f), f.id).toBe(false);
       // Citations courtes : 15 mots au plus.
       for (const clause of f.cgu.clauses) expect(clause.texte.split(/\s+/).length, clause.texte).toBeLessThanOrEqual(15);
     }
-    // Les URL du relevé (registre, API, PDF du MAPA) sont couvertes jusqu'à la fin provisoire, pas au-delà.
+    // Les URL du relevé (registre, API, PDF du MAPA) sont couvertes 12 mois après la relecture, pas au-delà.
     for (const url of [IG_ESPAGNE_SOURCE.url, IG_ESPAGNE_SOURCE.api, IG_ESPAGNE_SOURCE.mapaUrl]) {
-      expect(verifierSource(url, '2026-12-31', FICHES_LEGALITE, 'referentiel').ok, url).toBe(true);
-      expect(verifierSource(url, '2027-01-01', FICHES_LEGALITE, 'referentiel').ok, url).toBe(false);
+      expect(verifierSource(url, '2027-11-26', FICHES_LEGALITE, 'referentiel').ok, url).toBe(true);
+      expect(verifierSource(url, '2027-11-27', FICHES_LEGALITE, 'referentiel').ok, url).toBe(false);
       // Jamais comme source de prix.
       expect(verifierSource(url, '2026-12-31', FICHES_LEGALITE).ok, url).toBe(false);
     }
@@ -248,13 +257,16 @@ describe('verifierSource', () => {
     expect(finDeValiditeFiche(fiche({ revue: '2025-12-01' }))).toBe('2026-12-01');
   });
 
-  it('toutes les fiches du registre sont relues par l’agent seul : provisoires, aucune ne vaut 12 mois (#69, #207)', () => {
+  it('fiches relues par une personne le 2026-11-27 (#263) : 12 mois ; toutes les autres restent provisoires (#69, #207)', () => {
     for (const f of FICHES_LEGALITE) {
-      expect([f.id, f.typeRelecteur]).toEqual([f.id, 'agent']);
-      expect([f.id, finDeValiditeFiche(f)]).toEqual([f.id, '2027-01-01']);
+      const relue = RELUES_263.includes(f.id);
+      expect([f.id, f.typeRelecteur, f.relecteur]).toEqual(relue ? [f.id, 'humain', 'Paul Bast (paullz57)'] : [f.id, 'agent', f.relecteur]);
+      expect([f.id, finDeValiditeFiche(f)]).toEqual([f.id, relue ? '2027-11-27' : '2027-01-01']);
     }
-    // Au lendemain de la fin provisoire, plus aucune ligne du jeu n'est acceptée.
-    expect(FAITS_PUBLICS.filter((row) => verifierSource(row.url, '2027-01-01', FICHES_LEGALITE).ok)).toEqual([]);
+    // Au lendemain de la fin provisoire, seules les lignes des fiches relues par une personne restent acceptées.
+    const acceptees = FAITS_PUBLICS.filter((row) => verifierSource(row.url, '2027-01-01', FICHES_LEGALITE).ok);
+    expect(acceptees.length).toBeGreaterThan(0);
+    for (const row of acceptees) expect(RELUES_263, row.url).toContain(ficheDeHote(hoteDe(row.url)!, FICHES_LEGALITE)?.id);
   });
 
   it('trouve la fiche d’un hôte', () => {

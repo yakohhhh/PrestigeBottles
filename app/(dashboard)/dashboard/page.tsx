@@ -330,6 +330,11 @@ export default function Dashboard() {
     const n = coverage.bottlesWithoutMarketValue;
     marketValueHints.push(`${formatNumber(n)} bouteille${n > 1 ? "s" : ""} sans cote (données insuffisantes)`);
   }
+  if (coverage && coverage.bottlesToConfirm > 0) {
+    // Rapprochement incertain (#254) : hors valeur de marché tant que le membre ne l'a pas confirmé.
+    const n = coverage.bottlesToConfirm;
+    marketValueHints.push(`${formatNumber(n)} bouteille${n > 1 ? "s" : ""} à confirmer (hors valeur de marché)`);
+  }
   const confidenceHint = !portfolio
     ? undefined
     : portfolio.coverage.referencesWithMarketValue === 0
@@ -464,7 +469,7 @@ export default function Dashboard() {
                   ? {
                       value: roi.latentGainPct,
                       label:
-                        coverage && coverage.bottlesWithoutMarketValue > 0
+                        coverage && (coverage.bottlesWithoutMarketValue > 0 || coverage.bottlesToConfirm > 0)
                           ? "plus-value latente (bouteilles cotées)"
                           : "plus-value latente",
                     }

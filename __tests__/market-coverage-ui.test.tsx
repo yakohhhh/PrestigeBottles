@@ -52,6 +52,8 @@ const uncoveredAnalytics: PortfolioAnalytics = {
     bottlesWithoutMarketValue: 1,
     referencesWithMarketValue: 0,
     referencesWithoutMarketValue: 1,
+    bottlesToConfirm: 0,
+    referencesToConfirm: 0,
   },
   roi: {
     caveValueEur: 25,
@@ -128,6 +130,8 @@ describe("tableau de bord — bouteille sans cote de marché", () => {
           bottlesWithoutMarketValue: 1,
           referencesWithMarketValue: 1,
           referencesWithoutMarketValue: 1,
+          bottlesToConfirm: 0,
+          referencesToConfirm: 0,
         },
         roi: {
           ...uncoveredAnalytics.roi,
@@ -152,6 +156,35 @@ describe("tableau de bord — bouteille sans cote de marché", () => {
     await waitFor(() => expect(screen.getByText(/3\s?450\s?€/)).toBeInTheDocument());
     expect(screen.getByText("plus-value latente (bouteilles cotées)")).toBeInTheDocument();
     expect(screen.getByText("1 bouteille sans cote (données insuffisantes)")).toBeInTheDocument();
+  });
+
+  it("compte à part les bouteilles dont le rapprochement est à confirmer (#254)", async () => {
+    const pending: Bottle = { ...scanned, id: "b3", nom: "Chambertin Armand Rousseau", millesime: "2010", quantite: 2 };
+    serve({
+      "/backend-api/bottles": { items: [pending], total: 1, page: 1, pageSize: 100, totalPages: 1 },
+      "/backend-api/analytics/portfolio": {
+        ...uncoveredAnalytics,
+        coverage: {
+          bottlesWithMarketValue: 0,
+          bottlesWithoutMarketValue: 0,
+          referencesWithMarketValue: 0,
+          referencesWithoutMarketValue: 0,
+          bottlesToConfirm: 2,
+          referencesToConfirm: 1,
+        },
+      },
+      "/backend-api/alerts": {
+        asOf: "2026-10-19T08:00:00Z",
+        summary: { info: 0, opportunite: 0, attention: 0, critique: 0 },
+        items: [],
+      },
+      "/api/auth/session": { user: null },
+    });
+    const { default: Dashboard } = await import("@/app/(dashboard)/dashboard/page");
+    render(<Dashboard />);
+
+    await waitFor(() => expect(screen.getByText("2 bouteilles à confirmer (hors valeur de marché)")).toBeInTheDocument());
+    expect(screen.queryByText(/12\s?500\s?€/)).toBeNull();
   });
 });
 

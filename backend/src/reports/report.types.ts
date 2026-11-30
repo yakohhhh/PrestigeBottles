@@ -1,4 +1,5 @@
 import { ConfidenceLevel } from '../market/confidence';
+import type { MarketMatchStatus } from '../market/match-status';
 
 export type ReportStatus = 'auto' | 'en-attente-expert' | 'certifie-expert' | 'rejete-expert';
 
@@ -10,9 +11,12 @@ export interface ReportLine {
   quantite: number;
   /** Cote de marché unitaire (mid), null si données insuffisantes ou suspendue (#73). */
   valeurUnitaireMarche: number | null;
+  /** `ventes-comparables`, `donnees-insuffisantes` ou `rapprochement-a-confirmer` (#254). */
   basis: string;
   confidenceLevel: ConfidenceLevel;
   authenticityVerdict: string;
+  /** État du rapprochement avec le référentiel (absent : aucun vin rapproché). */
+  matchStatus?: MarketMatchStatus;
 }
 
 /** Contre-signature d'un expert accrédité (#78). */

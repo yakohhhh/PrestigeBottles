@@ -15,6 +15,8 @@ import { BottlesService, PaginatedBottles } from './bottles.service';
 import { CreateBottleDto } from './dto/create-bottle.dto';
 import { UpdateBottleDto } from './dto/update-bottle.dto';
 import { ListBottlesQueryDto } from './dto/list-bottles-query.dto';
+import { RegionHintQueryDto } from './dto/region-hint-query.dto';
+import { deduceRegion } from '../market/authenticity';
 import { Bottle } from '../shared/types';
 import { AuthenticatedRequest, JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TrackEvent } from '../metrics/track-event.decorator';
@@ -49,6 +51,15 @@ export class BottlesController {
   @Get('stats')
   async getCellarStats(@Req() req: AuthenticatedRequest) {
     return this.bottlesService.getCellarStats(req.user.id);
+  }
+
+  /**
+   * Région déduite du référentiel pour une saisie à la main (#256) : vin,
+   * domaine ou appellation reconnus ; `region: null` sinon (le membre choisit).
+   */
+  @Get('region-hint')
+  regionHint(@Query() query: RegionHintQueryDto) {
+    return deduceRegion(query.nom, query.appellation ?? '') ?? { region: null, source: null };
   }
 
   @Get(':id')

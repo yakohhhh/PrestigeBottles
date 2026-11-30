@@ -17,9 +17,9 @@
  * Ajouter ou revoir une fiche : relire les pages, mettre à jour `cgu.lu`,
  * `revue`, `relecteur`, `typeRelecteur`, puis `npm test -- legalite`. Une
  * fiche `autorisé` vaut 12 mois ; relue par un agent seul
- * (`typeRelecteur: 'agent'`, toutes les fiches au 2026-11-23), elle est
- * provisoire et ne vaut que jusqu'au 2026-12-31 (`FIN_PROVISOIRE`) : la
- * relecture humaine est suivie dans #69 et #207.
+ * (`typeRelecteur: 'agent'`), elle est provisoire et ne vaut que jusqu'au
+ * 2026-12-31 (`FIN_PROVISOIRE`). Les fiches `autorisé` ont été relues par une
+ * personne nommée le 2026-11-27 (#263) ; les autres restent à relire (#69, #207).
  */
 import type { FicheLegalite } from './legalite';
 
@@ -32,17 +32,17 @@ const AGENTS: FicheLegalite['modeCollecte'] = ['agent', 'manuel'];
 const PAS_DE_TDM = (detail: string) => ({ constat: `Aucune réserve trouvée : ${detail}.`, reserve: false });
 /** Revue des sources du référentiel des IG espagnoles (eAmbrosia, MAPA), #196. */
 const LU_IG = '2026-11-23';
-const RELECTEUR_IG = 'agent (référentiel espagnol #196, PR #241), relecture humaine à faire';
-const RELECTURE_AVANT_FIN_PROVISOIRE = 'Relecture par une personne nommée avant le 2026-12-31 (#69, #207) : au-delà, la fiche provisoire ne vaut plus.';
 /** Revue des 30 sources évaluées par la collecte du 2026-11-23 (#264 ; demandes d'accès espagnoles : #195). */
 const LU_COLLECTE = '2026-11-23';
 const RELECTEUR_COLLECTE = 'agent (collecte 2026-11-23), relecture humaine à faire';
-const PROVISOIRE_COLLECTE = 'Décision du 2026-11-23 (collecte, #264), provisoire : relue par un agent seul.';
 const SANS_CLAUSE_SITE = "aucune clause sur l'usage du site, la reproduction, l'extraction, la collecte automatisée ou l'usage commercial";
 const TDM_PAGE_HTML = 'tdmrep.json renvoie la page HTML du site (pas de JSON), ni en-tête ni balise tdm-reservation';
 const TDM_404 = 'tdmrep.json 404, ni en-tête ni balise tdm-reservation';
 const NON_VERIFIE_403: FicheLegalite['reserveTdm'] = { constat: 'Non vérifié (403).', reserve: null };
 const DEMANDE_ACCES = 'brouillon d’e-mail dans docs/sources/demandes-acces.md';
+/** Relecture humaine des fiches « autorisé » (#263) : conditions, robots.txt et réserve TDM relus sur les pages sources. */
+const RELECTEUR_HUMAIN = 'Paul Bast (paullz57)';
+const REVUE_HUMAINE = '2026-11-27';
 
 /** Sources du jeu `faits-publics` (24 sites, 546 lignes au relevé du 2026-11-01 ; Waddington's « à demander » depuis le 2026-11-23). */
 const FAITS_PUBLICS_FICHES: FicheLegalite[] = [
@@ -122,9 +122,9 @@ const FAITS_PUBLICS_FICHES: FicheLegalite[] = [
     decision: 'autorisé',
     motif: 'Aucune restriction lue sur la reprise de faits ; les robots d’IA sont expressément admis.',
     prochaineEtape: null,
-    relecteur: RELECTEUR,
-    typeRelecteur: 'agent',
-    revue: LU,
+    relecteur: RELECTEUR_HUMAIN,
+    typeRelecteur: 'humain',
+    revue: REVUE_HUMAINE,
     validationJuridique: 'à valider par un juriste',
   },
   {
@@ -163,9 +163,9 @@ const FAITS_PUBLICS_FICHES: FicheLegalite[] = [
     decision: 'autorisé',
     motif: 'Réutilisation admise avec la source ; le prix est réaffiché comme prix de détail, source citée, sans caution du monopole.',
     prochaineEtape: null,
-    relecteur: RELECTEUR,
-    typeRelecteur: 'agent',
-    revue: LU,
+    relecteur: RELECTEUR_HUMAIN,
+    typeRelecteur: 'humain',
+    revue: REVUE_HUMAINE,
     validationJuridique: 'à valider par un juriste',
   },
   {
@@ -198,9 +198,9 @@ const FAITS_PUBLICS_FICHES: FicheLegalite[] = [
     decision: 'autorisé',
     motif: 'Le catalogue (descriptions, photos) n’est pas reproduit ; seuls des prix adjugés sont repris.',
     prochaineEtape: null,
-    relecteur: RELECTEUR,
-    typeRelecteur: 'agent',
-    revue: LU,
+    relecteur: RELECTEUR_HUMAIN,
+    typeRelecteur: 'humain',
+    revue: REVUE_HUMAINE,
     validationJuridique: 'à valider par un juriste',
   },
   {
@@ -232,11 +232,11 @@ const FAITS_PUBLICS_FICHES: FicheLegalite[] = [
     donneesPersonnelles: SANS_DONNEES_PERSONNELLES,
     reaffichage: REAFFICHAGE_SOURCE,
     decision: 'autorisé',
-    motif: 'Ni description ni photographie reprises ; le prix d’un lot est un fait.',
+    motif: 'Ni description ni photographie reprises ; le prix d’un lot est un fait. Relecture du 2026-11-27 : les conditions réservent la reproduction du contenu publié (descriptions, photographies) à un accord écrit ; seuls des faits sont repris, lecture à valider par le juriste (#207).',
     prochaineEtape: null,
-    relecteur: RELECTEUR,
-    typeRelecteur: 'agent',
-    revue: LU,
+    relecteur: RELECTEUR_HUMAIN,
+    typeRelecteur: 'humain',
+    revue: REVUE_HUMAINE,
     validationJuridique: 'à valider par un juriste',
   },
   {
@@ -263,9 +263,9 @@ const FAITS_PUBLICS_FICHES: FicheLegalite[] = [
     decision: 'autorisé',
     motif: 'Aucune restriction publiée ; 10 lots d’une vente, pas une partie substantielle de ses résultats.',
     prochaineEtape: null,
-    relecteur: RELECTEUR,
-    typeRelecteur: 'agent',
-    revue: LU,
+    relecteur: RELECTEUR_HUMAIN,
+    typeRelecteur: 'humain',
+    revue: REVUE_HUMAINE,
     validationJuridique: 'à valider par un juriste',
   },
   {
@@ -292,9 +292,9 @@ const FAITS_PUBLICS_FICHES: FicheLegalite[] = [
     decision: 'autorisé',
     motif: 'Communiqué de presse, aucune restriction publiée.',
     prochaineEtape: null,
-    relecteur: RELECTEUR,
-    typeRelecteur: 'agent',
-    revue: LU,
+    relecteur: RELECTEUR_HUMAIN,
+    typeRelecteur: 'humain',
+    revue: REVUE_HUMAINE,
     validationJuridique: 'à valider par un juriste',
   },
   {
@@ -319,11 +319,11 @@ const FAITS_PUBLICS_FICHES: FicheLegalite[] = [
     donneesPersonnelles: SANS_DONNEES_PERSONNELLES,
     reaffichage: REAFFICHAGE_SOURCE,
     decision: 'autorisé',
-    motif: 'Seul le texte de l’article est réservé ; un prix rapporté n’est pas repris comme texte.',
+    motif: 'Seul le texte de l’article est réservé ; un prix rapporté n’est pas repris comme texte. Relecture du 2026-11-27 : aucune page de conditions publiée (pied de page : numéro de TVA seulement).',
     prochaineEtape: null,
-    relecteur: RELECTEUR,
-    typeRelecteur: 'agent',
-    revue: LU,
+    relecteur: RELECTEUR_HUMAIN,
+    typeRelecteur: 'humain',
+    revue: REVUE_HUMAINE,
     validationJuridique: 'à valider par un juriste',
   },
   {
@@ -1224,9 +1224,9 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
     decision: 'autorisé',
     motif: 'Licence CC BY 4.0 publiée.',
     prochaineEtape: null,
-    relecteur: RELECTEUR,
-    typeRelecteur: 'agent',
-    revue: LU,
+    relecteur: RELECTEUR_HUMAIN,
+    typeRelecteur: 'humain',
+    revue: REVUE_HUMAINE,
     validationJuridique: 'à valider par un juriste',
   },
   {
@@ -1268,10 +1268,10 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
     decision: 'autorisé',
     motif:
       'L’avis juridique de la Commission, auquel renvoie eAmbrosia, place ses contenus sous CC BY 4.0 : réutilisation, y compris commerciale, avec crédit (décisions 2011/833/UE et C(2019) 1655). Aucune clause n’interdit l’extraction ; robots.txt et réserve TDM sans objection. Décision du 2026-11-23 (#196), provisoire : relue par un agent seul.',
-    prochaineEtape: RELECTURE_AVANT_FIN_PROVISOIRE,
-    relecteur: RELECTEUR_IG,
-    typeRelecteur: 'agent',
-    revue: LU_IG,
+    prochaineEtape: null,
+    relecteur: RELECTEUR_HUMAIN,
+    typeRelecteur: 'humain',
+    revue: REVUE_HUMAINE,
     validationJuridique: 'à valider par un juriste',
   },
   {
@@ -1305,10 +1305,10 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
     decision: 'autorisé',
     motif:
       'L’aviso legal permet l’utilisation sans autorisation expresse en citant la source, sous le régime de la Ley 37/2007 qui couvre l’usage commercial. Aucune clause n’interdit l’extraction ; robots.txt tout permis, aucune réserve TDM. Décision du 2026-11-23 (#196), provisoire : relue par un agent seul.',
-    prochaineEtape: RELECTURE_AVANT_FIN_PROVISOIRE,
-    relecteur: RELECTEUR_IG,
-    typeRelecteur: 'agent',
-    revue: LU_IG,
+    prochaineEtape: null,
+    relecteur: RELECTEUR_HUMAIN,
+    typeRelecteur: 'humain',
+    revue: REVUE_HUMAINE,
     validationJuridique: 'à valider par un juriste',
   },
   {
@@ -1575,11 +1575,11 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
     donneesPersonnelles: 'Aucune attendue (lots adjugés).',
     reaffichage: REAFFICHAGE_SOURCE,
     decision: 'autorisé',
-    motif: `Conditions lues sans clause restrictive, robots.txt sans interdiction, aucune réserve TDM. Aucun lot de vin trouvé : rien relevé, la fiche vaut pour une vente de vin à venir. ${PROVISOIRE_COLLECTE}`,
-    prochaineEtape: `${RELECTURE_AVANT_FIN_PROVISOIRE} Surveiller l'apparition de ventes de vin (#195).`,
-    relecteur: RELECTEUR_COLLECTE,
-    typeRelecteur: 'agent',
-    revue: LU_COLLECTE,
+    motif: `Conditions lues sans clause restrictive, robots.txt sans interdiction, aucune réserve TDM. Aucun lot de vin trouvé : rien relevé, la fiche vaut pour une vente de vin à venir. Relue par une personne nommée le 2026-11-27 (#263).`,
+    prochaineEtape: `Surveiller l'apparition de ventes de vin (#195).`,
+    relecteur: RELECTEUR_HUMAIN,
+    typeRelecteur: 'humain',
+    revue: REVUE_HUMAINE,
     validationJuridique: 'à valider par un juriste',
   },
   {
@@ -1853,11 +1853,11 @@ const SOURCES_COLLECTE_2026_11_23: FicheLegalite[] = [
     donneesPersonnelles: 'Vendeurs = maisons de ventes ; enchérisseurs anonymisés (numéros) : rien repris.',
     reaffichage: REAFFICHAGE_SOURCE,
     decision: 'autorisé',
-    motif: `Conditions lues sans clause restrictive ; robots.txt sans interdiction des pages d'objets ; aucune réserve TDM ; résultats publics (archive). ${PROVISOIRE_COLLECTE}`,
-    prochaineEtape: `${RELECTURE_AVANT_FIN_PROVISOIRE} Avant d'intégrer les 35 lignes : valider le taux de frais retenu (25 %, maximum publié par la plateforme pour les maisons hors Suède, Danemark et Royaume-Uni) ou obtenir les taux des maisons.`,
-    relecteur: RELECTEUR_COLLECTE,
-    typeRelecteur: 'agent',
-    revue: LU_COLLECTE,
+    motif: `Conditions lues sans clause restrictive ; robots.txt sans interdiction des pages d'objets ; aucune réserve TDM ; résultats publics (archive). Relue par une personne nommée le 2026-11-27 (#263).`,
+    prochaineEtape: `Avant d'intégrer les 35 lignes : valider le taux de frais retenu (25 %, maximum publié par la plateforme pour les maisons hors Suède, Danemark et Royaume-Uni) ou obtenir les taux des maisons.`,
+    relecteur: RELECTEUR_HUMAIN,
+    typeRelecteur: 'humain',
+    revue: REVUE_HUMAINE,
     validationJuridique: 'à valider par un juriste',
   },
   {
@@ -1889,12 +1889,12 @@ const SOURCES_COLLECTE_2026_11_23: FicheLegalite[] = [
     modeCollecte: AGENTS,
     donneesPersonnelles: 'Aucune (lots adjugés, acheteurs anonymes).',
     reaffichage: REAFFICHAGE_SOURCE,
-    decision: 'autorisé',
-    motif: `Conditions lues sans clause restrictive ; robots.txt sans interdiction ; aucune réserve TDM ; résultats publiés par la maison (PDF « sale results »), prix frais inclus. ${PROVISOIRE_COLLECTE}`,
-    prochaineEtape: `${RELECTURE_AVANT_FIN_PROVISOIRE} Vérifier à la main 5 lignes par vente (prix ÷ quantité) avant d'intégrer les 875 lignes.`,
-    relecteur: RELECTEUR_COLLECTE,
-    typeRelecteur: 'agent',
-    revue: LU_COLLECTE,
+    decision: 'exclu',
+    motif: 'Conditions lues sans clause restrictive ; robots.txt sans interdiction ; aucune réserve TDM. Exclue le 2026-11-27 pour fiabilité, pas pour un motif juridique : 5 lignes fausses sur 7 relues à la vérification de la collecte du 2026-11-23, source retirée du lot.',
+    prochaineEtape: 'Aucune : ne pas réintégrer sans une vérification ligne à ligne (prix ÷ quantité) concluante.',
+    relecteur: RELECTEUR_HUMAIN,
+    typeRelecteur: 'humain',
+    revue: REVUE_HUMAINE,
     validationJuridique: 'à valider par un juriste',
   },
   {
@@ -2105,11 +2105,11 @@ const SOURCES_COLLECTE_2026_11_23: FicheLegalite[] = [
     donneesPersonnelles: "Enchérisseurs anonymisés (numéro) ; l'API des dates nomme un « editor » (personne) : non repris.",
     reaffichage: REAFFICHAGE_SOURCE,
     decision: 'autorisé',
-    motif: `Mentions légales et AGB lus sans clause restrictive ; robots.txt sans interdiction (llms.txt s'adresse aux agents) ; aucune réserve TDM ; prix marteau publics avec taux de frais publié. ${PROVISOIRE_COLLECTE}`,
-    prochaineEtape: `${RELECTURE_AVANT_FIN_PROVISOIRE} Relever la vente 342 (27 novembre → 7 décembre 2026) après sa clôture : seule la dernière vente reste consultable.`,
-    relecteur: RELECTEUR_COLLECTE,
-    typeRelecteur: 'agent',
-    revue: LU_COLLECTE,
+    motif: `Mentions légales et AGB lus sans clause restrictive ; robots.txt sans interdiction (llms.txt s'adresse aux agents) ; aucune réserve TDM ; prix marteau publics avec taux de frais publié. Relue par une personne nommée le 2026-11-27 (#263).`,
+    prochaineEtape: `Relever la vente 342 (27 novembre → 7 décembre 2026) après sa clôture : seule la dernière vente reste consultable.`,
+    relecteur: RELECTEUR_HUMAIN,
+    typeRelecteur: 'humain',
+    revue: REVUE_HUMAINE,
     validationJuridique: 'à valider par un juriste',
   },
   {
@@ -2341,7 +2341,7 @@ const CONNECTEURS: FicheLegalite[] = [
       ],
       constat: 'La page de licence renvoie au texte https://creativecommons.org/licenses/by/4.0/legalcode : CC BY 4.0 (vérifié sur le lien de la page, la version n’est pas écrite en toutes lettres).',
     },
-    robots: { statutHttp: null, pagesInterdites: null, robotsIa: 'Sans objet (fichier téléchargé).' },
+    robots: { statutHttp: 200, pagesInterdites: false, robotsIa: 'liv-ex.com : « User-agent: * / Disallow: » (vide), Crawl-delay 10 ; relu le 2026-11-27. Fichier téléchargé.' },
     reserveTdm: { constat: 'Sans objet (licence CC BY 4.0).', reserve: false },
     volume: null,
     modeCollecte: ['manuel'],
@@ -2350,9 +2350,9 @@ const CONNECTEURS: FicheLegalite[] = [
     decision: 'autorisé',
     motif: 'Licence CC BY 4.0.',
     prochaineEtape: null,
-    relecteur: RELECTEUR,
-    typeRelecteur: 'agent',
-    revue: LU,
+    relecteur: RELECTEUR_HUMAIN,
+    typeRelecteur: 'humain',
+    revue: REVUE_HUMAINE,
     validationJuridique: 'à valider par un juriste',
   },
 ];

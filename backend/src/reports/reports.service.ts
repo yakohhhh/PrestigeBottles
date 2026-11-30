@@ -46,8 +46,10 @@ export class ReportsService {
         millesime: bottle.millesime,
         region: bottle.region,
         quantite: bottle.quantite,
+        // Rapprochement à confirmer (#254) : cote nulle, hors total et hors seuil expert.
         valeurUnitaireMarche: insight.valuation.estimatedMid,
-        basis: insight.valuation.basis,
+        basis: insight.valuation.status === 'rapprochement-a-confirmer' ? 'rapprochement-a-confirmer' : insight.valuation.basis,
+        ...(insight.marketMatch ? { matchStatus: insight.marketMatch.status } : {}),
         confidenceLevel: insight.confidence.level,
         authenticityVerdict: insight.authenticity.verdict,
       });

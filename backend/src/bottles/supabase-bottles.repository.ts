@@ -13,7 +13,7 @@ import {
   toPage,
   unwrap,
 } from '../database/postgrest';
-import { Bottle, BottleCondition, BottleCustody, Region, ScanOutcome, WineColor } from '../shared/types';
+import { Bottle, BottleCondition, BottleCustody, BottleFormatCode, Region, ScanOutcome, WineColor } from '../shared/types';
 import type { BottleListQuery, BottlePatch, BottlesRepository, PlatformCellarSummary } from './bottles.repository';
 import type { BottleSortField } from './dto/list-bottles-query.dto';
 
@@ -35,6 +35,9 @@ export interface CellarBottleRow {
   barcode?: string | null;
   condition: BottleCondition | null;
   custody: BottleCustody | null;
+  /** Format et emplacement (#256, migration 20261124000200). */
+  format?: BottleFormatCode | null;
+  emplacement?: string | null;
   /** Trace du scan (#209, migration 20261123000300). */
   scan_decision?: ScanOutcome | null;
   scan_decision_reason?: string | null;
@@ -63,6 +66,8 @@ export function bottleFromRow(row: CellarBottleRow): Bottle {
     ...(row.barcode ? { barcode: row.barcode } : {}),
     ...(row.condition ? { condition: row.condition } : {}),
     ...(row.custody ? { custody: row.custody } : {}),
+    ...(row.format ? { format: row.format } : {}),
+    ...(row.emplacement ? { emplacement: row.emplacement } : {}),
     ...(row.scan_decision ? { scanDecision: row.scan_decision } : {}),
     ...(row.scan_decision_reason ? { scanDecisionReason: row.scan_decision_reason } : {}),
     ...(row.scan_wine_id ? { scanWineId: row.scan_wine_id } : {}),
@@ -85,6 +90,8 @@ const COLUMNS: Record<keyof BottlePatch, keyof CellarBottleRow> = {
   barcode: 'barcode',
   condition: 'condition',
   custody: 'custody',
+  format: 'format',
+  emplacement: 'emplacement',
   scanDecision: 'scan_decision',
   scanDecisionReason: 'scan_decision_reason',
   scanWineId: 'scan_wine_id',
@@ -119,6 +126,9 @@ export function bottleToRow(bottle: Bottle): CellarBottleRow {
     barcode: bottle.barcode ?? null,
     condition: bottle.condition ?? null,
     custody: bottle.custody ?? null,
+    // Format et emplacement écrits seulement quand ils sont renseignés (base sans la migration 20261124000200).
+    ...(bottle.format ? { format: bottle.format } : {}),
+    ...(bottle.emplacement ? { emplacement: bottle.emplacement } : {}),
     // Colonnes du scan écrites seulement quand elles sont renseignées : une
     // base sans la migration 20261123000300 accepte toujours les saisies manuelles.
     ...(bottle.scanDecision ? { scan_decision: bottle.scanDecision } : {}),

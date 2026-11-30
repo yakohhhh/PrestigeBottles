@@ -6,6 +6,7 @@ import {
   fetchBottleById,
   fetchBottleInsight,
   fetchBottles,
+  fetchCellarInsights,
   fetchListings,
   fetchMarketOverview,
   fetchMarketSourceDetails,
@@ -19,11 +20,13 @@ import {
   fetchReports,
   fetchSyncRuns,
   fetchValuationHistory,
+  type BottleInsight,
   type ListAuctionsParams,
   type ListListingsParams,
   type ListMarketWinesParams,
   type ListProductsParams,
 } from '@/lib/api';
+import { useState } from 'react';
 import { useLiveQuery } from './use-live-query';
 import type { TableSubscription } from './types';
 
@@ -100,6 +103,57 @@ export function useValuationHistory(id: string | undefined) {
     debounceMs: 2_000,
     enabled: Boolean(id),
   });
+}
+
+/** Valorisations de la cave chargées page par page (#257). */
+export interface CellarInsightsProgress {
+  items: BottleInsight[];
+  /** Références de la cave (toutes pages). */
+  total: number;
+  /** Faux tant que des pages restent à charger. */
+  complete: boolean;
+}
+
+/** Garde-fou : au-delà, la cave est tronquée (100 références par page → 2 000 références). */
+const MAX_INSIGHT_PAGES = 20;
+
+/**
+ * Valorisations de toute la cave, calculées côté serveur et lues page par
+ * page (`GET /insights/bottles`, #257) : une requête par page au lieu d'une
+ * par référence (limite publique de 100 requêtes / minute). Les pages déjà
+ * reçues s'affichent pendant le chargement des suivantes.
+ */
+export function useCellarInsights(cellarKey: string, enabled: boolean) {
+  const [partial, setPartial] = useState<{ key: string; progress: CellarInsightsProgress } | null>(null);
+  const key = `cellar-insights:${cellarKey}`;
+  const query = useLiveQuery<CellarInsightsProgress>({
+    privateData: true,
+    key,
+    fetcher: async () => {
+      const items: BottleInsight[] = [];
+      let page = 1;
+      let totalPages = 1;
+      let total = 0;
+      do {
+        const next = await fetchCellarInsights(page);
+        items.push(...next.items);
+        total = next.total;
+        totalPages = Math.min(next.totalPages, MAX_INSIGHT_PAGES);
+        if (page < totalPages) setPartial({ key, progress: { items: [...items], total, complete: false } });
+        page += 1;
+      } while (page <= totalPages);
+      return { items, total, complete: true };
+    },
+    topics: ['cellar'],
+    tables: MARKET_SUMMARY,
+    // Une requête par page et par minute : bien sous la limite de 100 / minute.
+    pollMs: MARKET_POLL_MS,
+    debounceMs: 3_000,
+    enabled,
+  });
+  // Dernier résultat complet d'abord ; à défaut, les pages déjà reçues.
+  const progress = query.data ?? (partial?.key === key ? partial.progress : null);
+  return { ...query, data: progress };
 }
 
 export function usePortfolioAnalytics() {

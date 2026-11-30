@@ -230,16 +230,19 @@ describe('connecteur faits-publics', () => {
     expect(output.warnings?.[0]).toMatch(/^Taux BCE \d{4}-\d{2}-\d{2}\.\.\d{4}-\d{2}-\d{2} indisponibles, repli date par date/);
   });
 
-  it('vérifie la légalité à la date de synchronisation : fiche provisoire refusée après le 2026-12-31 (revue de #225)', async () => {
+  it('vérifie la légalité à la date de synchronisation : fiches relues par une personne (#263) valables 12 mois, puis refusées (revue de #225)', async () => {
     const { fetchMock } = fakeFrankfurter();
-    const lastDay = await new FaitsPublicsConnector().fetch({ ...context(fetchMock), now: () => new Date('2026-12-31T12:00:00Z') });
+    // Au lendemain de la fin provisoire, le jeu passe encore : toutes ses sources ont été relues le 2026-11-27.
+    const afterProvisional = await new FaitsPublicsConnector().fetch({ ...context(fetchMock), now: () => new Date('2027-01-01T12:00:00Z') });
+    expect(afterProvisional.rejected).toEqual([]);
+    expect(afterProvisional.dataset?.externalRefs).toHaveLength(FAITS_PUBLICS.length);
+    const lastDay = await new FaitsPublicsConnector().fetch({ ...context(fetchMock), now: () => new Date('2027-11-26T12:00:00Z') });
     expect(lastDay.rejected).toEqual([]);
-    expect(lastDay.dataset?.externalRefs).toHaveLength(FAITS_PUBLICS.length);
 
-    const after = await new FaitsPublicsConnector().fetch({ ...context(fetchMock), now: () => new Date('2027-01-01T12:00:00Z') });
+    const after = await new FaitsPublicsConnector().fetch({ ...context(fetchMock), now: () => new Date('2027-11-27T12:00:00Z') });
     expect(after.observations).toEqual([]);
     expect(after.rejected).toHaveLength(FAITS_PUBLICS.length);
-    expect(after.rejected?.every((item) => item.reason === 'source_sans_fiche_valide' && item.detail?.includes('provisoire'))).toBe(true);
+    expect(after.rejected?.every((item) => item.reason === 'source_sans_fiche_valide' && item.detail?.includes('plus de 12 mois'))).toBe(true);
     // Hors du jeu déclaré : les observations déjà écrites seront exclues.
     expect(after.dataset).toEqual({ externalRefs: [], version: FAITS_PUBLICS_VERSION });
   });
@@ -289,7 +292,7 @@ describe('synchronisation complète (stockage en mémoire, référentiel de dép
     expect(store.observations.filter((o) => o.source_id === 'faits-publics')).toHaveLength(FAITS_PUBLICS.length);
   });
 
-  it('à l’échéance des fiches provisoires, toutes les observations sont exclues et les cotes recalculées', async () => {
+  it('à l’échéance des fiches (12 mois après la relecture du 2026-11-27, #263), toutes les observations sont exclues et les cotes recalculées', async () => {
     const store = MemoryMarketStore.withReferentiel();
     const { fetchMock } = fakeFrankfurter();
     let now = NOW;
@@ -304,7 +307,7 @@ describe('synchronisation complète (stockage en mémoire, référentiel de dép
     const own = () => store.observations.filter((o) => o.source_id === 'faits-publics');
     expect(own().every((o) => !o.excluded)).toBe(true);
 
-    now = new Date('2027-01-01T12:00:00Z');
+    now = new Date('2027-11-27T12:00:00Z');
     const [run] = await sync.run('faits-publics');
     expect(run).toMatchObject({ itemsFetched: FAITS_PUBLICS.length, itemsInserted: 0, itemsRejected: FAITS_PUBLICS.length });
     expect(run.rejectionReasons).toEqual({ source_sans_fiche_valide: FAITS_PUBLICS.length });
