@@ -87,8 +87,12 @@ describe('MemoryMarketQueries (parité avec les vues Supabase)', () => {
       storage: 'memoire',
       totals: { wines: REFERENTIEL_WINES.length, vintages: 2, eligibleVintages: 2, observations: 6, auctionResults12m: 4, sourcesTotal: SOURCE_REGISTRY.length },
     });
-    expect(overview.indices.map((i) => i.code)).toEqual(['PB-ALL', 'PB-BORDEAUX']);
-    expect(overview.indices[0]).toMatchObject({ latest: 100, points: [{ value: 100, constituents: 1 }] });
+    // Un seul vin coté : aucun indice publié (3 requis), pas de « 100 pts » (#252).
+    expect(overview.indices).toEqual([]);
+    expect(overview.unavailableIndices).toEqual([
+      { code: 'PB-ALL', label: 'Indice Prestige Bottles — tout le périmètre', constituents: 1, required: 3 },
+      { code: 'PB-BORDEAUX', label: 'Bordeaux', constituents: 1, required: 3 },
+    ]);
     expect(overview.latestAuctions.map((a) => a.price)).toEqual([920, 900, 950, 880]);
     expect(overview.latestAuctions[0]).toMatchObject({ wineName: 'Château Margaux', vintage: '2015', region: 'Bordeaux', venue: "Christie's" });
     // Derniers prix toutes natures : ventes et prix relevés, chacun avec sa nature.

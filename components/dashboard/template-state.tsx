@@ -15,11 +15,13 @@ export interface TemplateAction {
   label: string;
   href?: string;
   onClick?: () => void;
+  disabled?: boolean;
 }
 
-function ActionButton({ action }: { action: TemplateAction }) {
-  const className =
-    "inline-flex min-h-9 items-center justify-center rounded-full bg-wine px-4 text-xs font-medium text-white transition-colors hover:bg-wine-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine";
+function ActionButton({ action, secondary = false }: { action: TemplateAction; secondary?: boolean }) {
+  const className = secondary
+    ? "inline-flex min-h-9 items-center justify-center rounded-full border border-surface-border bg-white px-4 text-xs font-medium text-charcoal transition-colors hover:border-wine/30 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine"
+    : "inline-flex min-h-9 items-center justify-center rounded-full bg-wine px-4 text-xs font-medium text-white transition-colors hover:bg-wine-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine";
   if (action.href) {
     return (
       <Link href={action.href} className={className}>
@@ -28,7 +30,7 @@ function ActionButton({ action }: { action: TemplateAction }) {
     );
   }
   return (
-    <button type="button" onClick={action.onClick} className={className}>
+    <button type="button" onClick={action.onClick} disabled={action.disabled} className={className}>
       {action.label}
     </button>
   );
@@ -111,6 +113,7 @@ export function DataNotice({
   title,
   description,
   action,
+  secondaryAction,
   onRetry,
   className,
 }: {
@@ -118,6 +121,8 @@ export function DataNotice({
   title?: string;
   description?: ReactNode;
   action?: TemplateAction;
+  /** Second choix, présenté en retrait (ex. « Ce n'est pas ce vin »). */
+  secondaryAction?: TemplateAction;
   onRetry?: () => void;
   className?: string;
 }) {
@@ -139,6 +144,7 @@ export function DataNotice({
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {action && <ActionButton action={action} />}
+        {secondaryAction && <ActionButton action={secondaryAction} secondary />}
         {onRetry && (
           <button
             type="button"

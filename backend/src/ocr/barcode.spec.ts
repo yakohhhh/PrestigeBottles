@@ -27,6 +27,13 @@ async function noBarcodeImage(): Promise<Buffer> {
 
 afterEach(() => vi.restoreAllMocks());
 
+/**
+ * Décoder une image sans code-barres oblige zxing à essayer toutes les
+ * lectures : environ 0,7 s en local, mais plus de 5 s sur les runners GitHub
+ * quand toute la suite tourne en parallèle. Délai élargi pour ces cas.
+ */
+const SLOW_DECODE_TIMEOUT_MS = 30_000;
+
 describe('decodeBarcode — avertissements de @zxing/library 0.23 (#224)', () => {
   it.each([
     ['image blanche', () => sharp({ create: { width: 400, height: 300, channels: 3, background: '#ffffff' } }).png().toBuffer()],
@@ -35,13 +42,13 @@ describe('decodeBarcode — avertissements de @zxing/library 0.23 (#224)', () =>
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(await decodeBarcode(await makeImage())).toBeNull();
     expect(zxingWarnings(warn)).toHaveLength(0);
-  });
+  }, SLOW_DECODE_TIMEOUT_MS);
 
   it('restaure console.warn après le décodage', async () => {
     const before = console.warn;
     await decodeBarcode(await noBarcodeImage());
     expect(console.warn).toBe(before);
-  });
+  }, SLOW_DECODE_TIMEOUT_MS);
 
   it('laisse passer les autres avertissements émis pendant le décodage', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

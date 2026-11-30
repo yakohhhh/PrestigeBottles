@@ -105,6 +105,7 @@ const AUTHENTICITY_LABELS: Record<string, string> = {
 const BASIS_LABELS: Record<string, string> = {
   "ventes-comparables": "Ventes comparables",
   "donnees-insuffisantes": "Données insuffisantes",
+  "rapprochement-a-confirmer": "Rapprochement à confirmer",
   // Rapports antérieurs à la suppression du barème de repli.
   "repli-heuristique": "Barème de repli (ancien rapport)",
 };
@@ -397,6 +398,8 @@ export default function ReportsPage() {
   const liquidity = analysis ? analysis.liquidity.weightedScore : null;
   const averageConfidence = analysis ? analysis.confidence.averageScore : null;
   const uncoveredBottles = analysis?.coverage.bottlesWithoutMarketValue ?? 0;
+  // Rapprochement à confirmer (#254) : hors total et hors seuil expert, signalé à part.
+  const bottlesToConfirm = analysis?.coverage.bottlesToConfirm ?? 0;
 
   async function handleGenerate() {
     setGenerating(true);
@@ -549,6 +552,13 @@ export default function ReportsPage() {
                     <div className="text-xs text-white/50 mt-1">
                       {formatNumber(uncoveredBottles)} bouteille{uncoveredBottles > 1 ? "s" : ""} sans cote (données
                       insuffisantes) : non comptée{uncoveredBottles > 1 ? "s" : ""} dans ce total.
+                    </div>
+                  )}
+                  {preview && bottlesToConfirm > 0 && (
+                    <div className="text-xs text-white/50 mt-1">
+                      {formatNumber(bottlesToConfirm)} bouteille{bottlesToConfirm > 1 ? "s" : ""} à confirmer
+                      (rapprochement incertain, à valider sur sa fiche) : non comptée{bottlesToConfirm > 1 ? "s" : ""}{" "}
+                      dans ce total.
                     </div>
                   )}
                 </div>

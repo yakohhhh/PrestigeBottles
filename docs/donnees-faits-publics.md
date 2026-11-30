@@ -17,28 +17,28 @@ Code : `backend/src/market-data/faits-publics.data.ts` (le jeu),
 `backend/src/market-data/connectors/faits-publics.spec.ts` (les contrôles),
 migration `supabase/migrations/20261019000500_source_faits_publics.sql`.
 
-## Couverture (version 2026-11-01)
+## Couverture (version 2026-11-23)
 
 <!-- couverture:debut (généré depuis faits-publics.data.ts) -->
 
 | Nature | Lignes | Dont 36 derniers mois |
 | --- | ---: | ---: |
-| Enchère, frais acheteur inclus (`enchere_frais_inclus`) | 95 | 47 |
+| Enchère, frais acheteur inclus (`enchere_frais_inclus`) | 1068 | 1020 |
+| Enchère, prix marteau (+ taux de frais publié) (`enchere_marteau`) | 76 | 76 |
 | Prix public de monopole (TTC) (`prix_marchand`) | 46 | 46 |
-| Enchère, prix marteau (+ taux de frais publié) (`enchere_marteau`) | 26 | 26 |
-| **Total** | **167** | **119** |
+| **Total** | **1190** | **1142** |
 
-Répartition par année : 2020 (12), 2021 (34), 2023 (14), 2024 (18), 2025 (36), 2026 (53).
+Répartition par année : 2020 (12), 2021 (34), 2023 (50), 2024 (272), 2025 (372), 2026 (450).
 
-Maisons de ventes, bourse et monopoles (9) : Vinmonopolet (46), Acker (45), Baghera/wines (26), Hôtel des Ventes de Lyon (16), Bonhams (12), Christie's (10), Hôtel des ventes d'Avignon (10), Finarte (1), Langton's (1).
+Maisons de ventes, bourse et monopoles (10) : Bonhams (985), Hôtel des ventes d'Avignon (48), Vinmonopolet (46), Acker (45), Baghera/wines (26), Hôtel des Ventes de Lyon (16), Munich Wine Company (12), Christie's (10), Finarte (1), Langton's (1).
 
-Pages sources par site (7 sites, 82 pages) : wineindustryadvisor.com (81), vinmonopolet.no (46), lyon-encheres.fr (16), bonhams.com (12), avignon-encheres.com (10), endeavourgroup.com.au (1), winenews.it (1).
+Pages sources par site (8 sites, 1060 pages) : bonhams.com (985), wineindustryadvisor.com (81), avignon-encheres.com (48), vinmonopolet.no (46), lyon-encheres.fr (16), munichwinecompany.com (12), endeavourgroup.com.au (1), winenews.it (1).
 
-58 vins du référentiel, 147 couples vin × millésime.
+124 vins du référentiel, 797 couples vin × millésime.
 
-Couples vin × millésime avec au moins 3 ventes conclues sur 36 mois (donc une cote publiée) : aucun.
+Couples vin × millésime avec au moins 3 ventes conclues sur 36 mois (donc une cote publiée) : Château Lafite Rothschild 1982 (6), Vega Sicilia Único Reserva Especial NV (5), Château Lafite Rothschild 2000 (5), Domaine de la Romanée-Conti Romanée-Conti 2005 (5), La Rioja Alta Gran Reserva 904 2011 (5), Vega Sicilia Único 2010 (5), Château Lafite Rothschild 2010 (4), Château Lafite Rothschild 1990 (4), Dom Pérignon Rosé 2008 (4), Vega Sicilia Único 1994 (4), Château Lafite Rothschild 2001 (4), Château Latour 1982 (4), Château Latour 1999 (4), Domaine de la Romanée-Conti La Tâche 2006 (4), La Rioja Alta Gran Reserva 890 2004 (4), Vega Sicilia Único 1990 (4), Vega Sicilia Único 2004 (4), Dom Pérignon Rosé 2006 (3), Krug Grande Cuvée NV (3), Château Lafite Rothschild 2003 (3), Dom Pérignon 2008 (3), Krug Vintage 1985 (3), Château Lafite Rothschild 2009 (3), Château Latour 1983 (3), Clos de Tart 2018 (3), Dom Pérignon 1995 (3), Dom Pérignon 2000 (3), Vega Sicilia Único 1998 (3), Vega Sicilia Único 2000 (3), Vega Sicilia Único 2002 (3), Vega Sicilia Único 2005 (3), Château Lafite Rothschild 1986 (3), Château Lafite Rothschild 2008 (3), Château Lafite Rothschild 2011 (3), Château Latour 1990 (3), Château Margaux 1986 (3), Château Mouton Rothschild 1985 (3), Château Mouton Rothschild 2009 (3), Domaine de la Romanée-Conti Échezeaux 2018 (3), Domaine de la Romanée-Conti La Tâche 1971 (3), Domaine de la Romanée-Conti La Tâche 2009 (3), Domaine de la Romanée-Conti Richebourg 1998 (3), Domaine de la Romanée-Conti Romanée-Conti 2002 (3), Krug Vintage 1996 (3), Marqués de Murrieta Castillo Ygay Gran Reserva Especial 2010 (3), Petrus 1982 (3), Salon Blanc de Blancs Le Mesnil 1996 (3), Vega Sicilia Único 2009 (3).
 
-Vins d'Espagne (26 cuvées au référentiel, 1 vente conclue sur 36 mois) avec au moins 3 ventes distinctes (maison + date + vacation) sur 36 mois : 0 cuvée (aucun) ; 0 couple vin × millésime (aucun).
+Vins d'Espagne (155 cuvées au référentiel, 176 ventes conclues sur 36 mois) avec au moins 3 ventes distinctes (maison + date + vacation) sur 36 mois : 15 cuvées (Vega Sicilia Único (30), La Rioja Alta Gran Reserva 904 (10), Vega Sicilia Valbuena 5º (8), Artadi Viña El Pisón (5), Flor de Pingus (5), Marqués de Murrieta Castillo Ygay Gran Reserva Especial (5), Pingus (5), Vega Sicilia Único Reserva Especial (5), Alión (4), Clos Erasmus (4), La Rioja Alta Gran Reserva 890 (4), Álvaro Palacios L'Ermita (3), Contador (3), CVNE Imperial Gran Reserva (3), López de Heredia Viña Tondonia Gran Reserva (3)) ; 13 couples vin × millésime (La Rioja Alta Gran Reserva 904 2011 (5), Vega Sicilia Único 2010 (5), Vega Sicilia Único Reserva Especial NV (5), La Rioja Alta Gran Reserva 890 2004 (4), Vega Sicilia Único 1990 (4), Vega Sicilia Único 1994 (4), Vega Sicilia Único 2004 (4), Marqués de Murrieta Castillo Ygay Gran Reserva Especial 2010 (3), Vega Sicilia Único 1998 (3), Vega Sicilia Único 2000 (3), Vega Sicilia Único 2002 (3), Vega Sicilia Único 2005 (3), Vega Sicilia Único 2009 (3)).
 
 <!-- couverture:fin -->
 
@@ -476,7 +476,7 @@ ne correspondent plus) :
 
 <!-- fausses-alertes:debut (vérifié par authenticity-corpus.spec.ts) -->
 
-- couples vin × millésime du jeu `faits-publics` (147), lus à la date de leur première observation : 0 incohérence (0,0 %) ; 2 recommandations d'expertise (millésime antérieur à 1900, avertissement `millesime-improbable`), soit 1,4 % de signaux au total ;
+- couples vin × millésime du jeu `faits-publics` (797), lus à la date de leur première observation : 0 incohérence (0,0 %) ; 2 recommandations d'expertise (millésime antérieur à 1900, avertissement `millesime-improbable`), soit 0,3 % de signaux au total ;
 - vins du référentiel sous leur nom et chacun de leurs alias, en 2015 et en NV quand il est autorisé (838 cas) : 0 alerte (0,0 %).
 
 <!-- fausses-alertes:fin -->
@@ -633,8 +633,18 @@ et 890, Castillo Ygay 2010), 6 876 lignes écartées (`rejets.json`, surtout le
 plafond par vente). Artefacts dans `donnees/collectes/2026-11/collecte-2026-11-23/`
 (`collecte/retenues.json` : les 1 088 lignes retenues sans citation, pour rejouer
 `--ecrire`). Les 35 lignes Auctionet attendent le taux de frais exact des maisons.
-**Vérification à signer** par une personne qui n'a pas collecté (56 lignes
-tirées) avant toute écriture du jeu.
+**Écrit le 2026-11-24** après vérification signée (`verification.json`) :
+82 lignes relues sur leur page par des vérificateurs indépendants des
+collecteurs (deux tirages : 56 lignes, puis 46 après le retrait de Baghera) ;
+5 lignes infirmées et 2 invérifiables, toutes de **Baghera/wines**, dont les
+PDF de résultats confondent les cuvées du DRC (Montrachet, Richebourg,
+Romanée-Saint-Vivant, marc) sous « Romanée-Conti » et groupent des lots sans
+quantité ni format : la source entière est retirée de ce lot (`retirer.txt`,
+65 lignes), le collecteur automatique la reprendra. Tirage final 46/46
+confirmé. Résultat : **1 023 lignes ajoutées**, jeu à 1 190 lignes, 48 cotes dont
+13 espagnoles ; premier backtest mesurable (24 ventes estimées, erreur médiane
+≈ 8 %, `docs/demo/backtest-cotes.md`). Relecture humaine de la signature à
+faire (#263).
 
 **Export** : `npm run export:cotes` produit, de façon déterministe (même jeu,
 même date : même fichier), les cotes et les ventes qui les fondent, avec les
