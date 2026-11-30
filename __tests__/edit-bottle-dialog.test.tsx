@@ -60,6 +60,24 @@ describe("Modifier la bouteille (#256)", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("revenir à « Bouteille (75 cl) » après un magnum envoie « bouteille » (le serveur efface le format)", async () => {
+    const onSaved = vi.fn();
+    render(<EditBottleDialog bottle={{ ...BOTTLE, format: "magnum" }} onClose={vi.fn()} onSaved={onSaved} />);
+    expect(screen.getByLabelText("Format")).toHaveValue("magnum");
+    fireEvent.change(screen.getByLabelText("Format"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(updateBottle).toHaveBeenCalledWith(BOTTLE.id, expect.objectContaining({ format: "bouteille" }));
+  });
+
+  it("une 75 cl laissée en 75 cl n'envoie pas de format", async () => {
+    const onSaved = vi.fn();
+    render(<EditBottleDialog bottle={BOTTLE} onClose={vi.fn()} onSaved={onSaved} />);
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(updateBottle.mock.calls[0][1]).not.toHaveProperty("format");
+  });
+
   it("quantité au-delà de 999 refusée dans le formulaire ; erreur du serveur affichée", async () => {
     updateBottle.mockRejectedValueOnce(new Error("Bouteille introuvable"));
     const onClose = vi.fn();

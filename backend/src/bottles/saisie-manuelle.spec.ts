@@ -84,6 +84,10 @@ describe('modifier une bouteille', () => {
     expect(await errorsOf(UpdateBottleDto, { emplacement: '' })).toEqual([]);
     const cleared = await service.updateBottle(bottle.id, { emplacement: '' }, OWNER);
     expect(cleared?.emplacement).toBeUndefined();
+    // Retour à 75 cl : « bouteille » efface le format enregistré.
+    expect(cleared?.format).toBe('magnum');
+    const standard = await service.updateBottle(bottle.id, { format: 'bouteille' }, OWNER);
+    expect(standard?.format).toBeUndefined();
     expect(await service.updateBottle('inconnue', { condition: { owc: true } }, OWNER)).toBeNull();
   });
 });

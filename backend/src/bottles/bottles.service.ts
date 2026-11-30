@@ -146,6 +146,8 @@ export class BottlesService {
       patch.condition = { ...(current.condition ?? {}), ...provided };
     }
     if (typeof patch.emplacement === 'string') patch.emplacement = patch.emplacement.trim() || null;
+    // 75 cl est le format par défaut : « bouteille » efface la colonne (absente = 75 cl).
+    if (patch.format === 'bouteille') patch.format = null;
     return this.repository.update(id, patch, ownerId);
   }
 

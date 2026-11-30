@@ -124,7 +124,8 @@ export function EditBottleDialog({
         millesime: form.millesime.trim().toUpperCase(),
         quantite: quantity.value,
         valeurUnitaire: declared ?? 0,
-        ...(form.format ? { format: form.format } : {}),
+        // « Bouteille (75 cl) » choisie après un autre format : on envoie « bouteille », le serveur efface la colonne.
+        ...(form.format || bottle.format ? { format: form.format || "bouteille" } : {}),
         // Emplacement vidé : chaîne vide, le serveur l'efface.
         ...(form.emplacement.trim() || bottle.emplacement ? { emplacement: form.emplacement.trim() } : {}),
         ...(condition ? { condition } : {}),

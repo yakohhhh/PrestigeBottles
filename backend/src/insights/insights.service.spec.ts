@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seedTestCellar, TEST_OWNER_ID } from '../bottles/testing/cellar.fixture';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { AnalyticsService } from '../analytics/analytics.service';
+import { AlertsService } from '../alerts/alerts.service';
+import { matchDecisionRecord } from '../market/match-status';
 import { ReportsService } from '../reports/reports.service';
 import { BottlesService } from '../bottles/bottles.service';
 import { MarketValuationService } from '../market/market-valuation.service';
@@ -235,6 +237,22 @@ describe('InsightsService : un seul appariement pour la cote et le marché (#220
     } else {
       expect(insight.valuation.estimatedMid).toBe(detail.wine.estimateMid);
     }
+  });
+
+  it('#254 : les alertes suivent la même règle de rapprochement (pas de pic de valeur sur un vin à confirmer)', async () => {
+    const { services, insightFor, bottles, sources } = await setup();
+    const alerts = new AlertsService(bottles, new MarketValuationService(sources), sources);
+    const pending = await insightFor('Roederer Cristal Rose', '2012');
+    const match = pending.marketMatch!;
+    expect(match).toMatchObject({ method: 'trigram', status: 'a-confirmer' });
+    const detail = await services.query.wineDetail(match.wineVintageId);
+    // Valeur déclarée nettement sous la cote du vin proposé : sans la règle, ce serait un « pic de valeur ».
+    await bottles.updateBottle(pending.bottle.id, { valeurUnitaire: Math.round(detail.wine.estimateMid! / 2) }, TEST_OWNER_ID);
+    const peaks = async () => (await alerts.getAlerts(TEST_OWNER_ID)).items.filter((a) => a.bottleId === pending.bottle.id && a.type === 'pic-de-valeur');
+    expect(await peaks()).toEqual([]);
+    // Le membre infirme le rapprochement : toujours aucune alerte fondée sur la cote de ce vin.
+    await bottles.recordMarketMatchDecision(pending.bottle.id, matchDecisionRecord(match, 'infirmer'), TEST_OWNER_ID);
+    expect(await peaks()).toEqual([]);
   });
 
   it('cas du ticket : vin voisin jamais retenu, alias reconnu, similarité « à confirmer »', async () => {

@@ -31,8 +31,8 @@ export class InsightsController {
    * `?ids=<uuid>,<uuid>…` (au plus 100).
    */
   @Get('valuations')
-  async getValuationHistories(@Query('ids') ids: string | undefined, @Req() req: AuthenticatedRequest) {
-    const list = (ids ?? '').split(',').map((id) => id.trim()).filter(Boolean);
+  async getValuationHistories(@Query('ids') ids: string | string[] | undefined, @Req() req: AuthenticatedRequest) {
+    const list = (Array.isArray(ids) ? ids.join(',') : ids ?? '').split(',').map((id) => id.trim()).filter(Boolean);
     if (list.length > MAX_HISTORY_BOTTLES) {
       throw new BadRequestException(`Au plus ${MAX_HISTORY_BOTTLES} bouteilles par requête`);
     }
