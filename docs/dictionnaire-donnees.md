@@ -100,7 +100,7 @@ Sources de données de marché (miroir de backend/src/market-data/registry.ts) e
 | `last_sync_at` | `timestamptz` | Date de fin de la dernière synchronisation. |
 | `last_status` | `public.sync_status` | Statut de la dernière synchronisation (enum sync_status). |
 | `last_error` | `text` | Message d'erreur de la dernière synchronisation, sans secret. |
-| `observations_count` | `bigint` | Nombre d'observations écrites par la source. |
+| `observations_count` | `bigint` | Nombre d'observations actives (non exclues) écrites par la source. |
 | `created_at` | `timestamptz` | Date de création de la ligne. |
 | `updated_at` | `timestamptz` | Date de dernière modification (déclencheur touch_updated_at). |
 

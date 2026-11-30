@@ -31,6 +31,16 @@ export interface SyncServiceOptions {
 
 type Trigger = 'cron' | 'admin' | 'import' | 'webhook';
 
+/**
+ * Le compteur d'observations de la source est à recompter : observations
+ * écrites, ou sorties du jeu / réintégrées par la réconciliation (#252 : sans
+ * ce second cas, le compteur restait sur les observations retirées).
+ */
+export function observationsChanged(report: IngestReport | null): boolean {
+  if (!report) return false;
+  return report.inserted + report.updated + (report.dataset?.excluded ?? 0) + (report.dataset?.restored ?? 0) > 0;
+}
+
 function summary(
   sourceId: string,
   status: SyncStatus,
@@ -193,7 +203,7 @@ export class MarketSyncService {
     if (source.id === 'import-manuel') {
       await this.store.updateSource(source.id, { lastSyncAt: now.toISOString(), lastStatus: status, lastError: finish.error });
     }
-    if (written > 0) await this.store.refreshObservationCount(source.id);
+    if (observationsChanged(report)) await this.store.refreshObservationCount(source.id);
     if (report?.affectedVintageIds.length) await this.summaries.recompute(report.affectedVintageIds);
 
     const errors = report?.lineErrors ?? parsed.errors.map((e) => ({ line: e.line, reason: e.reason }));
@@ -284,7 +294,7 @@ export class MarketSyncService {
     };
     const { finishedAt } = await this.store.finishRun(run.id, finish);
     await this.store.updateSource(row.id, { lastSyncAt: now.toISOString(), lastStatus: status, lastError: error });
-    if ((report?.inserted ?? 0) + (report?.updated ?? 0) > 0) await this.store.refreshObservationCount(row.id);
+    if (observationsChanged(report)) await this.store.refreshObservationCount(row.id);
     return { summary: summary(row.id, status, run.startedAt, { id: run.id, finishedAt, ...finish }), affected };
   }
 

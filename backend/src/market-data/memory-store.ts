@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { SyncStatus } from './contract';
+import { MIN_INDEX_CONSTITUENTS, type SyncStatus } from './contract';
 import { planDatasetWithdrawal, valuationCitesWithdrawn, withdrawalReport, type DatasetSnapshot, type DatasetWithdrawalReport } from './dataset-withdrawal';
 import { matchKey, normalizeWineName, slugify } from './normalize';
 import { REFERENTIEL_APPELLATIONS, REFERENTIEL_PRODUCERS, REFERENTIEL_WINES } from './referentiel.data';
@@ -22,7 +22,7 @@ import {
 } from './store';
 import { summaryIsEligible } from './summary';
 import type { FxRateRecord, TrackedWine, WineRegionCode } from './types';
-import { REGION_INFO, regionsOfCountry } from '../shared/regions';
+import { REGION_INFO } from '../shared/regions';
 
 export interface MemoryProducer extends ProducerRow {
   kind?: string;
@@ -261,7 +261,8 @@ export class MemoryMarketStore extends MarketStore {
   }
   async refreshObservationCount(sourceId: string): Promise<void> {
     const source = this.sources.find((s) => s.id === sourceId);
-    if (source) source.observationsCount = this.observations.filter((o) => o.source_id === sourceId).length;
+    // Observations actives seulement : une observation sortie du jeu ne compte plus (#252).
+    if (source) source.observationsCount = this.observations.filter((o) => o.source_id === sourceId && !o.excluded).length;
   }
 
   // ── Change ───────────────────────────────────────────────────────────────
@@ -532,7 +533,10 @@ export class MemoryMarketStore extends MarketStore {
    * Équivalent TypeScript de `refresh_market_indices()` : moyenne des
    * estimations médianes des synthèses éligibles fondées sur des ventes
    * conclues (PB-ALL, une série par région, PB-ES), base 100 au premier point.
-   * PB-ES et les régions espagnoles : pas d'indice sous 3 cotes (#197).
+   * Un indice n'est publié qu'à partir de `MIN_INDEX_CONSTITUENTS` vins cotés
+   * (#197, #252) ; le recalcul repart des cotes courantes : un indice qui
+   * n'atteint plus le seuil perd toute sa série (plus de « 100 pts » figé sur
+   * des cotes retirées).
    */
   async refreshIndices(at: Date = new Date()): Promise<number> {
     this.indexRefreshes += 1;
@@ -551,10 +555,9 @@ export class MemoryMarketStore extends MarketStore {
       if (region) add(`PB-${region.toUpperCase()}`, summary.estimate_mid);
       if (region && REGION_INFO[region].country === 'ES') add('PB-ES', summary.estimate_mid);
     }
-    const spanish = new Set(['PB-ES', ...regionsOfCountry('ES').map((region) => `PB-${region.toUpperCase()}`)]);
-    let upserted = 0;
+    const published = new Set<string>();
     for (const [indexCode, { sum, count }] of levels) {
-      if (count === 0 || (spanish.has(indexCode) && count < 3)) continue;
+      if (count < MIN_INDEX_CONSTITUENTS) continue;
       const rawLevel = sum / count;
       const base = this.indexPoints.filter((p) => p.indexCode === indexCode).sort((a, b) => a.pointDate.localeCompare(b.pointDate))[0]?.rawLevel ?? rawLevel;
       const point: MemoryIndexPoint = {
@@ -567,8 +570,10 @@ export class MemoryMarketStore extends MarketStore {
       const existing = this.indexPoints.findIndex((p) => p.indexCode === indexCode && p.pointDate === day);
       if (existing >= 0) this.indexPoints[existing] = point;
       else this.indexPoints.push(point);
-      upserted += 1;
+      published.add(indexCode);
     }
-    return upserted;
+    // Indices sous le seuil : série supprimée, comme le `delete` de la fonction SQL.
+    this.indexPoints = this.indexPoints.filter((p) => published.has(p.indexCode));
+    return published.size;
   }
 }

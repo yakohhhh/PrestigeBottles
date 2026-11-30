@@ -5,12 +5,14 @@ import { taxRegimeOf } from '../market/cote';
 import { computeExplainableEstimate } from '../market/explainable-estimate';
 import { canonicalFromMarketObservation } from './canonical';
 import {
+  MIN_INDEX_CONSTITUENTS,
   REALIZED_KINDS,
   type AuctionResult,
   type ExplainableEstimate,
   type ListAuctionsParams,
   type ListMarketWinesParams,
   type MarketIndexSeries,
+  type MarketIndexUnavailable,
   type MarketStorage,
   type MarketObservation,
   type MarketOverview,
@@ -26,7 +28,7 @@ import {
   type WineTypeCode,
 } from './contract';
 import { normalizeWineName } from './normalize';
-import { REGIONS, regionLabel } from '../shared/regions';
+import { REGION_INFO, REGIONS, regionLabel, type Region } from '../shared/regions';
 import { parsePipelineSteps } from './pipeline-journal';
 import { isEnvConfigured, SOURCE_REGISTRY, sourceDefinition, sourceName, staticSourceStatus } from './registry';
 
@@ -277,6 +279,34 @@ export function buildIndexSeries(rows: Row[]): MarketIndexSeries[] {
     .sort((a, b) => (a.code === 'PB-ALL' ? -1 : b.code === 'PB-ALL' ? 1 : a.code.localeCompare(b.code)));
 }
 
+/**
+ * Indices non publiés faute de vins cotés (#252), à partir des vins cotés du
+ * jour (synthèses éligibles fondées sur des ventes conclues) : même périmètre
+ * que `refresh_market_indices()` (PB-ALL, une série par région, PB-ES).
+ * PB-ALL est toujours listé quand il manque ; les autres indices dès qu'ils
+ * comptent au moins un vin coté. Les indices publiés (`published`) sont exclus.
+ */
+export function unavailableIndices(
+  rated: { region: string | null; country?: string | null }[],
+  published: Iterable<string>,
+  required = MIN_INDEX_CONSTITUENTS,
+): MarketIndexUnavailable[] {
+  const counts = new Map<string, number>([['PB-ALL', 0]]);
+  const bump = (code: string) => counts.set(code, (counts.get(code) ?? 0) + 1);
+  for (const wine of rated) {
+    bump('PB-ALL');
+    const region = (wine.region ?? 'Autre') as Region;
+    bump(`PB-${region.toUpperCase()}`);
+    const country = wine.country ?? REGION_INFO[region]?.country ?? null;
+    if (country === 'ES') bump('PB-ES');
+  }
+  const done = new Set(published);
+  return [...counts.entries()]
+    .filter(([code, constituents]) => !done.has(code) && constituents < required && (code === 'PB-ALL' || constituents > 0))
+    .map(([code, constituents]) => ({ code, label: INDEX_LABELS[code] ?? code, constituents, required }))
+    .sort((a, b) => (a.code === 'PB-ALL' ? -1 : b.code === 'PB-ALL' ? 1 : a.code.localeCompare(b.code)));
+}
+
 function emptyPage<T>(params: { page?: number; pageSize?: number }): Paginated<T> {
   return page<T>([], 0, params.page ?? 1, params.pageSize ?? 20);
 }
@@ -343,6 +373,7 @@ export class MarketQueryService implements MarketQueries {
         asOf,
         totals: { wines: 0, vintages: 0, eligibleVintages: 0, observations: 0, auctionResults12m: 0, ...sourceTotals },
         indices: [],
+        unavailableIndices: [],
         topMovers: { up: [], down: [] },
         latestAuctions: [],
         latestPrices: [],
@@ -356,13 +387,15 @@ export class MarketQueryService implements MarketQueries {
       assertDb({ data: null, error }, label);
       return value ?? 0;
     };
-    const [wines, vintages, eligibleVintages, observations, auctionResults12m, indexRows, up, down, latest, prices] = await Promise.all([
+    const [wines, vintages, eligibleVintages, observations, auctionResults12m, indexRows, rated, up, down, latest, prices] = await Promise.all([
       count('wines', this.db.from('wines').select('id', { count: 'exact', head: true })),
       count('wine_vintages', this.db.from('wine_vintages').select('id', { count: 'exact', head: true })),
       count('wine_market_summary', this.db.from('wine_market_summary').select('wine_vintage_id', { count: 'exact', head: true }).eq('is_eligible', true)),
       count('market_observations', this.db.from('market_observations').select('id', { count: 'exact', head: true }).eq('excluded', false)),
       count('auction_results', this.db.from('auction_results').select('id', { count: 'exact', head: true }).gte('observed_at', yearAgo)),
       this.db.from('market_index_points').select('index_code, point_date, value, constituents').gte('point_date', indexSince).order('point_date').limit(5000),
+      // Vins cotés du jour : « indice indisponible : X vins cotés, N requis » (#252).
+      this.db.from('market_wines').select('region, country').eq('is_eligible', true).eq('basis', 'ventes-comparables').limit(20_000),
       this.db.from('market_wines').select('*').eq('is_eligible', true).gt('trend_12m_pct', 0).order('trend_12m_pct', { ascending: false }).limit(5),
       this.db.from('market_wines').select('*').eq('is_eligible', true).lt('trend_12m_pct', 0).order('trend_12m_pct', { ascending: true }).limit(5),
       this.db.from('auction_results').select('*').order('observed_at', { ascending: false }).limit(10),
@@ -373,12 +406,18 @@ export class MarketQueryService implements MarketQueries {
         .order('observed_at', { ascending: false })
         .limit(12),
     ]);
+    const indices = buildIndexSeries((assertDb(indexRows, 'market_index_points') ?? []) as Row[]);
+    const ratedRows = (assertDb(rated, 'market_wines (vins cotés)') ?? []) as Row[];
     return {
       databaseConfigured: true,
       storage: 'supabase',
       asOf,
       totals: { wines, vintages, eligibleVintages, observations, auctionResults12m, ...sourceTotals },
-      indices: buildIndexSeries((assertDb(indexRows, 'market_index_points') ?? []) as Row[]),
+      indices,
+      unavailableIndices: unavailableIndices(
+        ratedRows.map((row) => ({ region: str(row.region), country: str(row.country) })),
+        indices.map((index) => index.code),
+      ),
       topMovers: {
         up: ((assertDb(up, 'market_wines (hausses)') ?? []) as Row[]).map(mapMarketWine),
         down: ((assertDb(down, 'market_wines (baisses)') ?? []) as Row[]).map(mapMarketWine),

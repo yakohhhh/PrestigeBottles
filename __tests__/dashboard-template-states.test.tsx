@@ -107,4 +107,31 @@ describe("données de marché — base non configurée", () => {
       expect(screen.getAllByText(/En attente de la première synchronisation des sources/).length).toBeGreaterThan(0),
     );
   });
+
+  it("affiche « indice indisponible » au lieu d'un indice à 100 pts quand les vins cotés manquent (#252)", async () => {
+    serve({
+      "/backend-api/market/overview": {
+        databaseConfigured: true,
+        asOf: "2026-11-24T00:00:00Z",
+        totals: { wines: 378, vintages: 378, eligibleVintages: 1, observations: 167, auctionResults12m: 0, sourcesConfigured: 1, sourcesTotal: 4 },
+        indices: [],
+        unavailableIndices: [
+          { code: "PB-ALL", label: "Indice Prestige Bottles — tout le périmètre", constituents: 1, required: 3 },
+          { code: "PB-RIOJA", label: "Rioja", constituents: 2, required: 3 },
+        ],
+        topMovers: { up: [], down: [] },
+        latestAuctions: [],
+        latestPrices: [],
+        sources: [],
+      },
+      "/backend-api/market/auctions": { ...emptyPage, pageSize: 20 },
+      "/backend-api/market/wines": { ...emptyPage, pageSize: 10 },
+    });
+    const { default: MarchePage } = await import("@/app/(dashboard)/dashboard/marche/page");
+    render(<MarchePage />);
+
+    await waitFor(() => expect(screen.getByText("Indice indisponible : 1 vin coté, 3 requis")).toBeTruthy());
+    expect(screen.getByText("Indice indisponible : 2 vins cotés, 3 requis")).toBeTruthy();
+    expect(screen.queryByText("100")).toBeNull();
+  });
 });

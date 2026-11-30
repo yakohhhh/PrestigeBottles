@@ -129,6 +129,21 @@ stockage est vide ; ce mode reste réservé aux démonstrations (données perdue
 Recommandation à valider par l'équipe : décision écrite ici (option retenue,
 date, responsable) avant l'ouverture du pilote.
 
+## Migrations du 2026-11-24 (#252, #256)
+
+À appliquer avant le code (`supabase db push`), après celles de #225 ci-dessous ;
+idempotentes :
+
+| Migration | Effet | Si le code arrive avant |
+| --- | --- | --- |
+| `20261124000100_indices_sans_cotes_retirees.sql` | `refresh_market_indices()` ne publie un indice qu'à partir de 3 vins cotés et supprime la série d'un indice retombé sous ce seuil ; rejouée une fois (les 5 indices figés à « 100 pts » disparaissent) ; `market_sources.observations_count` recompté sur les observations actives | la page Marché garde les indices figés jusqu'à la migration ; l'API annonce déjà « indice indisponible » pour les indices manquants |
+| `20261124000200_cave_format_emplacement.sql` | `cellar_bottles.format`, `emplacement` et leurs contraintes | les bouteilles se lisent et s'ajoutent normalement ; enregistrer un format ou un emplacement échoue (colonne inconnue) |
+
+Contrôles : `select index_code, count(*) from public.market_index_points group by 1;`
+(aucune ligne tant qu'aucun indice n'a 3 vins cotés) ;
+`select column_name from information_schema.columns where table_name = 'cellar_bottles'
+and column_name in ('format', 'emplacement');` (2 lignes attendues).
+
 ## Ordre de déploiement : migrations avant le code (#225)
 
 Le code de #225 lit et écrit des colonnes créées par trois migrations ; une
