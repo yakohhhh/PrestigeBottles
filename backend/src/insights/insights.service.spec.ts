@@ -229,13 +229,14 @@ describe('InsightsService : un seul appariement pour la cote et le marché (#220
     const detail = await services.query.wineDetail(match.wineVintageId);
     expect(detail.wine.wineName).toBe(match.wineName);
     expect(detail.wine.vintage).toBe(millesime);
-    // Mêmes ventes : la synthèse du millésime affiché et la cote du moteur coïncident.
+    // Mêmes ventes : la synthèse du millésime affiché et la cote du moteur coïncident
+    // (la cave arrondit à l'euro, la fiche garde les centimes : même règle que cote-parity.spec).
     expect(insight.valuation.stats.comparablesCount).toBe(detail.wine.comparablesCount);
     if (match.status === 'a-confirmer') {
       // Rapprochement à confirmer (#254) : la cote du vin proposé n'est pas attribuée à la bouteille.
       expect(insight.valuation).toMatchObject({ status: 'rapprochement-a-confirmer', estimatedMid: null });
     } else {
-      expect(insight.valuation.estimatedMid).toBe(detail.wine.estimateMid);
+      expect(insight.valuation.estimatedMid).toBe(detail.wine.estimateMid === null ? null : Math.round(detail.wine.estimateMid));
     }
   });
 
@@ -270,11 +271,12 @@ describe('InsightsService : un seul appariement pour la cote et le marché (#220
     // Alias du référentiel (« Grand Siècle » → Laurent-Perrier Grand Siècle) : reconnu comme tel.
     const alias = await insightFor('Grand Siècle', 'NV');
     expect(alias.marketMatch).toMatchObject({ wineName: 'Laurent-Perrier Grand Siècle', vintage: 'NV', method: 'alias', status: 'certain' });
-    // Nom exact sans accents : « Krug Grande Cuvee » est Krug Grande Cuvée, mais ses 5 lots (fictifs) ne
-    // viennent que de 2 ventes : depuis #194, une cote exige 3 ventes distinctes.
+    // Nom exact sans accents : « Krug Grande Cuvee » est Krug Grande Cuvée (5 lots fictifs de 2 ventes,
+    // plus 3 ventes réelles du relevé du 2026-11-23 : 5 ventes distinctes, donc une cote depuis #194).
     const krug = await insightFor('Krug Grande Cuvee', 'NV');
     expect(krug.marketMatch).toMatchObject({ wineName: 'Krug Grande Cuvée', vintage: 'NV', status: 'certain' });
-    expect(krug.valuation.basis).toBe('donnees-insuffisantes');
+    expect(krug.valuation.basis).toBe('ventes-comparables');
+    expect(krug.valuation.stats.comparablesCount).toBe(5);
 
     const approx = await insightFor('Roederer Cristal Rose', '2012');
     expect(approx.marketMatch).toMatchObject({ wineName: 'Louis Roederer Cristal Rosé', method: 'trigram', status: 'a-confirmer' });
