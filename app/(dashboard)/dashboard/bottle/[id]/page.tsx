@@ -11,6 +11,7 @@ import {
   Search,
   ExternalLink,
   Gavel,
+  Pencil,
   Shield,
   ShoppingBag,
   Store,
@@ -36,7 +37,8 @@ import { ChartPlaceholder, DataNotice, EmptyState } from "@/components/dashboard
 import { WineProfileCard } from "@/components/dashboard/wine-profile-card";
 import { SourceAttribution } from "@/components/source-attribution";
 import { RetailBenchmarks } from "@/components/dashboard/retail-benchmarks";
-import { MarketMatchNotice, marketMatchView } from "@/components/dashboard/market-match-notice";
+import { MarketMatchNotice, marketMatchView, type MarketMatchDecision } from "@/components/dashboard/market-match-notice";
+import { EditBottleDialog } from "@/components/dashboard/edit-bottle-dialog";
 import {
   OBSERVATION_KIND_LABELS,
   PLACEHOLDER,
@@ -58,6 +60,7 @@ import {
 import {
   ApiError,
   LWIN_ATTRIBUTION,
+  decideMarketMatch,
   lookupBottleMarket,
   type Bottle,
   type BottleMarketLookup,
@@ -488,13 +491,38 @@ export default function BottleDetailPage() {
   // Un seul appariement pour toute la fiche (#220) : le millésime retenu par le
   // moteur de valorisation (celui dont les ventes font la cote) porte aussi la
   // section marché. Aucune seconde recherche par nom : jamais la fiche d'un vin voisin.
-  const [confirmedMatch, setConfirmedMatch] = useState<string | null>(null);
+  // Décision du membre sur un rapprochement approché : enregistrée côté serveur (#254).
+  const [decided, setDecided] = useState<{ insight: BottleInsight; fetchedAt: number | null } | null>(null);
+  const [deciding, setDeciding] = useState(false);
+  // Écran « Modifier la bouteille » (#256).
+  const [editOpen, setEditOpen] = useState(false);
+  const [decisionError, setDecisionError] = useState<string | null>(null);
   const insightQuery = useBottleInsight(id, null);
   const historyQuery = useValuationHistory(id);
-  const insight = insightQuery.data && insightQuery.data.bottle.id === id ? insightQuery.data : null;
+  const fetchedInsight = insightQuery.data && insightQuery.data.bottle.id === id ? insightQuery.data : null;
+  // Réponse de la décision affichée tout de suite, jusqu'au prochain rechargement de la valorisation.
+  const insight =
+    decided && decided.insight.bottle.id === id && (!fetchedInsight || insightQuery.updatedAt === decided.fetchedAt)
+      ? decided.insight
+      : fetchedInsight;
   const marketMatch = insight?.marketMatch ?? null;
-  const matchConfirmed = marketMatch !== null && confirmedMatch === `${id}:${marketMatch.wineVintageId}`;
-  const { wineVintageId, pending: matchPending } = marketMatchView(marketMatch, matchConfirmed);
+  const { wineVintageId, pending: matchPending } = marketMatchView(marketMatch);
+
+  const decideMatch = async (decision: MarketMatchDecision) => {
+    if (!id || !marketMatch || deciding) return;
+    setDeciding(true);
+    setDecisionError(null);
+    try {
+      const fetchedAt = insightQuery.updatedAt;
+      setDecided({ insight: await decideMarketMatch(id, marketMatch.wineVintageId, decision), fetchedAt });
+      void insightQuery.refresh();
+      void historyQuery.refresh();
+    } catch (error) {
+      setDecisionError(error instanceof Error ? error.message : "Décision non enregistrée");
+    } finally {
+      setDeciding(false);
+    }
+  };
 
   const marketQuery = useMarketWine(wineVintageId);
   const market = wineVintageId && marketQuery.data?.wine.wineVintageId === wineVintageId ? marketQuery.data : null;
@@ -593,8 +621,30 @@ export default function BottleDetailPage() {
         <div className="mx-auto max-w-5xl space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             {backLink}
-            <RealtimeIndicator status={indicator.status} updatedAt={indicator.updatedAt} />
+            <div className="flex items-center gap-3">
+              {bottle && (
+                <button
+                  type="button"
+                  onClick={() => setEditOpen(true)}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-surface-border bg-white px-3 text-xs font-medium text-charcoal transition-colors hover:border-wine/30"
+                >
+                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                  Modifier la bouteille
+                </button>
+              )}
+              <RealtimeIndicator status={indicator.status} updatedAt={indicator.updatedAt} />
+            </div>
           </div>
+          {bottle && editOpen && (
+            <EditBottleDialog
+              bottle={bottle}
+              onClose={() => setEditOpen(false)}
+              onSaved={() => {
+                void bottleQuery.refresh();
+                void insightQuery.refresh();
+              }}
+            />
+          )}
 
           {bottleQuery.error && !bottle && (
             <DataNotice kind="error" description={bottleQuery.error.message} onRetry={() => void bottleQuery.refresh()} />
@@ -666,9 +716,12 @@ export default function BottleDetailPage() {
                     className="mb-4"
                     match={marketMatch}
                     bottleName={bottle.nom}
-                    confirmed={matchConfirmed}
-                    onConfirm={() => marketMatch && setConfirmedMatch(`${id}:${marketMatch.wineVintageId}`)}
+                    onDecide={(decision) => void decideMatch(decision)}
+                    deciding={deciding}
                   />
+                )}
+                {decisionError && (
+                  <DataNotice kind="error" className="mb-4" title="Décision non enregistrée" description={decisionError} />
                 )}
                 {insufficient && (
                   <DataNotice

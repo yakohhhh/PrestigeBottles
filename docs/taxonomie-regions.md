@@ -63,7 +63,7 @@ d'indice `PB-<CODE>`. Libellés FR/ES dans `regions.ts`.
 
 `Autre` reste la région des vins hors France et hors Espagne, sans pays déduit.
 Les indices par région espagnole et `PB-ES` ne sont publiés qu'à partir de 3
-cotes (étape 5).
+cotes (étape 5) ; depuis #252, ce seuil vaut pour tous les indices.
 
 ## Migration
 

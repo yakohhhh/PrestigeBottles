@@ -6,7 +6,7 @@ import {
   type ReferentielWine,
 } from '../market-data/referentiel.data';
 import { Bottle } from '../shared/types';
-import { regionCountry, regionLabel } from '../shared/regions';
+import { regionCountry, regionLabel, type Region } from '../shared/regions';
 import { APPELLATIONS, KNOWN_DOMAINS, WEAK_VINTAGES } from '../shared/wine-database';
 import { normalizeWineName } from './wine-name';
 
@@ -202,6 +202,27 @@ export function matchReferentielWine(name: string): ReferentielWine | null {
   const longest = Math.max(...pool.map((candidate) => candidate.label.length));
   const best = new Set(pool.filter((candidate) => candidate.label.length === longest).map((candidate) => candidate.wine));
   return best.size === 1 ? [...best][0] : null;
+}
+
+/**
+ * Région d'une bouteille saisie à la main, déduite du référentiel (#256) :
+ * vin reconnu, sinon domaine connu, sinon appellation citée (dans le champ
+ * appellation, puis dans le nom). Mêmes tables que le contrôle de cohérence
+ * ci-dessous : une région déduite ne déclenche jamais « région incohérente ».
+ * null : rien de reconnu, le membre choisit la région (jamais « Autre » par défaut).
+ */
+export function deduceRegion(nom: string, appellation = ''): { region: Region; source: 'vin' | 'domaine' | 'appellation' } | null {
+  const wine = matchReferentielWine(nom);
+  if (wine) return { region: wine.region, source: 'vin' };
+  const normalized = normalizeWineName(nom);
+  if (normalized) {
+    const domain = Object.entries(KNOWN_DOMAINS).find(
+      ([name]) => normalizeWineName(name) === normalized || normalized.includes(normalizeWineName(name)),
+    );
+    if (domain) return { region: domain[1].region, source: 'domaine' };
+  }
+  const named = (appellation.trim() ? matchReferentielAppellation(appellation) : null) ?? matchReferentielAppellation(nom);
+  return named ? { region: named.region, source: 'appellation' } : null;
 }
 
 const APPELLATION_BY_NAME = new Map(REFERENTIEL_APPELLATIONS.map((appellation) => [appellation.name, appellation]));

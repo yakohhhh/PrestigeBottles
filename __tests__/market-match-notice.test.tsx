@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import React, { useState } from "react";
+import React from "react";
 import type { BottleMarketMatch } from "@/lib/api";
 import { MarketMatchNotice, marketMatchView } from "@/components/dashboard/market-match-notice";
 
@@ -27,24 +27,25 @@ const uncertain: BottleMarketMatch = {
 
 describe("marketMatchView (un seul appariement pour la fiche bouteille)", () => {
   it("rapprochement sûr : le millésime du moteur porte la cote et le marché", () => {
-    expect(marketMatchView(certain, false)).toEqual({ wineVintageId: certain.wineVintageId, pending: false });
+    expect(marketMatchView(certain)).toEqual({ wineVintageId: certain.wineVintageId, pending: false });
   });
 
-  it("rapprochement à confirmer : aucun marché tant que le membre n'a pas confirmé", () => {
-    expect(marketMatchView(uncertain, false)).toEqual({ wineVintageId: null, pending: true });
-    expect(marketMatchView(uncertain, true)).toEqual({ wineVintageId: uncertain.wineVintageId, pending: false });
+  it("rapprochement à confirmer ou infirmé : aucun marché ; confirmé (enregistré) : marché affiché", () => {
+    expect(marketMatchView(uncertain)).toEqual({ wineVintageId: null, pending: true });
+    expect(marketMatchView({ ...uncertain, status: "infirme" })).toEqual({ wineVintageId: null, pending: true });
+    expect(marketMatchView({ ...uncertain, status: "confirme" })).toEqual({ wineVintageId: uncertain.wineVintageId, pending: false });
   });
 
   it("aucun rapprochement : ni cote ni marché, jamais une seconde recherche par nom", () => {
-    expect(marketMatchView(null, false)).toEqual({ wineVintageId: null, pending: false });
-    expect(marketMatchView(undefined, true)).toEqual({ wineVintageId: null, pending: false });
+    expect(marketMatchView(null)).toEqual({ wineVintageId: null, pending: false });
+    expect(marketMatchView(undefined)).toEqual({ wineVintageId: null, pending: false });
   });
 });
 
 describe("MarketMatchNotice", () => {
-  it("rapprochement incertain : affiché « à confirmer », jamais comme le vin de la bouteille", () => {
-    const onConfirm = vi.fn();
-    render(<MarketMatchNotice match={uncertain} bottleName="Roederer Cristal Rose" confirmed={false} onConfirm={onConfirm} />);
+  it("rapprochement incertain : affiché « à confirmer », confirmer ou infirmer (#254)", () => {
+    const onDecide = vi.fn();
+    render(<MarketMatchNotice match={uncertain} bottleName="Roederer Cristal Rose" onDecide={onDecide} />);
 
     expect(screen.getByText("Rapprochement à confirmer")).toBeInTheDocument();
     expect(screen.getByText(/ressemble à « Louis Roederer Cristal Rosé 2012 » \(similarité 77 %\)/)).toBeInTheDocument();
@@ -52,31 +53,44 @@ describe("MarketMatchNotice", () => {
     expect(screen.queryByText(/Cote et marché de la référence/)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "C'est bien ce vin" }));
-    expect(onConfirm).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Ce n'est pas ce vin" }));
+    expect(onDecide.mock.calls).toEqual([["confirmer"], ["infirmer"]]);
   });
 
-  it("confirmation par le membre : la référence retenue reste rappelée", () => {
-    function Harness() {
-      const [confirmed, setConfirmed] = useState(false);
-      return <MarketMatchNotice match={uncertain} bottleName="Roederer Cristal Rose" confirmed={confirmed} onConfirm={() => setConfirmed(true)} />;
-    }
-    render(<Harness />);
-    fireEvent.click(screen.getByRole("button", { name: "C'est bien ce vin" }));
+  it("décision en cours : boutons désactivés", () => {
+    render(<MarketMatchNotice match={uncertain} onDecide={() => {}} deciding />);
+    expect(screen.getByRole("button", { name: "C'est bien ce vin" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Ce n'est pas ce vin" })).toBeDisabled();
+  });
+
+  it("confirmé par le membre (relu du serveur) : la référence reste rappelée et peut être infirmée", () => {
+    const onDecide = vi.fn();
+    render(<MarketMatchNotice match={{ ...uncertain, status: "confirme" }} bottleName="Roederer Cristal Rose" onDecide={onDecide} />);
     expect(screen.queryByText("Rapprochement à confirmer")).not.toBeInTheDocument();
-    expect(screen.getByText("Rapprochement confirmé par vous : cote et marché de « Louis Roederer Cristal Rosé 2012 ».")).toBeInTheDocument();
+    expect(screen.getByText(/Rapprochement confirmé par vous : cote et marché de « Louis Roederer Cristal Rosé 2012 »\./)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Ce n'est pas ce vin" }));
+    expect(onDecide).toHaveBeenCalledWith("infirmer");
+  });
+
+  it("infirmé par le membre : aucune cote, possibilité de revenir sur la décision", () => {
+    const onDecide = vi.fn();
+    render(<MarketMatchNotice match={{ ...uncertain, status: "infirme" }} onDecide={onDecide} />);
+    expect(screen.getByText("Rapprochement écarté")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "C'est finalement ce vin" }));
+    expect(onDecide).toHaveBeenCalledWith("confirmer");
   });
 
   it("rapprochement sûr par alias : rappelle la référence ; nom identique : rien à signaler", () => {
     const { rerender, container } = render(
-      <MarketMatchNotice match={certain} bottleName="La Rioja Alta 904" confirmed={false} onConfirm={() => {}} />,
+      <MarketMatchNotice match={certain} bottleName="La Rioja Alta 904" onDecide={() => {}} />,
     );
     expect(screen.getByText("Cote et marché de la référence « La Rioja Alta Gran Reserva 904 2010 ».")).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
 
-    rerender(<MarketMatchNotice match={certain} bottleName="la rioja alta gran reserva 904" confirmed={false} onConfirm={() => {}} />);
+    rerender(<MarketMatchNotice match={certain} bottleName="la rioja alta gran reserva 904" onDecide={() => {}} />);
     expect(container).toBeEmptyDOMElement();
 
-    rerender(<MarketMatchNotice match={null} bottleName="Flor de Pingus" confirmed={false} onConfirm={() => {}} />);
+    rerender(<MarketMatchNotice match={null} bottleName="Flor de Pingus" onDecide={() => {}} />);
     expect(container).toBeEmptyDOMElement();
   });
 });

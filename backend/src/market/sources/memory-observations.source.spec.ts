@@ -170,20 +170,23 @@ describe('MemoryObservationsSource (valorisation des caves sans Supabase)', () =
     expect((await marketWine('Vega Sicilia Único', '2015')).retailAvgEur).toBeGreaterThan(0);
     expect(await source.findComparables({ nom: 'Vega Sicilia Único', millesime: '2015' })).toEqual([]);
 
-    // Deux ventes conclues : exposées, mais pas de cote (minimum 3).
-    const twoSales = await engine.estimate({ nom: 'Vega Sicilia Único', millesime: '2009' });
-    expect(twoSales).toMatchObject({ basis: 'donnees-insuffisantes', estimatedMid: null });
-    expect(twoSales.comparablesUsed).toHaveLength(2);
+    // Deux lots d'une seule vente fictive (Louis Roederer Cristal 2008, aucune vente réelle) : exposés, mais pas de cote.
+    const twoLots = await engine.estimate({ nom: 'Louis Roederer Cristal', millesime: '2008' }, { asOf: NOW });
+    expect(twoLots).toMatchObject({ basis: 'donnees-insuffisantes', estimatedMid: null });
+    expect(twoLots.comparablesUsed).toHaveLength(2);
+    expect(twoLots.stats).toMatchObject({ comparablesCount: 1, lotsCount: 2 });
 
-    // Une vente exclue par un administrateur sort des comparables : Sassicaia 2020 (3 lots, 3 ventes) perd sa cote.
+    // Une vente exclue par un administrateur sort des comparables : Sassicaia 2020 (3 lots fictifs + 1 vente
+    // réelle du relevé du 2026-11-23 = 4 ventes) perd sa cote dès qu'il ne reste plus que 2 ventes distinctes.
     const petrus = await marketWine('Sassicaia', '2020');
     expect((await engine.estimate({ nom: 'Sassicaia', millesime: '2020' }, { asOf: NOW })).basis).toBe('ventes-comparables');
     const store = services.store as MemoryMarketStore;
-    const sale = store.observations
+    const sales = store.observations
       .filter((o) => o.wine_vintage_id === petrus.wineVintageId && o.kind !== 'prix_marchand')
-      .sort((x, y) => y.observed_at.localeCompare(x.observed_at))[0];
-    if (!sale) throw new Error('vente Sassicaia 2020 introuvable');
-    sale.excluded = true;
+      .sort((x, y) => y.observed_at.localeCompare(x.observed_at));
+    expect(sales).toHaveLength(4);
+    sales[0].excluded = true;
+    sales[1].excluded = true;
     expect(await source.findComparables({ nom: 'Sassicaia', millesime: '2020' })).toHaveLength(2);
     expect((await engine.estimate({ nom: 'Sassicaia', millesime: '2020' }, { asOf: NOW })).basis).toBe('donnees-insuffisantes');
 

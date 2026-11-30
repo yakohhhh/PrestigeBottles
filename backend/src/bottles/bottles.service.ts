@@ -88,6 +88,8 @@ export class BottlesService {
       ...(input.color ? { color: input.color } : {}),
       ...(input.barcode ? { barcode: input.barcode } : {}),
       ...(input.condition ? { condition: input.condition } : {}),
+      ...(input.format ? { format: input.format } : {}),
+      ...(input.emplacement?.trim() ? { emplacement: input.emplacement.trim() } : {}),
       ...scanRecord(input),
       id: uuidv4(),
       ownerId,
@@ -135,7 +137,31 @@ export class BottlesService {
     updateBottleDto: Partial<CreateBottleInput>,
     ownerId: string,
   ): Promise<Bottle | null> {
-    return this.repository.update(id, normalizePatch(updateBottleDto), ownerId);
+    const patch = normalizePatch(updateBottleDto);
+    if (patch.condition) {
+      // Fusion partielle de l'état (#256) : modifier le niveau ne doit pas effacer l'étiquette ou la provenance.
+      const current = await this.repository.findById(id, ownerId);
+      if (!current) return null;
+      const provided = Object.fromEntries(Object.entries(patch.condition).filter(([, value]) => value !== undefined));
+      patch.condition = { ...(current.condition ?? {}), ...provided };
+    }
+    if (typeof patch.emplacement === 'string') patch.emplacement = patch.emplacement.trim() || null;
+    // 75 cl est le format par défaut : « bouteille » efface la colonne (absente = 75 cl).
+    if (patch.format === 'bouteille') patch.format = null;
+    return this.repository.update(id, patch, ownerId);
+  }
+
+  /**
+   * Décision du membre sur le rapprochement de sa bouteille avec le
+   * référentiel (#254), enregistrée dans la trace du scan : la seule écriture
+   * de ces champs après la création (`UpdateBottleDto` les refuse).
+   */
+  async recordMarketMatchDecision(
+    id: string,
+    decision: Required<Pick<BottleScanRecord, 'scanDecision' | 'scanDecisionReason' | 'scanWineId'>>,
+    ownerId: string,
+  ): Promise<Bottle | null> {
+    return this.repository.update(id, scanRecord(decision), ownerId);
   }
 
   /** Affecte la garde (domicile / entrepôt pro / sous douane, #85). */

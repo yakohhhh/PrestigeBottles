@@ -174,7 +174,9 @@ export class SupabaseMarketStore extends MarketStore {
     const { count, error } = await this.db
       .from('market_observations')
       .select('id', { count: 'exact', head: true })
-      .eq('source_id', sourceId);
+      .eq('source_id', sourceId)
+      // Observations actives seulement : une observation sortie du jeu ne compte plus (#252).
+      .eq('excluded', false);
     assertDb({ data: null, error }, 'market_observations (comptage)');
     assertDb(
       await this.db.from('market_sources').update({ observations_count: count ?? 0 }).eq('id', sourceId),

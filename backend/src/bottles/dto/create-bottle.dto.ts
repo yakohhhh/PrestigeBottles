@@ -12,7 +12,19 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { CreateBottleInput, REGIONS, Region, SCAN_OUTCOMES, ScanOutcome, WINE_COLORS, WineColor } from '../../shared/types';
+import {
+  BOTTLE_FORMAT_CODES,
+  BottleFormatCode,
+  CreateBottleInput,
+  MAX_BOTTLE_QUANTITY,
+  MAX_EMPLACEMENT_LENGTH,
+  REGIONS,
+  Region,
+  SCAN_OUTCOMES,
+  ScanOutcome,
+  WINE_COLORS,
+  WineColor,
+} from '../../shared/types';
 import { BottleConditionDto } from './bottle-condition.dto';
 
 export class CreateBottleDto implements CreateBottleInput {
@@ -33,11 +45,11 @@ export class CreateBottleDto implements CreateBottleInput {
   })
   millesime!: string;
 
-  /** Même borne que la table `cellar_bottles` (1 à 10 000). */
+  /** Même borne que le formulaire (1 à 999, #256) ; la table accepte jusqu'à 10 000. */
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(10000)
+  @Max(MAX_BOTTLE_QUANTITY, { message: `quantite ne peut pas dépasser ${MAX_BOTTLE_QUANTITY} bouteilles` })
   quantite!: number;
 
   @Type(() => Number)
@@ -72,6 +84,17 @@ export class CreateBottleDto implements CreateBottleInput {
   @IsOptional()
   @Matches(/^(\d{8}|\d{12,14})$/, { message: 'barcode doit contenir 8, 12, 13 ou 14 chiffres' })
   barcode?: string;
+
+  /** Format de la bouteille (absent = 75 cl). */
+  @IsOptional()
+  @IsIn(BOTTLE_FORMAT_CODES)
+  format?: BottleFormatCode;
+
+  /** Emplacement en cave (texte libre) ; vide en modification = effacé. */
+  @IsOptional()
+  @IsString()
+  @Length(0, MAX_EMPLACEMENT_LENGTH)
+  emplacement?: string;
 
   /** Facteurs d'état & provenance (#71) — saisis au scan ou en édition. */
   @IsOptional()

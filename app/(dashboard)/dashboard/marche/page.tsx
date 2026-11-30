@@ -48,6 +48,7 @@ import { useAuctions, useMarketOverview, useMarketWines } from "@/lib/realtime";
 import type {
   AuctionResult,
   MarketIndexSeries,
+  MarketIndexUnavailable,
   MarketSourceStatus,
   MarketWine,
   SyncStatus,
@@ -113,6 +114,12 @@ function useDebouncedValue<T>(value: T, delayMs = 300): T {
     return () => clearTimeout(timer);
   }, [value, delayMs]);
   return debounced;
+}
+
+/** « Indice indisponible : 2 vins cotés, 3 requis » (#252). */
+function unavailableIndexMessage(index: MarketIndexUnavailable): string {
+  const rated = `${formatNumber(index.constituents)} vin${index.constituents > 1 ? "s" : ""} coté${index.constituents > 1 ? "s" : ""}`;
+  return `Indice indisponible : ${rated}, ${formatNumber(index.required)} requis`;
 }
 
 function formatIndexValue(value: number | null | undefined): string {
@@ -257,6 +264,7 @@ export default function MarchePage() {
   const awaitingSync = Boolean(data && (data.databaseConfigured || inMemory) && data.totals.observations === 0);
 
   const indices = data?.indices ?? [];
+  const unavailable = data?.unavailableIndices ?? [];
   const selectedIndex = indices.find((index) => index.code === selectedIndexCode) ?? indices[0] ?? null;
 
   const sources = useMemo(() => data?.sources ?? [], [data]);
@@ -329,6 +337,17 @@ export default function MarchePage() {
                       </button>
                     );
                   })
+                : unavailable.length > 0
+                  ? unavailable.slice(0, 4).map((index) => (
+                      <Card key={index.code} className="gap-0 border-surface-border bg-white p-5">
+                        <div className="mb-3 flex items-center justify-between">
+                          <span className="text-xs font-medium uppercase tracking-wider text-slate">{index.label}</span>
+                          <BarChart3 className="h-4 w-4 text-slate/50" aria-hidden="true" />
+                        </div>
+                        <span className="font-mono text-2xl font-bold text-slate/60">{PLACEHOLDER}</span>
+                        <p className="mt-2 text-xs text-slate">{unavailableIndexMessage(index)}</p>
+                      </Card>
+                    ))
                 : INDEX_TEMPLATE_LABELS.map((label) => (
                     <Card key={label} className="gap-0 border-surface-border bg-white p-5" aria-busy={overview.loading}>
                       <div className="mb-3 flex items-center justify-between">
@@ -348,6 +367,12 @@ export default function MarchePage() {
                     </Card>
                   ))}
             </div>
+
+            {indices.length > 0 && unavailable.length > 0 && (
+              <p className="text-xs text-slate">
+                {unavailable.map((index) => `${index.label} : ${unavailableIndexMessage(index)}`).join(" · ")}
+              </p>
+            )}
 
             <Card className="gap-0 border-surface-border bg-white p-6">
               <div className="mb-4 flex items-center justify-between gap-3">

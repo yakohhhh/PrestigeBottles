@@ -22,6 +22,7 @@ import {
   mapSourceRow,
   mapSyncRun,
   paginate,
+  unavailableIndices,
   WINE_SORT_COLUMNS,
   type MarketQueries,
 } from './market-query.service';
@@ -164,6 +165,11 @@ export class MemoryMarketQueries implements MarketQueries {
     const auctions = this.auctionRows();
     const yearAgo = new Date(now - 365 * DAY).toISOString();
     const indexSince = new Date(now - 400 * DAY).toISOString().slice(0, 10);
+    const indices = buildIndexSeries(
+      this.store.indexPoints
+        .filter((p) => p.pointDate >= indexSince)
+        .map((p) => ({ index_code: p.indexCode, point_date: p.pointDate, value: p.value, constituents: p.constituents })),
+    );
     const movers = (direction: 1 | -1) =>
       eligible
         .filter((w) => w.trend12mPct !== null && w.trend12mPct * direction > 0)
@@ -182,10 +188,10 @@ export class MemoryMarketQueries implements MarketQueries {
         sourcesConfigured: sources.filter((s) => s.configured).length,
         sourcesTotal: sources.length,
       },
-      indices: buildIndexSeries(
-        this.store.indexPoints
-          .filter((p) => p.pointDate >= indexSince)
-          .map((p) => ({ index_code: p.indexCode, point_date: p.pointDate, value: p.value, constituents: p.constituents })),
+      indices,
+      unavailableIndices: unavailableIndices(
+        eligible.filter((w) => w.basis === 'ventes-comparables'),
+        indices.map((index) => index.code),
       ),
       topMovers: { up: movers(1), down: movers(-1) },
       latestAuctions: auctions.slice(0, 10).map(mapAuction),

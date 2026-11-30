@@ -98,16 +98,24 @@ describe('cote unique : parité cave / synthèse / fiche marché / script de tri
       }
     }
     expect(mismatches).toEqual([]);
-    // Tous les couples vin × millésime sont comparés (167 faits réels après le retrait de Waddington's, plus les ventes fictives).
-    expect(checked).toBeGreaterThan(150);
+    // Tous les couples vin × millésime sont comparés (1 190 faits réels depuis le relevé du 2026-11-23, plus les ventes fictives).
+    expect(checked).toBeGreaterThan(700);
 
     // Le script de tri (`regles.mjs`) compte les mêmes cotes que la synthèse.
     const byScript = (quotedVintages(JEU_AVEC_VENTES_FICTIVES, FAITS_PUBLICS_VERSION) as [string, number, number][]).map(([key]) => key);
     expect([...byScript].sort()).toEqual([...quotedBySummary].sort());
-    expect([...byScript].sort()).toEqual(['Dominus 2013', 'Louis Roederer Cristal Rosé 2012', 'Sassicaia 2016', 'Sassicaia 2020']);
-    // Jeu réel seul : aucune cote depuis le retrait de Waddington's (12 auparavant).
-    expect(quotedVintages(FAITS_PUBLICS, FAITS_PUBLICS_VERSION)).toEqual([]);
-  });
+    // Les cotes fictives (ventes de `faits-publics-fictifs.ts`) sont toujours là, en plus des cotes réelles.
+    for (const key of ['Dominus 2013', 'Louis Roederer Cristal Rosé 2012', 'Sassicaia 2016', 'Sassicaia 2020']) expect(byScript).toContain(key);
+    // Jeu réel seul : les cotes du relevé du 2026-11-23 (48 couples, dont 13 espagnols), aucune des fictives.
+    const real = (quotedVintages(FAITS_PUBLICS, FAITS_PUBLICS_VERSION) as [string, number, number][]).map(([key]) => key);
+    expect(real.length).toBeGreaterThanOrEqual(40);
+    expect(real).toContain('Vega Sicilia Único 2010');
+    expect(real).not.toContain('Dominus 2013');
+    // Vega Sicilia Único 2009 : 3 ventes réelles (+ 2 fictives), donc coté dans les deux jeux.
+    expect(byScript.length).toBe(real.length + 5);
+    expect(byScript).toContain('Vega Sicilia Único 2009');
+    expect(real).toContain('Vega Sicilia Único 2009');
+  }, 30_000); // ~0,4 s en local, ~2,6 s sur les runners GitHub avec plus de 700 couples : marge large.
 
   it('plusieurs lots d’une seule vente : « données insuffisantes » partout (Louis Roederer Cristal 2012, 5 lots d’une vente fictive)', async () => {
     const services = await setup();

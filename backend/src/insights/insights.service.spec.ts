@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seedTestCellar, TEST_OWNER_ID } from '../bottles/testing/cellar.fixture';
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
+import { AnalyticsService } from '../analytics/analytics.service';
+import { AlertsService } from '../alerts/alerts.service';
+import { matchDecisionRecord } from '../market/match-status';
+import { ReportsService } from '../reports/reports.service';
 import { BottlesService } from '../bottles/bottles.service';
 import { MarketValuationService } from '../market/market-valuation.service';
 import { LocalSnapshotSource } from '../market/sources/local-snapshot.source';
@@ -198,7 +202,7 @@ describe('InsightsService : un seul appariement pour la cote et le marché (#220
       );
       return insights.getBottleInsight(bottle.id, TEST_OWNER_ID);
     };
-    return { services, insightFor };
+    return { services, insightFor, bottles, insights, sources };
   }
 
   it.each([
@@ -225,9 +229,31 @@ describe('InsightsService : un seul appariement pour la cote et le marché (#220
     const detail = await services.query.wineDetail(match.wineVintageId);
     expect(detail.wine.wineName).toBe(match.wineName);
     expect(detail.wine.vintage).toBe(millesime);
-    // Mêmes ventes : la synthèse du millésime affiché et la cote du moteur coïncident.
+    // Mêmes ventes : la synthèse du millésime affiché et la cote du moteur coïncident
+    // (la cave arrondit à l'euro, la fiche garde les centimes : même règle que cote-parity.spec).
     expect(insight.valuation.stats.comparablesCount).toBe(detail.wine.comparablesCount);
-    expect(insight.valuation.estimatedMid).toBe(detail.wine.estimateMid);
+    if (match.status === 'a-confirmer') {
+      // Rapprochement à confirmer (#254) : la cote du vin proposé n'est pas attribuée à la bouteille.
+      expect(insight.valuation).toMatchObject({ status: 'rapprochement-a-confirmer', estimatedMid: null });
+    } else {
+      expect(insight.valuation.estimatedMid).toBe(detail.wine.estimateMid === null ? null : Math.round(detail.wine.estimateMid));
+    }
+  });
+
+  it('#254 : les alertes suivent la même règle de rapprochement (pas de pic de valeur sur un vin à confirmer)', async () => {
+    const { services, insightFor, bottles, sources } = await setup();
+    const alerts = new AlertsService(bottles, new MarketValuationService(sources), sources);
+    const pending = await insightFor('Roederer Cristal Rose', '2012');
+    const match = pending.marketMatch!;
+    expect(match).toMatchObject({ method: 'trigram', status: 'a-confirmer' });
+    const detail = await services.query.wineDetail(match.wineVintageId);
+    // Valeur déclarée nettement sous la cote du vin proposé : sans la règle, ce serait un « pic de valeur ».
+    await bottles.updateBottle(pending.bottle.id, { valeurUnitaire: Math.round(detail.wine.estimateMid! / 2) }, TEST_OWNER_ID);
+    const peaks = async () => (await alerts.getAlerts(TEST_OWNER_ID)).items.filter((a) => a.bottleId === pending.bottle.id && a.type === 'pic-de-valeur');
+    expect(await peaks()).toEqual([]);
+    // Le membre infirme le rapprochement : toujours aucune alerte fondée sur la cote de ce vin.
+    await bottles.recordMarketMatchDecision(pending.bottle.id, matchDecisionRecord(match, 'infirmer'), TEST_OWNER_ID);
+    expect(await peaks()).toEqual([]);
   });
 
   it('cas du ticket : vin voisin jamais retenu, alias reconnu, similarité « à confirmer »', async () => {
@@ -245,15 +271,74 @@ describe('InsightsService : un seul appariement pour la cote et le marché (#220
     // Alias du référentiel (« Grand Siècle » → Laurent-Perrier Grand Siècle) : reconnu comme tel.
     const alias = await insightFor('Grand Siècle', 'NV');
     expect(alias.marketMatch).toMatchObject({ wineName: 'Laurent-Perrier Grand Siècle', vintage: 'NV', method: 'alias', status: 'certain' });
-    // Nom exact sans accents : « Krug Grande Cuvee » est Krug Grande Cuvée, mais ses 5 lots (fictifs) ne
-    // viennent que de 2 ventes : depuis #194, une cote exige 3 ventes distinctes.
+    // Nom exact sans accents : « Krug Grande Cuvee » est Krug Grande Cuvée (5 lots fictifs de 2 ventes,
+    // plus 3 ventes réelles du relevé du 2026-11-23 : 5 ventes distinctes, donc une cote depuis #194).
     const krug = await insightFor('Krug Grande Cuvee', 'NV');
     expect(krug.marketMatch).toMatchObject({ wineName: 'Krug Grande Cuvée', vintage: 'NV', status: 'certain' });
-    expect(krug.valuation.basis).toBe('donnees-insuffisantes');
+    expect(krug.valuation.basis).toBe('ventes-comparables');
+    expect(krug.valuation.stats.comparablesCount).toBe(5);
 
     const approx = await insightFor('Roederer Cristal Rose', '2012');
     expect(approx.marketMatch).toMatchObject({ wineName: 'Louis Roederer Cristal Rosé', method: 'trigram', status: 'a-confirmer' });
 
     expect((await insightFor('Cristal', '2012')).marketMatch).toBeNull();
+  });
+
+  it('#254 : un vin « à confirmer » ne compte nulle part ; la décision du membre est enregistrée', async () => {
+    const { services, insightFor, bottles, insights, sources } = await setup();
+    const analytics = new AnalyticsService(bottles, new MarketValuationService(sources), sources);
+    const reports = new ReportsService(bottles, insights);
+    const user = { id: TEST_OWNER_ID, email: 'membre@example.test', name: 'Membre', role: 'user' as const };
+
+    const pending = await insightFor('Roederer Cristal Rose', '2012');
+    const match = pending.marketMatch!;
+    expect(match).toMatchObject({ method: 'trigram', status: 'a-confirmer' });
+    const detail = await services.query.wineDetail(match.wineVintageId);
+    expect(detail.wine.estimateMid).toBeGreaterThan(0);
+
+    // À confirmer : ni cote, ni historique, ni valeur de marché, ni rapport au-delà du seuil.
+    expect(pending.valuation).toMatchObject({ status: 'rapprochement-a-confirmer', estimatedMid: null });
+    expect(await insights.getValuationHistory(pending.bottle.id, TEST_OWNER_ID)).toEqual([]);
+    let portfolio = await analytics.getPortfolioAnalytics(TEST_OWNER_ID);
+    expect(portfolio.roi.marketValueEur).toBeNull();
+    expect(portfolio.coverage).toMatchObject({ bottlesToConfirm: 1, referencesToConfirm: 1, bottlesWithMarketValue: 0, bottlesWithoutMarketValue: 0 });
+    let report = await reports.createReport(user);
+    expect(report.totalMarketValue).toBe(0);
+    expect(report.lines[0]).toMatchObject({ valeurUnitaireMarche: null, basis: 'rapprochement-a-confirmer', matchStatus: 'a-confirmer' });
+    expect((await insights.getCellarRecommendations(TEST_OWNER_ID)).items[0].marketMidEur).toBeNull();
+
+    // Une page périmée ne confirme jamais un autre vin.
+    await expect(
+      insights.decideMarketMatch(pending.bottle.id, TEST_OWNER_ID, '00000000-0000-4000-8000-000000000000', 'confirmer'),
+    ).rejects.toBeInstanceOf(ConflictException);
+
+    // « C'est bien ce vin » : enregistré avec la bouteille, relu au rechargement.
+    const confirmed = await insights.decideMarketMatch(pending.bottle.id, TEST_OWNER_ID, match.wineVintageId, 'confirmer');
+    expect(confirmed.marketMatch?.status).toBe('confirme');
+    expect(confirmed.valuation).toMatchObject({ status: 'valide', estimatedMid: detail.wine.estimateMid });
+    expect(await bottles.getBottleById(pending.bottle.id, TEST_OWNER_ID)).toMatchObject({ scanDecision: 'confirmer', scanWineId: match.wineId });
+    const reloaded = await insights.getBottleInsight(pending.bottle.id, TEST_OWNER_ID);
+    expect(reloaded.marketMatch?.status).toBe('confirme');
+    portfolio = await analytics.getPortfolioAnalytics(TEST_OWNER_ID);
+    expect(portfolio.roi.marketValueEur).toBe(detail.wine.estimateMid);
+    expect(portfolio.coverage.bottlesToConfirm).toBe(0);
+    report = await reports.createReport(user);
+    expect(report.totalMarketValue).toBe(detail.wine.estimateMid);
+    expect(report.lines[0].matchStatus).toBe('confirme');
+
+    // « Ce n'est pas ce vin » : la cote repart, la décision reste enregistrée.
+    const rejected = await insights.decideMarketMatch(pending.bottle.id, TEST_OWNER_ID, match.wineVintageId, 'infirmer');
+    expect(rejected.marketMatch?.status).toBe('infirme');
+    expect(rejected.valuation.estimatedMid).toBeNull();
+    expect((await insights.getBottleInsight(pending.bottle.id, TEST_OWNER_ID)).marketMatch?.status).toBe('infirme');
+    expect((await analytics.getPortfolioAnalytics(TEST_OWNER_ID)).roi.marketValueEur).toBeNull();
+  });
+
+  it('#254 : un rapprochement certain ne se confirme pas', async () => {
+    const { insightFor, insights } = await setup();
+    const certain = await insightFor('Grand Siècle', 'NV');
+    await expect(
+      insights.decideMarketMatch(certain.bottle.id, TEST_OWNER_ID, certain.marketMatch!.wineVintageId, 'confirmer'),
+    ).rejects.toThrow(/certain/);
   });
 });
