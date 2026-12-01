@@ -36,8 +36,9 @@ describe('AuthService — register/login (#23)', () => {
   it('refuse un email déjà utilisé', async () => {
     const { service } = makeService();
     await service.register('dup@user.fr', 'Password123!', 'Dup', { adultDeclaration: true });
-    await expect(service.register('dup@user.fr', 'Password123!', 'Dup 2', { adultDeclaration: true })).rejects.toBeInstanceOf(
-      ConflictException,
+    // Message neutre (#267) : ne pas confirmer qu’un compte existe.
+    await expect(service.register('dup@user.fr', 'Password123!', 'Dup 2', { adultDeclaration: true })).rejects.toEqual(
+      new ConflictException('Impossible de créer un compte avec cette adresse.'),
     );
   });
 

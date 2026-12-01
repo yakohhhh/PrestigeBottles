@@ -61,10 +61,15 @@ export function isRecentRecoverySession(accessToken: string | undefined, now = D
   }
 }
 
-/** Explicit origin check complements SameSite cookies for login/logout CSRF. */
+/**
+ * Explicit origin check complements SameSite cookies for login/logout CSRF.
+ * Self-hosted, Next builds nextUrl from localhost whatever the requested host
+ * (127.0.0.1, LAN address): also compare with Host, as Server Actions do.
+ */
 export function sameOrigin(request: NextRequest): boolean {
   const origin = request.headers.get('origin');
-  return request.headers.get('sec-fetch-site') !== 'cross-site' && (!origin || origin === request.nextUrl.origin);
+  return request.headers.get('sec-fetch-site') !== 'cross-site' &&
+    (!origin || origin === request.nextUrl.origin || origin === `${request.nextUrl.protocol}//${request.headers.get('host')}`);
 }
 
 export async function supabaseAuthRoute(request: NextRequest, operation: Operation): Promise<NextResponse> {

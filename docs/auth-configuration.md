@@ -188,6 +188,30 @@ explicitement : elle ne bascule pas silencieusement vers des comptes locaux.
 Les caves, rapports et données métier restent en mémoire ; ce ticket rend
 persistante l'authentification, pas toutes les données de l'application.
 
+### Limites connues du mode démo
+
+Comme avec Supabase, la déconnexion refuse une demande venue d'un autre site
+(403) et le message d'inscription ne confirme pas qu'un compte existe. Si le
+serveur Nest est arrêté, les routes `/api/auth/*` qui en dépendent (connexion,
+inscription, profil, mot de passe) répondent 503 avec un message. Le mode démo
+ne doit pas accueillir de vrais comptes (#267) :
+
+- **Sessions non révoquées** : la déconnexion supprime le cookie, mais un jeton
+  déjà copié reste valable jusqu'à 7 jours, même après un changement de mot de
+  passe.
+- **Énumération à l'inscription** : une adresse déjà utilisée renvoie 409, une
+  nouvelle adresse 201 avec connexion immédiate. Le message est neutre, mais le
+  statut révèle l'existence du compte. Seule une confirmation par e-mail
+  supprimerait cet écart.
+- **`/reset-password`** : la page s'ouvre avec n'importe quelle session, mais
+  ne permet aucun changement : le formulaire n'est pas affiché et la route
+  répond 503.
+- **Blocage du titulaire** : 5 échecs depuis une même adresse IP bloquent le
+  compte pour cette adresse pendant 15 minutes, même avec le bon mot de passe et
+  même si elle a servi à créer le compte. L'inscription ne rend pas non plus
+  l'adresse « connue » : seule une connexion réussie le fait. Les compteurs ne
+  sont pas partagés entre processus (#211).
+
 ## Vérifications reproductibles
 
 ```bash
