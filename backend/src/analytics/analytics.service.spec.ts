@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { seedTestCellar, TEST_OWNER_ID } from '../bottles/testing/cellar.fixture';
 import { BottlesService } from '../bottles/bottles.service';
+import type { EngineWineMatch, MarketSource } from '../market/market-source.interface';
+import { matchDecisionRecord } from '../market/match-status';
 import { MarketValuationService } from '../market/market-valuation.service';
 import { LocalSnapshotSource } from '../market/sources/local-snapshot.source';
 import { AnalyticsService } from './analytics.service';
@@ -140,6 +142,40 @@ describe('AnalyticsService (#80)', () => {
     expect(result.roi.latentGainEur).toBeNull();
     expect(result.roi.latentGainPct).toBeNull();
     expect(result.diversification.weighting).toBe('quantite');
+  });
+
+  it('#254 : un rapprochement infirmé est sans cote, jamais « à confirmer »', async () => {
+    const { bottles } = await makeService();
+    for (const bottle of await bottles.getAllBottles(TEST_OWNER_ID)) {
+      await bottles.deleteBottle(bottle.id, TEST_OWNER_ID);
+    }
+    // Rapprochement approché (trigramme) proposé pour Petrus : à confirmer tant que le membre n'a rien décidé.
+    const match: EngineWineMatch = {
+      wineId: 'vin-petrus', wineVintageId: 'petrus-2010', wineName: 'Petrus', vintage: '2010', method: 'trigram', confidence: 0.6,
+    };
+    const approche: MarketSource = { name: 'rapprochement-approche', findComparables: async () => [], matchWine: async () => match };
+    const analytics = new AnalyticsService(bottles, new MarketValuationService([new LocalSnapshotSource()]), [approche]);
+    const petrus = { nom: 'Petrus', appellation: 'Pomerol', region: 'Bordeaux', millesime: '2010', valeurUnitaire: 3000, confiance: 0, liquidite: 0, tendance12m: 0 };
+    await bottles.createBottle({ ...petrus, quantite: 1 }, TEST_OWNER_ID);
+    const confirmee = await bottles.createBottle({ ...petrus, quantite: 2 }, TEST_OWNER_ID);
+    const infirmee = await bottles.createBottle({ ...petrus, quantite: 3 }, TEST_OWNER_ID);
+    await bottles.recordMarketMatchDecision(confirmee.id, matchDecisionRecord(match, 'confirmer'), TEST_OWNER_ID);
+    await bottles.recordMarketMatchDecision(infirmee.id, matchDecisionRecord(match, 'infirmer'), TEST_OWNER_ID);
+
+    const result = await analytics.getPortfolioAnalytics(TEST_OWNER_ID);
+    expect(result.coverage).toEqual({
+      bottlesWithMarketValue: 2,
+      bottlesWithoutMarketValue: 3,
+      referencesWithMarketValue: 1,
+      referencesWithoutMarketValue: 1,
+      bottlesToConfirm: 1,
+      referencesToConfirm: 1,
+    });
+    const positions = [...result.roi.topGainers, ...result.roi.topLosers];
+    expect(positions.map((p) => p.bottleId)).toEqual([confirmee.id]);
+    // Ni l'une ni l'autre n'entre dans la valeur de marché : seule la bouteille confirmée est cotée.
+    expect(result.roi.marketValueEur).toBe(positions[0].marketValueEur);
+    expect(result.roi.caveValueEur).toBe(6 * 3000);
   });
 
   it('est reproductible (hors horodatage)', async () => {
