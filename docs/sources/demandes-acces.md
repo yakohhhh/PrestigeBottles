@@ -91,6 +91,18 @@ sont jamais une cote.
 > Kind regards,
 > [Prénom Nom] — Prestige Bottles (student project, Epitech) — [e-mail]
 
+**Précisions envoyées à Wine-Searcher le 2026-12-01 (résumé) :** leur première
+réponse demandait de présenter le projet. Ce n'est ni un accord ni un devis.
+
+- **Deux usages séparés :** un contrôle interne de vraisemblance (premier besoin) ; plus tard, si la licence le permet, l'affichage des prix moyen, minimum et maximum comme contexte, hors du calcul des fourchettes.
+- **Engagements :** ni revente, ni transmission à des tiers, ni entraînement d'IA ; respect de leurs règles de mise à jour, de conservation et de suppression. Début avec une cinquantaine de vins.
+- **Situation signalée :** pas de paiement en ligne, mais des offres payantes présentées sur le site.
+- **Demandé :** licence et prix pour chaque usage (pilote gratuit et offres payantes), tarif étudiant, signature sans société, durée de conservation, conditions à relire avant tout essai.
+
+Ne demandez pas d'essai et ne configurez pas `WINE_SEARCHER_API_KEY` avant un
+accord écrit relu : le connecteur pourrait enregistrer les prix et
+l'application les afficher.
+
 ## Demandes issues de la collecte du 2026-11-23 (#264)
 
 Brouillons rédigés par l'agent de collecte pour les sources passées « à demander »
@@ -365,7 +377,7 @@ la fiche à jour **avant** toute collecte.
 | iDealwine (#195, modèle 2) | 2026-11-30 | Paul Bast | en attente (relance le 2026-12-15) | — | — |
 | Interencheres / Drouot | — | — | — | — | — |
 | Liv-ex | — | — | — | — | — |
-| Wine-Searcher (#195, modèle 3, formulaire) | 2026-11-30 | Paul Bast | en attente (relance le 2026-12-15) | — | — |
+| Wine-Searcher (#195, modèle 3, formulaire) | 2026-11-30 | Paul Bast | première réponse signalée le 2026-12-01 : précisions demandées, envoyées le 2026-12-01 par Paul Bast ; ni accord ni devis ; suite attendue (relance le 2026-12-16) | — | — |
 | Setdart (#195, modèle 10) | 2026-11-30 | Paul Bast | en attente (relance le 2026-12-15) | — | — |
 | Lavinia (#195, modèle 11 ; Awin si nécessaire) | 2026-11-30 | Paul Bast | en attente (relance le 2026-12-15) | — | — |
 | Decántalo (#195, modèle 12 ; Daisycon si nécessaire) | 2026-11-30 | Paul Bast | en attente (relance le 2026-12-15) | — | — |
