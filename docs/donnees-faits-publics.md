@@ -681,8 +681,12 @@ Garde-fous de `mettre-a-jour.mjs` (#261) :
   2 mars, arrête le script (code 1).
 
 Les prix de monopoles relevés une fois sortent du contexte « prix de détail »
-après 90 jours : la veille mensuelle les relève de nouveau ; une fiche déjà
-dans le jeu n'y entre pas une seconde fois (voir le tri, étape 2).
+après 90 jours. Une fiche déjà dans le jeu n'y entre pas une seconde fois
+(voir le tri, étape 2) : la veille mensuelle la relit, mais ni son prix ni sa
+date ne sont rafraîchis, et elle sort du contexte 90 jours après son premier
+relevé (les 24 fiches relues le 2026-12-01 datent du 2026-10-19 ou du
+2026-11-01). Remplacer la ligne existante par le relevé le plus récent, une
+ligne par fiche, reste à décider par les responsables des données (#187, #199).
 
 **2026-12, veille du 1er décembre (PR #291)** : relue avant signature, elle
 portait quatre défauts du pipeline, corrigés depuis (échantillon tiré par
