@@ -314,7 +314,9 @@ dans le jeu** : elles y entreront par `mettre-a-jour.mjs` après contrôle
 manuel (5 lignes par vente) et validation du taux de frais d'Auctionet.
 Brouillons d'e-mail des `à demander` les plus utiles (Dorotheum, Artcurial,
 Alko, et les trois espagnols) dans [`sources/demandes-acces.md`](sources/demandes-acces.md),
-rien n'a été envoyé.
+pas encore envoyés au 2026-12-01 ; six autres demandes (iDealwine,
+Wine-Searcher, Setdart, Lavinia, Decántalo, Vinissimus) sont parties le
+2026-11-30 et sont suivies dans le registre de ce fichier.
 
 | Source | Ce qu'elle publie | Décision | Clause clé (langue d'origine) | Prochaine étape |
 | --- | --- | --- | --- | --- |
