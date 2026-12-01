@@ -248,7 +248,7 @@ describe('Open Prices : ingestion et référentiel', () => {
     await service.ingest(output, { sourceId: 'open-prices', runId: null, now: NOW });
     const wines = store.wines.length;
     const again = await service.ingest(output, { sourceId: 'open-prices', runId: null, now: NOW });
-    expect(again).toMatchObject({ inserted: 0, updated: 6 });
+    expect(again).toMatchObject({ inserted: 0, updated: 0, unchanged: 6 });
     expect(store.wines.length).toBe(wines);
     expect(store.observations).toHaveLength(6);
   });

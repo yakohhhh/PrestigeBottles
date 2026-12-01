@@ -728,7 +728,9 @@ n'est de toute façon lisible que par le serveur (migration
 `20261123000400_historique_cotes_comparables_prive.sql`). Le mécanisme est
 idempotent, ne lit aucune autre source et ne lève jamais une exclusion
 manuelle ; une ligne revenue dans le jeu (fiche de nouveau « autorisé ») est
-réintégrée. Une collecte partielle n'exclut rien.
+réintégrée. Une collecte partielle n'exclut rien, pas plus qu'un passage
+coupé par le budget du cron (observations reportées au passage suivant,
+`docs/market-data.md`, « Synchronisation »).
 
 Retrait sur demande d'un ayant droit :
 

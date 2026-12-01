@@ -116,7 +116,7 @@ export function renderPipelineReport(report: PipelineDemoReport, options: { dura
   out.push(`- Fusionnés dans le lot (même \`dedup_key\`) : ${r.dedup.mergedInBatch}`);
   out.push(`- Déjà connus au premier passage : ${r.dedup.alreadyKnown}`);
   out.push(
-    `- Rejeu immédiat du même passage : ${r.dedup.replay.inserted} insertion(s), ${r.dedup.replay.updated} mise(s) à jour, ${r.dedup.replay.rejected} refus — ` +
+    `- Rejeu immédiat du même passage : ${r.dedup.replay.inserted} insertion(s), ${r.dedup.replay.updated} mise(s) à jour, ${r.dedup.replay.unchanged} inchangée(s) non réécrite(s), ${r.dedup.replay.rejected} refus — ` +
       (r.dedup.replay.inserted === 0 ? 'aucun doublon créé.' : 'ATTENTION : des insertions au rejeu signalent une clé instable.'),
   );
   out.push('');

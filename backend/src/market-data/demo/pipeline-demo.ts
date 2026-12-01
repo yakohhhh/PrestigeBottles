@@ -141,7 +141,7 @@ export interface PipelineDemoReport {
     referentielExamples: MatchExample[];
     createdExamples: MatchExample[];
   };
-  dedup: { sourceDuplicates: number; mergedInBatch: number; alreadyKnown: number; replay: { inserted: number; updated: number; rejected: number } };
+  dedup: { sourceDuplicates: number; mergedInBatch: number; alreadyKnown: number; replay: { inserted: number; updated: number; unchanged: number; rejected: number } };
   coverage: {
     observations: number;
     wines: number;
@@ -497,7 +497,12 @@ export async function runPipelineDemo(options: PipelineDemoOptions): Promise<Pip
       sourceDuplicates: rejectedAnywhere(prices, 'doublon_source'),
       mergedInBatch: stepOf(prices, 'dedoublonnage')?.details.fusionnees_dans_le_lot ?? 0,
       alreadyKnown: stepOf(prices, 'dedoublonnage')?.details.deja_connues ?? 0,
-      replay: { inserted: runs[2].itemsInserted, updated: runs[2].itemsUpdated, rejected: runs[2].itemsRejected },
+      replay: {
+        inserted: runs[2].itemsInserted,
+        updated: runs[2].itemsUpdated,
+        unchanged: stepOf(runs[2], 'stockage')?.details.inchangees ?? 0,
+        rejected: runs[2].itemsRejected,
+      },
     },
     coverage: {
       observations: observations.length,

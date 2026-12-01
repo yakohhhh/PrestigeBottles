@@ -42,7 +42,9 @@ describe('démonstration du pipeline sur l’instantané Open Prices', () => {
     const [, prices, replay] = report.runs;
     expect(prices.itemsFetched).toBe(openPrices.itemCount);
     expect(prices.itemsInserted).toBeGreaterThan(0);
-    expect(replay).toMatchObject({ itemsInserted: 0, itemsUpdated: prices.itemsInserted });
+    // Rejeu à l'identique : chaque prix est reconnu (même empreinte), rien n'est réécrit.
+    expect(replay).toMatchObject({ itemsInserted: 0, itemsUpdated: 0 });
+    expect(replay.steps.find((step) => step.name === 'stockage')!.details).toMatchObject({ inchangees: prices.itemsInserted });
     // Chaque prix reçu a une issue : écrit ou refusé avec un motif.
     expect(prices.itemsInserted + prices.itemsRejected).toBe(prices.itemsFetched);
   });
