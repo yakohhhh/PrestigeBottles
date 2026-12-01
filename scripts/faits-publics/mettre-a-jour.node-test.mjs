@@ -1,11 +1,23 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { CODE_ARRET, CODE_NON_SIGNE, SEUIL_ARRET, appliquerLegalite, evaluerVerification, gabaritVerification, renderSpanishCoverage, verificationSignee } from './mettre-a-jour.mjs';
+import {
+  CODE_ARRET,
+  CODE_NON_SIGNE,
+  CODE_REFUS_VERIFICATION,
+  SEUIL_ARRET,
+  appliquerLegalite,
+  args,
+  evaluerVerification,
+  gabaritVerification,
+  remplacementVerification,
+  renderSpanishCoverage,
+  verificationSignee,
+} from './mettre-a-jour.mjs';
 import { couvertureEspagne, venteDistincte } from './ventes-distinctes.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -248,19 +260,143 @@ test('chaque dossier versionné de donnees/collectes a ses artefacts, sans citat
   assert.ok(rejets.retraitsLegalite.every((row) => /^https:\/\/(www\.|wine\.)?waddingtons\.ca\//.test(row.url)));
 });
 
-test('bilan sans --collecte ni --sortie : artefacts dans un dossier temporaire, jamais dans donnees/collectes (#261)', () => {
-  const base = mkdtempSync(join(tmpdir(), 'bilan-'));
+/** Contenu de chaque fichier d'un dossier, sous-dossiers compris (chemin relatif → octets). */
+function instantane(dossier) {
+  return new Map(
+    readdirSync(dossier, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => {
+        const chemin = join(entry.parentPath, entry.name);
+        return [chemin.slice(dossier.length + 1), readFileSync(chemin, 'base64')];
+      }),
+  );
+}
+
+test('lancé sans aucun argument : bilan dans un dossier temporaire neuf, donnees/collectes et le jeu intacts (#261)', () => {
+  const collectes = join(root, 'donnees/collectes');
+  const avant = instantane(collectes);
+  const jeuAvant = readFileSync(DATA, 'utf8');
+  // Exactement la commande du constat : aucun argument.
+  const result = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  const sortie = result.stdout.match(/^Bilan sans collecte : artefacts dans (.+)$/m)?.[1];
+  assert.ok(sortie, result.stdout);
+  assert.ok(sortie.startsWith(tmpdir()), sortie);
+  assert.match(sortie, /faits-publics-bilan-\d{4}-\d{2}-\d{2}-/);
+  for (const name of ['rapport.json', 'rejets.json', 'echantillon.json', 'verification.json', 'durees.json']) assert.ok(existsSync(join(sortie, name)), name);
+  assert.equal(JSON.parse(readFileSync(join(sortie, 'rapport.json'), 'utf8')).mode, 'bilan');
+  // Aucun fichier de donnees/collectes créé, modifié ou supprimé ; le jeu n'est pas écrit.
+  assert.deepEqual(instantane(collectes), avant);
+  assert.equal(readFileSync(DATA, 'utf8'), jeuAvant);
+  // Deux bilans ne partagent jamais leur dossier (aucun reste d'un passage précédent).
+  const second = spawnSync(process.execPath, [SCRIPT, '--version', '2026-11-01', '--jour', '2026-11-12'], { encoding: 'utf8' });
+  assert.equal(second.status, 0, second.stderr);
+  const secondeSortie = second.stdout.match(/artefacts dans (.+)$/m)?.[1];
+  assert.ok(secondeSortie && secondeSortie !== sortie, second.stdout);
+  for (const dossier of [sortie, secondeSortie]) rmSync(dossier, { recursive: true, force: true });
+});
+
+test('--ecrire sans --collecte exige --sortie : un retrait n’écrit jamais ses artefacts dans un dossier temporaire', () => {
+  const base = mkdtempSync(join(tmpdir(), 'retrait-'));
   const jeu = join(base, 'faits-publics.data.ts');
   copyFileSync(DATA, jeu);
-  const mois = join(root, 'donnees/collectes/2026-11');
-  const avant = readdirSync(mois).filter((name) => name.endsWith('.json')).map((name) => [name, readFileSync(join(mois, name), 'utf8')]);
-  const result = spawnSync(process.execPath, [SCRIPT, '--jeu', jeu, '--version', '2026-11-01', '--jour', '2026-11-12'], { encoding: 'utf8' });
+  const result = spawnSync(process.execPath, [SCRIPT, '--jeu', jeu, '--version', '2026-11-01', '--jour', '2026-11-12', '--ecrire'], { encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /--ecrire sans --collecte exige --sortie/);
+  assert.equal(readFileSync(jeu, 'utf8'), readFileSync(DATA, 'utf8'));
+});
+
+test('une vérification « à signer » déjà renseignée n’est jamais remplacée par une autre collecte : refus, rien n’est écrit (#261)', () => {
+  const ws = workspace(cinqLots());
+  assert.equal(ws.run().status, 0);
+  const verification = ws.read('verification.json');
+  verification.lignes[0].verdict = 'confirmé';
+  verification.lignes[1].note = 'prix relu, frais à confirmer';
+  writeFileSync(join(ws.sortie, 'verification.json'), `${JSON.stringify(verification, null, 2)}\n`);
+  const avant = instantane(ws.sortie);
+  // Autre collecte écrite dans le même dossier : d'autres lots, donc un autre échantillon.
+  writeFileSync(join(ws.collecte, 'lots.json'), JSON.stringify(cinqLots().map((row, i) => ({ ...row, lot_number: String(950 + i), url: `https://www.bonhams.com/auction/99999/lot/${950 + i}/` }))));
+  const result = ws.run();
+  assert.equal(result.status, CODE_REFUS_VERIFICATION);
+  assert.match(result.stderr, /verification\.json n'est pas remplacée : 2 ligne\(s\) déjà renseignée\(s\) \(verdict ou note\) seraient perdues/);
+  assert.match(result.stderr, /Rien n'est écrit/);
+  // Rapport, rejets, échantillon, vérification et durées : octet pour octet.
+  assert.deepEqual(instantane(ws.sortie), avant);
+});
+
+test('même collecte relancée : les verdicts déjà saisis sont repris, aucun refus', () => {
+  const ws = workspace(cinqLots());
+  assert.equal(ws.run().status, 0);
+  const verification = ws.read('verification.json');
+  verification.lignes[0].verdict = 'confirmé';
+  writeFileSync(join(ws.sortie, 'verification.json'), JSON.stringify(verification));
+  const result = ws.run();
   assert.equal(result.status, 0, result.stderr);
-  const attendu = join(tmpdir(), 'faits-publics-bilan-2026-11-01');
-  assert.match(result.stdout, /Bilan sans collecte : artefacts dans /);
-  assert.ok(existsSync(join(attendu, 'rapport.json')), 'rapport dans le dossier temporaire');
-  // Le dossier du mois versionné est intact, octet pour octet.
-  for (const [name, contenu] of avant) assert.equal(readFileSync(join(mois, name), 'utf8'), contenu, name);
+  assert.equal(ws.read('verification.json').lignes[0].verdict, 'confirmé');
+});
+
+test('gabarit « à signer » sans aucune saisie : régénéré par une nouvelle collecte (relance du workflow mensuel)', () => {
+  const ws = workspace(cinqLots());
+  assert.equal(ws.run().status, 0);
+  const avant = ws.read('verification.json').lignes.map((l) => l.external_ref);
+  writeFileSync(join(ws.collecte, 'lots.json'), JSON.stringify(cinqLots().map((row, i) => ({ ...row, lot_number: String(960 + i), url: `https://www.bonhams.com/auction/99999/lot/${960 + i}/` }))));
+  const result = ws.run();
+  assert.equal(result.status, 0, result.stderr);
+  const apres = ws.read('verification.json');
+  assert.equal(apres.statut, 'à signer');
+  assert.equal(apres.lignes.length, 5);
+  assert.ok(apres.lignes.every((l) => !avant.includes(l.external_ref)));
+});
+
+test('une vérification signée n’est jamais remplacée par une autre (--verification) : refus, rien n’est écrit (#261)', () => {
+  const ws = workspace(cinqLots());
+  assert.equal(ws.run().status, 0);
+  const signee = sign(ws, ['confirmé', 'confirmé', 'confirmé', 'confirmé', 'confirmé']);
+  const autre = join(ws.base, 'autre-verification.json');
+  writeFileSync(autre, JSON.stringify({ ...signee, lignes: signee.lignes.map((l) => ({ ...l, verdict: 'confirmé' })), statut: 'signé', verificateur: 'Autre personne', date: '2026-11-14' }));
+  const avant = instantane(ws.sortie);
+  const result = ws.run('--verification', autre);
+  assert.equal(result.status, CODE_REFUS_VERIFICATION);
+  assert.match(result.stderr, /elle est signée \(Vérificatrice indépendante, 2026-11-13\)/);
+  assert.deepEqual(instantane(ws.sortie), avant);
+  // Sans --verification, la vérification signée en place est relue telle quelle.
+  assert.equal(ws.run().status, 0);
+  assert.equal(ws.read('verification.json').verificateur, 'Vérificatrice indépendante');
+});
+
+test('remplacementVerification : signée identique ou absente acceptée, saisie perdue refusée', () => {
+  const ligne = (external_ref, verdict = null, note = null) => ({ external_ref, url: `https://x.example/${external_ref}`, verdict, note });
+  const aSigner = (...lignes) => ({ statut: 'à signer', verificateur: null, date: null, lignes });
+  const signee = { statut: 'signé', verificateur: 'V', date: '2026-11-13', lignes: [ligne('a', 'confirmé')] };
+  assert.equal(remplacementVerification(null, aSigner(ligne('a'))), null);
+  assert.equal(remplacementVerification(signee, JSON.parse(JSON.stringify(signee))), null);
+  assert.match(remplacementVerification(signee, aSigner(ligne('a'))), /signée \(V, 2026-11-13\)/);
+  // Gabarit sans saisie : régénérable.
+  assert.equal(remplacementVerification(aSigner(ligne('a'), ligne('b')), aSigner(ligne('c'))), null);
+  // Verdict ou note saisis : la ligne doit rester, avec sa saisie.
+  assert.match(remplacementVerification(aSigner(ligne('a', 'infirmé'), ligne('b')), aSigner(ligne('b'))), /1 ligne\(s\) déjà renseignée\(s\) \(verdict ou note\) seraient perdues \(a\)$/);
+  assert.match(remplacementVerification(aSigner(ligne('a', null, 'à revoir')), aSigner(ligne('a'))), /1 ligne/);
+  assert.equal(remplacementVerification(aSigner(ligne('a', 'confirmé')), aSigner(ligne('a', 'confirmé'), ligne('b'))), null);
+  // Une version signée tranche : le verdict peut différer, la ligne doit rester.
+  assert.equal(remplacementVerification(aSigner(ligne('a', 'confirmé')), { ...signee, lignes: [ligne('a', 'infirmé')] }), null);
+  assert.match(remplacementVerification(aSigner(ligne('a', 'confirmé')), { ...signee, lignes: [ligne('b', 'confirmé')] }), /seraient perdues/);
+  // Une signature datée d'un jour qui n'existe pas n'est pas une signature.
+  assert.equal(verificationSignee({ statut: 'signé', verificateur: 'V', date: '2026-02-30' }), false);
+});
+
+test('args : --version et --jour exigent une date qui existe ; sans --sortie ni --collecte, aucun dossier choisi', () => {
+  const defaut = args([]);
+  assert.equal(defaut.sortie, null);
+  assert.equal(defaut.verification, null);
+  assert.equal(defaut.version, new Date().toISOString().slice(0, 10));
+  assert.equal(args(['--collecte', '/tmp/c', '--version', '2026-11-30']).sortie, join(root, 'donnees/collectes/2026-11'));
+  assert.equal(args(['--version', '2028-02-29']).version, '2028-02-29');
+  assert.throws(() => args(['--version', '2026-02-30']), /--version attend une date AAAA-MM-JJ qui existe \(ce jour n'existe pas\) : « 2026-02-30 »/);
+  assert.throws(() => args(['--version', '2027-02-29']), /ce jour n'existe pas/);
+  assert.throws(() => args(['--jour', '2026-13-01']), /--jour attend une date/);
+  assert.throws(() => args(['--jour', '01/12/2026']), /format attendu AAAA-MM-JJ/);
+  assert.throws(() => args(['--version']), /--version attend une date AAAA-MM-JJ qui existe \(format attendu AAAA-MM-JJ\) : aucune valeur/);
+  assert.throws(() => args(['--sortie']), /--sortie attend un chemin/);
 });
 
 test('gabarit « à signer » : un passage sans nouvelle ligne garde les lignes à relire (#261)', () => {

@@ -4,9 +4,10 @@
  * « Veille mensuelle automatique » ; collecte produite par `collecter.mjs` ou à la main).
  * Node ≥ 22.18 lit directement les modules TypeScript.
  *
- *   node scripts/faits-publics/mettre-a-jour.mjs                                  # bilan du jeu, sans collecte
+ *   node scripts/faits-publics/mettre-a-jour.mjs                                  # bilan du jeu, sans collecte (dossier temporaire neuf)
  *   node scripts/faits-publics/mettre-a-jour.mjs --collecte <dossier>             # essai : artefacts seulement
  *   node scripts/faits-publics/mettre-a-jour.mjs --collecte <dossier> --ecrire    # après la vérification signée
+ *   node scripts/faits-publics/mettre-a-jour.mjs --sortie <dossier> --ecrire      # retrait de légalité, sans collecte (--sortie exigé)
  *
  * <dossier> : fichiers JSON de la collecte (tableaux de lignes au format de collecte :
  * gabarit d'import + source_title, source_published_at, evidence ≤ 15 mots, notes),
@@ -20,7 +21,8 @@
  * l'écriture et listées dans les rejets.
  *
  * Artefacts versionnés (#200) dans `donnees/collectes/AAAA-MM/` (mois du relevé,
- * avec --collecte ; ou --sortie ; sans ni l'un ni l'autre : dossier temporaire, #261) : `rapport.json` (volumes, motifs, compteurs Espagne / euros / sous le seuil de 50 €, cotes, couverture espagnole),
+ * avec --collecte ; ou --sortie ; sans ni l'un ni l'autre : dossier temporaire neuf,
+ * jamais donnees/collectes, #261) : `rapport.json` (volumes, motifs, compteurs Espagne / euros / sous le seuil de 50 €, cotes, couverture espagnole),
  * `rejets.json` (lignes écartées ou retirées, avec motif), `echantillon.json`
  * (lignes à relire, sans citation), `verification.json` (gabarit « à signer » par
  * un vérificateur qui n'a pas collecté), `durees.json` (durée de chaque étape).
@@ -31,13 +33,19 @@
  * non vérifiables sont retirées ; --ecrire exige une vérification signée dès
  * qu'une ligne est ajoutée (code 2 sinon).
  *
+ * Vérification existante (#261) : une `verification.json` signée n'est jamais
+ * remplacée par un autre contenu, et une vérification non signée garde ses lignes
+ * déjà renseignées (verdict ou note) ; sinon l'outil refuse (code 4) avant
+ * d'écrire quoi que ce soit dans le dossier de sortie.
+ *
  * Options : --echantillon N (défaut 20), --retirer <refs.txt> (références ou URL à
  * écarter), --verification <fichier> (défaut : <sortie>/verification.json),
  * --version AAAA-MM-JJ (date du relevé, défaut : aujourd'hui), --jour AAAA-MM-JJ
- * (contrôle des fiches de légalité, défaut : aujourd'hui), --sortie <dossier>,
+ * (contrôle des fiches de légalité, défaut : aujourd'hui) : dates qui existent,
+ * sinon arrêt (code 1), --sortie <dossier>,
  * --jeu <fichier> (module de données, défaut : faits-publics.data.ts).
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -58,6 +66,7 @@ import {
   spanishFirst,
   spanishWineKeys,
 } from './regles.mjs';
+import { estJour, jourValide } from './dates.mjs';
 import { couvertureEspagne } from './ventes-distinctes.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -73,8 +82,10 @@ const OUTPUT = /^((rapport|audit|echantillon|verification|rejets|durees)[^/]*|co
 export const SEUIL_ARRET = 0.25;
 export const CODE_ARRET = 3;
 export const CODE_NON_SIGNE = 2;
+/** Vérification existante qu'un passage remplacerait en perdant une signature ou des verdicts (#261). */
+export const CODE_REFUS_VERIFICATION = 4;
 
-function args(argv) {
+export function args(argv) {
   const out = { ecrire: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -82,19 +93,25 @@ function args(argv) {
     else if (['--collecte', '--version', '--echantillon', '--retirer', '--jour', '--sortie', '--verification', '--jeu'].includes(arg)) out[arg.slice(2)] = argv[++i];
     else throw new Error(`Argument inconnu : ${arg}`);
   }
-  out.version ??= new Date().toISOString().slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(out.version)) throw new Error('--version attend AAAA-MM-JJ');
-  out.jour ??= new Date().toISOString().slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(out.jour)) throw new Error('--jour attend AAAA-MM-JJ');
+  const today = new Date().toISOString().slice(0, 10);
+  // Option donnée : date réelle exigée (#261) ; absente : aujourd'hui.
+  out.version = 'version' in out ? jourValide(out.version, '--version') : today;
+  out.jour = 'jour' in out ? jourValide(out.jour, '--jour') : today;
   out.echantillon = Number(out.echantillon ?? 20);
   if (!(Number.isInteger(out.echantillon) && out.echantillon >= 0)) throw new Error('--echantillon attend un entier');
+  for (const option of ['collecte', 'sortie', 'verification', 'jeu', 'retirer']) {
+    if (option in out && !out[option]) throw new Error(`--${option} attend un chemin`);
+  }
+  // Une écriture sans collecte (retrait de légalité) laisse des artefacts à versionner :
+  // jamais dans un dossier temporaire perdu.
+  if (out.ecrire && !out.collecte && !out.sortie) throw new Error('--ecrire sans --collecte exige --sortie (dossier versionné des artefacts, ex. donnees/collectes/AAAA-MM/retrait-<source>)');
   // Sans --sortie : le dossier du mois seulement pour une collecte ; un simple bilan
-  // (sans --collecte) va dans un dossier temporaire, jamais dans donnees/collectes
-  // (#261 : un bilan effaçait la vérification « à signer » du mois).
+  // (sans --collecte) va dans un dossier temporaire neuf (créé par `main`), jamais
+  // dans donnees/collectes (#261 : un bilan effaçait la vérification « à signer » du mois).
   if (out.sortie) out.sortie = resolve(out.sortie);
   else if (out.collecte) out.sortie = join(COLLECTES, out.version.slice(0, 7));
-  else out.sortie = join(tmpdir(), `faits-publics-bilan-${out.version}`);
-  out.verification = resolve(out.verification ?? join(out.sortie, 'verification.json'));
+  else out.sortie = null;
+  out.verification = out.verification ? resolve(out.verification) : null;
   return out;
 }
 
@@ -252,11 +269,40 @@ export function gabaritVerification(echantillon, precedent = null, version) {
   };
 }
 
-/** Signée : statut « signé », vérificateur nommé, date AAAA-MM-JJ. */
+/** Signée : statut « signé », vérificateur nommé, date AAAA-MM-JJ qui existe. */
 export function verificationSignee(verification) {
   return Boolean(
-    verification && verification.statut === 'signé' && typeof verification.verificateur === 'string' && verification.verificateur.trim() && /^\d{4}-\d{2}-\d{2}$/.test(verification.date ?? ''),
+    verification && verification.statut === 'signé' && typeof verification.verificateur === 'string' && verification.verificateur.trim() && estJour(verification.date),
   );
+}
+
+const saisie = (ligne) => (ligne?.verdict ?? null) !== null || (ligne?.note ?? null) !== null;
+
+/**
+ * Motif de refus si écrire `suivante` à la place de la vérification `precedente`
+ * en perdrait quelque chose (#261), sinon null. Une vérification signée n'est
+ * jamais remplacée par un autre contenu ; une vérification non signée garde
+ * chaque ligne déjà renseignée (verdict ou note) : la ligne doit rester dans
+ * l'échantillon, avec sa saisie (une version signée peut trancher autrement).
+ * Un gabarit « à signer » sans aucune saisie peut être régénéré.
+ */
+export function remplacementVerification(precedente, suivante) {
+  if (!precedente) return null;
+  if (verificationSignee(precedente)) {
+    if (JSON.stringify(precedente) === JSON.stringify(suivante)) return null;
+    return `elle est signée (${precedente.verificateur}, ${precedente.date}) et ne serait plus la même`;
+  }
+  const suite = new Map((suivante?.lignes ?? []).map((ligne) => [ligne.external_ref, ligne]));
+  const signee = verificationSignee(suivante);
+  const perdues = (precedente.lignes ?? []).filter((ligne) => {
+    if (!saisie(ligne)) return false;
+    const reprise = suite.get(ligne.external_ref);
+    if (!reprise) return true;
+    return !signee && ((reprise.verdict ?? null) !== (ligne.verdict ?? null) || (reprise.note ?? null) !== (ligne.note ?? null));
+  });
+  if (!perdues.length) return null;
+  const exemples = perdues.slice(0, 3).map((ligne) => ligne.external_ref).join(', ');
+  return `${perdues.length} ligne(s) déjà renseignée(s) (verdict ou note) seraient perdues (${exemples}${perdues.length > 3 ? ', …' : ''})`;
 }
 
 /**
@@ -295,6 +341,9 @@ class ArretCollecte extends Error {
 
 async function main() {
   const options = args(process.argv.slice(2));
+  const temporaire = !options.sortie;
+  if (temporaire) options.sortie = mkdtempSync(join(tmpdir(), `faits-publics-bilan-${options.version}-`));
+  options.verification ??= join(options.sortie, 'verification.json');
   const started = performance.now();
   const durees = [];
   let mark = started;
@@ -446,20 +495,26 @@ async function main() {
   };
 
   const out = options.sortie;
-  mkdirSync(out, { recursive: true });
-  if (!options.collecte && !process.argv.includes('--sortie')) console.log(`Bilan sans collecte : artefacts dans ${out}`);
   const relative = (path) => path.replace(`${root}/`, '');
+  const template = join(out, 'verification.json');
+  const precedente = readJson(template);
+  // Une vérification signée ailleurs est versionnée avec la collecte ; sinon, gabarit « à signer ».
+  const suivante = bilan.signee ? (options.verification !== template ? verification : precedente) : gabaritVerification(echantillon, precedente, version);
+  // Contrôle avant toute écriture dans le dossier : rien n'est remplacé en cas de refus (#261).
+  const refus = remplacementVerification(precedente, suivante);
+  if (refus) {
+    throw new ArretCollecte(
+      `${relative(template)} n'est pas remplacée : ${refus}. Rien n'est écrit dans ${relative(out)} ; choisir un autre --sortie, ou archiver puis retirer cette vérification.`,
+      CODE_REFUS_VERIFICATION,
+    );
+  }
+  mkdirSync(out, { recursive: true });
+  if (temporaire) console.log(`Bilan sans collecte : artefacts dans ${out}`);
   report.verification.fichier = relative(report.verification.fichier);
   writeJson(join(out, 'rapport.json'), report);
   writeJson(join(out, 'rejets.json'), rejets);
   writeJson(join(out, 'echantillon.json'), echantillon);
-  const template = join(out, 'verification.json');
-  // Une vérification signée ailleurs est versionnée avec la collecte ; sinon, gabarit « à signer ».
-  if (bilan.signee) {
-    if (options.verification !== template) writeJson(template, verification);
-  } else {
-    writeJson(template, gabaritVerification(echantillon, readJson(template), version));
-  }
+  if (suivante !== precedente) writeJson(template, suivante);
   if (dir) writeJson(join(dir, 'audit.json'), [...audit.values()]);
   const ecrireDurees = () => {
     const previous = readJson(join(out, 'durees.json'));

@@ -25,6 +25,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ErreurCollecte, fenetre } from './collecteurs/commun.mjs';
+import { jourValide } from './dates.mjs';
 import { MAX_REQUETES, chargerVerifierSource, creerHttp, hoteDe } from './collecteurs/http.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -53,8 +54,7 @@ export function args(argv) {
   const today = new Date().toISOString().slice(0, 10);
   out.mois ??= today.slice(0, 7);
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(out.mois)) throw new Error('--mois attend AAAA-MM');
-  out.jour ??= today;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(out.jour)) throw new Error('--jour attend AAAA-MM-JJ');
+  out.jour = 'jour' in out ? jourValide(out.jour, '--jour') : today;
   out.maxRequetes = Number(out.maxRequetes ?? MAX_REQUETES);
   if (!(Number.isInteger(out.maxRequetes) && out.maxRequetes > 0)) throw new Error('--max-requetes attend un entier positif');
   out.sources = out.sources ? out.sources.split(',').map((s) => s.trim()).filter(Boolean) : null;

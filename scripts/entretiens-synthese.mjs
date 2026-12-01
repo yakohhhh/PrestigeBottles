@@ -6,11 +6,16 @@
  * exige au moins 3 faits concordants venant d'au moins 2 profils différents,
  * faits contraires listés à côté. Écrit `synthese.md` dans le même dossier.
  *
+ * Date affichée : celle du dernier entretien réalisé (champ `date` des fiches),
+ * jamais celle du passage : relancer sur des fiches inchangées redonne le même
+ * fichier, octet pour octet (#261).
+ *
  * Usage : npm run entretiens:synthese [-- --dossier=<chemin>]
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { estJour } from './faits-publics/dates.mjs';
 
 export const PROFILS = ['caviste', 'collectionneur', 'vendeur-occasionnel', 'acheteur-regulier', 'professionnel-vente'];
 export const HYPOTHESES = {
@@ -63,6 +68,7 @@ export function parseFiche(nomFichier, text) {
     profil: meta.profil ?? 'inconnu',
     pays: meta.pays ?? null,
     statut: meta.statut ?? 'a-contacter',
+    date: typeof meta.date === 'string' && estJour(meta.date) ? meta.date : null,
     seuil: typeof meta.seuil_spontane_eur === 'number' ? meta.seuil_spontane_eur : null,
     preference: meta.preference_vente ?? null,
     faits: meta.statut === 'realise' ? parseFaits(text) : [],
@@ -104,9 +110,13 @@ export function synthese(fiches) {
   const preferences = {};
   for (const f of realises) if (f.preference) preferences[f.preference] = (preferences[f.preference] ?? 0) + 1;
 
+  const dates = realises.map((f) => f.date).filter(Boolean).sort();
   return {
     total: fiches.length,
     realises: realises.length,
+    /** Date du dernier entretien réalisé (AAAA-MM-JJ), null s'il n'y en a aucun de daté. */
+    dernierEntretien: dates.at(-1) ?? null,
+    realisesSansDate: realises.length - dates.length,
     statuts,
     parProfil,
     profilsManquants: PROFILS.filter((p) => parProfil[p] === 0),
@@ -123,11 +133,18 @@ const VERDICTS = {
   'non-determine': 'Non déterminée : moins de 3 faits concordants ou moins de 2 profils',
 };
 
-export function renderMarkdown(s, generatedAt) {
+/** Rendu Markdown : ne dépend que des fiches (aucune date de passage). */
+export function renderMarkdown(s) {
+  const etat = s.dernierEntretien
+    ? `état au dernier entretien réalisé, le ${s.dernierEntretien}`
+    : s.realises === 0
+      ? 'aucun entretien réalisé'
+      : "aucun entretien réalisé n'est daté";
+  const sansDate = s.dernierEntretien && s.realisesSansDate ? ` ; ${s.realisesSansDate} entretien(s) réalisé(s) sans date AAAA-MM-JJ valide dans la fiche` : '';
   const lines = [
     '# Synthèse des entretiens',
     '',
-    `> Générée par \`npm run entretiens:synthese\` le ${generatedAt}. Ne pas modifier à la main : corriger les fiches puis relancer.`,
+    `> Générée par \`npm run entretiens:synthese\` à partir des fiches (${etat}${sansDate}). Ne pas modifier à la main : corriger les fiches puis relancer.`,
     '',
     `- Fiches : **${s.total}** ; entretiens réalisés : **${s.realises}**`,
     `- Statuts : ${Object.entries(s.statuts).map(([k, v]) => `${k} ${v}`).join(' · ') || 'aucun'}`,
@@ -171,7 +188,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const dossier = resolve(arg ? arg.slice('--dossier='.length) : 'docs/dossier-referent/entretiens');
   const s = synthese(lireFiches(dossier));
   const out = join(dossier, 'synthese.md');
-  writeFileSync(out, renderMarkdown(s, new Date().toISOString().slice(0, 10)));
+  writeFileSync(out, renderMarkdown(s));
   console.log(`${s.realises} entretien(s) réalisé(s) sur ${s.total} fiche(s) → ${out}`);
   for (const [h, r] of Object.entries(s.hypotheses)) console.log(`  ${h} : ${r.verdict} (pour ${r.faits.soutient.length}, contre ${r.faits.contredit.length})`);
 }
