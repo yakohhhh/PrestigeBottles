@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { PHRASE_APPROBATION, brancheDuMois, compterVeille, corpsPr, dossierDuMois, moisDeBranche, moisDuReleve, publierCollecte, relecteursCodeowners, releveDuMois, titrePr } from './veille.mjs';
+import { PHRASE_APPROBATION, brancheDuMois, compterVeille, corpsPr, dossierDuMois, journauxPubliables, moisDeBranche, moisDuReleve, publierCollecte, relecteursCodeowners, releveDuMois, titrePr } from './veille.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const SCRIPT = join(root, 'scripts/faits-publics/veille.mjs');
@@ -211,6 +211,20 @@ test('publier : lignes retenues sans citation dans collecte/, README, hors réf�
   assert.throws(() => publierCollecte(collecteDir, dossier), /fichier de collecte inattendu/);
   writeFileSync(join(collecteDir, 'collecte.json'), JSON.stringify({ sources: { '../x': { fichiers: [] } } }));
   assert.throws(() => publierCollecte(collecteDir, dossier), /identifiant de source invalide/);
+});
+
+test('journaux requests.log : publiés seulement au format du client (date, hôte, chemin sans paramètre, statut, ms), jamais un secret', () => {
+  const dossier = mkdtempSync(join(tmpdir(), 'veille-journaux-'));
+  for (const id of ['auctionet', 'vinmonopolet', 'bonhams']) mkdirSync(join(dossier, id), { recursive: true });
+  // Lignes réelles du client (`consigner` de collecteurs/http.mjs) : paramètres d'URL retirés.
+  writeFileSync(join(dossier, 'auctionet', 'requests.log'), '2026-12-01T02:31:04.512Z\tauctionet.com\t/robots.txt\t200\t182\n2026-12-01T02:31:06.701Z\tauctionet.com\t/en/search/170-wine-port-spirits\t200\t911\n');
+  writeFileSync(join(dossier, 'vinmonopolet', 'requests.log'), '2026-12-01T02:40:00.000Z\twww.vinmonopolet.no\t/vmpws/v2/vmp/products/search\terreur\t30001\n');
+  assert.deepEqual(journauxPubliables(dossier), [join(dossier, 'auctionet', 'requests.log'), join(dossier, 'vinmonopolet', 'requests.log')]);
+  writeFileSync(join(dossier, 'bonhams', 'requests.log'), '2026-12-01T02:41:00.000Z\tbonhams.com\t/results/?sessionid=abc\t200\t12\n');
+  assert.throws(() => journauxPubliables(dossier), /bonhams\/requests\.log, ligne 1 : format inattendu/);
+  writeFileSync(join(dossier, 'bonhams', 'requests.log'), '2026-12-01T02:41:00.000Z\tbonhams.com\t/api/token/abc\t200\t12\n');
+  assert.throws(() => journauxPubliables(dossier), /donnée sensible/);
+  assert.deepEqual(journauxPubliables(join(dossier, 'absent')), []);
 });
 
 test('le workflow collecte le 1er du mois et à la demande, et écrit sur poussée d’une vérification', () => {

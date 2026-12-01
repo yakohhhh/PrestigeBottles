@@ -234,9 +234,27 @@ test('chaque dossier versionné de donnees/collectes a ses artefacts, sans citat
   const base = join(root, 'donnees/collectes');
   const months = readdirSync(base).filter((name) => /^\d{4}-\d{2}$/.test(name));
   assert.ok(months.includes('2026-11'));
+  // Dossiers d'une veille mensuelle (`veille.mjs publier`, listés dans son collecte.json) : un par source
+  // (README, hors référentiel, journal des requêtes) et `collecte/` (lignes retenues), jamais de citation.
+  const veille = new Map(
+    months
+      .filter((month) => existsSync(join(base, month, 'collecte.json')))
+      .map((month) => [month, new Set([...Object.keys(JSON.parse(readFileSync(join(base, month, 'collecte.json'), 'utf8')).sources ?? {}), 'collecte'])]),
+  );
+  for (const [month, dossiers] of veille) {
+    for (const dossier of dossiers) {
+      if (!existsSync(join(base, month, dossier))) continue;
+      const fichiers = readdirSync(join(base, month, dossier));
+      const attendus = dossier === 'collecte' ? ['retenues.json'] : ['README.md', 'hors-referentiel.json', 'requests.log'];
+      assert.deepEqual(fichiers.filter((nom) => !attendus.includes(nom)), [], `${month}/${dossier} : fichiers inattendus`);
+      if (dossier === 'collecte') assert.doesNotMatch(readFileSync(join(base, month, dossier, 'retenues.json'), 'utf8'), /"evidence"/, `${month}/collecte : sans citation`);
+    }
+  }
   // Sous-dossier d'un mois : passage de l'outil hors collecte (retrait de légalité, ex. 2026-11/retrait-waddingtons).
   const nested = months.flatMap((month) =>
-    readdirSync(join(base, month), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => `${month}/${entry.name}`),
+    readdirSync(join(base, month), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && !veille.get(month)?.has(entry.name))
+      .map((entry) => `${month}/${entry.name}`),
   );
   assert.ok(nested.includes('2026-11/retrait-waddingtons'));
   for (const month of [...months, ...nested]) {

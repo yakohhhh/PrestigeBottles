@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FAITS_PUBLICS, FAITS_PUBLICS_VERSION } from '../market-data/faits-publics.data';
@@ -15,7 +15,9 @@ import { checkAuthenticity, type AuthenticityFlag } from './authenticity';
  * - chaque vin du référentiel, sous son nom et chacun de ses alias, en 2015
  *   lu à la date du jeu, et en NV quand le référentiel l'autorise.
  * Les nombres sont publiés dans docs/donnees-faits-publics.md (bloc
- * « fausses-alertes ») : ce test échoue s'ils ne correspondent plus.
+ * « fausses-alertes ») : ce test échoue s'ils ne correspondent plus. Après une
+ * écriture du jeu, `MAJ_RAPPORTS=1 npx vitest run backend/src/market/authenticity-corpus.spec.ts`
+ * régénère le bloc (job `ecrire` de la veille mensuelle), puis le vérifie.
  */
 const COLOR: Record<ReferentielWine['wineType'], WineColor> = {
   vin_rouge: 'Rouge',
@@ -94,8 +96,14 @@ describe('taux de fausses alertes du contrôle de cohérence (#73)', () => {
       `- vins du référentiel sous leur nom et chacun de leurs alias, en 2015 et en NV quand il est autorisé ` +
         `(${referentiel.length} cas) : ${alerting(referentiel).length} alerte (${pct(alerting(referentiel).length, referentiel.length)}).`,
     ];
-    const doc = readFileSync(resolve(__dirname, '../../../docs/donnees-faits-publics.md'), 'utf8');
-    const block = doc.match(/<!-- fausses-alertes:debut[^\n]*-->\n\n([\s\S]*?)\n\n<!-- fausses-alertes:fin -->/)?.[1];
+    const path = resolve(__dirname, '../../../docs/donnees-faits-publics.md');
+    const pattern = /(<!-- fausses-alertes:debut[^\n]*-->\n\n)([\s\S]*?)(\n\n<!-- fausses-alertes:fin -->)/;
+    if (process.env.MAJ_RAPPORTS === '1') {
+      const current = readFileSync(path, 'utf8');
+      expect(current).toMatch(pattern);
+      writeFileSync(path, current.replace(pattern, (_match, debut: string, _bloc: string, fin: string) => `${debut}${lines.join('\n')}${fin}`));
+    }
+    const block = readFileSync(path, 'utf8').match(pattern)?.[2];
     expect(block, `bloc attendu :\n${lines.join('\n')}`).toBe(lines.join('\n'));
   });
 });
