@@ -16,12 +16,15 @@
  * achetable, jour du relevé = `observed_at`, `lot_number` = numéro de produit
  * (stabilité de `external_ref` quand un même vin existe sous plusieurs codes).
  * Rapprochement exact (nom, alias) après retrait du millésime final et de
- * l'abréviation « Bod. » du site ; les produits espagnols non rattachés vont
- * dans `horsReferentiel`.
+ * l'abréviation « Bod. » du site ; un nom plus précis qu'un vin du référentiel
+ * (« Ch. Latour à Pomerol », « Ch. Haut-Brion Blanc », « Brunello di
+ * Montalcino Riserva ») n'est jamais rattaché à ce vin. Les produits non
+ * rattachés vont dans `horsReferentiel` s'ils sont espagnols ou si un vin du
+ * référentiel en est proche (`rapprochement_refuse` : vin et mots en plus).
  */
 import { eur75, minEur75 } from '../regles.mjs';
-import { ErreurCollecte, externalRef, formatDepuisLibelle, prixParBouteille } from './commun.mjs';
-import { creerRapprochement } from './munich-wine-company.mjs';
+import { ErreurCollecte, externalRef, formatDepuisLibelle, motifRapprochementRefuse, prixParBouteille } from './commun.mjs';
+import { creerRapprochementDetaille } from './munich-wine-company.mjs';
 
 export const source = {
   id: 'vinmonopolet',
@@ -74,7 +77,7 @@ export async function collecter(ctx) {
   const lignes = [];
   const horsReferentiel = [];
   const vus = new Set();
-  const rapprocher = creerRapprochement(referentiel);
+  const rapprocher = creerRapprochementDetaille(referentiel);
   const parNom = new Map(referentiel.map((v) => [v.name, v]));
   let plafond = false;
 
@@ -107,8 +110,8 @@ export async function collecter(ctx) {
 function traiterProduit({ produit, jusqu, rapprocher, parNom, compter, lignes, horsReferentiel }) {
   const espagnol = String(produit.main_country?.code ?? '').toLowerCase() === 'spania';
   const { libelle, vintage: lu } = decomposerNom(produit.name);
-  const vin = rapprocher(libelle);
-  if (!vin && !espagnol) {
+  const { vin, proche } = rapprocher(libelle);
+  if (!vin && !espagnol && !proche) {
     compter('hors référentiel (autres)');
     return;
   }
@@ -170,7 +173,7 @@ function traiterProduit({ produit, jusqu, rapprocher, parNom, compter, lignes, h
     compter('appariés');
   } else {
     const complete = { wine_name: libelle, producer: '', producer_publie: '', appellation_publiee: produit.sub_District?.name ?? produit.district?.name ?? '', ...base };
-    horsReferentiel.push({ ...complete, external_ref: externalRef(complete) });
-    compter('hors référentiel (espagnols)');
+    horsReferentiel.push({ ...complete, ...(proche ? { rapprochement_refuse: motifRapprochementRefuse(proche) } : {}), external_ref: externalRef(complete) });
+    compter(espagnol ? 'hors référentiel (espagnols)' : 'hors référentiel (libellé plus précis qu’un vin du référentiel)');
   }
 }

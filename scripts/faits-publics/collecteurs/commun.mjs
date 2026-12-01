@@ -4,6 +4,7 @@
  * prix par bouteille, fenêtre de relevé et référence externe. Fonctions pures,
  * sans réseau ni disque.
  */
+import { WINE_DESCRIPTOR_WORDS, WINE_NAME_STOP_WORDS, WINE_VARIANT_WORDS } from '../../../backend/src/market/wine-name.ts';
 import { FORMAT_ML, slug } from '../regles.mjs';
 
 /** Erreur d'un collecteur : il refuse plutôt que de deviner (`details` : contexte lisible, sans donnée personnelle). */
@@ -58,6 +59,78 @@ export function indexerReferentiel(referentiel) {
   };
   return { chercher, ambigus: [...ambigus].sort(), taille: index.size };
 }
+
+/** Couleur d'un vin du référentiel, dans les langues des catalogues lus. */
+const COULEURS = {
+  vin_rouge: ['rouge', 'red', 'tinto', 'rosso', 'rot'],
+  vin_blanc: ['blanc', 'white', 'blanco', 'blanca', 'bianco', 'weiss'],
+  vin_rose: ['rose', 'rosado', 'rosato'],
+};
+
+/**
+ * Qualificatifs qui désignent un AUTRE vin de la même propriété : couleur,
+ * second ou troisième vin, sélection, mention d'élevage (mots de variante du
+ * backend, `WINE_VARIANT_WORDS`, plus les formes italiennes, allemandes et
+ * anglaises des catalogues). Jamais avalés par un rapprochement : seul le vin
+ * lui-même les explique (son nom, ses alias, sa couleur, sa mention de
+ * vieillissement). « Ch. Haut-Brion Blanc » n'est pas Château Haut-Brion,
+ * « Brunello di Montalcino Riserva » n'est pas le Brunello, « La Grande Dame
+ * Rosé » n'est pas La Grande Dame.
+ */
+export const QUALIFICATIFS = new Set([
+  ...WINE_VARIANT_WORDS,
+  ...Object.values(COULEURS).flat(),
+  'blanche',
+  'riserva',
+  'seleccion',
+  'selection',
+  'segundo',
+  'zweitwein',
+  'drittwein',
+]);
+
+const motsDe = (valeur) => normaliserNom(valeur).split(' ').filter(Boolean);
+const MOT_MILLESIME = /^(1[89]|20)\d\d$/;
+/**
+ * Mots génériques : mots vides, mentions de type, de classement ou de format du
+ * backend (`wine-name.ts`), « 1er » (= « premier »), et les mots de titre et de
+ * liaison allemands et italiens des catalogues (« Zweitwein von Ch. Lafite »).
+ */
+const GENERIQUES = new Set([...WINE_NAME_STOP_WORDS, ...WINE_DESCRIPTOR_WORDS, '1er', 'von', 'tenuta', 'weingut']);
+
+/**
+ * Mots qu'un vin du référentiel explique dans un libellé publié, au-delà de la
+ * clé reconnue : `propres` (mots de son nom et de ses alias, sa couleur, sa
+ * mention de vieillissement, « vv » d'une cuvée « vieilles vignes », et
+ * « zweitwein » si `secondVin`) peuvent être des qualificatifs ;
+ * `generiques` (mots vides et mentions génériques, mots de son producteur, de
+ * son appellation et de son classement) jamais.
+ */
+export function motsExpliques(vin, { secondVin = false } = {}) {
+  const propres = new Set([
+    ...motsDe(vin.name),
+    ...(vin.aliases ?? []).flatMap(motsDe),
+    ...(COULEURS[vin.wineType] ?? []),
+    ...motsDe(String(vin.agingMention ?? '').replace(/_/g, ' ')),
+  ]);
+  if (propres.has('vieilles') && propres.has('vignes')) propres.add('vv');
+  if (propres.has('reserva')) propres.add('rva');
+  if (secondVin) propres.add('zweitwein');
+  const generiques = new Set([...GENERIQUES, ...motsDe(vin.producer), ...motsDe(vin.appellation ?? ''), ...motsDe(vin.classification ?? '')]);
+  return { propres, generiques };
+}
+
+/**
+ * Mots d'un libellé que le vin n'explique pas (voir `motsExpliques`) : vide,
+ * le libellé désigne bien ce vin ; sinon il est plus précis (« blanc »,
+ * « riserva », « le clarence », « à pomerol ») et le rapprochement est refusé.
+ */
+export function motsNonExpliques(mots, expliques) {
+  return mots.filter((mot) => !(expliques.propres.has(mot) || MOT_MILLESIME.test(mot) || (!QUALIFICATIFS.has(mot) && expliques.generiques.has(mot))));
+}
+
+/** Motif d'un rapprochement refusé (`hors-referentiel.json`, champ `rapprochement_refuse`) : vin le plus proche et mots qu'il n'explique pas. */
+export const motifRapprochementRefuse = (proche) => `libellé plus précis que « ${proche.name} » (mots en plus : « ${proche.mots} ») : rapprochement refusé`;
 
 const LIBELLES_FORMAT = [
   [/^(demi[- ]?bouteille|half[- ]?bottle|half|media botella|media|37[,.]?5 ?cl|375 ?ml|0[,.]375 ?l)$/, 'demi-bouteille'],

@@ -3,7 +3,9 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { REFERENTIEL_WINES } from '../../../backend/src/market-data/referentiel.data.ts';
 import { ErreurCollecte } from './commun.mjs';
+import { creerRapprochementDetaille } from './munich-wine-company.mjs';
 import { collecter, decomposerNom, producteursOrdonnes, source, urlRecherche } from './vinmonopolet.mjs';
 
 const ici = dirname(fileURLToPath(import.meta.url));
@@ -138,4 +140,87 @@ test('noms du site : millésime final, abréviation « Bod. » ; producteurs esp
   assert.deepEqual(decomposerNom('Vega-Sicilia Unico Reserva Especial'), { libelle: 'Vega-Sicilia Unico Reserva Especial', vintage: null });
   assert.deepEqual(decomposerNom('La Roja Alta'), { libelle: 'La Roja Alta', vintage: null });
   assert.deepEqual(producteursOrdonnes(REFERENTIEL), ['Vega Sicilia', 'Bodegas y Viñedos Alión', 'La Rioja Alta', 'Bodegas Aalto', 'Château Latour']);
+});
+
+/**
+ * Noms de produits publiés par Vinmonopolet et relevés par la veille du 2026-12-01
+ * (PR #291) : 25 lignes avaient été rattachées à un autre vin du référentiel, parce
+ * que la clé ouvrait le nom et que les mots suivants étaient avalés. Référentiel
+ * réel du projet.
+ */
+const MAL_RATTACHES = [
+  ['Ch. Latour à Pomerol 2014', 'Château Latour', 'pomerol'],
+  ['Ch. Latour à Pomerol 2019', 'Château Latour', 'pomerol'],
+  ['Ch. Latour à Pomerol 2021', 'Château Latour', 'pomerol'],
+  ['Ch. Latour à Pomerol 2022', 'Château Latour', 'pomerol'],
+  ['Ch. Haut-Brion Blanc 2023', 'Château Haut-Brion', 'blanc'],
+  ['Ch. Haut Brion Le Clarence 2018', 'Château Haut-Brion', 'clarence'],
+  ['Ch. La Mission Haut-Brion Blanc 2019', 'Château La Mission Haut-Brion', 'blanc'],
+  ['Ch. La Mission Haut-Brion Blanc 2020', 'Château La Mission Haut-Brion', 'blanc'],
+  ['Ch. La Mission Haut-Brion Blanc 2022', 'Château La Mission Haut-Brion', 'blanc'],
+  ['Ch. La Mission Haut-Brion Blanc 2023', 'Château La Mission Haut-Brion', 'blanc'],
+  ['Ch. La Mission Haut-Brion Blanc 2023', 'Château La Mission Haut-Brion', 'blanc'],
+  ["Ch. Mouton Rothschild Aile d'Argent 2021", 'Château Mouton Rothschild', 'aile argent'],
+  ['Biondi-Santi Brunello di Montalcino Riserva 1983', 'Biondi-Santi Brunello di Montalcino', 'riserva'],
+  ['Biondi-Santi Brunello di Montalcino Riserva 2018', 'Biondi-Santi Brunello di Montalcino', 'riserva'],
+  ['Biondi-Santi Brunello di Montalcino Riserva 2019', 'Biondi-Santi Brunello di Montalcino', 'riserva'],
+  ['Gaja Barbaresco Sori San Lorenzo 2020', 'Gaja Barbaresco', 'sori san lorenzo'],
+  ['Veuve Clicquot La Grande Dame Rosé 2012', 'Veuve Clicquot La Grande Dame', 'rose'],
+  ['Veuve Clicquot La Grande Dame Rosé 2015', 'Veuve Clicquot La Grande Dame', 'rose'],
+  ['Bollinger la Grande Année Rosé Brut 2015', 'Bollinger La Grande Année', 'rose'],
+  ['Clos de l Obac Miserere Priorat 2013', "Clos de l'Obac", 'miserere'],
+  ["Clos de l'Obac Miserere Priorat 2014", "Clos de l'Obac", 'miserere'],
+  ['Clos Mogador Priorat Gratallops Manyetes 2022', 'Clos Mogador', 'gratallops manyetes'],
+  ['Hacienda Monasterio Reserva Especial 2018', 'Hacienda Monasterio Reserva', 'especial'],
+  ['Pago de Carraovejas Anejón 2021', 'Pago de Carraovejas', 'anejon'],
+  ['Lopez de Heredia Vina Tondonia Gran Reserva Blanco 2004', 'López de Heredia Viña Tondonia Gran Reserva', 'blanco'],
+];
+
+test('rapprochement exact sur les noms réels de la veille 2026-12 : 25 produits plus précis qu’un vin du référentiel refusés', () => {
+  assert.equal(MAL_RATTACHES.length, 25);
+  const rapprocher = creerRapprochementDetaille(REFERENTIEL_WINES);
+  for (const [nom, procheAttendu, mots] of MAL_RATTACHES) {
+    const { vin, proche } = rapprocher(decomposerNom(nom).libelle);
+    assert.equal(vin, null, `${nom} : jamais ${vin?.name}`);
+    assert.deepEqual([proche?.name, proche?.mots], [procheAttendu, mots], nom);
+  }
+  // Même relevé : les mots en plus que le vin explique (sa couleur, son appellation, « Brut »,
+  // « Grand Vin », son classement, « VV » d'une cuvée vieilles vignes, sa mention) gardent le rattachement.
+  const exacts = [
+    ['Ch. Haut-Brion Rouge 2019', 'Château Haut-Brion'],
+    ['Ch. Haut Brion 2016', 'Château Haut-Brion'],
+    ['Ch. La Mission Haut Brion 2009', 'Château La Mission Haut-Brion'],
+    ['Ch. Latour Grand Vin 2016', 'Château Latour'],
+    ["Ch. d'Yquem Sauternes 2021", "Château d'Yquem"],
+    ['Clos Mogador Priorat 2022', 'Clos Mogador'],
+    ['Macán Rioja 2021', 'Macán'],
+    ['Bollinger la Grande Année Brut 2015', 'Bollinger La Grande Année'],
+    ['Billecart-Salmon Cuvée Nicolas François Billecart Brut 2012', 'Billecart-Salmon Cuvée Nicolas François'],
+    ['Dom. Ponsot Clos de la Roche VV Grand Cru 2023', 'Domaine Ponsot Clos de la Roche Vieilles Vignes'],
+    ['Ponsot Clos de la Roche Vieilles Vignes Grand Cru 2017', 'Domaine Ponsot Clos de la Roche Vieilles Vignes'],
+    ['Guigal Ermitage Ex Voto Rouge 2017', 'Guigal Ermitage Ex-Voto'],
+    ['Lopez de Heredia Vina Tondonia Gran Reserva Tinto 2004', 'López de Heredia Viña Tondonia Gran Reserva'],
+    ['Lopez de Heredia Vina Bosconia Gran Reserva Tinto 2001', 'López de Heredia Viña Bosconia Gran Reserva'],
+    ['Champagne Salon Le Mesnil 2012', 'Salon Blanc de Blancs Le Mesnil'],
+    ['Taittinger Comtes de Champagne Blanc de Blancs Brut 2012', 'Taittinger Comtes de Champagne Blanc de Blancs'],
+    ['Krug Grande Cuvée Brut', 'Krug Grande Cuvée'],
+    ['Rioja Alta Gran Reserva 904 2016', 'La Rioja Alta Gran Reserva 904'],
+    ['Hacienda Monasterio Reserva 2019', 'Hacienda Monasterio Reserva'],
+    ['Pavillon Rouge du Ch. Margaux 2005', 'Pavillon Rouge du Château Margaux'],
+  ];
+  for (const [nom, attendu] of exacts) assert.equal(rapprocher(decomposerNom(nom).libelle).vin?.name, attendu, nom);
+  // La mention « Reserva » d'un vin qui n'en porte pas au référentiel (#196) n'est jamais avalée.
+  assert.equal(rapprocher('Marques de Riscal Baron de Chirel Reserva').vin, null);
+});
+
+test('produit plus précis qu’un vin du référentiel : hors référentiel avec le vin refusé, même hors d’Espagne', async () => {
+  const produit = (code, name, pays) => ({ code, name, url: `/p/${code}`, status: 'aktiv', buyable: true, expired: false, price: { value: 1200, formattedValue: 'Kr 1 200,00' }, volume: { value: 75, formattedValue: '75 cl' }, main_country: { code: pays.toLowerCase(), name: pays } });
+  const reponse = JSON.stringify({ pagination: { currentPage: 0, pageSize: 24, totalPages: 1, totalResults: 3 }, products: [produit('17458201', 'Ch. Latour à Pomerol 2021', 'Frankrike'), produit('19668901', 'Ch. Latour Grand Vin 2016', 'Frankrike'), produit('20000001', 'Ch. Talbot 2019', 'Frankrike')] });
+  const r = await collecter(ctx(fauxHttp((url) => (requete(url) === 'Château Latour' ? reponse : url.includes('/vmpws/') ? VIDE : undefined))));
+  assert.deepEqual(r.lignes.map((l) => `${l.lot_number}:${l.wine_name}`), ['19668901:Château Latour']);
+  assert.deepEqual(r.horsReferentiel.map((h) => h.lot_number), ['17458201'], 'aucun vin proche de « Ch. Talbot » : ni ligne ni hors référentiel');
+  assert.equal(r.horsReferentiel[0].wine_name, 'Ch. Latour à Pomerol');
+  assert.equal(r.horsReferentiel[0].producer, '');
+  assert.match(r.horsReferentiel[0].rapprochement_refuse, /« Château Latour » \(mots en plus : « pomerol »\)/);
+  assert.match(r.notes.at(-1), /"hors référentiel \(libellé plus précis qu’un vin du référentiel\)":1/);
 });

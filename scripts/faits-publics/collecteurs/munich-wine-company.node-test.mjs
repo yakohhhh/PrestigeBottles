@@ -11,13 +11,13 @@ const fixture = (nom) => readFileSync(join(ici, '__fixtures__/munich-wine-compan
 
 /** Référentiel réduit (noms, alias et producteurs exacts du référentiel du projet). */
 const REFERENTIEL = [
-  { producer: 'Vega Sicilia', name: 'Vega Sicilia Único', country: 'ES', wineType: 'vin_rouge', aliases: ['Vega Sicilia Unico', 'Unico'] },
+  { producer: 'Vega Sicilia', name: 'Vega Sicilia Único', appellation: 'Ribera del Duero', agingMention: null, country: 'ES', wineType: 'vin_rouge', aliases: ['Vega Sicilia Unico', 'Unico'] },
   { producer: 'Vega Sicilia', name: 'Vega Sicilia Único Reserva Especial', country: 'ES', wineType: 'vin_rouge', aliases: ['Unico Reserva Especial'], nvAllowed: true },
   { producer: 'La Rioja Alta', name: 'La Rioja Alta Gran Reserva 904', country: 'ES', wineType: 'vin_rouge', aliases: ['Gran Reserva 904', 'La Rioja Alta 904'] },
   { producer: 'CVNE', name: 'CVNE Imperial Gran Reserva', country: 'ES', wineType: 'vin_rouge', aliases: ['Imperial Gran Reserva'] },
-  { producer: 'Château Lafite Rothschild', name: 'Château Lafite Rothschild', country: 'FR', wineType: 'vin_rouge', aliases: ['Lafite Rothschild', 'Château Lafite'] },
+  { producer: 'Château Lafite Rothschild', name: 'Château Lafite Rothschild', appellation: 'Pauillac', classification: 'Premier Grand Cru Classé en 1855', country: 'FR', wineType: 'vin_rouge', aliases: ['Lafite Rothschild', 'Château Lafite'] },
   { producer: 'Château Lafite Rothschild', name: 'Carruades de Lafite', country: 'FR', wineType: 'vin_rouge', aliases: ['Carruades de Lafite Rothschild'] },
-  { producer: 'Château Latour', name: 'Château Latour', country: 'FR', wineType: 'vin_rouge', aliases: ['Latour'] },
+  { producer: 'Château Latour', name: 'Château Latour', appellation: 'Pauillac', classification: 'Premier Grand Cru Classé en 1855', country: 'FR', wineType: 'vin_rouge', aliases: ['Latour'] },
   { producer: 'Château Cheval Blanc', name: 'Château Cheval Blanc', country: 'FR', wineType: 'vin_rouge', aliases: ['Cheval Blanc'] },
   { producer: 'Château La Conseillante', name: 'Château La Conseillante', country: 'FR', wineType: 'vin_rouge', aliases: ['La Conseillante'] },
   { producer: 'Domaine Louis Latour', name: 'Louis Latour Corton-Charlemagne', country: 'FR', wineType: 'vin_blanc', aliases: ['Latour Corton-Charlemagne'] },
@@ -65,17 +65,23 @@ test('collecte : lots vendus de la vente close, prix marteau par bouteille, frai
   assert.deepEqual(http.appels, [URL_API_VENTES, URL_VENTE], 'API des dates puis page de la vente, rien d’autre');
   assert.equal(r.pagesLues, 2);
   const parLot = Object.fromEntries(r.lignes.map((l) => [l.lot_number, l]));
-  // Vega Sicilia Único : « Unico Gran Reserva » → alias exact « Vega Sicilia Unico » en tête du libellé
-  assert.equal(parLot['1090'].wine_name, 'Vega Sicilia Único');
-  assert.equal(parLot['1090'].producer, 'Vega Sicilia');
-  assert.equal(parLot['1090'].price, 420);
-  assert.equal(parLot['1090'].lot_quantity, 1);
-  assert.equal(parLot['1094'].price, 450, '1 350 € ÷ 3 bouteilles');
-  assert.equal(parLot['1094'].lot_quantity, 3);
+  const horsRef = Object.fromEntries(r.horsReferentiel.map((l) => [l.lot_number, l]));
+  // « Vega Sicilia » + « Unico Gran Reserva » : la mention « Gran Reserva » n'est pas celle de Vega Sicilia Único
+  // au référentiel (aucune, #196) → jamais rattaché à Único, hors référentiel avec le vin le plus proche.
+  for (const numero of ['1090', '1092', '1094']) {
+    assert.equal(parLot[numero], undefined, numero);
+    assert.equal(horsRef[numero].wine_name, 'Vega Sicilia Unico Gran Reserva');
+    assert.match(horsRef[numero].rapprochement_refuse, /« Vega Sicilia Único » \(mots en plus : « gran reserva »\)/);
+  }
+  assert.equal(horsRef['1090'].price, 420);
+  assert.equal(horsRef['1090'].lot_quantity, 1);
+  assert.equal(horsRef['1094'].price, 450, '1 350 € ÷ 3 bouteilles');
+  assert.equal(horsRef['1094'].lot_quantity, 3);
   assert.equal(parLot['1103'].wine_name, 'La Rioja Alta Gran Reserva 904');
   assert.equal(parLot['1103'].vintage, '2007');
   assert.equal(r.lignes[0].country, 'DE');
-  assert.ok(r.lignes.slice(0, 4).every((l) => REFERENTIEL.find((v) => v.name === l.wine_name).country === 'ES'), 'vins espagnols en tête');
+  assert.equal(r.lignes[0].lot_number, '1103', 'vins espagnols en tête');
+  assert.equal(parLot['7'].wine_name, 'Carruades de Lafite', '« Zweitwein von Ch. Lafite » : second vin de son producteur');
   for (const l of r.lignes) {
     assert.equal(l.kind, 'enchere_marteau');
     assert.equal(l.currency, 'EUR');
@@ -109,10 +115,10 @@ test('collecte : lots vendus de la vente close, prix marteau par bouteille, frai
   assert.equal(parLot['1438'], undefined, 'deux contenances dans le lot');
   assert.equal(parLot['1181'], undefined, 'millésimes multiples');
   assert.ok(!r.lignes.some((l) => l.wine_name === 'Château Latour'), '« Pauillac de Latour » n’est pas Château Latour');
-  // hors référentiel : espagnols seulement, avec producteur et appellation publiés
-  assert.equal(r.horsReferentiel.length, 1);
-  const cvne = r.horsReferentiel[0];
-  assert.equal(cvne.lot_number, '1101');
+  // hors référentiel : espagnols, avec producteur et appellation publiés (et Único « Gran Reserva » ci-dessus)
+  assert.deepEqual(r.horsReferentiel.map((l) => l.lot_number).sort(), ['1090', '1092', '1094', '1101']);
+  const cvne = horsRef['1101'];
+  assert.equal(cvne.rapprochement_refuse, undefined, 'aucun vin du référentiel n’ouvre « CVNE Vina Real Gran Reserva »');
   assert.equal(cvne.producer_publie, 'CVNE');
   assert.equal(cvne.appellation_publiee, 'Rioja');
   assert.equal(cvne.price, 80, '240 € ÷ 3');
@@ -176,10 +182,12 @@ test('extraction : tableau des lots embarqué, quantités, formats', () => {
 
 test('rapprochement : exact ou clé exacte en tête/queue du libellé, jamais approché', () => {
   const rapprocher = creerRapprochement(REFERENTIEL);
-  assert.equal(rapprocher('Vega Sicilia Unico Gran Reserva').name, 'Vega Sicilia Único');
+  assert.equal(rapprocher('Vega Sicilia Unico Gran Reserva'), null, 'mention « Gran Reserva » absente du vin au référentiel (#196) : jamais avalée');
+  assert.equal(rapprocher('Vega Sicilia Unico 2010 Ribera del Duero').name, 'Vega Sicilia Único', 'millésime et mots génériques : même vin');
   assert.equal(rapprocher('Vega Sicilia Unico Reserva Especial').name, 'Vega Sicilia Único Reserva Especial', 'la clé la plus longue gagne');
   assert.equal(rapprocher('La Rioja Alta Gran Reserva 904').name, 'La Rioja Alta Gran Reserva 904');
-  assert.equal(rapprocher('Ch. Lafite Rothschild Pauillac 1er Cru Classe').name, 'Château Lafite Rothschild');
+  assert.equal(rapprocher('Ch. Lafite Rothschild Pauillac 1er Cru Classe').name, 'Château Lafite Rothschild', 'appellation et classement du vin');
+  assert.equal(rapprocher('Ch. Lafite Rothschild Pomerol'), null, 'appellation d’un autre vin');
   assert.equal(rapprocher('Carruades de Lafite Zweitwein von Ch. Lafite').name, 'Carruades de Lafite');
   assert.equal(rapprocher('Ch. Latour Pauillac 1er Cru Classe').name, 'Château Latour', '« Ch. » = « Château » : producteur complet présent');
   assert.equal(rapprocher('Pauillac de Latour Drittwein von Ch. Latour'), null, 'troisième vin : pas Château Latour');
@@ -190,9 +198,13 @@ test('rapprochement : exact ou clé exacte en tête/queue du libellé, jamais ap
   assert.equal(rapprocher('Roederer Cristal').name, 'Louis Roederer Cristal', 'mot sauté = mot du producteur');
   assert.equal(rapprocher('Cristal').name, 'Louis Roederer Cristal', 'alias exact du référentiel, comme « Unico »');
   assert.equal(rapprocher('Cristal Brut Champagne'), null, 'clé d’un mot en tête d’un libellé plus long : jamais sans son producteur complet');
+  assert.equal(rapprocher('Louis Roederer Cristal Brut').name, 'Louis Roederer Cristal');
+  assert.equal(rapprocher('Louis Roederer Cristal Rosé'), null, 'couleur d’un autre vin : qualificatif jamais avalé');
+  assert.equal(rapprocher('Sassicaia Zweitwein', 'Tenuta San Guido Sassicaia Zweitwein'), null, '« Zweitwein » seulement pour un second vin de son producteur');
   assert.equal(rapprocher('CVNE Vina Real Gran Reserva'), null);
   assert.equal(rapprocher('Unico').name, 'Vega Sicilia Único', 'alias exact du référentiel');
-  assert.equal(rapprocher('Unico Gran Reserva', 'Bodegas Vega Sicilia, Unico Gran Reserva').name, 'Vega Sicilia Único', 'contexte : producteur dans un autre segment');
-  assert.equal(rapprocher('Unico Gran Reserva'), null, 'sans le producteur : refusé');
+  assert.equal(rapprocher('Unico 1990', 'Bodegas Vega Sicilia, Unico 1990').name, 'Vega Sicilia Único', 'contexte : producteur dans un autre segment');
+  assert.equal(rapprocher('Unico 1990'), null, 'sans le producteur : refusé');
+  assert.equal(rapprocher('Unico Gran Reserva', 'Bodegas Vega Sicilia, Unico Gran Reserva'), null, 'producteur présent, mention étrangère au vin : refusé');
   assert.equal(rapprocher(''), null);
 });

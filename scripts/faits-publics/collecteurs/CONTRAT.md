@@ -31,8 +31,10 @@ export async function collecter(ctx) { … }
 référentiel**, vintage, kind, price par bouteille du format, currency, format, lot_quantity, buyer_premium_pct,
 buyer_premium_vat_pct, observed_at, country du lieu de vente, venue, sale_name, lot_number, url de la page
 publique, license, source_title, source_published_at, evidence ≤ 15 mots copiés de la page, notes,
-external_ref `maison:date:lot:slug-vin:millesime:format`). `horsReferentiel` : même format + `producer_publie`,
-`appellation_publiee` (vins vus mais absents du référentiel, surtout espagnols).
+external_ref `maison:date:lot:slug-vin:millesime:format`, `a_valider: true` si un élément du prix reste à valider,
+comme un taux de frais maximal et non celui de la maison : le tri écarte alors la ligne). `horsReferentiel` : même
+format + `producer_publie`, `appellation_publiee` (vins vus mais absents du référentiel, surtout espagnols) et, quand
+un vin du référentiel en est proche mais que le libellé est plus précis, `rapprochement_refuse` (vin et mots en plus).
 
 ## Client `http` (runner)
 
@@ -48,6 +50,8 @@ http.requetes                      // nombre de requêtes faites
 Un collecteur refuse (lève `ErreurCollecte`) plutôt que de deviner : pas de prix sans « vendu / sold /
 adjugé » explicite, pas de ligne sans URL publique lue. Le rapprochement au référentiel : nom exact ou alias
 exact après normalisation (`normaliserNom` du module `commun.mjs` : minuscules, sans accents, sans ponctuation,
-espaces réduits) ; jamais approché. Tests : `scripts/faits-publics/collecteurs/<id>.node-test.mjs` sur des
+espaces réduits) ; jamais approché. Une clé en tête d'un libellé plus long (`creerRapprochementDetaille`) n'est
+retenue que si chaque mot en plus est expliqué par ce vin (`motsExpliques`) : un qualificatif d'un autre vin
+(`QUALIFICATIFS` : couleur, second vin, sélection, mention d'élevage) ou un nom de cuvée inconnu fait refuser. Tests : `scripts/faits-publics/collecteurs/<id>.node-test.mjs` sur des
 fixtures (`__fixtures__/<id>/…`, extraits HTML/JSON/PDF-texte réels, anonymisés, ≤ 100 Ko chacun) avec un
 `http` simulé : aucun test ne touche le réseau.
