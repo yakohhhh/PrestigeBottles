@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { renderCoverage, renderDataModule } from './mettre-a-jour.mjs';
-import { externalRef, isWithdrawnShelfPrice, mergeIdenticalLots, normalizeCandidate, premiumBasis, quotedVintages, renderRemovedCotes, reportCounters, sameFact, spanishFirst, spanishWineKeys } from './regles.mjs';
+import { cleanRow, externalRef, isWithdrawnShelfPrice, MOTIF_TAUX_A_VALIDER, mergeIdenticalLots, normalizeCandidate, premiumBasis, quotedVintages, renderRemovedCotes, reportCounters, sameFact, spanishFirst, spanishWineKeys, tauxAValider } from './regles.mjs';
 
 const referentiel = [
   { name: 'Petrus', producer: 'Petrus', wineType: 'vin_rouge' },
   { name: 'Vega Sicilia Único', producer: 'Vega Sicilia', wineType: 'vin_rouge' },
   { name: 'Vega Sicilia Único Reserva Especial', producer: 'Vega Sicilia', wineType: 'vin_rouge' },
+  { name: 'Vega Sicilia Valbuena 5º', producer: 'Vega Sicilia', wineType: 'vin_rouge' },
   { name: 'Krug Grande Cuvée', producer: 'Krug', wineType: 'champagne' },
   { name: 'González Byass Tío Pepe Fino', producer: 'González Byass', wineType: 'vin_mute' },
 ];
@@ -100,6 +101,49 @@ test('prix marteau : seulement avec le taux de frais publié, et jamais avec TVA
   const spanish = keep(sale({ kind: 'enchere_marteau', currency: 'EUR', price: 1000, buyer_premium_pct: 20, buyer_premium_vat_pct: 21, evidence: 'Remate 1.000 €' }));
   assert.equal(spanish.buyer_premium_pct, 24.2);
   assert.equal(Math.round(spanish.price * (1 + spanish.buyer_premium_pct / 100)), 1242);
+});
+
+test('taux de frais à valider (Auctionet, maximum publié) : drapeau gardé à la normalisation, ligne écartée avec son motif', () => {
+  // Ligne Auctionet de la veille 2026-12 (PR #291), telle que le collecteur l'émet : `a_valider: true`,
+  // note « buyer_premium_basis: maximum_publie » ; le tri l'avait gardée avec la base « publie ».
+  const auctionet = {
+    wine_name: 'Vega Sicilia Valbuena 5º',
+    producer: 'Vega Sicilia',
+    vintage: '1978',
+    kind: 'enchere_marteau',
+    price: 99,
+    currency: 'EUR',
+    format: 'bouteille',
+    lot_quantity: 1,
+    buyer_premium_pct: 25,
+    observed_at: '2025-04-14',
+    country: 'ES',
+    venue: 'Arce Auctions (via Auctionet)',
+    sale_name: 'Auctionet online auction (Arce Auctions), lots ended 2025-04-14',
+    lot_number: '4144594',
+    url: 'https://auctionet.com/en/4144594-vega-sicilia-valbuena-5th-year-1978-vintage-wine-bottle',
+    source_title: 'VEGA-SICILIA VALBUENA 5th YEAR. 1978 vintage wine bottle.',
+    evidence: 'VEGA-SICILIA VALBUENA 5th YEAR. 1978 vintage wine bottle. — sold, highest bid 99 EUR, ended',
+    notes:
+      "Dernière enchère (marteau) 99 EUR ÷ 1, état « sold », devise d'origine EUR ; buyer_premium_basis: maximum_publie — frais acheteur = taux maximal publié (« max 25% incl. VAT plus a hammer fee of 8 EUR », https://auctionet.com/en/help/22-buyer-fees), taux exact de Arce Auctions non public, à valider",
+    a_valider: true,
+  };
+  assert.equal(reason(auctionet), MOTIF_TAUX_A_VALIDER);
+  // Rejeu d'une ligne déjà triée (`collecte/retenues.json`, sans le drapeau) : la note suffit.
+  const sansDrapeau = { ...auctionet, buyer_premium_basis: 'publie' };
+  delete sansDrapeau.a_valider;
+  assert.equal(reason(sansDrapeau), MOTIF_TAUX_A_VALIDER);
+  assert.equal(reason({ ...sansDrapeau, notes: 'Marteau 99 EUR.', a_valider: 'taux de la maison inconnu' }), MOTIF_TAUX_A_VALIDER);
+  assert.equal(tauxAValider({ notes: 'Adjugé 1 800 €.' }), false);
+  // Une ligne recevable par ailleurs : écartée pour ce seul motif (une ligne sous le seuil garde son propre motif).
+  assert.match(reason({ ...auctionet, price: 20 }), /sous 50/);
+  // « hammer fee » (frais fixe) ne fait pas d'un taux maximal un taux publié pour la vente.
+  assert.equal(premiumBasis({ kind: 'enchere_marteau', notes: 'Frais : max 25% incl. VAT plus a hammer fee of 8 EUR.' }, 'highest bid 99 EUR'), 'deduit');
+  assert.equal(premiumBasis({ kind: 'enchere_marteau', notes: auctionet.notes }, auctionet.evidence), 'deduit');
+  assert.equal(premiumBasis({ kind: 'enchere_marteau', notes: 'Hammer price 1 800 €.' }, ''), 'publie');
+  // Le drapeau ne s'écrit jamais dans le jeu.
+  const gardee = keep(sale());
+  assert.equal(cleanRow({ ...gardee, a_valider: true }).a_valider, undefined);
 });
 
 test('jéroboam : 3 L classé double-magnum, 4,5 L gardé, 5 L ou contenance inconnue écartés', () => {

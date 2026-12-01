@@ -69,6 +69,9 @@ export function minEur75(currency) {
   return currency === 'EUR' ? MIN_EUR_75CL : MIN_EUR_75CL_HORS_EURO;
 }
 
+/** Note d'une ligne dont le taux de frais est le maximum publié par une plateforme, pas celui de la maison (Auctionet). */
+const TAUX_A_VALIDER = /buyer_premium_basis: ?maximum_publie/i;
+
 /**
  * Frais acheteur lus sur la page (`publie`) ou déduits (`deduit`) : un montant
  * égal à un prix marteau rond majoré du taux de la maison est une déduction.
@@ -76,7 +79,10 @@ export function minEur75(currency) {
 export function premiumBasis(row, evidence) {
   if (row.kind !== 'enchere_frais_inclus' && row.kind !== 'enchere_marteau') return undefined;
   const notes = row.notes ?? '';
-  if (row.kind === 'enchere_marteau' && /adjug|adjudicad|remate|hammer|sans frais|hors frais/i.test(`${evidence ?? ''} ${notes}`)) return 'publie';
+  // Taux maximal publié par une plateforme (Auctionet : « max 25 % … plus a hammer fee ») : ni lu pour la vente, ni déduit.
+  if (TAUX_A_VALIDER.test(notes)) return 'deduit';
+  // « hammer fee » (frais fixe par lot) ne dit pas que le prix est un marteau.
+  if (row.kind === 'enchere_marteau' && /adjug|adjudicad|remate|hammer(?! fee)|sans frais|hors frais/i.test(`${evidence ?? ''} ${notes}`)) return 'publie';
   const STATED = /including (the )?buyer['’]?s? premium|includes? (the )?buyer['’]?s? premium|inc\.? premium|incl\.? (buyer['’]?s )?premium|price includes buyer|including premium|premium included|frais (acheteur )?(compris|inclus)|commission acheteur incluse|realised including|realized including|including (vat and )?fees|inclus(ive)? of (the )?buyer|avec frais|hors frais|hammer price plus|buyers? premium: ?\d|comisi[oó]n incluida|con comisi[oó]n/i;
   const PAGE_LEVEL = /((prices?|prix|precios?)[^.;]{0,60}(include|includes|incluent|inclut|inclus|incluyen)[^.;]{0,60}(premium|prime|frais|comisi))|hammer price plus (the )?buyer|(page|communiqué|tableau|colonne|article)[^.]{0,60}(including|includes|inc\. premium|frais compris|frais inclus|Price Includes)|hors prime acheteur de \d/i;
   const OTHER_LOTS = /pour (plusieurs|d'autres|les autres) lots|pour le lot phare|lot jumeau|seulement pour|pour au moins un lot|autres lots de la vente|pour d'autres lots/i;
@@ -86,6 +92,18 @@ export function premiumBasis(row, evidence) {
   if (PAGE_LEVEL.test(notes)) return 'publie';
   return 'deduit';
 }
+
+/**
+ * Taux de frais acheteur à valider : la ligne le signale (`a_valider`, posé par
+ * le collecteur Auctionet) ou sa note le dit (`buyer_premium_basis:
+ * maximum_publie`, taux maximal de la plateforme et non celui de la maison).
+ */
+export function tauxAValider(raw) {
+  return raw?.a_valider === true || (typeof raw?.a_valider === 'string' && raw.a_valider.trim() !== '') || TAUX_A_VALIDER.test(String(raw?.notes ?? ''));
+}
+
+/** Motif d'écart d'une ligne dont le taux de frais reste à valider (docs/donnees-faits-publics.md, fiche de légalité Auctionet). */
+export const MOTIF_TAUX_A_VALIDER = 'taux de frais à valider (maximum publié par la plateforme, pas le taux de la maison) : ligne gardée hors du jeu';
 
 /**
  * Prix public d'un produit épuisé ou retiré de la vente : la fiche garde le
@@ -137,6 +155,8 @@ export function normalizeCandidate(raw, { referentiel, version }) {
   }
   const evidence = text(raw.evidence);
   const notes = row.notes ?? '';
+  // Drapeau du collecteur conservé jusqu'à la décision (ci-dessous) ; jamais écrit dans le jeu (`FIELD_ORDER`).
+  if (tauxAValider(raw)) row.a_valider = true;
 
   // Référentiel : nom, producteur et type viennent de lui.
   const candidates = referentiel.filter((wine) => wine.name === row.wine_name);
@@ -214,6 +234,10 @@ export function normalizeCandidate(raw, { referentiel, version }) {
   if (basis) row.buyer_premium_basis = basis;
   const min = minEur75(row.currency);
   if (eur75(row) < min) return { drop: `≈ ${approxEur75(row)} € / 75 cl (sous ${min})` };
+  // Taux de frais à valider (fiche Auctionet : « valider le taux de frais retenu avant d'intégrer les lignes ») :
+  // le pipeline appliquerait ce taux maximal comme taux exact (et ignorerait le frais fixe par lot) ;
+  // la ligne, recevable par ailleurs, reste hors du jeu tant que le taux n'est pas validé.
+  if (row.a_valider) return { drop: MOTIF_TAUX_A_VALIDER };
   return { row, evidence };
 }
 
