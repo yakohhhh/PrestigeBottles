@@ -262,6 +262,8 @@ describe('verifierSource', () => {
       const relue = RELUES_263.includes(f.id);
       expect([f.id, f.typeRelecteur, f.relecteur]).toEqual(relue ? [f.id, 'humain', 'Paul Bast (paullz57)'] : [f.id, 'agent', f.relecteur]);
       expect([f.id, finDeValiditeFiche(f)]).toEqual([f.id, relue ? '2027-11-27' : '2027-01-01']);
+      // Une fiche relue par une personne ne se dit plus provisoire ni relue par un agent seul.
+      if (relue) expect(`${f.motif} ${f.prochaineEtape ?? ''}`, f.id).not.toMatch(/provisoire|agent seul|relecture humaine/i);
     }
     // Au lendemain de la fin provisoire, seules les lignes des fiches relues par une personne restent acceptées.
     const acceptees = FAITS_PUBLICS.filter((row) => verifierSource(row.url, '2027-01-01', FICHES_LEGALITE).ok);

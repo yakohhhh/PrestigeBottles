@@ -971,7 +971,7 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
       statutHttp: 403,
       clauses: [],
       constat:
-        'Non vérifié : HTTP 403 (Akamai) sur tout le domaine. Le 2026-11-30, la page d’aide s’ouvre dans un navigateur mais sans le texte, servi en fichier à télécharger (https://www.catawiki.com/es/pages/p/terms-of-use) : non lu.',
+        'Non vérifié : HTTP 403 (Akamai) sur tout le domaine. Le 2026-11-30, cette page d’aide (URL ci-dessus, seule URL retenue pour ces conditions) s’ouvre dans un navigateur mais sans le texte, servi en fichier à télécharger : non lu.',
     },
     robots: { statutHttp: 403, pagesInterdites: null, robotsIa: 'non vérifié (403)' },
     reserveTdm: { constat: 'Non vérifié (403).', reserve: null },
@@ -1267,7 +1267,7 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
       'Source citée (« eAmbrosia, Commission européenne », lien du registre, date du relevé) et modifications indiquées (CC BY 4.0), sans suggérer un soutien de la Commission.',
     decision: 'autorisé',
     motif:
-      'L’avis juridique de la Commission, auquel renvoie eAmbrosia, place ses contenus sous CC BY 4.0 : réutilisation, y compris commerciale, avec crédit (décisions 2011/833/UE et C(2019) 1655). Aucune clause n’interdit l’extraction ; robots.txt et réserve TDM sans objection. Décision du 2026-11-23 (#196), provisoire : relue par un agent seul.',
+      'L’avis juridique de la Commission, auquel renvoie eAmbrosia, place ses contenus sous CC BY 4.0 : réutilisation, y compris commerciale, avec crédit (décisions 2011/833/UE et C(2019) 1655). Aucune clause n’interdit l’extraction ; robots.txt et réserve TDM sans objection. Décision du 2026-11-23 (#196), relue par une personne nommée le 2026-11-27 (#263).',
     prochaineEtape: null,
     relecteur: RELECTEUR_HUMAIN,
     typeRelecteur: 'humain',
@@ -1304,7 +1304,7 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
       'Source citée (« Ministerio de Agricultura, Pesca y Alimentación », lien du PDF) avec sa date de mise à jour (2026-07-02), contenu non dénaturé, sans suggérer un soutien du ministère.',
     decision: 'autorisé',
     motif:
-      'L’aviso legal permet l’utilisation sans autorisation expresse en citant la source, sous le régime de la Ley 37/2007 qui couvre l’usage commercial. Aucune clause n’interdit l’extraction ; robots.txt tout permis, aucune réserve TDM. Décision du 2026-11-23 (#196), provisoire : relue par un agent seul.',
+      'L’aviso legal permet l’utilisation sans autorisation expresse en citant la source, sous le régime de la Ley 37/2007 qui couvre l’usage commercial. Aucune clause n’interdit l’extraction ; robots.txt tout permis, aucune réserve TDM. Décision du 2026-11-23 (#196), relue par une personne nommée le 2026-11-27 (#263).',
     prochaineEtape: null,
     relecteur: RELECTEUR_HUMAIN,
     typeRelecteur: 'humain',
