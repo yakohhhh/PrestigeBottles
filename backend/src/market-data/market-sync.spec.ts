@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FrankfurterClient } from './connectors/frankfurter.connector';
 import { createConnectors } from './connectors';
+import { LwinConnector } from './connectors/lwin.connector';
 import { authorizeCron } from './cron-auth';
 import { MarketIngestionService } from './ingestion.service';
 import { MarketSummaryService } from './market-summary.service';
@@ -149,6 +150,37 @@ describe('MarketSyncService', () => {
     // grapeminds : conditions d'utilisation, jamais de collecte (même déclenchée par un administrateur).
     await expect(sync.run('grapeminds')).rejects.toThrow(/consultation à la demande uniquement \(conditions grapeminds\)/);
     await expect(sync.run('inconnue')).rejects.toThrow(/Source inconnue/);
+  });
+
+  it('lwin : le rapport de synchronisation donne les vins appariés, créés et complétés (#264)', async () => {
+    vi.stubEnv('LWIN_CSV_URL', 'https://example.com/LWINdatabase.csv');
+    const csv = [
+      'LWIN,STATUS,DISPLAY_NAME,PRODUCER_TITLE,PRODUCER_NAME,WINE,COUNTRY,REGION,SUB_REGION,COLOUR,TYPE,SUB_TYPE,DESIGNATION,CLASSIFICATION',
+      // Vin déjà au référentiel (nom exact) : apparié, LWIN ajouté.
+      '1012316,Live,Chateau Margaux,Chateau,Margaux,NA,France,Bordeaux,Margaux,Red,Wine,Still,AOP,NA',
+      // Producteur connu, cuvée absente : créée (mode « connus »).
+      '1012317,Live,"Chateau Margaux, Pavillon Rouge",Chateau,Margaux,Pavillon Rouge,France,Bordeaux,Margaux,Red,Wine,Still,AOP,NA',
+      // Producteur absent du référentiel : refusé, jamais créé en mode « connus ».
+      '1100001,Live,"Inconnu, Cuvee",NA,Inconnu,Cuvee,Spain,Castilla y Leon,Ribera del Duero,Red,Wine,Still,DO,NA',
+      '1999999,Live,Some Whisky,NA,Distillery,NA,France,Cognac,NA,NA,Spirit,NA,NA,NA',
+    ].join('\n');
+    const store = new MemoryMarketStore();
+    const margaux = store.addWine({ name: 'Château Margaux', producer: 'Château Margaux', vintages: ['2015'] });
+    const fetchMock = vi.fn(async () => new Response(csv, { headers: { 'content-type': 'text/csv' } }));
+    const sync = new MarketSyncService(store, [new LwinConnector()], new MarketIngestionService(store), new MarketSummaryService(store), {
+      fetch: fetchMock,
+      sleep: async () => {},
+      now: () => NOW,
+      databaseConfigured: () => true,
+    });
+    const [run] = await sync.run('lwin');
+    expect(run).toMatchObject({ sourceId: 'lwin', status: 'succes', itemsFetched: 4, rejectionReasons: { type_hors_perimetre: 1, producteur_inconnu: 1 } });
+    const rapprochement = run.steps.find((step) => step.name === 'rapprochement');
+    expect(rapprochement).toMatchObject({ inCount: 3, outCount: 2 });
+    expect(rapprochement?.details).toEqual({ fiches_referentiel: 3, vins_apparies: 1, vins_crees: 1, vins_completes: 1 });
+    expect(store.wines.find((wine) => wine.wineId === margaux.wineId)?.lwin7).toBe('1012316');
+    // Le même rapport est relu par l'administration (journal persisté du passage).
+    expect(store.runs.at(-1)?.steps).toEqual(run.steps);
   });
 
   it('import administrateur : erreurs par ligne et statut partiel', async () => {

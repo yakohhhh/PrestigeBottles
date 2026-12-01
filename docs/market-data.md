@@ -159,6 +159,77 @@ pays **avant** le plafond : les autres lignes sont comptées
 `pays_non_retenu`. Un LWIN n'est rattaché
 qu'à une correspondance exacte (jamais approchée).
 
+Rapport d'un passage `lwin` (#264) : `sync_runs.steps`, étape
+`rapprochement`, détails `fiches_referentiel` (fiches lues après filtres),
+`vins_apparies` (rapprochées d'un vin déjà au référentiel, par LWIN ou nom
+exact), `vins_crees`, `vins_completes` (LWIN ou classement ajouté) et
+`producteurs_crees` ; un compteur absent vaut 0. L'administration des sources
+les affiche sous le passage (« N vin(s) apparié(s), N créé(s), N complété(s) ») ;
+même contenu dans la réponse de `GET /api/market/sync-runs` et de la route cron.
+
+#### Activation en production (#264)
+
+1. **Attribution** : visible sur le site depuis #274 (fermé) ; rien à faire.
+2. **Variables Vercel (Production)** :
+   - `LWIN_CSV_URL=https://s3-eu-west-1.amazonaws.com/lwin-dictionary/latest/LWINdatabase.csv` ;
+   - `LWIN_COUNTRIES=ES` (Espagne d'abord : 8 807 vins espagnols retenus, sous
+     le plafond, statut `succes`) **ou** `LWIN_MAX_ROWS=200000` pour tous les
+     pays (184 797 lignes retenues). Avec les valeurs par défaut (tous pays,
+     plafond 20 000), chaque passage s'arrête aux 20 000 premières lignes du
+     fichier et finit `partiel` : jamais `succes`, et les vins plus loin dans
+     le fichier ne sont jamais lus ;
+   - `LWIN_IMPORT_MODE` : laisser `connus` (défaut).
+3. **Version** : le fichier `latest` est régénéré par Liv-ex ; sa version est
+   la date `Last-Modified` de l'URL (`curl -sI "$LWIN_CSV_URL" | grep -i last-modified`).
+   Lu le 2026-12-01 : `Last-Modified: Mon, 30 Nov 2026 18:46:11 GMT`,
+   49 377 931 octets, 213 015 lignes de données. Pour figer une version relue,
+   la copier dans un stockage privé (Supabase Storage) sous un nom daté et
+   pointer `LWIN_CSV_URL` dessus.
+4. **Premier passage** : depuis l'administration des sources, synchroniser la
+   source `lwin` seule (`POST /api/market/sync` `{ "sourceId": "lwin" }`) :
+   elle a alors tout le budget du passage. Ensuite, le cron Vercel
+   (`/api/cron/market-sync`, chaque jour à 05:00 UTC, `vercel.json`) la
+   relance quand elle est due, soit tous les 7 jours (`sync_interval_minutes`
+   = 10080), en phase « référentiel », après les taux BCE.
+5. **Contrôle** : passage `lwin` au statut `succes`, nombre de vins appariés
+   dans le journal du passage (point précédent).
+
+**Durée et budget.** Les deux routes (cron et administration) sont des
+fonctions Vercel de `maxDuration` 60 s ; un passage dispose de
+`MARKET_SYNC_BUDGET_MS` (50 s par défaut). Seul le téléchargement est borné
+par ce budget (délai de 45 s au plus) ; l'écriture en base ne l'est pas. Mesure
+locale du 2026-12-01 (Apple M5 Pro, Node 22, stockage en mémoire, fichier
+réel, rien en production) :
+
+| Réglage | Passage complet (téléchargement compris) | Dont calcul seul (fichier local) | Pic mémoire (RSS) | Fiches lues → appariés / créés / complétés | Écritures au 1er passage |
+| --- | ---: | ---: | ---: | --- | --- |
+| `LWIN_COUNTRIES=ES` | 3,4 s | 1,3 s | 1,3 Go | 8 807 → 93 / 636 / 89 | 89 mises à jour de vin, 3 appellations, 636 vins (2 lots de 500) |
+| `LWIN_MAX_ROWS=200000` | 3,7 s | 1,9 s | 1,4 Go | 184 797 → 156 / 2 393 / 150 | 150 mises à jour de vin, 112 appellations, 2 393 vins (5 lots) |
+| défaut (20 000) | — | 1,3 s | 1,3 Go | 20 000 → 109 / 835 / 107 (`partiel`) | 107 mises à jour de vin, 72 appellations, 835 vins (2 lots) |
+
+Avec Supabase, chaque mise à jour de vin et chaque appellation créée est une
+requête, l'une après l'autre : environ 100 requêtes au premier passage pour
+l'Espagne, 270 pour tous les pays, plus la lecture paginée du référentiel. Le
+premier passage tient dans les 50 s si une requête prend en moyenne moins
+d'environ 460 ms (Espagne) ou 170 ms (tous pays) ; la latence réelle entre la
+fonction (région `dub1`) et la base n'est pas mesurée ici. Les passages suivants
+n'écrivent rien (mesuré : 0 écriture, toutes les fiches appariées) et ne font
+que les lectures. Les chiffres ci-dessus viennent du référentiel de départ : la
+base de production peut apparier davantage. Le pic de 1,3 à 1,4 Go est à
+comparer à la mémoire de la fonction (réglage du projet Vercel, non fixé dans
+`vercel.json`).
+
+**Si le premier passage dépasse 60 s** (passage `en_cours`, puis `echec`
+« Interrompue (délai de la fonction dépassé) » au bout de 15 min) : ses
+écritures déjà faites restent valables (vins créés par slug sans doublon, LWIN
+déjà posés) et le passage suivant reprend avec moins d'écritures. Pour finir
+d'un coup : restreindre `LWIN_COUNTRIES=ES`, ou lancer la source `lwin` une fois
+depuis un processus long (backend NestJS local ou job CI) avec les variables
+serveur de production, `MARKET_SYNC_BUDGET_MS=600000` et
+`MARKET_AUTO_SYNC_MINUTES=0` (sinon la synchronisation automatique de
+développement lancerait toutes les sources dues), via
+`POST /api/market/sync` `{ "sourceId": "lwin" }` (port 3001) avec un compte administrateur.
+
 **GlobalWineScore** — `GET /globalwinescores/latest/?limit=100` avec
 `Authorization: Token …`, au plus `GWS_MAX_PAGES` pages (défaut 5), une requête
 toutes les 6 s. Note rattachée par LWIN-11 / LWIN-7 puis nom exact.
@@ -637,6 +708,7 @@ appelées. `CRON_SECRET` est obligatoire en production pour la route cron.
 | Route cron 401 | En-tête absent ou secret différent | Vérifier `CRON_SECRET` dans l'environnement Vercel (Production). |
 | Route cron 503 | `CRON_SECRET` absent en production | Le définir (32 octets aléatoires). |
 | Statut `partiel` récurrent | Budget de 50 s atteint | Réduire `*_MAX_QUERIES`, augmenter la fréquence du cron, ou `MARKET_SYNC_BUDGET_MS` si la fonction le permet. |
+| `lwin` toujours `partiel` | Plafond `LWIN_MAX_ROWS` (20 000) atteint : seules les premières lignes du fichier sont lues | `LWIN_COUNTRIES=ES` ou `LWIN_MAX_ROWS=200000` (« Activation en production », section LWIN). |
 | Beaucoup de `vin_non_apparie` | Référentiel incomplet | Appliquer `supabase/seed/referentiel.sql`, importer LWIN, ajouter des alias (`wines.metadata.aliases`). |
 | Beaucoup de `taux_change_indisponible` | Frankfurter injoignable | Vérifier l'accès sortant ; `FRANKFURTER_API_URL` pour un miroir. |
 | `echec` « HTTP 401 » / « HTTP 403 » | Clé refusée par la source | Régénérer la clé ; vérifier le plan d'API. |

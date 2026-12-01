@@ -179,7 +179,9 @@ describe('ingestion des observations', () => {
       { sourceId: 'lwin', runId: null, now: NOW },
     );
     expect(report.fxRatesStored).toBe(1);
-    expect(report.reference).toMatchObject({ winesUpdated: 1, winesCreated: 1, producersCreated: 0 });
+    expect(report.reference).toMatchObject({ winesMatched: 1, winesUpdated: 1, winesCreated: 1, producersCreated: 0 });
+    // Rapport du référentiel dans le journal du passage (#264), sans double compte.
+    expect(report.steps.find((step) => step.name === 'rapprochement')?.details).toMatchObject({ fiches_referentiel: 3, vins_apparies: 1, vins_crees: 1, vins_completes: 1 });
     expect(report.reasons).toEqual({ producteur_inconnu: 1, vin_non_apparie: 1 });
     expect(store.wines.find((w) => w.wineId === margaux.wineId)!.lwin7).toBe('1012316');
     expect(store.criticScores.get(margaux.vintages[0].id)).toEqual({ score: 98.5, source: 'GlobalWineScore' });

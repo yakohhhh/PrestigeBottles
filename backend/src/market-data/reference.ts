@@ -8,6 +8,11 @@ import type { AppellationRecord, BarcodeProductRecord, ProducerKind, ProducerRec
 export interface ReferenceReport {
   producersCreated: number;
   producersUpdated: number;
+  /**
+   * Fiches de vin (LWIN, Wikidata…) rapprochées d'un vin déjà au référentiel,
+   * par identifiant LWIN ou nom exact, complétées ou non (#264).
+   */
+  winesMatched: number;
   winesCreated: number;
   winesUpdated: number;
   skipped: Record<string, number>;
@@ -38,7 +43,7 @@ export class ReferenceWriter {
   private appellationRows: { id: string; name: string; region?: WineRegionCode }[] = [];
   private wineSlugs = new Set<string>();
   private loaded = false;
-  readonly report: ReferenceReport = { producersCreated: 0, producersUpdated: 0, winesCreated: 0, winesUpdated: 0, skipped: {} };
+  readonly report: ReferenceReport = { producersCreated: 0, producersUpdated: 0, winesMatched: 0, winesCreated: 0, winesUpdated: 0, skipped: {} };
 
   constructor(
     private readonly store: MarketStore,
@@ -202,6 +207,7 @@ export class ReferenceWriter {
         { fuzzy: false },
       );
       if (match) {
+        this.report.winesMatched += 1;
         const entry = this.matcher.entry(match.wineId);
         if (entry) {
           const patch: { lwin7?: string; classification?: string } = {};
