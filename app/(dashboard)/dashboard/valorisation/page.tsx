@@ -217,6 +217,7 @@ export default function ValorisationPage() {
     let suspended = 0;
     let latestAsOf = NaN;
     let toConfirm = 0;
+    let rejected = 0;
     for (const insight of insights.data.items) {
       const valuation = insight.valuation;
       const quantity = quantities.get(insight.bottle.id) ?? insight.bottle.quantite;
@@ -231,7 +232,9 @@ export default function ValorisationPage() {
       } else if (valuation.status === "suspendue") {
         suspended += 1;
       } else if (valuation.status === "rapprochement-a-confirmer") {
-        toConfirm += 1;
+        // Rapprochement écarté par le membre (#254) : sans cote, il n'attend plus de décision.
+        if (insight.marketMatch?.status === "infirme") rejected += 1;
+        else toConfirm += 1;
       } else {
         insufficient += 1;
       }
@@ -244,6 +247,7 @@ export default function ValorisationPage() {
       insufficient,
       suspended,
       toConfirm,
+      rejected,
       loaded: insights.data.items.length,
       total: insights.data.total,
       complete: insights.data.complete,
@@ -373,6 +377,12 @@ export default function ValorisationPage() {
                       <p className="text-amber-700">
                         {summary.toConfirm} référence{summary.toConfirm > 1 ? "s" : ""} à confirmer (rapprochement
                         incertain, à valider sur sa fiche), exclue{summary.toConfirm > 1 ? "s" : ""} du total.
+                      </p>
+                    )}
+                    {summary.rejected > 0 && (
+                      <p className="text-amber-700">
+                        {summary.rejected} référence{summary.rejected > 1 ? "s" : ""} sans cote (rapprochement écarté
+                        sur sa fiche), exclue{summary.rejected > 1 ? "s" : ""} du total.
                       </p>
                     )}
                     {summary.insufficient > 0 && (
