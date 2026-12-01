@@ -198,8 +198,9 @@ Lectures du 2026-11-12 par un agent (texte des pages extrait puis recherché mot
 pour mot ; eAmbrosia et MAPA le 2026-11-23, #196 ; 30 sources de plus le
 2026-11-23 par l'agent de collecte, #264, voir « Sources évaluées le
 2026-11-23 »). **Relecture humaine le 2026-11-27** (#263) : les 15 fiches
-alors `autorisé` ont été relues sur leurs pages sources par Paul Bast
-(`typeRelecteur: 'humain'`) ; Baghera/wines est passée `exclu` à cette
+alors `autorisé` ont été relues sur leurs pages sources (conditions,
+robots.txt, réserve TDM) par Paul Bast (`typeRelecteur: 'humain'`, `cgu.lu`
+et `revue` à cette date) ; Baghera/wines est passée `exclu` à cette
 occasion. Les autres fiches (`à demander`, `refusé`, `exclu`) restent relues
 par un agent seul (#69). Toutes les décisions restent **à valider par un
 juriste** (#207).

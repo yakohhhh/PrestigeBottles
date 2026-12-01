@@ -19,7 +19,8 @@
  * fiche `autorisé` vaut 12 mois ; relue par un agent seul
  * (`typeRelecteur: 'agent'`), elle est provisoire et ne vaut que jusqu'au
  * 2026-12-31 (`FIN_PROVISOIRE`). Les fiches `autorisé` ont été relues par une
- * personne nommée le 2026-11-27 (#263) ; les autres restent à relire (#69, #207).
+ * personne nommée le 2026-11-27 (#263 : `cgu.lu` et `revue` à cette date) ; les
+ * autres restent à relire (#69, #207).
  */
 import type { FicheLegalite } from './legalite';
 
@@ -30,8 +31,6 @@ const SANS_DONNEES_PERSONNELLES = 'Aucune : ni acheteur ni vendeur, seulement le
 const REAFFICHAGE_SOURCE = 'Prix affiché avec la maison, la date et le lien vers la page source.';
 const AGENTS: FicheLegalite['modeCollecte'] = ['agent', 'manuel'];
 const PAS_DE_TDM = (detail: string) => ({ constat: `Aucune réserve trouvée : ${detail}.`, reserve: false });
-/** Revue des sources du référentiel des IG espagnoles (eAmbrosia, MAPA), #196. */
-const LU_IG = '2026-11-23';
 /** Revue des 30 sources évaluées par la collecte du 2026-11-23 (#264 ; demandes d'accès espagnoles : #195). */
 const LU_COLLECTE = '2026-11-23';
 const RELECTEUR_COLLECTE = 'agent (collecte 2026-11-23), relecture humaine à faire';
@@ -40,7 +39,10 @@ const TDM_PAGE_HTML = 'tdmrep.json renvoie la page HTML du site (pas de JSON), n
 const TDM_404 = 'tdmrep.json 404, ni en-tête ni balise tdm-reservation';
 const NON_VERIFIE_403: FicheLegalite['reserveTdm'] = { constat: 'Non vérifié (403).', reserve: null };
 const DEMANDE_ACCES = 'brouillon d’e-mail dans docs/sources/demandes-acces.md';
-/** Relecture humaine des fiches « autorisé » (#263) : conditions, robots.txt et réserve TDM relus sur les pages sources. */
+/**
+ * Relecture humaine des fiches « autorisé » (#263) : conditions, robots.txt et
+ * réserve TDM relus sur les pages sources, d'où `cgu.lu` et `revue` à cette date.
+ */
 const RELECTEUR_HUMAIN = 'Paul Bast (paullz57)';
 const REVUE_HUMAINE = '2026-11-27';
 
@@ -99,7 +101,7 @@ const FAITS_PUBLICS_FICHES: FicheLegalite[] = [
     nature: `Communiqués de presse des maisons de ventes (résultats d'enchères). ${FAITS}`,
     cgu: {
       url: 'https://wineindustryadvisor.com/wpautoterms/terms-and-conditions/',
-      lu: LU,
+      lu: REVUE_HUMAINE,
       statutHttp: 200,
       clauses: [
         {
@@ -137,7 +139,7 @@ const FAITS_PUBLICS_FICHES: FicheLegalite[] = [
     nature: `Prix publics TTC des fiches produit (prix de détail, jamais une vente). ${FAITS}`,
     cgu: {
       url: 'https://www.vinmonopolet.no/om-oss/presse/logo-og-bilder',
-      lu: LU,
+      lu: REVUE_HUMAINE,
       statutHttp: 200,
       clauses: [
         { sujet: 'réutilisation avec la source', texte: 'Tekst som er publisert på vinmonopolet.no eller andre av våre digitale kanaler kan benyttes i andre kanaler, men kilde skal alltid oppgis.' },
@@ -178,7 +180,7 @@ const FAITS_PUBLICS_FICHES: FicheLegalite[] = [
     nature: `Pages de vente et de lots, prix marteau avec taux de frais publié. ${FAITS}`,
     cgu: {
       url: 'https://www.lyon-encheres.fr/fr/acheter/conditions_generales_dachat/',
-      lu: LU,
+      lu: REVUE_HUMAINE,
       statutHttp: 200,
       clauses: [
         {
@@ -213,7 +215,7 @@ const FAITS_PUBLICS_FICHES: FicheLegalite[] = [
     nature: `Pages de lots, prix adjugés frais inclus. ${FAITS}`,
     cgu: {
       url: 'https://www.bonhams.com/legals/9944/',
-      lu: LU,
+      lu: REVUE_HUMAINE,
       statutHttp: 200,
       clauses: [
         {
@@ -249,7 +251,7 @@ const FAITS_PUBLICS_FICHES: FicheLegalite[] = [
     nature: `Résultats de vente publiés en PDF, prix marteau avec taux de frais publié. ${FAITS}`,
     cgu: {
       url: 'https://www.avignon-encheres.com/mentions-legales/',
-      lu: LU,
+      lu: REVUE_HUMAINE,
       statutHttp: 200,
       clauses: [],
       constat: 'Mentions légales limitées à l’identité, à l’hébergeur et à l’agence web ; aucune clause de reproduction ni d’extraction (guide d’achat lu aussi).',
@@ -278,7 +280,7 @@ const FAITS_PUBLICS_FICHES: FicheLegalite[] = [
     nature: `Communiqué de presse sur une vente Langton’s. ${FAITS}`,
     cgu: {
       url: 'https://www.endeavourgroup.com.au/terms-conditions',
-      lu: LU,
+      lu: REVUE_HUMAINE,
       statutHttp: 200,
       clauses: [{ sujet: 'nature des contenus', texte: 'The content on our website is provided for general information only. It is not intended to amount to advice on which you should rely.' }],
       constat: "Aucune clause de reproduction ni d'extraction automatisée trouvée.",
@@ -307,7 +309,7 @@ const FAITS_PUBLICS_FICHES: FicheLegalite[] = [
     nature: `Article de presse sur une vente Finarte. ${FAITS}`,
     cgu: {
       url: null,
-      lu: LU,
+      lu: REVUE_HUMAINE,
       statutHttp: null,
       clauses: [{ sujet: 'réserve générale de droits (pied d’article)', texte: "Questo articolo è tratto dall'archivio di WineNews - Tutti i diritti riservati - Copyright © 2000/2026" }],
       constat: 'Aucune page de conditions ni de mentions légales publiée (pied de page : à propos, confidentialité, cookies) ; réserve générale du droit d’auteur sur les articles.',
@@ -966,12 +968,12 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
     pays: 'non vérifié',
     nature: 'Plateforme d’enchères en ligne (vins) : non vérifié.',
     cgu: {
-      url: 'https://www.catawiki.com/es/help/terms',
+      url: 'https://www.catawiki.com/es/help/terms/general-terms-of-use',
       lu: LU,
       statutHttp: 403,
       clauses: [],
       constat:
-        'Non vérifié : HTTP 403 (Akamai) sur tout le domaine. Le 2026-11-30, cette page d’aide (URL ci-dessus, seule URL retenue pour ces conditions) s’ouvre dans un navigateur mais sans le texte, servi en fichier à télécharger : non lu.',
+        'Non vérifié : HTTP 403 (Akamai) sur tout le domaine le 2026-11-12. Le 2026-11-30, la page d’aide de ces conditions (URL ci-dessus, notée ce jour-là) s’ouvre dans un navigateur mais sans le texte, servi en fichier à télécharger : non lu.',
     },
     robots: { statutHttp: 403, pagesInterdites: null, robotsIa: 'non vérifié (403)' },
     reserveTdm: { constat: 'Non vérifié (403).', reserve: null },
@@ -1204,7 +1206,7 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
     nature: 'Statistiques publiques (contexte de marché, aucune vente de vin).',
     cgu: {
       url: 'https://www.ine.es/dyngs/AYU/index.htm?cid=125',
-      lu: LU,
+      lu: REVUE_HUMAINE,
       statutHttp: 200,
       clauses: [
         {
@@ -1240,7 +1242,7 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
       'Registre des AOP / IGP : nom protégé, type, numéro de dossier et identifiant des IG de vin espagnoles enregistrées (référentiel des DO, aucun prix).',
     cgu: {
       url: 'https://commission.europa.eu/legal-notice_en',
-      lu: LU_IG,
+      lu: REVUE_HUMAINE,
       statutHttp: 200,
       clauses: [
         { sujet: 'licence des contenus de l’UE (avis juridique de la Commission)', texte: 'content owned by the EU on this website is licensed under […] (CC BY 4.0)' },
@@ -1285,7 +1287,7 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
       'Liste publique des DOP / IGP de vins enregistrées dans l’UE (PDF « Actualizado a: jueves, 2 de julio de 2026 ») : seuls le terme traditionnel (DOCa, DO, VP, VC, VT) et la communauté autonome sont repris, rapprochés par numéro de dossier (référentiel des DO, aucun prix).',
     cgu: {
       url: 'https://www.mapa.gob.es/es/atencion-al-ciudadano/aviso-legal',
-      lu: LU_IG,
+      lu: REVUE_HUMAINE,
       statutHttp: 200,
       clauses: [
         { sujet: 'utilisation sans autorisation (aviso legal)', texte: 'La información contenida en el portal puede ser utilizada sin necesidad de autorización expresa' },
@@ -1563,7 +1565,7 @@ const SOURCES_ESPAGNOLES: FicheLegalite[] = [
     nature: `Enchères d'objets et d'œuvres d'art (plateforme Labelgrup, états « vendido » avec prix). Aucun lot de vin constaté le 2026-11-23 ; commission + 21 % IVA sur la commission ; subarna.com est un domaine parqué. ${FAITS}`,
     cgu: {
       url: 'https://www.subarna.net/es/pagina/terminos-y-condiciones',
-      lu: LU_COLLECTE,
+      lu: REVUE_HUMAINE,
       statutHttp: 200,
       clauses: [{ sujet: 'commission acheteur HT', texte: 'más el 21% I.V.A. sobre la comisión de la sala' }],
       constat: `Términos y condiciones (conditions de vente, cédant et acheteur) et politique de confidentialité lus : ${SANS_CLAUSE_SITE} ; pas d'aviso legal distinct.`,
@@ -1840,7 +1842,7 @@ const SOURCES_COLLECTE_2026_11_23: FicheLegalite[] = [
     nature: `Plateforme d'enchères en ligne de maisons de ventes européennes (dont Balclis, Barcelone ; Bidstrup, Danemark…). Archive publique des objets terminés (« ended items », 2 301 lots « Wine, Port & Spirits » le 2026-11-23) ; chaque page d'objet embarque un JSON : état « sold », enchères (montant, horodatage), devise, maison, date de fin. Prix = dernière enchère (marteau) ; frais acheteur selon la maison. ${FAITS}`,
     cgu: {
       url: 'https://auctionet.com/en/terms_of_use',
-      lu: LU_COLLECTE,
+      lu: REVUE_HUMAINE,
       statutHttp: 200,
       clauses: [{ sujet: 'champ des conditions (clients enregistrés)', texte: 'Use of the Service and the Platform are subject to the terms and conditions' }],
       constat:
@@ -1870,7 +1872,7 @@ const SOURCES_COLLECTE_2026_11_23: FicheLegalite[] = [
     nature: `Maison de ventes de vins. Ventes en salle (« Kipling » et thématiques) avec PDF public « sale results » (lot, description, résultat en CHF frais inclus : marteau × 1,22 vérifié) et catalogue xlsx (lot, producteur, millésime, quantité, format, régime TVA, estimations) ; ventes en ligne « Wine o'clock » : résultats non publiés. A vendu du Vega Sicilia Único et du Remírez de Ganuza. ${FAITS}`,
     cgu: {
       url: 'https://www.bagherawines.com/en/terms-of-use/',
-      lu: LU_COLLECTE,
+      lu: REVUE_HUMAINE,
       statutHttp: 200,
       clauses: [
         { sujet: "identification de l'éditeur (seule mention de la page)", texte: 'Name: Baghera/wines Auction & Trading SA — Registered office: Rue Adhémar-Fabri 2 – 1201 Geneva' },
@@ -2081,7 +2083,7 @@ const SOURCES_COLLECTE_2026_11_23: FicheLegalite[] = [
     nature: `Maison de ventes de vins (ventes en ligne ; ventes de catalogue arrêtées en 2025). La page publique de la vente en ligne terminée (n° 341, « 222nd Online Fine Wine Auction », 6-16 novembre 2026, 1 449 lots) embarque la liste des lots : pays, producteur, vin, millésime, format, nombre de bouteilles et prix marteau (« bid ») ; dates de vente servies par l'API publique de la page (cms.munichwinecompany.eu/api/auctions). Frais acheteur 15 % du marteau + 5 € par lot, TVA 19 % sur les frais. Seule la dernière vente est consultable. ${FAITS}`,
     cgu: {
       url: 'https://www.munichwinecompany.com/legal-information',
-      lu: LU_COLLECTE,
+      lu: REVUE_HUMAINE,
       statutHttp: 200,
       clauses: [
         {
@@ -2333,7 +2335,7 @@ const CONNECTEURS: FicheLegalite[] = [
     nature: 'Identifiants de vins (référentiel, aucun prix).',
     cgu: {
       url: 'https://www.liv-ex.com/lwin-creative-commons-licence/',
-      lu: LU,
+      lu: REVUE_HUMAINE,
       statutHttp: 200,
       clauses: [
         { sujet: 'licence', texte: 'It’s free to download, and always will be under the Creative Commons licence.' },
