@@ -12,7 +12,8 @@
  * <dossier> : fichiers JSON de la collecte (tableaux de lignes au format de collecte :
  * gabarit d'import + source_title, source_published_at, evidence ≤ 15 mots, notes),
  * hors du dépôt. Les lignes déjà dans le jeu restent telles quelles ; les nouvelles
- * passent les règles de `regles.mjs`, puis sont dédoublonnées contre le jeu existant.
+ * passent les règles de `regles.mjs`, puis sont dédoublonnées contre le jeu existant
+ * (prix de monopole : une ligne par fiche, lieu + numéro d'article).
  *
  * Légalité (#69) : une ligne n'entre que si l'hôte de sa page a une fiche
  * `autorisé` valide à la date `--jour` : 12 mois, ou jusqu'au 2026-12-31 pour
@@ -60,6 +61,7 @@ import {
   cleanRow,
   compareRows,
   externalRef,
+  ficheDeMonopole,
   isPrimarySource,
   mergeIdenticalLots,
   normalizeCandidate,
@@ -462,7 +464,30 @@ async function main() {
   const kept = [];
   const perSale = new Map();
   for (const row of existing) if (row.kind !== 'prix_marchand') perSale.set(saleKey(row), (perSale.get(saleKey(row)) ?? 0) + 1);
+  // Une fiche de monopole (lieu + numéro d'article, `retailSheetKey`) n'a qu'une ligne dans le jeu (#187, base-fiscale.spec.ts) :
+  // `lot_number` (vide dans les relevés d'avant la veille, numéro de produit ensuite) ni la forme de l'URL ne la distinguent.
+  const fichesDuJeu = new Map(existing.map((row) => [ficheDeMonopole(row), row]).filter(([fiche]) => fiche));
+  const fichesRetenues = new Map();
   for (const row of candidates) {
+    const fiche = ficheDeMonopole(row);
+    const memeFiche = fiche && fichesDuJeu.get(fiche);
+    if (memeFiche) {
+      dropped.push({
+        file: row._file,
+        reason:
+          memeFiche.price === row.price && memeFiche.currency === row.currency
+            ? `déjà dans le jeu (${memeFiche.external_ref} : même fiche de monopole ${fiche}, même prix)`
+            : `fiche de monopole déjà dans le jeu (${memeFiche.external_ref} : ${memeFiche.price} ${memeFiche.currency} le ${memeFiche.observed_at}, ${row.price} ${row.currency} le ${row.observed_at}) : la ligne existante reste telle quelle`,
+        wine: row.wine_name,
+        vintage: row.vintage,
+        url: row.url,
+      });
+      continue;
+    }
+    if (fiche && fichesRetenues.has(fiche)) {
+      dropped.push({ file: row._file, reason: `même fiche de monopole que ${fichesRetenues.get(fiche).url}`, wine: row.wine_name, vintage: row.vintage, url: row.url });
+      continue;
+    }
     const known = existing.find(
       (old) => sameFact(old, row) || (old.url === row.url && old.wine_name === row.wine_name && old.vintage === row.vintage && old.format === row.format && (old.lot_number ?? '') === (row.lot_number ?? '') && old.price === row.price),
     );
@@ -483,6 +508,7 @@ async function main() {
       }
       perSale.set(saleKey(row), n + 1);
     }
+    if (fiche) fichesRetenues.set(fiche, row);
     kept.push(row);
   }
 

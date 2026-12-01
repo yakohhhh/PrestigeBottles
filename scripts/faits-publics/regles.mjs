@@ -7,7 +7,7 @@
  * Chaque règle écarte une ligne avec un motif lisible, ou la normalise.
  */
 
-import { COTE_LOOKBACK_DAYS, COTE_MIN_DISTINCT_SALES, countDistinctSales, distinctSales, isCoteKind, meetsCoteRule, priceTaxBasisOf, UNTAXED_BASES } from '../../backend/src/market/cote.ts';
+import { COTE_LOOKBACK_DAYS, COTE_MIN_DISTINCT_SALES, countDistinctSales, distinctSales, isCoteKind, meetsCoteRule, priceTaxBasisOf, retailSheetKey, UNTAXED_BASES } from '../../backend/src/market/cote.ts';
 
 /** Premier jour des taux de référence de la BCE. */
 export const FIRST_ECB_DAY = '1999-01-04';
@@ -309,6 +309,19 @@ export function isPrimarySource(row) {
 }
 
 export const saleKey = (row) => `${row.venue}|${row.sale_name ?? ''}|${row.observed_at}`;
+
+/**
+ * Fiche de monopole d'un prix de détail (`fiche:<lieu>:<numéro d'article>`),
+ * même clé que le pipeline et que `backend/src/market/base-fiscale.spec.ts`
+ * (`retailSheetKey`, #187, #199) : lieu + numéro lu dans l'adresse, quelle que
+ * soit sa forme (`/p/4348701` ou `/Land/…/p/4348701`) et que `lot_number` soit
+ * renseigné ou non. Null hors des monopoles (prix sans fiche identifiable).
+ */
+export function ficheDeMonopole(row) {
+  if (row.kind !== 'prix_marchand') return null;
+  const key = retailSheetKey({ id: row.external_ref ?? '', sourceId: 'faits-publics', venue: row.venue ?? null, url: row.url ?? null });
+  return key.startsWith('fiche:') ? key : null;
+}
 
 /** Référence stable `maison:date:lot-ou-vente:vin:millésime:format`, unique parmi `taken`. */
 export function externalRef(row, taken) {

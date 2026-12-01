@@ -4,7 +4,8 @@ import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSyn
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { retailSheetKey } from '../../backend/src/market/cote.ts';
 import {
   CODE_ARRET,
   CODE_NON_SIGNE,
@@ -556,4 +557,36 @@ test('echantillonVerifie : signée, l’échantillon publié (ou les lignes sign
   assert.deepEqual(echantillonVerifie({ tire, publie, verification: signee, ajoutees }), { echantillon: publie, tirage: 'publié', identique: false, absentes: ['c'] });
   assert.deepEqual(echantillonVerifie({ tire, publie: null, verification: signee, ajoutees }).echantillon, [{ external_ref: 'c', url: 'https://x/c' }]);
   assert.deepEqual(echantillonVerifie({ tire, publie, verification: { ...signee, statut: 'à signer' }, ajoutees }), { echantillon: tire, tirage: 'nouveau', identique: true, absentes: [] });
+});
+
+test('fiche de monopole déjà dans le jeu (lieu + numéro d’article, comme base-fiscale.spec.ts) : jamais une nouvelle ligne (#291)', async () => {
+  // Valbuena 5º 2021, Vinmonopolet 4348701 : dans le jeu depuis le relevé du 2026-10-19 (adresse longue, `lot_number` vide).
+  const valbuena = (overrides) =>
+    prixMonopole('4348701', { wine_name: 'Vega Sicilia Valbuena 5º', producer: 'Vega Sicilia', vintage: '2021', price: 1699.9, url: 'https://www.vinmonopolet.no/p/4348701', source_title: 'Vega Sicilia Valbuena 5° 2021 - Vinmonopolet', ...overrides });
+  const ws = workspaceFichiers({
+    'vinmonopolet-1.json': [
+      valbuena(),
+      valbuena({ price: 1799.9 }),
+      prixMonopole('90000201'),
+      prixMonopole('90000201', { url: 'https://www.vinmonopolet.no/p/90000201', lot_number: undefined }),
+      prixMonopole('90000202'),
+    ],
+  });
+  const result = ws.run();
+  assert.equal(result.status, 0, result.stderr);
+  const rejets = ws.read('rejets.json').collecte;
+  assert.ok(rejets.some((e) => /^déjà dans le jeu \(vinmonopolet:2026-10-19:vente:vega-sicilia-valbuena-5:2021:bouteille : même fiche de monopole fiche:vinmonopolet:4348701, même prix\)$/.test(e.reason)));
+  assert.ok(rejets.some((e) => /^fiche de monopole déjà dans le jeu \(vinmonopolet:2026-10-19:.*1699\.9 NOK le 2026-10-19, 1799\.9 NOK le 2026-12-01\) : la ligne existante reste telle quelle$/.test(e.reason)));
+  assert.ok(rejets.some((e) => e.reason === 'même fiche de monopole que https://www.vinmonopolet.no/Land/Frankrike/Bordeaux/Petrus-2018/p/90000201'));
+  const report = ws.read('rapport.json');
+  assert.equal(report.ajoutees, 2);
+  assert.deepEqual([report.motifs['déjà dans le jeu'], report.motifs['fiche de monopole déjà dans le jeu'], report.motifs['même fiche de monopole que']], [1, 1, 1]);
+  // Écrit, le jeu garde une ligne par fiche (même contrôle que base-fiscale.spec.ts).
+  ws.publier();
+  sign(ws, ws.read('verification.json').lignes.map(() => 'confirmé'));
+  assert.equal(ws.rejouer('--ecrire').status, 0);
+  const { FAITS_PUBLICS } = await import(pathToFileURL(ws.jeu).href);
+  const keys = FAITS_PUBLICS.filter((row) => row.kind === 'prix_marchand').map((row) => retailSheetKey({ id: row.external_ref, sourceId: 'faits-publics', venue: row.venue, url: row.url }));
+  assert.deepEqual(keys.filter((key, i) => keys.indexOf(key) !== i), []);
+  assert.ok(keys.includes('fiche:vinmonopolet:90000201') && keys.includes('fiche:vinmonopolet:90000202'));
 });
