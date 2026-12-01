@@ -105,6 +105,36 @@ activer par un administrateur : « Require review from Code Owners » sur `main`
 et « Allow GitHub Actions to create and approve pull requests ». Procédure :
 `docs/donnees-faits-publics.md`, « Veille mensuelle automatique ».
 
+### GitHub App de la veille (#276)
+
+Une poussée faite avec `GITHUB_TOKEN` ne déclenche pas la CI. Le workflow pousse
+et ouvre la PR avec le jeton d'une GitHub App, créé juste avant la poussée (il
+expire après 1 h, la collecte peut durer 3 h), limité à ce dépôt et à deux
+droits. Ces poussées déclenchent aussi `veille-bouteilles.yml` : le job
+`ecrire` ignore celles des robots, seule une personne peut signer.
+
+À faire une fois par le propriétaire du dépôt :
+
+1. Settings → Developer settings → GitHub Apps → New GitHub App : webhook
+   désactivé, droits de dépôt **Contents** et **Pull requests** en
+   « Read and write », rien d'autre (« Metadata » en lecture est ajouté par GitHub).
+2. Générer une clé privée, puis installer l'App sur **PrestigeBottles seulement**.
+3. Ajouter les secrets Actions, puis supprimer le fichier `.pem` téléchargé :
+
+   ```bash
+   # Saisie masquée : « Client ID » de l'App (l'« App ID » convient aussi).
+   gh secret set APP_ID --repo yakohhhh/PrestigeBottles
+   # La clé est lue dans le fichier ; ne jamais la mettre dans le dépôt ou un ticket.
+   gh secret set APP_PRIVATE_KEY --repo yakohhhh/PrestigeBottles < cle-privee.pem
+   ```
+
+4. Vérifier que la CI démarre sur la PR de la prochaine veille.
+
+Sans ces deux secrets, le workflow garde `GITHUB_TOKEN` et l'annonce par un
+avertissement. Avec une clé refusée, il échoue avant de pousser. Toute personne
+qui peut pousser une branche peut modifier un workflow et lire ces secrets :
+garder les droits de l'App au minimum et remplacer la clé en cas de doute.
+
 ## GitHub Projects
 
 Tableau : https://github.com/users/yakohhhh/projects/1
