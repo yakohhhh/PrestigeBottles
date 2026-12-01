@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ErreurCollecte, externalRef, fenetre, formatDepuisLibelle, indexerReferentiel, normaliserNom, prixParBouteille, slugVin } from './commun.mjs';
+import { ErreurCollecte, externalRef, fenetre, formatDepuisLibelle, indexerReferentiel, motsExpliques, motsNonExpliques, normaliserNom, prixParBouteille, slugVin } from './commun.mjs';
 
 const referentiel = [
   { producer: 'Vega Sicilia', name: 'Vega Sicilia Único', country: 'ES', wineType: 'vin_rouge', aliases: ['Vega Sicilia Unico', 'Unico'] },
@@ -29,6 +29,18 @@ test('indexerReferentiel : nom ou alias exact après normalisation, jamais appro
   assert.equal(index.chercher('Unic'), null, 'pas de préfixe');
   assert.equal(index.chercher('Reserve'), null, 'alias ambigu');
   assert.deepEqual(index.ambigus, ['reserve']);
+});
+
+test('motsExpliques / motsNonExpliques : mention, couleur et abréviations du vin ; qualificatif jamais générique', () => {
+  const ardanza = { producer: 'La Rioja Alta', name: 'Viña Ardanza', appellation: 'Rioja', agingMention: 'reserva', wineType: 'vin_rouge' };
+  assert.deepEqual(motsNonExpliques(['reserva', 'rva', 'tinto', 'rioja', 'doca', '2016'], motsExpliques(ardanza)), [], 'sa mention, son abréviation, sa couleur, son appellation, un sigle, le millésime');
+  assert.deepEqual(motsNonExpliques(['gran', 'reserva', 'blanco'], motsExpliques({ ...ardanza, agingMention: null })), ['gran', 'reserva', 'blanco']);
+  const figeac = { producer: 'Château Figeac', name: 'Château Figeac', appellation: 'Saint-Émilion Grand Cru', wineType: 'vin_rouge' };
+  assert.deepEqual(motsNonExpliques(['st', 'emilion', 'ac'], motsExpliques(figeac)), [], '« St. » pour « Saint »');
+  assert.deepEqual(motsNonExpliques(['st', 'julien'], motsExpliques(figeac)), ['julien']);
+  // « tinto » est un mot générique du backend (WINE_DESCRIPTOR_WORDS) mais la couleur d'un autre vin pour un blanc.
+  const blanc = { producer: 'R. López de Heredia', name: 'Viña Tondonia Blanco Reserva', agingMention: 'reserva', wineType: 'vin_blanc' };
+  assert.deepEqual(motsNonExpliques(['blanco', 'tinto', 'red'], motsExpliques(blanc)), ['tinto', 'red']);
 });
 
 test('formatDepuisLibelle : contenances usuelles vers les formats du pipeline, sinon volume_ml', () => {

@@ -224,6 +224,9 @@ test('journaux requests.log : publiés seulement au format du client (date, hôt
   assert.throws(() => journauxPubliables(dossier), /bonhams\/requests\.log, ligne 1 : format inattendu/);
   writeFileSync(join(dossier, 'bonhams', 'requests.log'), '2026-12-01T02:41:00.000Z\tbonhams.com\t/api/token/abc\t200\t12\n');
   assert.throws(() => journauxPubliables(dossier), /donnée sensible/);
+  // Un paramètre d'URL, même anodin, n'est pas le format du client (qui n'écrit que le chemin).
+  writeFileSync(join(dossier, 'bonhams', 'requests.log'), '2026-12-01T02:41:00.000Z\tbonhams.com\t/results/?page=2\t200\t12\n');
+  assert.throws(() => journauxPubliables(dossier), /bonhams\/requests\.log, ligne 1 : format inattendu/);
   assert.deepEqual(journauxPubliables(join(dossier, 'absent')), []);
 });
 

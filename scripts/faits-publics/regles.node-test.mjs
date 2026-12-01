@@ -129,6 +129,7 @@ test('taux de frais à valider (Auctionet, maximum publié) : drapeau gardé à 
     a_valider: true,
   };
   assert.equal(reason(auctionet), MOTIF_TAUX_A_VALIDER);
+  assert.equal(reason({ ...auctionet, notes: 'Marteau 99 EUR.' }), MOTIF_TAUX_A_VALIDER, 'le drapeau seul suffit');
   // Rejeu d'une ligne déjà triée (`collecte/retenues.json`, sans le drapeau) : la note suffit.
   const sansDrapeau = { ...auctionet, buyer_premium_basis: 'publie' };
   delete sansDrapeau.a_valider;

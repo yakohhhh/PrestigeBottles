@@ -211,6 +211,14 @@ test('rapprochement exact sur les noms réels de la veille 2026-12 : 25 produits
   for (const [nom, attendu] of exacts) assert.equal(rapprocher(decomposerNom(nom).libelle).vin?.name, attendu, nom);
   // La mention « Reserva » d'un vin qui n'en porte pas au référentiel (#196) n'est jamais avalée.
   assert.equal(rapprocher('Marques de Riscal Baron de Chirel Reserva').vin, null);
+  // Chaque source de mots expliqués : abréviation « Rva » de sa mention, son classement (« Supérieur »),
+  // son producteur (« Dominio »), et jamais un mot générique du backend qui est la couleur d'un autre vin
+  // (« Tinto » après un blanc).
+  assert.equal(rapprocher('Hacienda Monasterio Rva').vin?.name, 'Hacienda Monasterio Reserva');
+  assert.equal(rapprocher('Ch. Haut-Brion Rva').vin, null);
+  assert.equal(rapprocher("Ch. d'Yquem Sauternes 1er Cru Supérieur").vin?.name, "Château d'Yquem");
+  assert.equal(rapprocher('Flor de Pingus Dominio de Pingus').vin?.name, 'Flor de Pingus');
+  assert.deepEqual(rapprocher('Vina Tondonia Blanco Reserva Tinto').proche?.mots, 'tinto');
 });
 
 test('produit plus précis qu’un vin du référentiel : hors référentiel avec le vin refusé, même hors d’Espagne', async () => {
