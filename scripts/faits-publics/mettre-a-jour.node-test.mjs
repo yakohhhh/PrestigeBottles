@@ -380,8 +380,36 @@ test('remplacementVerification : signée identique ou absente acceptée, saisie 
   // Une version signée tranche : le verdict peut différer, la ligne doit rester.
   assert.equal(remplacementVerification(aSigner(ligne('a', 'confirmé')), { ...signee, lignes: [ligne('a', 'infirmé')] }), null);
   assert.match(remplacementVerification(aSigner(ligne('a', 'confirmé')), { ...signee, lignes: [ligne('b', 'confirmé')] }), /seraient perdues/);
-  // Une signature datée d'un jour qui n'existe pas n'est pas une signature.
+  // Une signature datée d'un jour qui n'existe pas n'est pas une signature…
   assert.equal(verificationSignee({ statut: 'signé', verificateur: 'V', date: '2026-02-30' }), false);
+  // … mais elle n'est jamais effacée en silence par un gabarit « à signer ».
+  const invalide = { statut: 'signé', verificateur: 'V', date: '2026-11-31', lignes: [ligne('a', 'confirmé')] };
+  assert.match(
+    remplacementVerification(invalide, gabaritVerification([ligne('a')], invalide, '2026-11-30')),
+    /^sa signature saisie mais non valide \(statut « signé », vérificateur « V », date « 2026-11-31 »\) serait effacée/,
+  );
+  // Nom et date saisis sans signer : repris par le gabarit, aucun refus.
+  const enCours = { ...aSigner(ligne('a', 'confirmé')), verificateur: 'V', date: '2026-11-30' };
+  const repris = gabaritVerification([ligne('a'), ligne('b')], enCours, '2026-11-30');
+  assert.deepEqual([repris.statut, repris.verificateur, repris.date], ['à signer', 'V', '2026-11-30']);
+  assert.equal(remplacementVerification(enCours, repris), null);
+  assert.match(remplacementVerification(enCours, aSigner(ligne('a', 'confirmé'))), /vérificateur « V », date « 2026-11-30 »\) serait effacée/);
+  // Une version signée remplace l'en-tête incomplet.
+  assert.equal(remplacementVerification(invalide, { ...signee, date: '2026-11-30' }), null);
+});
+
+test('signature datée d’un jour qui n’existe pas : la collecte relancée refuse (code 4) au lieu de l’effacer (#261)', () => {
+  const ws = workspace(cinqLots());
+  assert.equal(ws.run().status, 0);
+  const verification = ws.read('verification.json');
+  verification.lignes.forEach((ligne) => (ligne.verdict = 'confirmé'));
+  // Lisible comme signée avant #261 (AAAA-MM-JJ) ; le 31 novembre n'existe pas.
+  writeFileSync(join(ws.sortie, 'verification.json'), JSON.stringify({ ...verification, statut: 'signé', verificateur: 'Vérificatrice indépendante', date: '2026-11-31' }));
+  const avant = instantane(ws.sortie);
+  const result = ws.run();
+  assert.equal(result.status, CODE_REFUS_VERIFICATION);
+  assert.match(result.stderr, /signature saisie mais non valide \(statut « signé », vérificateur « Vérificatrice indépendante », date « 2026-11-31 »\)/);
+  assert.deepEqual(instantane(ws.sortie), avant);
 });
 
 test('args : --version et --jour exigent une date qui existe ; sans --sortie ni --collecte, aucun dossier choisi', () => {

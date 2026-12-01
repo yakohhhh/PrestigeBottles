@@ -554,11 +554,13 @@ Vega Sicilia, Pingus, Alión, Priorat, Rioja, Toro…), les autres régions ensu
    - `rejets.json` : chaque ligne écartée ou retirée, avec son motif ;
    - `echantillon.json` : 20 lignes tirées (graine fixe), sans citation ;
    - `verification.json` : gabarit « à signer » (jamais remplacé une fois
-     signé ; les verdicts d'un gabarit précédent sont repris). Un passage qui
-     remplacerait une vérification signée par un autre contenu, ou ferait
-     disparaître une ligne déjà renseignée (verdict ou note), s'arrête
-     (code 4) **avant** d'écrire quoi que ce soit dans le dossier (#261) ;
-     un gabarit sans aucune saisie est régénéré ;
+     signé ; les verdicts, le vérificateur et la date d'un gabarit précédent
+     sont repris). Un passage qui remplacerait une vérification signée par un
+     autre contenu, ferait disparaître une ligne déjà renseignée (verdict ou
+     note) ou effacerait une signature saisie mais non valide (par exemple
+     statut « signé » daté du 2026-11-31) s'arrête (code 4) **avant**
+     d'écrire quoi que ce soit dans le dossier (#261) ; un gabarit sans aucune
+     saisie est régénéré ;
    - `durees.json` : durée de chaque étape de l'outil et, à compléter à la
      main, les minutes de vérification.
 3. **Artefacts versionnés** (`veille.mjs publier`) : `collecte.json`, par

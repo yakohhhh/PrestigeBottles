@@ -35,8 +35,9 @@
  *
  * Vérification existante (#261) : une `verification.json` signée n'est jamais
  * remplacée par un autre contenu, et une vérification non signée garde ses lignes
- * déjà renseignées (verdict ou note) ; sinon l'outil refuse (code 4) avant
- * d'écrire quoi que ce soit dans le dossier de sortie.
+ * déjà renseignées (verdict ou note), son vérificateur, sa date et un statut
+ * saisi ; sinon l'outil refuse (code 4) avant d'écrire quoi que ce soit dans le
+ * dossier de sortie.
  *
  * Options : --echantillon N (défaut 20), --retirer <refs.txt> (références ou URL à
  * écarter), --verification <fichier> (défaut : <sortie>/verification.json),
@@ -242,10 +243,16 @@ function sample(rows, audit, n, seed = 20261019) {
 
 const VERDICTS = new Set(['confirmé', 'infirmé', 'non vérifiable']);
 
+/** Champ d'en-tête d'une vérification ; absent, vide ou blanc : null (rien de saisi). */
+const champ = (verification, nom) => {
+  const valeur = verification?.[nom] ?? null;
+  return typeof valeur === 'string' && !valeur.trim() ? null : valeur;
+};
+
 /**
  * Gabarit de vérification « à signer » pour un échantillon ; les verdicts déjà
- * saisis pour une ligne toujours tirée sont gardés. Une vérification signée
- * n'est jamais remplacée.
+ * saisis pour une ligne toujours tirée sont gardés, comme le nom du vérificateur
+ * et la date déjà saisis. Une vérification signée n'est jamais remplacée.
  */
 export function gabaritVerification(echantillon, precedent = null, version) {
   if (precedent && verificationSignee(precedent)) return precedent;
@@ -258,8 +265,8 @@ export function gabaritVerification(echantillon, precedent = null, version) {
     releve: version,
     consigne:
       "À remplir par un vérificateur qui n'a pas collecté : relire chaque ligne sur sa page (vin, millésime, prix ramené à la bouteille, devise, format, date, vente conclue), verdict « confirmé », « infirmé » ou « non vérifiable », puis statut « signé », nom et date.",
-    verificateur: null,
-    date: null,
+    verificateur: champ(precedent, 'verificateur'),
+    date: champ(precedent, 'date'),
     lignes: echantillon.map((ligne) => ({
       external_ref: ligne.external_ref,
       url: ligne.url,
@@ -283,7 +290,9 @@ const saisie = (ligne) => (ligne?.verdict ?? null) !== null || (ligne?.note ?? n
  * en perdrait quelque chose (#261), sinon null. Une vérification signée n'est
  * jamais remplacée par un autre contenu ; une vérification non signée garde
  * chaque ligne déjà renseignée (verdict ou note) : la ligne doit rester dans
- * l'échantillon, avec sa saisie (une version signée peut trancher autrement).
+ * l'échantillon, avec sa saisie (une version signée peut trancher autrement),
+ * et une signature saisie mais non valide (statut « signé » daté d'un jour qui
+ * n'existe pas, sans nom…) n'est jamais effacée en silence.
  * Un gabarit « à signer » sans aucune saisie peut être régénéré.
  */
 export function remplacementVerification(precedente, suivante) {
@@ -300,9 +309,26 @@ export function remplacementVerification(precedente, suivante) {
     if (!reprise) return true;
     return !signee && ((reprise.verdict ?? null) !== (ligne.verdict ?? null) || (reprise.note ?? null) !== (ligne.note ?? null));
   });
-  if (!perdues.length) return null;
-  const exemples = perdues.slice(0, 3).map((ligne) => ligne.external_ref).join(', ');
-  return `${perdues.length} ligne(s) déjà renseignée(s) (verdict ou note) seraient perdues (${exemples}${perdues.length > 3 ? ', …' : ''})`;
+  // En-tête saisi (statut autre que « à signer », vérificateur, date) qu'une version non signée effacerait.
+  const entetePerdu = signee
+    ? []
+    : ['statut', 'verificateur', 'date'].filter((nom) => {
+        const valeur = champ(precedente, nom);
+        if (valeur === null || (nom === 'statut' && valeur === 'à signer')) return false;
+        return valeur !== champ(suivante, nom);
+      });
+  const motifs = [];
+  if (perdues.length) {
+    const exemples = perdues.slice(0, 3).map((ligne) => ligne.external_ref).join(', ');
+    motifs.push(`${perdues.length} ligne(s) déjà renseignée(s) (verdict ou note) seraient perdues (${exemples}${perdues.length > 3 ? ', …' : ''})`);
+  }
+  if (entetePerdu.length) {
+    const valeur = (nom) => (champ(precedente, nom) === null ? 'aucun' : `« ${champ(precedente, nom)} »`);
+    motifs.push(
+      `sa signature saisie mais non valide (statut ${valeur('statut')}, vérificateur ${valeur('verificateur')}, date ${valeur('date')}) serait effacée : la compléter (statut « signé », vérificateur nommé, date AAAA-MM-JJ qui existe)`,
+    );
+  }
+  return motifs.length ? motifs.join(' ; ') : null;
 }
 
 /**
