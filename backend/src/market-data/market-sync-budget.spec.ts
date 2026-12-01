@@ -20,6 +20,10 @@ import type { MarketConnector } from './types';
  * Avant correction (jeu de 1 190 lignes, base de production à 167
  * observations) : 1 517 requêtes, dont 1 371 pour les millésimes (lecture +
  * création ligne à ligne) et 83 pour les taux → 46 à 121 s : coupé à 60 s.
+ *
+ * Aucun compte de lignes écrit en dur : le jeu grandit chaque mois (veille
+ * `.github/workflows/veille-bouteilles.yml`), les attentes se déduisent de
+ * `FAITS_PUBLICS.length`.
  */
 
 const DAY = 86_400_000;
@@ -164,7 +168,7 @@ describe('synchronisation faits-publics dans le budget du cron (base Supabase si
   });
 
   it('second passage du même jeu : aucune écriture (empreintes identiques), le lendemain seules les synthèses sont recalculées', async () => {
-    const { sync, advance, measure, observations } = scenario();
+    const { db, sync, advance, measure, observations } = scenario();
     await sync(FAITS_PUBLICS).runDue();
     expect(observations()).toHaveLength(FAITS_PUBLICS.length);
     expect(observations().every((row) => typeof (row.raw as { empreinte?: unknown }).empreinte === 'string')).toBe(true);
@@ -181,22 +185,30 @@ describe('synchronisation faits-publics dans le budget du cron (base Supabase si
     // Cron du lendemain : aucune observation, aucun millésime, aucun taux réécrits ; les synthèses
     // (fenêtres de récence et de tendance) sont recalculées comme avant.
     advance(DAY);
+    const dayBefore = Date.now();
     const nextDay = await measure(() => sync(FAITS_PUBLICS).runDue());
     expect(nextDay.result[0]).toMatchObject({ status: 'succes', itemsInserted: 0, itemsUpdated: 0 });
     expect(writes(nextDay.requests, ['market_observations', 'wine_vintages', 'fx_rates'])).toEqual([]);
-    expect(count(nextDay.requests, 'wine_market_summary upsert')).toBeGreaterThan(0);
+    // Toutes les synthèses de la source sont refaites, pas seulement les 300 plus anciennes
+    // (`MARKET_RECOMPUTE_STALE_LIMIT`) : comme quand chaque passage réécrivait tout.
+    const vintages = new Set(observations().map((row) => row.wine_vintage_id));
+    expect(vintages.size).toBeGreaterThan(300);
+    const recomputed = db.table('wine_market_summary').filter((row) => vintages.has(row.wine_vintage_id) && Date.parse(String(row.computed_at)) >= dayBefore);
+    expect(recomputed).toHaveLength(vintages.size);
     expect(observations()).toHaveLength(FAITS_PUBLICS.length);
   });
 
   it('budget trop court : le passage s\'arrête proprement en « partiel » (jamais « en_cours »), le suivant termine sans doublon', async () => {
-    // Écriture lente (700 ms par lot de 250) et budget de 6 s : un seul lot tient.
-    const { db, sync, advance, measure, observations, source } = scenario({ extraMs: { 'market_observations upsert': 700 } });
-    const budgetMs = 6_000;
+    // Écriture lente (2,5 s par lot de 250) et budget de 9 s : le premier lot démarre vers 2,5 s
+    // (marge jusqu'à 6 s si le jeu grandit), le second ne tient plus avant la réserve de 3 s.
+    const { db, sync, advance, measure, observations, source } = scenario({ extraMs: { 'market_observations upsert': 2_500 } });
+    const budgetMs = 9_000;
+    const rest = FAITS_PUBLICS.length - 250;
     const cut = await measure(() => sync(FAITS_PUBLICS).runDue({ budgetMs }));
     const [partial] = cut.result;
     expect(partial).toMatchObject({ sourceId: 'faits-publics', status: 'partiel', itemsInserted: 250, itemsRejected: 0 });
-    expect(partial.error).toMatch(/^Budget de temps atteint : 940 observation\(s\) reportée\(s\) au passage suivant/);
-    expect(partial.steps.find((step) => step.name === 'stockage')).toMatchObject({ inCount: FAITS_PUBLICS.length, outCount: 250, details: { inserees: 250, reportees: 940 } });
+    expect(partial.error).toBe(`Budget de temps atteint : ${rest} observation(s) reportée(s) au passage suivant`);
+    expect(partial.steps.find((step) => step.name === 'stockage')).toMatchObject({ inCount: FAITS_PUBLICS.length, outCount: 250, details: { inserees: 250, reportees: rest } });
     // Clos avant l'échéance, journal à jour : rien ne reste « en_cours ».
     expect(cut.elapsedMs).toBeLessThan(budgetMs);
     expect(db.table('sync_runs').map((run) => run.status)).toEqual(['partiel']);
@@ -206,8 +218,8 @@ describe('synchronisation faits-publics dans le budget du cron (base Supabase si
 
     advance(HOUR);
     const resumed = await measure(() => sync(FAITS_PUBLICS).runDue());
-    expect(resumed.result[0]).toMatchObject({ status: 'succes', itemsInserted: 940, itemsUpdated: 0, error: null });
-    expect(resumed.result[0].steps.find((step) => step.name === 'stockage')!.details).toMatchObject({ inserees: 940, inchangees: 250 });
+    expect(resumed.result[0]).toMatchObject({ status: 'succes', itemsInserted: rest, itemsUpdated: 0, error: null });
+    expect(resumed.result[0].steps.find((step) => step.name === 'stockage')!.details).toMatchObject({ inserees: rest, inchangees: 250 });
     expect(observations()).toHaveLength(FAITS_PUBLICS.length);
     expect(new Set(observations().map((row) => row.dedup_key)).size).toBe(FAITS_PUBLICS.length);
     expect(db.table('sync_runs').map((run) => run.status)).toEqual(['partiel', 'succes']);
@@ -223,9 +235,12 @@ describe('synchronisation faits-publics dans le budget du cron (base Supabase si
     const { db, sync, observations, source } = scenario({ latencyMs: 50 });
     // Une observation hors du jeu (sinon exclue par la réconciliation) : intacte tant que le passage n'a pas abouti.
     db.table('market_observations').push({ id: 'ancienne', source_id: 'faits-publics', dedup_key: 'faits-publics:retiree', external_ref: 'retiree', wine_vintage_id: 'x', excluded: false, raw: {} });
+    const before = db.requests.length;
     const [result] = await sync(FAITS_PUBLICS).runDue({ budgetMs: 5_100 });
     expect(result).toMatchObject({ status: 'partiel', itemsInserted: 0 });
-    expect(result.error).toMatch(/1190 observation\(s\) reportée\(s\)/);
+    expect(result.error).toBe(`Budget de temps atteint : ${FAITS_PUBLICS.length} observation(s) reportée(s) au passage suivant`);
+    // Reporté avant le rapprochement : ni millésime créé ni observation écrite.
+    expect(writes(db.requests.slice(before), ['market_observations', 'wine_vintages'])).toEqual([]);
     expect(observations().find((row) => row.id === 'ancienne')).toMatchObject({ excluded: false });
     expect(source()).toMatchObject({ last_status: 'partiel', last_sync_at: null });
   });

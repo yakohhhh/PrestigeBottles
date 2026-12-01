@@ -70,12 +70,13 @@ describe('taux BCE lus par période', () => {
     const written = await fx.storeRates([
       rate('USD', '2024-01-30', 1.03), // identique
       rate('USD', '2024-01-31', 1.5), // changé
+      rate('USD', '2024-01-29', 1.029, 'BCE (autre libellé)'), // même taux, source changée
       rate('USD', '2024-01-27', 1.4), // absent (samedi)
       rate('USD', '2023-06-01', 1.1), // hors période lue
       rate('GBP', '2024-01-30', 0.86), // devise non lue
     ]);
-    expect(written).toBe(4);
-    expect(upsert.mock.calls[0][0].map((r) => `${r.currency} ${r.date}`)).toEqual(['USD 2024-01-31', 'USD 2024-01-27', 'USD 2023-06-01', 'GBP 2024-01-30']);
+    expect(written).toBe(5);
+    expect(upsert.mock.calls[0][0].map((r) => `${r.currency} ${r.date}`)).toEqual(['USD 2024-01-31', 'USD 2024-01-29', 'USD 2024-01-27', 'USD 2023-06-01', 'GBP 2024-01-30']);
     // Les taux écrits servent aux recherches suivantes, sans relecture.
     expect((await fx.quoteFor('USD', '2024-01-28'))?.ratePerEur).toBe(1.4);
     expect(await fx.storeRates([rate('USD', '2024-01-31', 1.5)])).toBe(0);
@@ -94,4 +95,5 @@ describe('taux BCE lus par période', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(store.fx).toEqual([rate('CHF', '2025-03-10', 0.95)]);
   });
+
 });

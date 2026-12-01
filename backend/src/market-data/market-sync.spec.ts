@@ -169,6 +169,19 @@ describe('MarketSyncService', () => {
     await expect(sync.importFile({ sourceId: 'ebay', format: 'csv', content })).rejects.toThrow(/Import impossible/);
   });
 
+  it('import rejoué à l\'identique : « succes », rien réécrit (lignes déjà en base, pas un échec)', async () => {
+    const { store, sync } = setup([]);
+    const content = [
+      'wine_name,vintage,kind,price,currency,observed_at,license,lot_number',
+      'Château Margaux,2015,enchere_marteau,800,EUR,2026-06-01,Catalogue public 2026,1',
+    ].join('\n');
+    expect(await sync.importFile({ sourceId: 'import-manuel', format: 'csv', content })).toMatchObject({ status: 'succes', itemsInserted: 1 });
+    const again = await sync.importFile({ sourceId: 'import-manuel', format: 'csv', content });
+    expect(again).toMatchObject({ status: 'succes', itemsInserted: 0, itemsUpdated: 0, itemsRejected: 0, error: null });
+    expect(again.steps.find((step) => step.name === 'stockage')!.details).toMatchObject({ inchangees: 1 });
+    expect(store.observations).toHaveLength(1);
+  });
+
   it('recalcule les millésimes vendus sur la plateforme depuis le dernier passage', async () => {
     const platform = new FakeConnector('prestige-bottles', 'interne', async () => ({ itemsFetched: 0 }));
     const { store, wine, sync } = setup([platform]);
