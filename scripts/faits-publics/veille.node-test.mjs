@@ -228,6 +228,16 @@ test('journaux requests.log : publiés seulement au format du client (date, hôt
   writeFileSync(join(dossier, 'bonhams', 'requests.log'), '2026-12-01T02:41:00.000Z\tbonhams.com\t/results/?page=2\t200\t12\n');
   assert.throws(() => journauxPubliables(dossier), /bonhams\/requests\.log, ligne 1 : format inattendu/);
   assert.deepEqual(journauxPubliables(join(dossier, 'absent')), []);
+  // Commande du job collecter : code 1 sur un journal non conforme (avertissement, aucun journal publié),
+  // sinon un chemin par ligne, ajouté avec `git add -f` (requests.log est ignoré par .gitignore).
+  const cli = () => spawnSync(process.execPath, [SCRIPT, 'journaux', dossier], { encoding: 'utf8' });
+  assert.equal(cli().status, 1);
+  writeFileSync(join(dossier, 'bonhams', 'requests.log'), '2026-12-01T02:41:00.000Z\tbonhams.com\t/auctions/results/\t403\t12\n');
+  const publies = cli();
+  assert.equal(publies.status, 0, publies.stderr);
+  assert.deepEqual(publies.stdout.trim().split('\n'), ['auctionet', 'bonhams', 'vinmonopolet'].map((id) => join(dossier, id, 'requests.log')));
+  assert.match(workflow, /if journaux="\$\(node scripts\/faits-publics\/veille\.mjs journaux "\$\{DOSSIER\}"\)"; then/);
+  assert.match(workflow, /git add -f -- "\$\{journal\}"/);
 });
 
 test('le workflow collecte le 1er du mois et à la demande, et écrit sur poussée d’une vérification', () => {
