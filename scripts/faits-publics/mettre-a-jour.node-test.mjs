@@ -12,10 +12,12 @@ import {
   SEUIL_ARRET,
   appliquerLegalite,
   args,
+  echantillonVerifie,
   evaluerVerification,
   gabaritVerification,
   remplacementVerification,
   renderSpanishCoverage,
+  tirerEchantillon,
   verificationSignee,
 } from './mettre-a-jour.mjs';
 import { couvertureEspagne, venteDistincte } from './ventes-distinctes.mjs';
@@ -437,4 +439,121 @@ test('gabarit « à signer » : un passage sans nouvelle ligne garde les lignes 
   precedent.lignes[0].verdict = 'confirmé';
   const nouveau = gabaritVerification([{ external_ref: 'a:1', url: 'https://x.example/1' }, { external_ref: 'b:1', url: 'https://x.example/3' }], precedent, '2026-12-01');
   assert.deepEqual(nouveau.lignes.map((l) => [l.external_ref, l.verdict]), [['a:1', 'confirmé'], ['b:1', null]]);
+});
+
+/**
+ * Collecte en plusieurs fichiers (`<source>-1.json`, comme `collecter.mjs`), puis
+ * rejeu sur `collecte/retenues.json` (comme `veille.mjs publier` et le job
+ * `ecrire`) : même dossier de sortie, même copie du jeu.
+ */
+function workspaceFichiers(fichiers) {
+  const base = mkdtempSync(join(tmpdir(), 'collecte-'));
+  const collecte = join(base, 'collecte');
+  const rejeu = join(base, 'rejeu');
+  const sortie = join(base, 'sortie');
+  const jeu = join(base, 'faits-publics.data.ts');
+  spawnSync('mkdir', ['-p', collecte, rejeu]);
+  copyFileSync(DATA, jeu);
+  for (const [nom, rows] of Object.entries(fichiers)) writeFileSync(join(collecte, nom), JSON.stringify(rows));
+  const options = ['--sortie', sortie, '--jeu', jeu, '--version', '2026-12-01', '--jour', '2026-12-01'];
+  const run = (...extra) => spawnSync(process.execPath, [SCRIPT, '--collecte', collecte, ...options, ...extra], { encoding: 'utf8' });
+  const read = (name) => JSON.parse(readFileSync(join(sortie, name), 'utf8'));
+  // Comme `publierCollecte` : lignes retenues sans citation.
+  const publier = () => writeFileSync(join(rejeu, 'retenues.json'), JSON.stringify(read('rapport.json').ajouts.map((ligne) => Object.fromEntries(Object.entries(ligne).filter(([cle]) => cle !== 'evidence')))));
+  const rejouer = (...extra) => spawnSync(process.execPath, [SCRIPT, '--collecte', rejeu, ...options, ...extra], { encoding: 'utf8' });
+  return { base, collecte, sortie, jeu, run, read, publier, rejouer };
+}
+
+/** Deux maisons aux enchères (même nature, fichiers distincts) et un monopole : la situation de la veille 2026-12 (#291). */
+const lotsLyon = () =>
+  ['2005', '2009', '2010', '2015'].map((vintage, i) =>
+    lot({ vintage, venue: "Lyon Enchères (Hôtel des Ventes de Lyon)", sale_name: 'Vins', lot_number: String(40 + i), url: `https://www.lyon-encheres.fr/fr/lot/3864/${7000 + i}`, price: 4000, currency: 'EUR', country: 'FR', evidence: 'Adjugé 4 000 € frais compris' }),
+  );
+const prixMonopole = (code, overrides = {}) => ({
+  wine_name: 'Petrus',
+  producer: 'Petrus',
+  vintage: '2018',
+  kind: 'prix_marchand',
+  price: 60000 + Number(code.slice(-2)),
+  currency: 'NOK',
+  format: 'bouteille',
+  lot_quantity: 1,
+  observed_at: '2026-12-01',
+  country: 'NO',
+  venue: 'Vinmonopolet',
+  lot_number: code,
+  url: `https://www.vinmonopolet.no/Land/Frankrike/Bordeaux/Petrus-2018/p/${code}`,
+  source_title: 'Ch. Petrus 2018 - Vinmonopolet',
+  evidence: 'Ch. Petrus 2018 Kr 60 000',
+  notes: `Prix catalogue TTC du produit ${code} ; disponibilité : Kan bestilles til alle butikker`,
+  ...overrides,
+});
+const veille = () => ({
+  'bonhams-1.json': cinqLots().map((row) => ({ ...row, observed_at: '2026-11-20' })),
+  'lyon-encheres-1.json': lotsLyon(),
+  'vinmonopolet-1.json': ['90000101', '90000102', '90000103', '90000104', '90000105', '90000106'].map((code) => prixMonopole(code)),
+});
+
+test('échantillon : tiré par source, le même dans les fichiers de la collecte et dans collecte/retenues.json (#291)', () => {
+  const rows = Object.entries(veille()).flatMap(([fichier, list]) => list.map((row, i) => ({ ...row, external_ref: `${fichier}:${i}`, _file: fichier })));
+  const parFichier = tirerEchantillon(rows, 8).map((ligne) => ligne.external_ref);
+  const fusionnees = tirerEchantillon(rows.map((row) => ({ ...row, _file: 'retenues.json' })), 8).map((ligne) => ligne.external_ref);
+  assert.deepEqual(fusionnees, parFichier);
+  // Une strate par source et par nature : Bonhams et Lyon Enchères ne se confondent pas.
+  assert.ok(parFichier.some((ref) => ref.startsWith('bonhams')) && parFichier.some((ref) => ref.startsWith('lyon')) && parFichier.some((ref) => ref.startsWith('vinmonopolet')));
+});
+
+test('rejeu après signature : même échantillon que celui publié, verdicts appliqués aux lignes vérifiées, écriture (#291)', () => {
+  const ws = workspaceFichiers(veille());
+  let result = ws.run('--echantillon', '8');
+  assert.equal(result.status, 0, result.stderr);
+  const publie = ws.read('echantillon.json');
+  assert.equal(publie.length, 8);
+  ws.publier();
+  const verdicts = publie.map((_, i) => (i === 0 ? 'infirmé' : 'confirmé'));
+  sign(ws, verdicts);
+  result = ws.rejouer('--echantillon', '8', '--ecrire');
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(ws.read('echantillon.json'), publie, 'échantillon du rejeu = échantillon publié');
+  const report = ws.read('rapport.json');
+  assert.deepEqual([report.verification.tirage, report.verification.tirageIdentique, report.verification.lignesAbsentes], ['publié', true, 0]);
+  assert.deepEqual([report.verification.echantillon, report.verification.confirmees], [8, 7]);
+  assert.equal(report.ajoutees, 14, '15 lignes retenues, l’infirmée retirée');
+  const written = readFileSync(ws.jeu, 'utf8');
+  assert.ok(!written.includes(publie[0].external_ref), 'ligne infirmée non écrite');
+  for (const ligne of publie.slice(1)) assert.ok(written.includes(ligne.external_ref), ligne.external_ref);
+});
+
+test('rejeu dont le nouveau tirage différerait : la vérification signée s’applique quand même à l’échantillon qu’elle a relu', () => {
+  const ws = workspaceFichiers(veille());
+  assert.equal(ws.run('--echantillon', '8').status, 0);
+  const publie = ws.read('echantillon.json');
+  ws.publier();
+  sign(ws, publie.map((_, i) => (i === 1 ? 'non vérifiable' : 'confirmé')));
+  // Une ligne non tirée retirée en revue, choisie pour que le tirage du rejeu ne soit plus le même.
+  const ajouts = ws.read('rapport.json').ajouts;
+  const refs = (lignes) => lignes.map((ligne) => ligne.external_ref).join(',');
+  const horsEchantillon = ajouts.find(
+    (row) => !publie.some((ligne) => ligne.external_ref === row.external_ref) && refs(tirerEchantillon(ajouts.filter((other) => other !== row), 8)) !== refs(publie),
+  );
+  assert.ok(horsEchantillon);
+  writeFileSync(join(ws.base, 'retirer.txt'), `${horsEchantillon.external_ref}\n`);
+  const result = ws.rejouer('--echantillon', '8', '--retirer', join(ws.base, 'retirer.txt'), '--ecrire');
+  assert.equal(result.status, 0, result.stderr);
+  const report = ws.read('rapport.json');
+  assert.deepEqual([report.verification.tirage, report.verification.tirageIdentique], ['publié', false]);
+  assert.deepEqual([report.verification.echantillon, report.verification.confirmees, report.verification.arret], [8, 7, false]);
+  assert.equal(report.ajoutees, 13);
+  assert.ok(!readFileSync(ws.jeu, 'utf8').includes(publie[1].external_ref), 'ligne non vérifiable retirée');
+  assert.deepEqual(ws.read('echantillon.json'), publie);
+});
+
+test('echantillonVerifie : signée, l’échantillon publié (ou les lignes signées) ; sinon le tirage du passage', () => {
+  const tire = [{ external_ref: 'a' }, { external_ref: 'b' }];
+  const publie = [{ external_ref: 'a' }, { external_ref: 'c' }];
+  const signee = { statut: 'signé', verificateur: 'V', date: '2026-12-01', lignes: [{ external_ref: 'c', url: 'https://x/c', verdict: 'confirmé' }] };
+  const ajoutees = [{ external_ref: 'a' }, { external_ref: 'b' }];
+  assert.deepEqual(echantillonVerifie({ tire, publie, verification: signee, ajoutees }), { echantillon: publie, tirage: 'publié', identique: false, absentes: ['c'] });
+  assert.deepEqual(echantillonVerifie({ tire, publie: null, verification: signee, ajoutees }).echantillon, [{ external_ref: 'c', url: 'https://x/c' }]);
+  assert.deepEqual(echantillonVerifie({ tire, publie, verification: { ...signee, statut: 'à signer' }, ajoutees }), { echantillon: tire, tirage: 'nouveau', identique: true, absentes: [] });
 });

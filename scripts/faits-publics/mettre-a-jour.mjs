@@ -24,12 +24,15 @@
  * avec --collecte ; ou --sortie ; sans ni l'un ni l'autre : dossier temporaire neuf,
  * jamais donnees/collectes, #261) : `rapport.json` (volumes, motifs, compteurs Espagne / euros / sous le seuil de 50 €, cotes, couverture espagnole),
  * `rejets.json` (lignes écartées ou retirées, avec motif), `echantillon.json`
- * (lignes à relire, sans citation), `verification.json` (gabarit « à signer » par
+ * (lignes à relire, sans citation, tirées par source et par nature avec une
+ * graine fixe), `verification.json` (gabarit « à signer » par
  * un vérificateur qui n'a pas collecté), `durees.json` (durée de chaque étape).
  * `audit.json` (citations ≤ 15 mots, jamais versionnées) reste dans <dossier>.
  *
  * Seuil d'arrêt : une vérification signée où plus de 25 % de l'échantillon n'est
- * pas confirmé arrête l'outil (code 3), rien n'est écrit. Les lignes infirmées ou
+ * pas confirmé arrête l'outil (code 3), rien n'est écrit. Signée, la vérification
+ * porte sur l'échantillon publié (`echantillon.json` de --sortie), jamais sur un
+ * nouveau tirage. Les lignes infirmées ou
  * non vérifiables sont retirées ; --ecrire exige une vérification signée dès
  * qu'une ligne est ajoutée (code 2 sinon).
  *
@@ -217,13 +220,27 @@ export function injectCoverage(doc, coverage) {
   return next;
 }
 
-/** Échantillon réparti par fichier de collecte et par nature (graine fixe : reproductible). */
-function sample(rows, audit, n, seed = 20261019) {
+/** Source d'une ligne pour le tirage : hôte de sa page, sans « www. » (stable quel que soit le découpage de la collecte en fichiers). */
+export function sourceDuTirage(row) {
+  try {
+    return new URL(row.url).hostname.toLowerCase().replace(/^www\./, '');
+  } catch {
+    return String(row.venue ?? '');
+  }
+}
+
+/**
+ * Échantillon réparti par source (hôte de la page) et par nature, graine fixe :
+ * le même ensemble de lignes donne le même tirage, qu'il soit lu dans les
+ * fichiers bruts de la collecte (`<id>-<n>.json`) ou dans les lignes retenues
+ * (`collecte/retenues.json`) au rejeu après signature.
+ */
+export function tirerEchantillon(rows, n, seed = 20261019) {
   let state = seed;
   const random = () => (state = (state * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
   const strata = new Map();
   for (const row of rows) {
-    const key = `${audit.get(row.external_ref)?.file}|${row.kind}`;
+    const key = `${sourceDuTirage(row)}|${row.kind}`;
     strata.set(key, [...(strata.get(key) ?? []), row]);
   }
   const picked = [];
@@ -239,6 +256,28 @@ function sample(rows, audit, n, seed = 20261019) {
     claim: `${row.kind} ${row.price} ${row.currency} par ${row.format} (lot de ${row.lot_quantity} au total) le ${row.observed_at}, ${row.venue}${row.lot_number ? `, lot ${row.lot_number}` : ''}${row.buyer_premium_pct ? `, frais acheteur ${row.buyer_premium_pct} %` : ''}`,
     notes: row.notes ?? null,
   }));
+}
+
+/**
+ * Échantillon auquel s'appliquent les verdicts : signée, la vérification porte
+ * sur l'échantillon publié avec la collecte (`echantillon.json` du dossier de
+ * sortie, à défaut les lignes de la vérification), jamais sur un nouveau
+ * tirage ; sinon, le tirage du passage. `tirage` dit lequel et si le tirage du
+ * passage le redonne à l'identique ; `absentes` : lignes de l'échantillon qui
+ * ne sont plus parmi les lignes ajoutées (non écrites, verdict compris).
+ */
+export function echantillonVerifie({ tire, publie, verification, ajoutees }) {
+  const refs = (lignes) => (lignes ?? []).map((ligne) => ligne.external_ref);
+  const signee = verificationSignee(verification);
+  const reference = signee ? (Array.isArray(publie) ? publie : (verification.lignes ?? []).map(({ external_ref, url }) => ({ external_ref, url }))) : null;
+  const echantillon = reference ?? tire;
+  const presentes = new Set(refs(ajoutees));
+  return {
+    echantillon,
+    tirage: reference ? (Array.isArray(publie) ? 'publié' : 'vérification') : 'nouveau',
+    identique: reference ? JSON.stringify([...refs(reference)].sort()) === JSON.stringify([...refs(tire)].sort()) : true,
+    absentes: refs(echantillon).filter((ref) => !presentes.has(ref)),
+  };
 }
 
 const VERDICTS = new Set(['confirmé', 'infirmé', 'non vérifiable']);
@@ -459,10 +498,13 @@ async function main() {
   }
   etape('dedoublonnage', { ajoutees: added.length });
 
-  // Échantillon tiré sur les lignes ajoutées (graine fixe : même tirage d'une exécution à l'autre).
+  // Échantillon tiré sur les lignes ajoutées (graine fixe, par source : même tirage d'une exécution à l'autre) ;
+  // une vérification signée s'applique à l'échantillon publié qu'elle a relu (#291 : un nouveau tirage sur
+  // `collecte/retenues.json` ne retrouvait que 9 des 23 lignes vérifiées).
   const audit = new Map(added.map((row) => [row.external_ref, { external_ref: row.external_ref, url: row.url, evidence: row._evidence ?? null, eur75: approxEur75(row), file: row._file }]));
-  const echantillon = options.echantillon > 0 && added.length ? sample(added, audit, options.echantillon) : [];
+  const tire = options.echantillon > 0 && added.length ? tirerEchantillon(added, options.echantillon) : [];
   const verification = readJson(options.verification);
+  const { echantillon, tirage, identique, absentes } = echantillonVerifie({ tire, publie: readJson(join(options.sortie, 'echantillon.json')), verification, ajoutees: added });
   const bilan = evaluerVerification(echantillon, verification);
   if (bilan.signee) {
     const aRetirer = new Set(bilan.aRetirer);
@@ -471,7 +513,7 @@ async function main() {
     }
     added = added.filter((row) => !aRetirer.has(row.external_ref));
   }
-  etape('verification', { echantillon: echantillon.length, signee: bilan.signee, nonConfirmees: bilan.nonConfirmees.length });
+  etape('verification', { echantillon: echantillon.length, tirage, signee: bilan.signee, nonConfirmees: bilan.nonConfirmees.length });
 
   const finalRows = [...existing, ...added.map(cleanRow)].sort(compareRows);
   const version = [options.version, ...finalRows.map((row) => row.observed_at)].sort().at(-1);
@@ -512,6 +554,9 @@ async function main() {
       taux: bilan.taux,
       seuil: SEUIL_ARRET,
       arret,
+      tirage,
+      tirageIdentique: identique,
+      lignesAbsentes: absentes.length,
     },
     ajouts: added.map(cleanRow),
   };
