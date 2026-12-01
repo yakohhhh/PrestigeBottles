@@ -96,4 +96,24 @@ describe('taux BCE lus par période', () => {
     expect(store.fx).toEqual([rate('CHF', '2025-03-10', 0.95)]);
   });
 
+  it('repli Frankfurter en échec : plus aucun appel pour les dates suivantes, les taux stockés restent servis', async () => {
+    const fetchMock = vi.fn(async () => new Response('{}', { status: 503 }));
+    const store = new MemoryMarketStore();
+    store.fx.push(rate('USD', '2025-04-02', 1.08));
+    const fx = new FxService(store, new FrankfurterClient({ fetch: fetchMock, sleep: async () => {} }));
+    expect(await fx.quoteFor('CHF', '2025-03-10')).toBeNull();
+    // Une date : l'appel et ses deux nouvelles tentatives ; les suivantes n'appellent plus.
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(await fx.quoteFor('CHF', '2025-03-11')).toBeNull();
+    expect(await fx.quoteFor('GBP', '2025-05-02')).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect((await fx.quoteFor('USD', '2025-04-03'))?.ratePerEur).toBe(1.08);
+  });
+
+  it('échéance atteinte : aucun appel Frankfurter, la date reste sans taux', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ base: 'EUR', date: '2025-03-10', rates: { CHF: 0.95 } }), { status: 200 }));
+    const fx = new FxService(new MemoryMarketStore(), new FrankfurterClient({ fetch: fetchMock, sleep: async () => {} }), Date.now() - 1);
+    expect(await fx.quoteFor('CHF', '2025-03-10')).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

@@ -157,8 +157,9 @@ export class MarketIngestionService {
 
     // Taux BCE stockés des dates utiles, lus d'avance par période (une requête
     // par devise et période au lieu d'une par date) ; seuls les taux reçus
-    // absents ou changés sont écrits.
-    const fx = new FxService(this.store, this.frankfurter);
+    // absents ou changés sont écrits. Repli Frankfurter date par date borné par
+    // l'échéance (marge d'écriture gardée) et coupé au premier échec.
+    const fx = new FxService(this.store, this.frankfurter, options.deadline === undefined ? undefined : options.deadline - INGEST_RESERVE_MS);
     const fxNeeds = fxNeedsOf(observations, output.fxRates ?? []);
     if (fxNeeds.length) await journal.time('normalisation', () => fx.preload(fxNeeds));
     if (output.fxRates?.length) {

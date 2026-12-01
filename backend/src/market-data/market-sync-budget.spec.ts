@@ -43,6 +43,13 @@ function nextWatchRows(count: number): FaitPublic[] {
   return rows;
 }
 
+/**
+ * Frankfurter simulé : `ok` (séries rendues), `en-panne` (HTTP 503 à chaque
+ * appel), `series-refusees-dates-lentes` (séries en HTTP 400, chaque date
+ * rendue en 2 s).
+ */
+type FrankfurterMode = 'ok' | 'en-panne' | 'series-refusees-dates-lentes';
+
 interface Scenario {
   /** Latence d'une requête PostgREST (ms). */
   latencyMs?: number;
@@ -59,11 +66,21 @@ function scenario(options: Scenario = {}) {
   seedMarketReferentiel(db);
 
   let frankfurterCalls = 0;
+  let historicalCalls = 0;
+  let frankfurter: FrankfurterMode = 'ok';
   const fetchMock = vi.fn(async (url: string) => {
     frankfurterCalls += 1;
+    if (!url.includes('..')) historicalCalls += 1;
     vi.setSystemTime(Date.now() + 200);
+    if (frankfurter === 'en-panne') return new Response('{}', { status: 503 });
     const match = url.match(/\/(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})\?base=EUR&symbols=([A-Z,]+)/);
-    if (!match) return new Response('{}', { status: 503 });
+    if (!match) {
+      const single = url.match(/\/(\d{4}-\d{2}-\d{2})\?base=EUR&symbols=([A-Z,]+)/);
+      if (frankfurter !== 'series-refusees-dates-lentes' || !single) return new Response('{}', { status: 503 });
+      vi.setSystemTime(Date.now() + 2_000);
+      return new Response(JSON.stringify({ base: 'EUR', date: single[1], rates: Object.fromEntries(single[2].split(',').map((code) => [code, 1.1])) }), { status: 200 });
+    }
+    if (frankfurter === 'series-refusees-dates-lentes') return new Response('{}', { status: 400 });
     const [, start, end, symbols] = match;
     const rates: Record<string, Record<string, number>> = {};
     for (let t = Date.parse(`${start}T00:00:00Z`); t <= Date.parse(`${end}T00:00:00Z`); t += DAY) {
@@ -74,14 +91,18 @@ function scenario(options: Scenario = {}) {
     return new Response(JSON.stringify({ base: 'EUR', rates }), { status: 200 });
   });
 
+  // Attente entre deux tentatives HTTP : le temps simulé avance comme en production.
+  const sleep = async (ms: number) => {
+    vi.setSystemTime(Date.now() + ms);
+  };
   const store = new SupabaseMarketStore(() => db.client);
   const sync = (rows: readonly FaitPublic[], extra: MarketConnector[] = []) =>
     new MarketSyncService(
       store,
       [...extra, new FaitsPublicsConnector(rows, FAITS_PUBLICS_VERSION)],
-      new MarketIngestionService(store, new FrankfurterClient({ fetch: fetchMock, sleep: async () => {} })),
+      new MarketIngestionService(store, new FrankfurterClient({ fetch: fetchMock, sleep })),
       new MarketSummaryService(store),
-      { fetch: fetchMock, sleep: async () => {}, now: () => now, databaseConfigured: () => true },
+      { fetch: fetchMock, sleep, now: () => now, databaseConfigured: () => true },
     );
   /** Avance l'heure du passage suivant (cron du lendemain, relance administrateur). */
   const advance = (ms: number) => {
@@ -92,14 +113,18 @@ function scenario(options: Scenario = {}) {
   const measure = async <T>(run: () => Promise<T>) => {
     const before = db.requests.length;
     const calls = frankfurterCalls;
+    const historical = historicalCalls;
     const start = Date.now();
     const result = await run();
     const requests = db.requests.slice(before);
-    return { result, requests, http: frankfurterCalls - calls, elapsedMs: Date.now() - start };
+    return { result, requests, http: frankfurterCalls - calls, historical: historicalCalls - historical, elapsedMs: Date.now() - start };
+  };
+  const setFrankfurter = (mode: FrankfurterMode) => {
+    frankfurter = mode;
   };
   const observations = () => db.table('market_observations').filter((row) => row.source_id === 'faits-publics');
   const source = () => db.table('market_sources').find((row) => row.id === 'faits-publics')!;
-  return { db, store, sync, advance, measure, observations, source };
+  return { db, store, sync, advance, measure, observations, source, setFrankfurter };
 }
 
 const writes = (requests: SimulatedRequest[], tables?: string[]) =>
@@ -243,6 +268,58 @@ describe('synchronisation faits-publics dans le budget du cron (base Supabase si
     expect(writes(db.requests.slice(before), ['market_observations', 'wine_vintages'])).toEqual([]);
     expect(observations().find((row) => row.id === 'ancienne')).toMatchObject({ excluded: false });
     expect(source()).toMatchObject({ last_status: 'partiel', last_sync_at: null });
+  });
+
+  it('Frankfurter en panne : un seul repli date par date, passage clos dans le budget, lignes sans taux reprises le lendemain', async () => {
+    const { sync, advance, measure, observations, source, setFrankfurter } = scenario({ latencyMs: 80 });
+    await sync(PRODUCTION_ROWS).runDue();
+    advance(DAY);
+    setFrankfurter('en-panne');
+    const down = await measure(() => sync(FAITS_PUBLICS).runDue());
+    const [result] = down.result;
+    // Avant : chaque date sans taux en base retentait Frankfurter (3 appels, ~2 s) sans échéance :
+    // 12 dates, 36 appels, 42 s ici ; une dizaine de dates de plus et la fonction (60 s) est coupée,
+    // passage laissé « en_cours » sans rien écrire. Après : 19 s.
+    expect(down.historical).toBe(3);
+    expect(down.elapsedMs).toBeLessThan(DEFAULT_SYNC_BUDGET_MS / 2);
+    expect(result).toMatchObject({ sourceId: 'faits-publics', status: 'succes' });
+    expect(result.error).toMatch(/repli date par date/);
+    const missingRate = result.rejectionReasons.taux_change_indisponible;
+    expect(missingRate).toBeGreaterThan(0);
+    // Les lignes dont le taux est en base sont écrites, les autres seulement refusées (jamais exclues du jeu).
+    expect(observations()).toHaveLength(FAITS_PUBLICS.length - missingRate);
+    expect(observations().every((row) => row.excluded === false)).toBe(true);
+
+    advance(DAY);
+    setFrankfurter('ok');
+    const [recovered] = (await measure(() => sync(FAITS_PUBLICS).runDue())).result;
+    expect(recovered).toMatchObject({ status: 'succes', itemsInserted: missingRate, itemsRejected: 0 });
+    expect(observations()).toHaveLength(FAITS_PUBLICS.length);
+    expect(source()).toMatchObject({ last_status: 'succes', observations_count: FAITS_PUBLICS.length });
+  });
+
+  it('repli Frankfurter lent : borné par l\'échéance, passage « partiel » clos à temps et repris ensuite', async () => {
+    const { sync, advance, measure, observations, source, setFrankfurter } = scenario();
+    await sync(PRODUCTION_ROWS).runDue();
+    advance(DAY);
+    // Séries refusées, chaque date répond en 2 s : sans échéance, les dates sans taux en base
+    // (une douzaine) dépasseraient à elles seules le budget de 15 s.
+    setFrankfurter('series-refusees-dates-lentes');
+    const lastSyncAt = source().last_sync_at;
+    const budgetMs = 15_000;
+    const slow = await measure(() => sync(FAITS_PUBLICS).runDue({ budgetMs }));
+    const [result] = slow.result;
+    expect(slow.elapsedMs).toBeLessThan(budgetMs);
+    expect(result).toMatchObject({ sourceId: 'faits-publics', status: 'partiel' });
+    expect(result.error).toMatch(/^Budget de temps atteint : \d+ observation\(s\) reportée\(s\) au passage suivant/);
+    // `last_sync_at` inchangé : la source reste due.
+    expect(source()).toMatchObject({ last_status: 'partiel', last_sync_at: lastSyncAt });
+
+    advance(HOUR);
+    setFrankfurter('ok');
+    const [resumed] = (await measure(() => sync(FAITS_PUBLICS).runDue())).result;
+    expect(resumed).toMatchObject({ status: 'succes', itemsRejected: 0 });
+    expect(observations()).toHaveLength(FAITS_PUBLICS.length);
   });
 
   it('une synchronisation en cours de moins de 15 min bloque toujours la source', async () => {

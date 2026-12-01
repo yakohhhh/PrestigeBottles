@@ -65,15 +65,24 @@ export function fxPreloadWindows(needs: readonly FxNeed[]): { currency: string; 
  * par devise et par période au lieu d'une par date) : même réponse que
  * `findFxRate` date par date, et `storeRates()` n'écrit que les taux absents
  * ou changés.
+ *
+ * Repli Frankfurter date par date borné : échéance `deadline` (epoch ms)
+ * transmise à chaque appel, et plus aucun appel après un premier échec (API
+ * injoignable après ses nouvelles tentatives, ou échéance atteinte) — chaque
+ * date coûterait sinon les mêmes tentatives et une synchronisation sous budget
+ * serait coupée par la plateforme, laissée `en_cours`.
  */
 export class FxService {
   private readonly cache = new Map<string, FxQuote | null>();
   /** Taux stockés lus d'avance, par devise puis par date, et périodes couvertes. */
   private readonly loaded = new Map<string, { windows: { from: string; to: string }[]; rates: Map<string, FxRateRecord> }>();
+  /** Repli Frankfurter en échec pendant cette synchronisation : dates sans taux stocké refusées sans nouvel appel. */
+  private fallbackUnavailable = false;
 
   constructor(
     private readonly store: MarketStore,
     private readonly frankfurter: FrankfurterClient,
+    private readonly deadline?: number,
   ) {}
 
   /** Lit d'avance les taux stockés couvrant ces dates (chacune avec ses 7 jours précédents). */
@@ -121,9 +130,9 @@ export class FxService {
     const preloaded = this.lookup(code, day);
     const stored = preloaded === undefined ? await this.store.findFxRate(code, day, MAX_RATE_AGE_DAYS) : preloaded;
     let quote: FxQuote | null = stored ? { ratePerEur: stored.rate, date: stored.date, source: 'BCE via Frankfurter (fx_rates)' } : null;
-    if (quote === null) {
+    if (quote === null && !this.fallbackUnavailable) {
       try {
-        const rates = await this.frankfurter.historical(day, [code]);
+        const rates = await this.historical(day, code);
         if (rates.length) await this.store.upsertFxRates(rates);
         this.remember(rates);
         const hit = rates.find((r) => r.currency === code);
@@ -134,6 +143,16 @@ export class FxService {
     }
     this.cache.set(key, quote);
     return quote;
+  }
+
+  /** Taux Frankfurter d'une date ; un échec coupe le repli pour le reste de la synchronisation. */
+  private async historical(day: string, code: string): Promise<FxRateRecord[]> {
+    try {
+      return await this.frankfurter.historical(day, [code], this.deadline);
+    } catch (error) {
+      this.fallbackUnavailable = true;
+      throw error;
+    }
   }
 
   /**

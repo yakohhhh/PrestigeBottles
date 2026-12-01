@@ -440,6 +440,12 @@ du backend embarqué, ou au premier appel `/api/market/*`), puis toutes les
   de 500 (`ensureVintages`), taux BCE lus par devise et par période
   (`FxService.preload`, une page de 1 000 taux) et seuls les taux absents ou
   changés écrits, empreintes lues par pages pour une source à jeu complet.
+- Repli Frankfurter date par date (taux absent de `fx_rates`) borné : chaque
+  appel reçoit l'échéance (réserve d'écriture comprise) et un premier échec
+  coupe le repli pour le reste du passage. Frankfurter en panne ne coûte plus
+  ~2 s par date sans taux (passage coupé à 60 s et laissé `en_cours`) : les
+  lignes concernées sont refusées `taux_change_indisponible` et reprises au
+  passage suivant, les autres sont écrites.
 - Après les sources : recalcul des synthèses des millésimes touchés, puis des
   synthèses de plus de 20 h (`MARKET_RECOMPUTE_STALE_LIMIT`, défaut 300), puis
   `refresh_market_indices()`.
