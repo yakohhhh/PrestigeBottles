@@ -93,10 +93,14 @@ const motsDe = (valeur) => normaliserNom(valeur).split(' ').filter(Boolean);
 const MOT_MILLESIME = /^(1[89]|20)\d\d$/;
 /**
  * Mots génériques : mots vides, mentions de type, de classement ou de format du
- * backend (`wine-name.ts`), « 1er » (= « premier »), et les mots de titre et de
- * liaison allemands et italiens des catalogues (« Zweitwein von Ch. Lafite »).
+ * backend (`wine-name.ts`), « 1er » (= « premier »), les sigles d'appellation
+ * des catalogues (« Pomerol AC », « Ribera del Duero DO », « Rioja DOCa »), et
+ * les mots de titre et de liaison allemands et italiens des catalogues
+ * (« Zweitwein von Ch. Lafite »).
  */
-const GENERIQUES = new Set([...WINE_NAME_STOP_WORDS, ...WINE_DESCRIPTOR_WORDS, '1er', 'von', 'tenuta', 'weingut']);
+const GENERIQUES = new Set([...WINE_NAME_STOP_WORDS, ...WINE_DESCRIPTOR_WORDS, '1er', 'ac', 'do', 'doca', 'dop', 'von', 'tenuta', 'weingut']);
+/** Abréviations d'un mot que le vin explique déjà (« St. Emilion » pour « Saint-Émilion »). */
+const ABREGES = { saint: 'st', sainte: 'ste' };
 
 /**
  * Mots qu'un vin du référentiel explique dans un libellé publié, au-delà de la
@@ -104,7 +108,8 @@ const GENERIQUES = new Set([...WINE_NAME_STOP_WORDS, ...WINE_DESCRIPTOR_WORDS, '
  * mention de vieillissement, « vv » d'une cuvée « vieilles vignes », et
  * « zweitwein » si `secondVin`) peuvent être des qualificatifs ;
  * `generiques` (mots vides et mentions génériques, mots de son producteur, de
- * son appellation et de son classement) jamais.
+ * son appellation et de son classement) jamais. « st » / « ste » valent
+ * « saint » / « sainte » quand le vin explique ce mot.
  */
 export function motsExpliques(vin, { secondVin = false } = {}) {
   const propres = new Set([
@@ -117,6 +122,7 @@ export function motsExpliques(vin, { secondVin = false } = {}) {
   if (propres.has('reserva')) propres.add('rva');
   if (secondVin) propres.add('zweitwein');
   const generiques = new Set([...GENERIQUES, ...motsDe(vin.producer), ...motsDe(vin.appellation ?? ''), ...motsDe(vin.classification ?? '')]);
+  for (const mots of [propres, generiques]) for (const [mot, abrege] of Object.entries(ABREGES)) if (mots.has(mot)) mots.add(abrege);
   return { propres, generiques };
 }
 

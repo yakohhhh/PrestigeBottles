@@ -537,7 +537,8 @@ Vega Sicilia, Pingus, Alión, Priorat, Rioja, Toro…), les autres régions ensu
    explicite, pas de ligne sans page publique lue). Une clé du référentiel
    qui ouvre un libellé plus long n'est retenue que si chaque mot en plus est
    expliqué par ce vin (`motsExpliques` : mots génériques et mots vides,
-   producteur, appellation, classement, millésime, sa couleur, sa mention de
+   sigles d'appellation « AC », « DO », « DOCa », producteur, appellation
+   — « St. » pour « Saint » —, classement, millésime, sa couleur, sa mention de
    vieillissement) ; un qualificatif d'un autre vin (`QUALIFICATIFS` : blanc,
    rosé, riserva, « Reserva Especial », « Gran Reserva » d'un vin sans cette
    mention au référentiel, second vin…) ou un nom de cuvée inconnu fait
@@ -550,6 +551,12 @@ Vega Sicilia, Pingus, Alión, Priorat, Rioja, Toro…), les autres régions ensu
    ainsi refusé va dans `<id>/hors-referentiel.json` avec
    `rapprochement_refuse` (vin le plus proche et mots en plus), même hors
    d'Espagne (Vinmonopolet, Munich Wine Company) : jamais vers un autre vin.
+   Munich Wine Company publie chaque lot en deux champs (producteur, vin) :
+   un lot rapproché sur son seul producteur n'est retenu que si ce vin
+   explique aussi chaque mot du champ « vin » (`rapprocherLot` :
+   « Ch. Haut-Brion » + « Blanc », « Ch. Mouton Rothschild » + « Aile
+   d'Argent », « Pingus » + « PSI » sont refusés ; « Ch. Lafite Rothschild »
+   + « Pauillac 1er Cru Classe » est retenu).
    Un libellé courant qui désigne bien un vin (« Unico Gran Reserva » de Munich
    Wine Company, « Penfolds Grange Bin 95 ») devient un alias du référentiel
    après relecture. Sortie : `<id>-<n>.json`

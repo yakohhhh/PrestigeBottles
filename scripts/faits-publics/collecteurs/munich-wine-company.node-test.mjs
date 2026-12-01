@@ -3,8 +3,9 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { REFERENTIEL_WINES } from '../../../backend/src/market-data/referentiel.data.ts';
 import { ErreurCollecte } from './commun.mjs';
-import { collecter, creerRapprochement, extraireLots, formatDuLot, quantiteDuLot, source, URL_API_VENTES, URL_VENTE, verifierFraisPublies } from './munich-wine-company.mjs';
+import { collecter, creerRapprochement, creerRapprochementDetaille, extraireLots, formatDuLot, quantiteDuLot, rapprocherLot, source, URL_API_VENTES, URL_VENTE, verifierFraisPublies } from './munich-wine-company.mjs';
 
 const ici = dirname(fileURLToPath(import.meta.url));
 const fixture = (nom) => readFileSync(join(ici, '__fixtures__/munich-wine-company', nom), 'utf8');
@@ -18,8 +19,8 @@ const REFERENTIEL = [
   { producer: 'Château Lafite Rothschild', name: 'Château Lafite Rothschild', appellation: 'Pauillac', classification: 'Premier Grand Cru Classé en 1855', country: 'FR', wineType: 'vin_rouge', aliases: ['Lafite Rothschild', 'Château Lafite'] },
   { producer: 'Château Lafite Rothschild', name: 'Carruades de Lafite', country: 'FR', wineType: 'vin_rouge', aliases: ['Carruades de Lafite Rothschild'] },
   { producer: 'Château Latour', name: 'Château Latour', appellation: 'Pauillac', classification: 'Premier Grand Cru Classé en 1855', country: 'FR', wineType: 'vin_rouge', aliases: ['Latour'] },
-  { producer: 'Château Cheval Blanc', name: 'Château Cheval Blanc', country: 'FR', wineType: 'vin_rouge', aliases: ['Cheval Blanc'] },
-  { producer: 'Château La Conseillante', name: 'Château La Conseillante', country: 'FR', wineType: 'vin_rouge', aliases: ['La Conseillante'] },
+  { producer: 'Château Cheval Blanc', name: 'Château Cheval Blanc', appellation: 'Saint-Émilion Grand Cru', country: 'FR', wineType: 'vin_rouge', aliases: ['Cheval Blanc'] },
+  { producer: 'Château La Conseillante', name: 'Château La Conseillante', appellation: 'Pomerol', country: 'FR', wineType: 'vin_rouge', aliases: ['La Conseillante'] },
   { producer: 'Domaine Louis Latour', name: 'Louis Latour Corton-Charlemagne', country: 'FR', wineType: 'vin_blanc', aliases: ['Latour Corton-Charlemagne'] },
   { producer: 'Tenuta San Guido', name: 'Sassicaia', country: 'IT', wineType: 'vin_rouge', aliases: ['Tenuta San Guido Sassicaia'] },
   { producer: 'Louis Roederer', name: 'Louis Roederer Cristal', country: 'FR', wineType: 'champagne', aliases: ['Cristal'] },
@@ -125,6 +126,49 @@ test('collecte : lots vendus de la vente close, prix marteau par bouteille, frai
   assert.equal(cvne.producer, '');
   assert.ok(r.notes.some((n) => n.startsWith('compteurs :')));
   assert.match(r.notes.at(-1), /"invendu":2/);
+});
+
+test('lot rapproché sur son seul producteur : le champ « vin » doit désigner ce vin, sinon hors référentiel avec le vin refusé (même hors d’Espagne)', async () => {
+  // Lot 15 publié « Ch. Cheval Blanc » + « Le Petit Cheval, St. Emilion » : le producteur seul est l'alias exact
+  // « Cheval Blanc », mais « Petit » (second vin) n'est pas expliqué par Château Cheval Blanc.
+  const page = fixture('onlineauction.html').replace('St. Emilion 1er Grand Cru Classe A', 'Le Petit Cheval, St. Emilion');
+  const http = fauxHttp((url) => (url === URL_VENTE ? page : routes(url)));
+  const r = await collecter(ctx(http));
+  assert.ok(!r.lignes.some((l) => l.lot_number === '15'), 'jamais rattaché à Château Cheval Blanc');
+  const lot15 = r.horsReferentiel.find((l) => l.lot_number === '15');
+  assert.equal(lot15.wine_name, 'Ch. Cheval Blanc Le Petit Cheval, St. Emilion');
+  assert.equal(lot15.producer, '');
+  assert.match(lot15.rapprochement_refuse, /« Château Cheval Blanc » \(mots en plus : « petit »\)/);
+  assert.match(r.notes.at(-1), /"hors référentiel \(libellé plus précis qu’un vin du référentiel\)":1/);
+  // Le champ « vin » publié d'origine (appellation, classement, « St. » pour « Saint ») garde le rattachement.
+  assert.equal((await collecter(ctx(fauxHttp(routes)))).lignes.find((l) => l.lot_number === '15').wine_name, 'Château Cheval Blanc');
+});
+
+/**
+ * Produits mal rattachés de la veille 2026-12 (PR #291, noms Vinmonopolet), publiés comme chez Munich Wine
+ * Company en deux champs, producteur et vin : le producteur seul est un nom exact du référentiel du projet,
+ * le champ « vin » désigne un autre vin. Avant, `rapprocher(producteur)` les rattachait au grand vin.
+ */
+test('producteur seul + champ « vin » d’un autre vin (référentiel du projet) : jamais rattaché', () => {
+  const rapprocher = creerRapprochementDetaille(REFERENTIEL_WINES);
+  const essayer = (producer, wine) => {
+    const { vin, proche } = rapprocherLot(rapprocher, { producer, wine });
+    return { vin: vin?.name ?? null, proche: proche && `${proche.name} + ${proche.mots}` };
+  };
+  assert.deepEqual(essayer('Ch. Haut-Brion', 'Blanc'), { vin: null, proche: 'Château Haut-Brion + blanc' });
+  assert.deepEqual(essayer('Ch. Haut-Brion', 'Le Clarence'), { vin: null, proche: 'Château Haut-Brion + clarence' });
+  assert.deepEqual(essayer('Ch. La Mission Haut-Brion', 'Pessac-Léognan Blanc'), { vin: null, proche: 'Château La Mission Haut-Brion + blanc' });
+  assert.deepEqual(essayer('Ch. Mouton Rothschild', "Aile d'Argent"), { vin: null, proche: 'Château Mouton Rothschild + aile argent' });
+  assert.deepEqual(essayer('Clos Mogador', 'Manyetes'), { vin: null, proche: 'Clos Mogador + manyetes' });
+  assert.deepEqual(essayer('Pago de Carraovejas', 'El Anejón'), { vin: null, proche: 'Pago de Carraovejas + anejon' });
+  assert.deepEqual(essayer('Pingus', 'PSI'), { vin: null, proche: 'Pingus + psi' });
+  // Appellation, classement, sigles et abréviations du catalogue : même vin.
+  assert.equal(essayer('Ch. Haut-Brion', 'Pessac-Léognan 1er Grand Cru Classé').vin, 'Château Haut-Brion');
+  assert.equal(essayer("Ch. d'Yquem", 'Sauternes 1er Cru Supérieur').vin, "Château d'Yquem");
+  assert.equal(essayer('Ch. Cheval Blanc', 'St. Emilion 1er Grand Cru Classe A').vin, 'Château Cheval Blanc');
+  assert.equal(essayer('Ch. La Conseillante', 'Pomerol AC').vin, 'Château La Conseillante');
+  assert.equal(essayer('Vega Sicilia', 'Unico Ribera del Duero DO').vin, 'Vega Sicilia Único');
+  assert.equal(essayer('Clos de l Obac', 'Miserere').vin, 'Miserere', 'le champ « vin » seul, nom exact');
 });
 
 test('fenêtre : vente close avant `depuis` ou encore ouverte → rien, une seule requête', async () => {

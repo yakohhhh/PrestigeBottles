@@ -52,6 +52,8 @@ adjugé » explicite, pas de ligne sans URL publique lue. Le rapprochement au r�
 exact après normalisation (`normaliserNom` du module `commun.mjs` : minuscules, sans accents, sans ponctuation,
 espaces réduits) ; jamais approché. Une clé en tête d'un libellé plus long (`creerRapprochementDetaille`) n'est
 retenue que si chaque mot en plus est expliqué par ce vin (`motsExpliques`) : un qualificatif d'un autre vin
-(`QUALIFICATIFS` : couleur, second vin, sélection, mention d'élevage) ou un nom de cuvée inconnu fait refuser. Tests : `scripts/faits-publics/collecteurs/<id>.node-test.mjs` sur des
+(`QUALIFICATIFS` : couleur, second vin, sélection, mention d'élevage) ou un nom de cuvée inconnu fait refuser. Un
+libellé essayé seul (producteur d'un lot publié en deux champs) passe le reste publié en `reste` : le vin retenu doit
+en expliquer chaque mot. Tests : `scripts/faits-publics/collecteurs/<id>.node-test.mjs` sur des
 fixtures (`__fixtures__/<id>/…`, extraits HTML/JSON/PDF-texte réels, anonymisés, ≤ 100 Ko chacun) avec un
 `http` simulé : aucun test ne touche le réseau.

@@ -20,7 +20,11 @@
  * appellation, classement, millésime, sa couleur, sa mention de
  * vieillissement) ; un qualificatif d'un autre vin (« Blanc », « Rosé »,
  * « Riserva », « Reserva Especial », « Gran Reserva » d'un vin sans cette
- * mention, nom de second vin…) fait refuser le rapprochement. Jamais approché.
+ * mention, nom de second vin…) fait refuser le rapprochement. Un lot rapproché
+ * sur son seul producteur (« Ch. Lafite Rothschild » + « Pauillac 1er Cru
+ * Classe ») n'est retenu que si ce vin explique aussi chaque mot du champ
+ * « vin » : « Ch. Haut-Brion » + « Blanc », « Ch. Mouton Rothschild » +
+ * « Aile d'Argent » sont refusés. Jamais approché.
  */
 import { eur75, MAX_PER_SALE, minEur75 } from '../regles.mjs';
 import { ErreurCollecte, externalRef, formatDepuisLibelle, indexerReferentiel, motifRapprochementRefuse, motsExpliques, motsNonExpliques, normaliserNom, prixParBouteille } from './commun.mjs';
@@ -47,11 +51,15 @@ const MILLESIME = /^(1[89]|20)\d\d$/;
 
 /**
  * Rapprochement exact (nom, alias, producteur + nom) au début ou à la fin d'un
- * libellé publié ; voir l'en-tête. Renvoie `(libelle, contexte?) => { vin, proche }` :
+ * libellé publié ; voir l'en-tête. Renvoie `(libelle, contexte?, reste?) => { vin, proche }` :
  * `vin` (ou null) comme `creerRapprochement`, et `proche`, quand rien n'est
  * retenu, le premier vin dont la clé ouvre le libellé mais que des mots en plus
  * contredisent (`{ name, producer, country, wineType, mots }`, pour
  * `hors-referentiel.json`) : « Ch. Latour à Pomerol » n'est pas Château Latour.
+ * `reste` : texte publié à côté du libellé essayé seul (champ « vin » d'un lot
+ * rapproché sur son seul producteur) ; le vin retenu doit en expliquer chaque
+ * mot, sinon il devient `proche` : « Ch. Haut-Brion » + « Blanc » n'est pas
+ * Château Haut-Brion.
  */
 export function creerRapprochementDetaille(referentiel) {
   const { chercher } = indexerReferentiel(referentiel);
@@ -69,7 +77,8 @@ export function creerRapprochementDetaille(referentiel) {
   }
   cles.sort((a, b) => b.cle.length - a.cle.length);
   const mots = (texte) => normaliserNom(texte).split(' ').filter(Boolean).map((m) => ABREVIATIONS[m] ?? m);
-  return (libelle, contexte = libelle) => {
+  const parVin = new Map(referentiel.map((vin) => [`${vin.producer}|${vin.name}`, vin]));
+  const rapprocherLibelle = (libelle, contexte) => {
     const exact = chercher(libelle);
     if (exact) return { vin: exact, proche: null };
     const liste = mots(libelle);
@@ -98,12 +107,38 @@ export function creerRapprochementDetaille(referentiel) {
     }
     return { vin: null, proche };
   };
+  return (libelle, contexte = libelle, reste = '') => {
+    const resultat = rapprocherLibelle(libelle, contexte);
+    if (!resultat.vin || !String(reste).trim()) return resultat;
+    const enTrop = motsNonExpliques(mots(reste), expliques.get(parVin.get(`${resultat.vin.producer}|${resultat.vin.name}`)));
+    return enTrop.length ? { vin: null, proche: { ...resultat.vin, mots: enTrop.join(' ') } } : resultat;
+  };
 }
 
 /** Rapprochement exact : `(libelle, contexte?) => vin | null` (voir `creerRapprochementDetaille`). */
 export function creerRapprochement(referentiel) {
   const rapprocher = creerRapprochementDetaille(referentiel);
   return (libelle, contexte = libelle) => rapprocher(libelle, contexte).vin;
+}
+
+/**
+ * Vin d'un lot publié en deux champs (`producer`, `wine`) : libellé entier, puis
+ * le vin seul, puis le producteur seul ; rapproché sur son seul producteur, le
+ * lot n'est retenu que si ce vin explique chaque mot du champ « vin »
+ * (« Ch. Haut-Brion » + « Blanc » : refusé). Renvoie `{ vin, proche }`
+ * (`rapprocher` : `creerRapprochementDetaille`).
+ */
+export function rapprocherLot(rapprocher, lot) {
+  const producteur = String(lot.producer ?? '');
+  const nom = String(lot.wine ?? '');
+  const libelle = `${producteur} ${nom}`.trim();
+  let proche = null;
+  for (const [essai, reste] of [[libelle, ''], [nom, ''], [producteur, nom]]) {
+    const resultat = rapprocher(essai, libelle, reste);
+    if (resultat.vin) return { vin: resultat.vin, proche: null };
+    proche ??= resultat.proche;
+  }
+  return { vin: null, proche };
 }
 
 /** Tableau des lots embarqué dans la page (`localStorage.setItem('lots', "<littéral JSON échappé>")`). */
@@ -227,16 +262,7 @@ export async function collecter(ctx) {
       continue;
     }
     const libelle = `${lot.producer ?? ''} ${lot.wine ?? ''}`.trim();
-    let vin = null;
-    let proche = null;
-    for (const [essai, contexte] of [[libelle, libelle], [String(lot.wine ?? ''), libelle], [String(lot.producer ?? ''), libelle]]) {
-      const resultat = rapprocher(essai, contexte);
-      if (resultat.vin) {
-        vin = resultat.vin;
-        break;
-      }
-      proche ??= resultat.proche;
-    }
+    const { vin, proche } = rapprocherLot(rapprocher, lot);
     let vintage = String(lot.year ?? '').trim();
     if (!MILLESIME.test(vintage)) {
       if (vintage.toUpperCase() === 'NV' && vin && nvAutorise.get(vin.name)) vintage = 'NV';
