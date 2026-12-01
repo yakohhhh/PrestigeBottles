@@ -97,6 +97,50 @@ Limites connues :
   une réauthentification pour les sessions de plus de 24 heures, que le
   changement de mot de passe du profil ne gère pas encore.
 
+## Export et suppression du compte (#262)
+
+Depuis `/dashboard/profil`, carte « Mes données » :
+
+- **Export** (`GET /api/account/export`) : un fichier JSON avec le compte, les
+  bouteilles (décisions de scan comprises), l'historique des cotes, les rapports,
+  le panier et les annonces. Avec la base Supabase s'ajoutent les préférences du
+  profil, les vins suivis et les alertes de prix. Un administrateur n'exporte
+  que ses propres rapports.
+- **Suppression** (`POST /api/account/delete`, ou `/api/auth/delete-account`
+  pour le site, qui ferme aussi la session) : mot de passe exigé, 5 essais par
+  minute. Elle est immédiate et définitive. Le délai de rétractation, facultatif
+  dans le ticket, n'est pas mis en place.
+
+Avec Supabase, la suppression exige `SUPABASE_SECRET_KEY` côté serveur. Sans
+elle, la réponse est 503 et rien n'est effacé. Les tables personnelles
+référencent `auth.users` avec `on delete cascade` : le compte et ses données
+disparaissent dans la même transaction. Un test vérifie cette règle et la liste
+des tables à exporter. Aucune photo n'est stockée sur le serveur. En mode démo,
+les mêmes données sont effacées de la mémoire.
+
+Le déclencheur `on_auth_user_deleted` ajoute une ligne à `account_audit_log`
+(type d'événement et date seulement), y compris pour une suppression faite
+depuis le tableau de bord Supabase. Le serveur écrit aussi une ligne de log sans
+donnée personnelle.
+
+Limites connues, à reprendre dans le registre de conformité (#207) et les pages
+légales (#37) :
+
+- Un compte Google sans mot de passe doit d'abord en créer un avec « Mot de
+  passe oublié » (à revoir avec #168).
+- Le prix d'une vente conclue reste dans `market_observations`, sans
+  identifiant du vendeur. Le titre de l'annonce, saisi librement, y est copié.
+- Si un expert supprime son compte, son nom et son e-mail restent dans les
+  rapports qu'il a signés pour d'autres membres : les retirer invaliderait le
+  sceau.
+- Les sauvegardes et les journaux internes de Supabase suivent leur propre durée
+  de conservation, à vérifier selon l'offre. Les compteurs anti-tentatives
+  gardent l'e-mail et l'adresse IP en mémoire, au plus tard jusqu'au redémarrage
+  du processus.
+- En mode démo, un jeton copié avant la suppression reste accepté jusqu'à
+  7 jours : il ne redonne pas accès aux données effacées, mais permet d'en créer
+  de nouvelles en mémoire.
+
 ## Activer Google
 
 Le bouton s'active automatiquement lorsque le fournisseur Google est activé

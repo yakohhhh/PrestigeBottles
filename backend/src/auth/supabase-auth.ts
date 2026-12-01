@@ -102,16 +102,34 @@ async function updateSupabaseUser(token: string, attributes: { data?: { name: st
   return data as User;
 }
 
+/** Vérifie le mot de passe dans un client isolé, sans remplacer la session du navigateur. */
+export async function verifySupabasePassword(email: string, password: string): Promise<void> {
+  const verification = supabaseClient();
+  const { error } = await verification.auth.signInWithPassword({ email, password });
+  assertSupabaseSuccess(error);
+  await verification.auth.signOut({ scope: 'local' });
+}
+
+/** Données du compte détenues par Supabase Auth, pour l'export (#262). */
+export async function supabaseAccountData(token: string) {
+  const { data, error } = await supabaseClient().auth.getUser(token);
+  assertSupabaseSuccess(error);
+  const user = data.user!;
+  return {
+    ...supabaseUser(user),
+    telephone: user.phone || null,
+    creeLe: user.created_at,
+    emailConfirmeLe: user.email_confirmed_at ?? null,
+    derniereConnexionLe: user.last_sign_in_at ?? null,
+    // Nom, déclaration de majorité et consentement marketing horodatés (#206).
+    informations: user.user_metadata,
+    fournisseurs: (user.identities ?? []).map(({ provider, identity_data, created_at }) => ({ provider, identity_data, created_at })),
+  };
+}
+
 export async function changeSupabasePassword(token: string, currentPassword: string, newPassword: string) {
   const user = await verifySupabaseToken(token);
   if (!user) throw new HttpException('Non authentifié', 401);
-  // Reauthenticate in an isolated client without replacing the browser's current session.
-  const verification = supabaseClient();
-  const { error } = await verification.auth.signInWithPassword({ email: user.email, password: currentPassword });
-  assertSupabaseSuccess(error);
-  try {
-    await updateSupabaseUser(token, { password: newPassword });
-  } finally {
-    await verification.auth.signOut({ scope: 'local' });
-  }
+  await verifySupabasePassword(user.email, currentPassword);
+  await updateSupabaseUser(token, { password: newPassword });
 }

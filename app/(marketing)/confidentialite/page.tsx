@@ -16,6 +16,15 @@ export default function ConfidentialitePage() {
         Vous disposez d&apos;un droit d&apos;accès, de rectification, d&apos;effacement et de portabilité de vos données.
         Contact du délégué à la protection des données à compléter.
       </p>
+      <p>
+        Une fois connecté, ouvrez « Mon profil » puis « Mes données » : « Exporter mes données » télécharge une copie au
+        format JSON et « Supprimer mon compte » efface votre compte, après vérification de votre mot de passe.
+      </p>
+      <p>
+        La suppression est immédiate et définitive dans notre base active, sans délai de rétractation. Nous gardons
+        seulement la date de la suppression, sans identifiant, et le titre et le prix des ventes conclues, sans lien
+        avec votre compte.
+      </p>
       <h2>Cookies</h2>
       <p>Les cookies non essentiels ne sont déposés qu&apos;après votre consentement via le bandeau dédié.</p>
     </LegalPage>
