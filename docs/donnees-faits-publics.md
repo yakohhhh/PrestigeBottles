@@ -316,7 +316,7 @@ Brouillons d'e-mail des `à demander` les plus utiles (Dorotheum, Artcurial,
 Alko, et les trois espagnols) dans [`sources/demandes-acces.md`](sources/demandes-acces.md),
 pas encore envoyés au 2026-12-01 ; six autres demandes (iDealwine,
 Wine-Searcher, Setdart, Lavinia, Decántalo, Vinissimus) sont parties le
-2026-11-30 et sont suivies dans le registre de ce fichier.
+2026-11-30 et sont suivies dans son registre.
 
 | Source | Ce qu'elle publie | Décision | Clause clé (langue d'origine) | Prochaine étape |
 | --- | --- | --- | --- | --- |
@@ -755,7 +755,9 @@ Retrait sur demande d'un ayant droit :
 
 1. Supprimer les lignes concernées de `faits-publics.data.ts` (filtrer par
    `venue` ou par domaine d'`url`), ou passer la fiche du site à
-   `à demander` / `refusé` et relancer `mettre-a-jour.mjs --ecrire`.
+   `à demander` / `refusé` et relancer
+   `mettre-a-jour.mjs --sortie donnees/collectes/AAAA-MM/retrait-<source> --ecrire`
+   (`--sortie` exigé sans `--collecte`, #261).
 2. Après déploiement, lancer la synchronisation de la source
    (`POST /api/market/sync` avec `{ "sourceId": "faits-publics" }`) ou
    attendre la synchronisation quotidienne : les observations retirées sont

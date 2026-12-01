@@ -365,8 +365,9 @@ la fiche à jour **avant** toute collecte.
 **Suivi de #264** (au moins 5 demandes envoyées et suivies) : atteint, 6
 demandes envoyées le 2026-11-30 par Paul Bast (iDealwine, Wine-Searcher,
 Setdart, Lavinia, Decántalo, Vinissimus), toutes en attente de réponse, relance
-prévue le 2026-12-15. Restent à envoyer : Liv-ex, Interencheres / Drouot et les
-modèles 4 à 9.
+prévue le 2026-12-15. Restent à envoyer : Liv-ex, Interencheres / Drouot, les
+modèles 4 à 9 et les autres « à demander » de la collecte (dernière ligne du
+tableau).
 
 | Fournisseur | Envoyé le | Par | Réponse | Périmètre accordé | Référence de l'accord (champ `license`) |
 | --- | --- | --- | --- | --- | --- |
