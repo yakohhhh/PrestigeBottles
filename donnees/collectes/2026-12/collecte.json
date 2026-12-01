@@ -1,0 +1,154 @@
+{
+  "mois": "2026-12",
+  "jour": "2026-12-01",
+  "depuis": "2023-12-31",
+  "jusqu": "2026-12-01",
+  "releve": "2026-12-01",
+  "genereLe": "2026-12-01T02:47:57.822Z",
+  "sortie": "/home/runner/work/_temp/collecte",
+  "sources": {
+    "auctionet": {
+      "fiche": "auctionet",
+      "hotes": [
+        "auctionet.com"
+      ],
+      "nature": "enchères",
+      "license": "Fait public publié sur Auctionet (page de l’objet terminé, dernière enchère), cité avec sa source",
+      "lignes": 8,
+      "horsReferentiel": 0,
+      "pagesLues": 29,
+      "requetes": 30,
+      "dureeMs": 58504.6,
+      "fichiers": [
+        "auctionet-1.json"
+      ],
+      "notes": [
+        "frais acheteur : taux maximal publié (25 % TTC + 8 €, https://auctionet.com/en/help/22-buyer-fees), taux exact des maisons non public → lignes marquées a_valider",
+        "compteurs : {\"objets listés\":63,\"format non publié\":13,\"appariés\":8,\"hors référentiel (titre sans indice espagnol)\":30,\"non adjugé (listé sans date)\":2,\"sous le seuil\":1,\"millésime absent ou multiple\":3,\"hors fenêtre\":6}"
+      ],
+      "erreurs": [],
+      "statut": "ok"
+    },
+    "avignon-encheres": {
+      "fiche": "avignon-encheres",
+      "hotes": [
+        "avignon-encheres.com"
+      ],
+      "nature": "enchères",
+      "license": "Fait public publié par l'Hôtel des ventes d'Avignon (page de la vente avec résultats), cité avec sa source",
+      "lignes": 87,
+      "horsReferentiel": 3,
+      "pagesLues": 18,
+      "requetes": 19,
+      "dureeMs": 36863.5,
+      "fichiers": [
+        "avignon-encheres-1.json"
+      ],
+      "notes": [
+        "5 ventes de vins dans la fenêtre.",
+        "Tri : lots lus 1803 ; hors référentiel sans millésime 92 ; hors référentiel (non espagnol) 670 ; écarté : lot mixte (plusieurs vins ou millésimes) 522 ; écarté : libellé vide 4 ; lignes FR 86 ; non vendu ou résultat non publié 302 ; écarté : rapprochement incompatible (couleur blanc) 14 ; écarté : quantité ou format non publié en tête de description 109 ; hors référentiel (Espagne) 3 ; lignes ES 1."
+      ],
+      "erreurs": [],
+      "statut": "ok"
+    },
+    "bonhams": {
+      "fiche": "bonhams",
+      "hotes": [
+        "bonhams.com"
+      ],
+      "nature": "enchères",
+      "license": "Résultat public de vente publié par Bonhams, cité avec sa source",
+      "lignes": 0,
+      "horsReferentiel": 0,
+      "pagesLues": 0,
+      "requetes": 2,
+      "dureeMs": 2029.3,
+      "fichiers": [],
+      "notes": [],
+      "erreurs": [
+        "HTTP 403 : https://www.bonhams.com/auctions/results/"
+      ],
+      "statut": "échec"
+    },
+    "lyon-encheres": {
+      "fiche": "lyon-encheres",
+      "hotes": [
+        "lyon-encheres.fr"
+      ],
+      "nature": "enchères",
+      "license": "Fait public publié par Lyon Enchères (page de la vente avec résultats), cité avec sa source",
+      "lignes": 23,
+      "horsReferentiel": 0,
+      "pagesLues": 146,
+      "requetes": 147,
+      "dureeMs": 292407,
+      "fichiers": [
+        "lyon-encheres-1.json"
+      ],
+      "notes": [
+        "Journée d'expertises et d'estimations gratuites - Bijoux, Tableaux, Sculptures, Arts d'Asie. (2025-02-01) : aucun taux de frais publié, aucune ligne du référentiel produite (https://www.lyon-encheres.fr/fr/auction-3915-journee_dexpertises_destimations_gratuites_bijoux_tableaux_sculptures_arts_dasie.).",
+        "8 ventes de vins dans la fenêtre.",
+        "Tri : vente caritative écartée 1 ; lots lus 2644 ; hors référentiel sans millésime 24 ; non vendu ou résultat non publié 472 ; écarté : description tronquée sans indice du référentiel 1129 ; hors référentiel (non espagnol) 140 ; lignes FR 23 ; écarté : quantité ou format non publié en tête de description 839 ; pages de lots lues 107 ; écarté : lot mixte (plusieurs vins ou millésimes) 16 ; écarté : rapprochement incompatible (appellation citée après un autre domaine) 1."
+      ],
+      "erreurs": [],
+      "statut": "ok"
+    },
+    "munich-wine-company": {
+      "fiche": "munich-wine-company",
+      "hotes": [
+        "munichwinecompany.com",
+        "cms.munichwinecompany.eu"
+      ],
+      "nature": "enchères",
+      "license": "Fait public publié par Munich Wine Company (page de la vente en ligne, prix marteau), cité avec sa source",
+      "lignes": 0,
+      "horsReferentiel": 0,
+      "pagesLues": 1,
+      "requetes": 2,
+      "dureeMs": 2299.7,
+      "fichiers": [],
+      "notes": [
+        "vente 223rd Online Fine Wine Auction (OA223/ 2026-XVII, n° 342) encore ouverte (clôture 2026-12-07 > 2026-12-01) : rien à relever",
+        "compteurs : {}"
+      ],
+      "erreurs": [],
+      "statut": "ok"
+    },
+    "vinmonopolet": {
+      "fiche": "vinmonopolet",
+      "hotes": [
+        "vinmonopolet.no"
+      ],
+      "nature": "monopole",
+      "license": "Fait public publié par Vinmonopolet (fiche produit), cité avec sa source",
+      "lignes": 371,
+      "horsReferentiel": 23,
+      "pagesLues": 218,
+      "requetes": 219,
+      "dureeMs": 2180913.3,
+      "fichiers": [
+        "vinmonopolet-1.json"
+      ],
+      "notes": [
+        "robots.txt : Crawl-delay 10 s et « Visit-time: 0000-0500 » (UTC) — à respecter par la planification du runner",
+        "prix lus via l’API publique de recherche du site (vmpws/v2/vmp/products/search), fiche produit publique en url",
+        "compteurs : {\"produits vus\":1899,\"appariés\":371,\"produit épuisé ou retiré\":162,\"hors référentiel (espagnols)\":23,\"sous le seuil\":127,\"hors référentiel (autres)\":1146,\"millésime absent\":53,\"format non retenu : 100 cl\":1,\"format non retenu : 500 cl\":1,\"format non retenu : 70 cl\":4,\"format non retenu : 50 cl\":10,\"format non retenu : 6 cl\":1}"
+      ],
+      "erreurs": [],
+      "statut": "ok"
+    }
+  },
+  "ignorees": {
+    "baghera-wines": "bagherawines.auction : fiche baghera-wines : exclu"
+  },
+  "totaux": {
+    "sources": 6,
+    "reussies": 5,
+    "echouees": 1,
+    "ignorees": 1,
+    "lignes": 489,
+    "horsReferentiel": 26,
+    "requetes": 419,
+    "dureeMs": 2573017.4
+  }
+}

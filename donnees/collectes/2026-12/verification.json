@@ -1,0 +1,147 @@
+{
+  "statut": "à signer",
+  "releve": "2026-12-01",
+  "consigne": "À remplir par un vérificateur qui n'a pas collecté : relire chaque ligne sur sa page (vin, millésime, prix ramené à la bouteille, devise, format, date, vente conclue), verdict « confirmé », « infirmé » ou « non vérifiable », puis statut « signé », nom et date.",
+  "verificateur": null,
+  "date": null,
+  "lignes": [
+    {
+      "external_ref": "arce-auctions-via-auctionet:2025-04-14:lot-4144860:vega-sicilia-valbuena-5:1992:bouteille",
+      "url": "https://auctionet.com/en/4144860-vega-sicilia-valbuena-5th-year-1992-vintage-wine-bottle",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "arce-auctions-via-auctionet:2025-04-14:lot-4144844:vega-sicilia-valbuena-5:1992:bouteille",
+      "url": "https://auctionet.com/en/4144844-vega-sicilia-valbuena-5th-year-1992-vintage-wine-bottle",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-lyon:2024-12-05:lot-14:chateau-d-yquem:1986:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3905-collections_asie_militaria_jouets_vins",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-corbas:2025-10-08:lot-110-1:chateau-rayas-chateauneuf-du-pape:2003:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3944-vente_arts_table?r=2",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "vinmonopolet:2026-12-01:lot-17262201:vieux-chateau-certan:2020:bouteille",
+      "url": "https://www.vinmonopolet.no/Land/Frankrike/Bordeaux/Pomerol/Vieux-Ch-Certan-2020/p/17262201",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "vinmonopolet:2026-12-01:lot-20544705:chateau-ducru-beaucaillou:2021:magnum",
+      "url": "https://www.vinmonopolet.no/Land/Frankrike/Bordeaux/Saint-Julien/Ch-Ducru-Beaucaillou-2021/p/20544705",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "vinmonopolet:2026-12-01:lot-20412501:chateau-angelus:2023:bouteille",
+      "url": "https://www.vinmonopolet.no/Land/Frankrike/Bordeaux/Saint-Emilion-Grand-Cru/Ch-Angelus-2023/p/20412501",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "vinmonopolet:2026-12-01:lot-18573301:chateau-figeac:2021:bouteille",
+      "url": "https://www.vinmonopolet.no/Land/Frankrike/Bordeaux/Saint-Emilion-Grand-Cru/Ch-Figeac-2021/p/18573301",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "vinmonopolet:2026-12-01:lot-4317805:la-rioja-alta-gran-reserva-904:2016:magnum",
+      "url": "https://www.vinmonopolet.no/Land/Spania/Rioja/La-Rioja-Alta-Gran-Reserva-904-2016/p/4317805",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "vinmonopolet:2026-12-01:lot-16616901:chateau-leoville-barton:2004:bouteille",
+      "url": "https://www.vinmonopolet.no/Land/Frankrike/Bordeaux/Saint-Julien/Ch-L%C3%A9oville-Barton-2004/p/16616901",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "vinmonopolet:2026-12-01:lot-18769702:chateau-d-yquem:2021:demi-bouteille",
+      "url": "https://www.vinmonopolet.no/Land/Frankrike/Bordeaux/Sauternes/Ch-d%27Yquem-Sauternes-2021/p/18769702",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "vinmonopolet:2026-12-01:lot-18878001:chateau-lafite-rothschild:2021:bouteille",
+      "url": "https://www.vinmonopolet.no/Land/Frankrike/Bordeaux/Pauillac/Ch-Lafite-Rothschild-2021/p/18878001",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "vinmonopolet:2026-12-01:lot-8271501:pago-de-carraovejas:2021:bouteille",
+      "url": "https://www.vinmonopolet.no/Land/Spania/Castilla-y-Le%C3%B3n/Ribera-del-Duero/Pago-de-Carraovejas-Anej%C3%B3n-2021/p/8271501",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "vinmonopolet:2026-12-01:lot-18844901:chateau-d-yquem:2021:bouteille",
+      "url": "https://www.vinmonopolet.no/Land/Frankrike/Bordeaux/Sauternes/Ch-d%27Yquem-2021/p/18844901",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "vinmonopolet:2026-12-01:lot-6130301:lopez-de-heredia-vina-tondonia-gran-reserva:2004:bouteille",
+      "url": "https://www.vinmonopolet.no/Land/Spania/Rioja/Lopez-de-Heredia-Vina-Tondonia-Gran-Reserva-Blanco-2004/p/6130301",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "vinmonopolet:2026-12-01:lot-20677901:dom-perignon-p2:2008:bouteille",
+      "url": "https://www.vinmonopolet.no/Land/Frankrike/Champagne/Dom-Perignon-P2-2008/p/20677901",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "vinmonopolet:2026-12-01:lot-18837201:vieux-chateau-certan:2021:bouteille",
+      "url": "https://www.vinmonopolet.no/Land/Frankrike/Bordeaux/Pomerol/Vieux-Ch-Certan-2021/p/18837201",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "vinmonopolet:2026-12-01:lot-10955101:dominio-del-aguila-reserva:2020:bouteille",
+      "url": "https://www.vinmonopolet.no/Land/Spania/Castilla-y-Le%C3%B3n/Ribera-del-Duero/Dominio-del-%C3%81guila-Reserva-2020/p/10955101",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "vinmonopolet:2026-12-01:lot-21250801:vieux-chateau-certan:2023:bouteille",
+      "url": "https://www.vinmonopolet.no/Land/Frankrike/Bordeaux/Pomerol/Vieux-Ch-Certan-2023/p/21250801",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "vinmonopolet:2026-12-01:lot-6916505:pol-roger-cuvee-sir-winston-churchill:2004:magnum",
+      "url": "https://www.vinmonopolet.no/Land/Frankrike/Champagne/Pol-Roger-Sir-Winston-Churchill-2004/p/6916505",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "vinmonopolet:2026-12-01:lot-13537801:chateau-la-mission-haut-brion:2018:bouteille",
+      "url": "https://www.vinmonopolet.no/Land/Frankrike/Bordeaux/Pessac-L%C3%A9ognan/Ch-La-Mission-Haut-Brion-2018/p/13537801",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "vinmonopolet:2026-12-01:lot-15712201:pol-roger-cuvee-sir-winston-churchill:2015:bouteille",
+      "url": "https://www.vinmonopolet.no/Land/Frankrike/Champagne/Pol-Roger-Sir-Winston-Churchill-2015/p/15712201",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "vinmonopolet:2026-12-01:lot-19727502:vieux-chateau-certan:2022:demi-bouteille",
+      "url": "https://www.vinmonopolet.no/Land/Frankrike/Bordeaux/Pomerol/Vieux-Ch-Certan-2022/p/19727502",
+      "verdict": null,
+      "note": null
+    }
+  ]
+}
