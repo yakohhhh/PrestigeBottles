@@ -68,7 +68,7 @@ Wine-Searcher : pas d'adresse mail publiée. Utilisez le
 sujet « Use Our Data » (il n'y a pas de champ objet). Ses prix marchands ne
 sont jamais une cote.
 
-- **Tarifs publics vus le 2026-11-30**, pour 500 appels par jour : 335 $ par mois (Wine Check) ou 350 $ par mois (Market Price). Un essai gratuit de 5 jours, à 100 appels par jour, est possible sur demande.
+- **Tarifs donnés par Wine-Searcher dans son mail du 2026-12-02 :** à partir de 335 $ par mois (Wine Check : prix minimum, maximum et moyen, cépage, région, note critique agrégée) ou de 350 $ par mois (Market Price : les 24 premiers marchands sponsorisés, filtrables par pays). Minimum 500 appels par jour, sans offre étudiante ni moins chère.
 - **Conditions générales du 2026-11-16 :** elles couvrent aussi l'API. Tout accès automatisé non autorisé est interdit, quel qu'en soit le but. **N'utilisez aucun agent sur ce site**, même pour lire une page.
 - **Non lu :** les « Trade Terms of Use ». Une personne doit les lire avant de demander un essai ou une clé, car utiliser le service vaut acceptation des conditions.
 
@@ -98,6 +98,12 @@ réponse demandait de présenter le projet. Ce n'est ni un accord ni un devis.
 - **Engagements :** ni revente, ni transmission à des tiers, ni entraînement d'IA ; respect de leurs règles de mise à jour, de conservation et de suppression. Début avec une cinquantaine de vins.
 - **Situation signalée :** pas de paiement en ligne, mais des offres payantes présentées sur le site.
 - **Demandé :** licence et prix pour chaque usage (pilote gratuit et offres payantes), tarif étudiant, signature sans société, durée de conservation, conditions à relire avant tout essai.
+
+**Deuxième réponse, signalée le 2026-12-02 :** les tarifs ci-dessus, sans
+réponse sur la licence. Le même jour, Paul Bast leur a redemandé leurs
+conditions (conservation et suppression, usage interne ou affichage, signature
+sans société), en précisant que l'équipe doit d'abord décider du budget.
+Budget et suite à décider en équipe : environ 4 000 $ par an au minimum.
 
 Ne demandez pas d'essai et ne configurez pas `WINE_SEARCHER_API_KEY` avant un
 accord écrit relu : le connecteur pourrait enregistrer les prix et
@@ -377,7 +383,7 @@ la fiche à jour **avant** toute collecte.
 | iDealwine (#195, modèle 2) | 2026-11-30 | Paul Bast | en attente (relance le 2026-12-15) | — | — |
 | Interencheres / Drouot | — | — | — | — | — |
 | Liv-ex | — | — | — | — | — |
-| Wine-Searcher (#195, modèle 3, formulaire) | 2026-11-30 | Paul Bast | première réponse signalée le 2026-12-01 : précisions demandées, envoyées le 2026-12-01 par Paul Bast ; ni accord ni devis ; suite attendue (relance le 2026-12-16) | — | — |
+| Wine-Searcher (#195, modèle 3, formulaire) | 2026-11-30 | Paul Bast | précisions demandées (réponse signalée le 2026-12-01), envoyées le 2026-12-01 ; tarifs reçus (signalés le 2026-12-02), sans réponse sur la licence ; conditions redemandées le 2026-12-02 ; ni accord ni devis (relance le 2026-12-17) | — | — |
 | Setdart (#195, modèle 10) | 2026-11-30 | Paul Bast | en attente (relance le 2026-12-15) | — | — |
 | Lavinia (#195, modèle 11 ; Awin si nécessaire) | 2026-11-30 | Paul Bast | en attente (relance le 2026-12-15) | — | — |
 | Decántalo (#195, modèle 12 ; Daisycon si nécessaire) | 2026-11-30 | Paul Bast | en attente (relance le 2026-12-15) | — | — |
