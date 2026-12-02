@@ -21,9 +21,12 @@ export default function ConfidentialitePage() {
         format JSON et « Supprimer mon compte » efface votre compte, après vérification de votre mot de passe.
       </p>
       <p>
-        La suppression est immédiate et définitive dans notre base active, sans délai de rétractation. Nous gardons
-        seulement la date de la suppression, sans identifiant, et le titre et le prix des ventes conclues, sans lien
-        avec votre compte.
+        La suppression est immédiate et définitive dans notre base active, sans délai de rétractation : votre compte,
+        vos données et les lignes du journal de connexion qui vous nomment sont effacés. Nous gardons seulement la date
+        de la suppression, sans identifiant, et le titre et le prix des ventes conclues, sans lien avec votre compte. Si
+        vous avez signé des rapports en tant qu&apos;expert pour d&apos;autres membres, votre nom et votre e-mail y
+        restent, car les retirer invaliderait leur sceau. Les sauvegardes de notre hébergeur en gardent une copie
+        jusqu&apos;à leur expiration.
       </p>
       <h2>Cookies</h2>
       <p>Les cookies non essentiels ne sont déposés qu&apos;après votre consentement via le bandeau dédié.</p>

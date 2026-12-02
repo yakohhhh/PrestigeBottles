@@ -46,6 +46,18 @@ describe('export et suppression du compte, mode embarqué (#262)', () => {
     expect((await deleteAccount(post('/api/auth/delete-account', { password }))).status).toBe(401);
   });
 
+  it("refuse une suppression demandée depuis un autre site, avant tout contrôle du mot de passe", async () => {
+    getSessionToken.mockResolvedValue('jeton');
+    const crossSite = new NextRequest('http://localhost:3000/api/auth/delete-account', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', origin: 'https://attaquant.example', 'sec-fetch-site': 'cross-site' },
+      body: JSON.stringify({ password }),
+    });
+    const refused = await deleteAccount(crossSite);
+    expect(refused.status).toBe(403);
+    expect(refused.headers.get('set-cookie') ?? '').not.toContain('pb_session=;');
+  });
+
   it('exporte le compte, refuse un mauvais mot de passe, puis supprime et ferme la session', async () => {
     vi.spyOn(console, 'info').mockImplementation(() => undefined);
     const email = 'depart@example.test';

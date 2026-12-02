@@ -120,7 +120,13 @@ les mêmes données sont effacées de la mémoire.
 
 Le déclencheur `on_auth_user_deleted` ajoute une ligne à `account_audit_log`
 (type d'événement et date seulement), y compris pour une suppression faite
-depuis le tableau de bord Supabase. Le serveur écrit aussi une ligne de log sans
+depuis le tableau de bord Supabase. Il efface aussi les lignes du journal
+d'authentification de Supabase (`auth.audit_log_entries`) qui nomment le compte
+(identifiant ou e-mail) : GoTrue y écrit inscriptions, connexions et la ligne
+`user_deleted` elle-même, sans clé étrangère vers `auth.users`. Si le rôle
+propriétaire de la fonction perd le droit d'effacer dans cette table, la
+suppression du compte se fait quand même et un avertissement est écrit dans
+les journaux Postgres. Le serveur écrit aussi une ligne de log sans
 donnée personnelle.
 
 Limites connues, à reprendre dans le registre de conformité (#207) et les pages

@@ -3,13 +3,17 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getTrustedClientIp } from '@/lib/auth/client-ip';
 import { getSessionToken } from '@/lib/auth/server';
 import { bridgeDeleteAccount } from '@/lib/server/backend-bridge';
-import { clearAuthCookies } from '@/lib/supabase/auth-routes';
+import { clearAuthCookies, sameOrigin } from '@/lib/supabase/auth-routes';
 
 /**
  * Supprime le compte (#262) puis ferme la session dans la même réponse. Le mot
  * de passe exigé dans le corps protège aussi d'une demande venue d'un autre site.
  */
 export async function POST(request: NextRequest) {
+  // Même contrôle d'origine que les autres routes d'authentification à cookie.
+  if (!sameOrigin(request)) {
+    return NextResponse.json({ message: 'Origine non autorisée' }, { status: 403 });
+  }
   const token = await getSessionToken();
   if (!token) {
     return NextResponse.json({ message: 'Non authentifié' }, { status: 401 });

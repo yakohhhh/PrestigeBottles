@@ -8,6 +8,13 @@
 -- Les données du compte sont effacées par les `on delete cascade` vers
 -- `auth.users`. Lecture réservée au serveur (RLS active, aucune politique).
 --
+-- Le même déclencheur efface les lignes du journal d'authentification de
+-- Supabase (`auth.audit_log_entries`) qui nomment le compte : GoTrue y écrit
+-- l'identifiant et l'e-mail à chaque inscription, connexion et suppression (y
+-- compris la ligne « user_deleted », écrite juste avant la suppression dans la
+-- même transaction), sans clé étrangère vers `auth.users`. Sans cela, l'e-mail
+-- d'un compte supprimé resterait dans la base active.
+--
 -- Idempotente : rejouable sans effet de bord.
 -- ════════════════════════════════════════════════════════════════════════════
 
@@ -29,6 +36,16 @@ set search_path = ''
 as $$
 begin
   insert into public.account_audit_log (event) values ('compte_supprime');
+  -- Journal d'authentification de Supabase : lignes qui nomment le compte supprimé.
+  begin
+    delete from auth.audit_log_entries e
+    where e.payload->>'actor_id' = old.id::text
+      or e.payload->'traits'->>'user_id' = old.id::text
+      or (old.email is not null and (e.payload->>'actor_username' = old.email or e.payload->'traits'->>'user_email' = old.email));
+  exception when insufficient_privilege or undefined_table then
+    -- Ne jamais bloquer une suppression de compte : le défaut est signalé dans les journaux Postgres.
+    raise warning 'Journal d''authentification non purgé pour un compte supprimé (%)', sqlerrm;
+  end;
   return null;
 end $$;
 
