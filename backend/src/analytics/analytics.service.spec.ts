@@ -155,7 +155,7 @@ describe('AnalyticsService (#80)', () => {
     };
     const approche: MarketSource = { name: 'rapprochement-approche', findComparables: async () => [], matchWine: async () => match };
     const analytics = new AnalyticsService(bottles, new MarketValuationService([new LocalSnapshotSource()]), [approche]);
-    const petrus = { nom: 'Petrus', appellation: 'Pomerol', region: 'Bordeaux', millesime: '2010', valeurUnitaire: 3000, confiance: 0, liquidite: 0, tendance12m: 0 };
+    const petrus = { nom: 'Petrus', appellation: 'Pomerol', region: 'Bordeaux' as const, millesime: '2010', valeurUnitaire: 3000, confiance: 0, liquidite: 0, tendance12m: 0 };
     await bottles.createBottle({ ...petrus, quantite: 1 }, TEST_OWNER_ID);
     const confirmee = await bottles.createBottle({ ...petrus, quantite: 2 }, TEST_OWNER_ID);
     const infirmee = await bottles.createBottle({ ...petrus, quantite: 3 }, TEST_OWNER_ID);
