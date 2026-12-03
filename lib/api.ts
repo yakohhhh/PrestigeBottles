@@ -1096,3 +1096,8 @@ export async function deleteListing(id: string): Promise<void> {
   await requestJson<void>(`/listings/${encodeURIComponent(id)}`, { method: 'DELETE' });
   notifyDataChanged('listings');
 }
+
+/** Copie de toutes les données du compte (RGPD, #262). */
+export function exportAccountData(): Promise<unknown> {
+  return requestJson<unknown>('/account/export', { cache: 'no-store' });
+}

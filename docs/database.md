@@ -54,7 +54,9 @@ environnements Vercel que l'URL (Production et Preview), puis redéployer.
 | `valuation_reports` | `ReportsService` / `SupabaseReportsRepository` | `owner_id` (l'expert admin lit tout) |
 | `carts` | `CartService` / `SupabaseCartRepository` | `owner_id` (clé primaire) |
 | `marketplace_listings` | `ListingsService` / `SupabaseListingsRepository` | `seller_id` |
-| `profiles` | `AdminService` (nombre de comptes) | `id` |
+| `profiles` | `AdminService` (nombre de comptes), export du compte | `id` |
+| `watchlist`, `price_alerts` | export du compte (#262) | `user_id` |
+| `account_audit_log` | déclencheur `on_auth_user_deleted` (#262) | aucune donnée personnelle |
 
 Les lignes sont converties vers les types de l'API (`Bottle`, `Product`,
 `Category`, `Cart`, `ValuationReport`, `ValuationVersion`,

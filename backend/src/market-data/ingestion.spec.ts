@@ -136,15 +136,21 @@ describe('ingestion des observations', () => {
     expect(store.observations[0].raw).toMatchObject({ match: 'cree-depuis-import' });
   });
 
-  it('déduplique dans le lot et compte les mises à jour au second passage', async () => {
+  it('déduplique dans le lot ; au second passage, ne réécrit que ce qui a changé', async () => {
     const { store, service } = setup();
     const batch = { itemsFetched: 2, observations: [obs({ externalRef: 'A' }), obs({ externalRef: 'A', price: 920 })] };
-    const first = await service.ingest(batch, { sourceId: 'christies', runId: null, now: NOW });
-    expect(first).toMatchObject({ inserted: 1, updated: 0 });
+    const first = await service.ingest(batch, { sourceId: 'christies', runId: 'run-1', now: NOW });
+    expect(first).toMatchObject({ inserted: 1, updated: 0, unchanged: 0 });
     expect(store.observations[0].price).toBe(920);
-    const second = await service.ingest(batch, { sourceId: 'christies', runId: null, now: NOW });
-    expect(second).toMatchObject({ inserted: 0, updated: 1 });
+    // Même contenu (même empreinte) : rien n'est réécrit, la synthèse reste à vérifier.
+    const second = await service.ingest(batch, { sourceId: 'christies', runId: 'run-2', now: NOW });
+    expect(second).toMatchObject({ inserted: 0, updated: 0, unchanged: 1, affectedVintageIds: [], unchangedVintageIds: [store.observations[0].wine_vintage_id] });
     expect(store.observations).toHaveLength(1);
+    expect(store.observations[0].sync_run_id).toBe('run-1');
+    // Prix corrigé à la source : réécrit.
+    const third = await service.ingest({ itemsFetched: 1, observations: [obs({ externalRef: 'A', price: 930 })] }, { sourceId: 'christies', runId: 'run-3', now: NOW });
+    expect(third).toMatchObject({ inserted: 0, updated: 1, unchanged: 0 });
+    expect(store.observations[0]).toMatchObject({ price: 930, sync_run_id: 'run-3' });
   });
 
   it('rattache les refus aux lignes d\'import', async () => {

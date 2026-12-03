@@ -287,8 +287,10 @@ describe('synchronisation complète (stockage en mémoire, référentiel de dép
     }
     expect(store.sources.find((s) => s.id === 'faits-publics')).toMatchObject({ lastStatus: 'succes', observationsCount: FAITS_PUBLICS.length });
 
+    // Même jeu : chaque ligne est reconnue à l'identique (empreinte), aucune n'est réécrite.
     const [replay] = await sync.run('faits-publics');
-    expect(replay).toMatchObject({ status: 'succes', itemsInserted: 0, itemsUpdated: FAITS_PUBLICS.length, itemsRejected: 0 });
+    expect(replay).toMatchObject({ status: 'succes', itemsInserted: 0, itemsUpdated: 0, itemsRejected: 0 });
+    expect(replay.steps.find((step) => step.name === 'stockage')!.details).toMatchObject({ inchangees: FAITS_PUBLICS.length });
     expect(store.observations.filter((o) => o.source_id === 'faits-publics')).toHaveLength(FAITS_PUBLICS.length);
   });
 

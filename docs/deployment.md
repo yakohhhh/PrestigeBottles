@@ -30,7 +30,7 @@ L'API `/api/embedded/*` est désactivée quand un backend externe est configuré
 - `SUPABASE_SECRET_KEY` : clé secrète (`sb_secret_…`) du même projet, côté
   serveur uniquement (jamais `NEXT_PUBLIC_`). Elle active la persistance du
   catalogue, des caves, rapports, paniers et annonces ; sans elle, ces données
-  restent en mémoire. L'ancienne `SUPABASE_SERVICE_ROLE_KEY` est acceptée.
+  restent en mémoire. Elle est aussi exigée pour supprimer un compte (#262). L'ancienne `SUPABASE_SERVICE_ROLE_KEY` est acceptée.
   Voir [la base de données](database.md) (migrations, RLS, administrateurs).
 - `ADMIN_EMAIL` / `ADMIN_PASSWORD` : création facultative d'un administrateur
   dans le mode démo sans Supabase uniquement (12 caractères minimum).
@@ -128,6 +128,17 @@ stockage est vide ; ce mode reste réservé aux démonstrations (données perdue
 
 Recommandation à valider par l'équipe : décision écrite ici (option retenue,
 date, responsable) avant l'ouverture du pilote.
+
+## Migration du 2026-12-01 (#262)
+
+À appliquer avant le code (`supabase db push`) ; idempotente :
+
+| Migration | Effet | Si le code arrive avant |
+| --- | --- | --- |
+| `20261201000100_journal_suppression_comptes.sql` | table `account_audit_log` et déclencheur sur la suppression d'un compte | les comptes se suppriment normalement, mais sans trace durable |
+
+Contrôle : `select tgname from pg_trigger where tgname = 'on_auth_user_deleted';`
+(1 ligne attendue).
 
 ## Migrations du 2026-11-24 (#252, #256)
 

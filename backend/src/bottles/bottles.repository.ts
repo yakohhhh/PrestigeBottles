@@ -48,6 +48,8 @@ export interface BottlesRepository {
   findById(id: string, ownerId: string): Promise<Bottle | null>;
   update(id: string, patch: BottlePatch, ownerId: string): Promise<Bottle | null>;
   delete(id: string, ownerId: string): Promise<boolean>;
+  /** Mémoire seulement : en base, supprimer le compte efface la cave en cascade (#262). */
+  forgetOwner?(ownerId: string): void;
   /** Agrégats toutes caves confondues (tableau de bord administrateur). */
   platformSummary(lowQuantityThreshold: number, limit: number): Promise<PlatformCellarSummary>;
 }
@@ -134,6 +136,10 @@ export class InMemoryBottlesRepository implements BottlesRepository {
   async delete(id: string, ownerId: string): Promise<boolean> {
     if (!(await this.findById(id, ownerId))) return false;
     return this.bottles.delete(id);
+  }
+
+  forgetOwner(ownerId: string): void {
+    for (const bottle of this.owned(ownerId)) this.bottles.delete(bottle.id);
   }
 
   async platformSummary(lowQuantityThreshold: number, limit: number): Promise<PlatformCellarSummary> {

@@ -260,6 +260,17 @@ export class WineMatcher {
     return { wineId: first.wineId, confidence: Math.min(0.99, Math.round(first.similarity * 1000) / 1000), method: 'trigram' };
   }
 
+  /** Millésime du vin déjà connu de l'index, sinon undefined (à créer : `ensureVintages`). */
+  knownVintageId(wineId: string, vintage: string): string | undefined {
+    return this.byId.get(wineId)?.vintages.find((v) => v.vintage === vintage)?.id;
+  }
+
+  /** Millésime créé hors de l'index (création par lots) : visible des appariements suivants. */
+  addVintage(wineId: string, vintage: string, id: string): void {
+    const entry = this.byId.get(wineId);
+    if (entry && !entry.vintages.some((v) => v.vintage === vintage)) entry.vintages.push({ id, vintage, lwin11: null });
+  }
+
   /** Millésime connu du vin, ou créé via `ensure` (vin déjà au référentiel uniquement). */
   async vintageId(
     wineId: string,

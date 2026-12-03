@@ -17,6 +17,8 @@ import {
   SummaryObservation,
   SummaryRow,
   ValuationRow,
+  vintageKey,
+  VintagePair,
   WineIndexEntry,
   WineSearchHit,
 } from './store';
@@ -274,6 +276,12 @@ export class MemoryMarketStore extends MarketStore {
       .sort((a, b) => b.date.localeCompare(a.date))[0];
     return hit ? { date: hit.date, rate: hit.ratePerEur } : null;
   }
+  async loadFxRates(currency: string, fromDay: string, toDay: string): Promise<FxRateRecord[]> {
+    return this.fx
+      .filter((r) => r.currency === currency && r.date >= fromDay && r.date <= toDay)
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map((r) => ({ ...r }));
+  }
   async upsertFxRates(rates: FxRateRecord[]): Promise<number> {
     for (const rate of rates) {
       this.fx = this.fx.filter((r) => !(r.currency === rate.currency && r.date === rate.date));
@@ -397,6 +405,14 @@ export class MemoryMarketStore extends MarketStore {
     wine.vintages.push(created);
     return created.id;
   }
+  async ensureVintages(pairs: readonly VintagePair[]): Promise<Map<string, string>> {
+    const ids = new Map<string, string>();
+    for (const pair of pairs) {
+      const key = vintageKey(pair.wineId, pair.vintage);
+      if (!ids.has(key)) ids.set(key, await this.ensureVintage(pair.wineId, pair.vintage));
+    }
+    return ids;
+  }
   /** Équivalent de `search_wines` : similarité trigramme ≥ 0,3 ou inclusion du libellé. */
   async searchWines(query: string, limit: number): Promise<WineSearchHit[]> {
     if (this.searchResults) return this.searchResults;
@@ -431,9 +447,14 @@ export class MemoryMarketStore extends MarketStore {
 
   // ── Observations & synthèses ─────────────────────────────────────────────
 
-  async existingDedupKeys(keys: string[]): Promise<Set<string>> {
-    const known = new Set(this.observations.map((o) => o.dedup_key));
-    return new Set(keys.filter((k) => known.has(k)));
+  async observationFingerprints(sourceId: string, keys?: readonly string[]): Promise<Map<string, string | null>> {
+    const wanted = keys ? new Set(keys) : null;
+    const found = new Map<string, string | null>();
+    for (const o of this.observations) {
+      if (wanted ? !wanted.has(o.dedup_key) : o.source_id !== sourceId) continue;
+      found.set(o.dedup_key, typeof o.raw.empreinte === 'string' ? o.raw.empreinte : null);
+    }
+    return found;
   }
   async upsertObservations(rows: ObservationInsert[]): Promise<void> {
     const byKey = new Map(this.observations.map((o, index) => [o.dedup_key, index]));
@@ -511,6 +532,13 @@ export class MemoryMarketStore extends MarketStore {
       .sort((a, b) => a.computed_at.localeCompare(b.computed_at))
       .slice(0, limit)
       .map((s) => s.wine_vintage_id);
+  }
+  async vintagesNeedingSummary(vintageIds: readonly string[], computedBeforeIso: string): Promise<string[]> {
+    const before = Date.parse(computedBeforeIso);
+    return [...new Set(vintageIds)].filter((id) => {
+      const summary = this.summaries.get(id);
+      return !summary || Date.parse(summary.computed_at) < before;
+    });
   }
   async upsertSummaries(rows: SummaryRow[]): Promise<void> {
     for (const row of rows) this.summaries.set(row.wine_vintage_id, row);

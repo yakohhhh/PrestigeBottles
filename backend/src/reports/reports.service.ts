@@ -79,6 +79,11 @@ export class ReportsService {
     return this.repository.list(user.role === 'admin' ? undefined : user.id);
   }
 
+  /** Efface de la mémoire les données d'un compte supprimé (#262). */
+  forgetOwner(ownerId: string): void {
+    this.repository.forgetOwner?.(ownerId);
+  }
+
   async getReport(id: string, user?: AuthenticatedUser): Promise<ValuationReport> {
     const report = await this.repository.findById(id);
     // Un rapport d'un autre utilisateur est indistinguable d'un rapport inexistant.

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { ErreurCollecte } from './commun.mjs';
-import { ErreurHttp, UA_VEILLE, analyserRobots, cheminAutorise, creerHttp, extrairePdfTexte, sansParametres } from './http.mjs';
+import { ErreurHorsCreneau, ErreurHttp, UA_VEILLE, analyserRobots, cheminAutorise, creerHttp, dansCreneau, extrairePdfTexte, sansParametres } from './http.mjs';
 
 /** Fiches simulées : bonhams autorisé, millon « à demander », aucun autre hôte connu. */
 const verifier = (url, jour) => {
@@ -140,6 +140,49 @@ test('cadence : au moins 2 s entre deux requêtes vers un même hôte, Crawl-del
   const rapide = client({ 'https://www.bonhams.com/robots.txt': { corps: '' }, 'https://www.bonhams.com/lot/1': { corps: 'a' } }, { cadenceMs: 500 });
   await rapide.http.get('https://www.bonhams.com/lot/1');
   assert.deepEqual(rapide.h.attentes, [500]);
+});
+
+test('Visit-time : créneau UTC, début inclus, fin exclue, minuit franchi, valeur illisible fermée (#276)', () => {
+  const ouvert = (valeurs, heure) => dansCreneau(analyserRobots(['User-agent: *', ...valeurs.map((v) => `Visit-time: ${v}`)].join('\n')).creneaux, Date.parse(`2026-12-01T${heure}Z`));
+  assert.deepEqual(['00:00:00', '04:59:59', '05:00:00', '23:59:59'].map((h) => ouvert(['0000-0500'], h)), [true, true, false, false]);
+  assert.deepEqual(['02:30:00', '12:00:00'].map((h) => ouvert(['00:00 - 05:00 # UTC'], h)), [true, false]);
+  assert.deepEqual(['21:59:00', '22:00:00', '03:59:00', '04:00:00'].map((h) => ouvert(['2200-0400'], h)), [false, true, true, false]);
+  assert.deepEqual(['23:59:59', '00:00:00'].map((h) => ouvert(['0000-2400'], h)), [true, true]);
+  assert.deepEqual(['01:30:00', '12:30:00', '14:00:00'].map((h) => ouvert(['0100-0200', '1200-1300'], h)), [true, true, false]);
+  for (const illisible of ['la nuit', '2500-2600', '0060-0500', '0000']) assert.equal(ouvert([illisible], '02:00:00'), false, illisible);
+  assert.equal(ouvert([], '12:00:00'), true, 'sans directive, aucune limite');
+  // Le groupe dédié à la veille remplace « * », créneau compris.
+  assert.deepEqual(analyserRobots('User-agent: *\nVisit-time: 0000-0500\n\nUser-agent: PrestigeBottles-veille\nAllow: /').creneaux, []);
+});
+
+test('Visit-time : hors créneau, seul robots.txt est lu ; contrôlé de nouveau après chaque attente (#276)', async () => {
+  const routes = () => ({
+    'https://www.bonhams.com/robots.txt': { corps: 'User-agent: *\nCrawl-delay: 10\nVisit-time: 0000-0500' },
+    'https://www.bonhams.com/lot/1': { corps: 'a' },
+    'https://www.bonhams.com/lot/2': [{ status: 503 }, { corps: 'trop tard' }],
+  });
+  const a = (heure) => {
+    const h = horloge(Date.parse(`2026-12-01T${heure}Z`));
+    return client(routes(), { dormir: h.dormir, maintenant: h.maintenant });
+  };
+  const horsCreneau = (e) => e instanceof ErreurHorsCreneau && e instanceof ErreurCollecte && /bonhams\.com : hors du créneau Visit-time 0000-0500 \(UTC\) de robots\.txt, à \d{2}:\d{2} UTC/.test(e.message);
+
+  const ferme = a('06:00:00');
+  await assert.rejects(ferme.http.get('https://www.bonhams.com/lot/1'), horsCreneau);
+  assert.deepEqual(ferme.srv.appels.map((x) => x.url), ['https://www.bonhams.com/robots.txt']);
+  assert.equal(ferme.http.requetes, 1);
+  assert.match(ferme.http.refus[0].motif, /Visit-time/);
+
+  // robots.txt à 04:59:45, lot 1 à 04:59:55 ; l'attente de 10 s mène lot 2 à 05:00:05 : jamais demandé.
+  const limite = a('04:59:45');
+  assert.equal((await limite.http.get('https://www.bonhams.com/lot/1')).texte, 'a');
+  await assert.rejects(limite.http.get('https://www.bonhams.com/lot/2'), horsCreneau);
+  assert.equal(limite.http.requetes, 2);
+
+  // Nouvelle tentative après un 503 : même contrôle.
+  const reprise = a('04:59:45');
+  await assert.rejects(reprise.http.get('https://www.bonhams.com/lot/2'), horsCreneau);
+  assert.equal(reprise.srv.appels.filter((x) => x.url.endsWith('/lot/2')).length, 1);
 });
 
 test('429 et 5xx : deux nouvelles tentatives avec délai croissant, puis erreur ; Retry-After respecté', async () => {

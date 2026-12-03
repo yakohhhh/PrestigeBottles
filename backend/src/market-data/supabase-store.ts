@@ -15,6 +15,8 @@ import {
   SummaryObservation,
   SummaryRow,
   ValuationRow,
+  vintageKey,
+  VintagePair,
   WineIndexEntry,
   WineSearchHit,
 } from './store';
@@ -201,6 +203,22 @@ export class SupabaseMarketStore extends MarketStore {
     ) as Row[] | null;
     const row = rows?.[0];
     return row ? { date: String(row.rate_date), rate: num(row.rate_per_eur) } : null;
+  }
+
+  async loadFxRates(currency: string, fromDay: string, toDay: string): Promise<FxRateRecord[]> {
+    const rows = await readAll(
+      (from, to) =>
+        this.db
+          .from('fx_rates')
+          .select('currency, rate_date, rate_per_eur, source')
+          .eq('currency', currency)
+          .gte('rate_date', fromDay)
+          .lte('rate_date', toDay)
+          .order('rate_date')
+          .range(from, to),
+      'fx_rates (période)',
+    );
+    return rows.map((row) => ({ currency: String(row.currency).trim(), date: String(row.rate_date), ratePerEur: num(row.rate_per_eur), source: String(row.source ?? '') }));
   }
 
   async upsertFxRates(rates: FxRateRecord[]): Promise<number> {
@@ -407,6 +425,43 @@ export class SupabaseMarketStore extends MarketStore {
     return String((assertDb(insert, 'wine_vintages (création)') as Row).id);
   }
 
+  async ensureVintages(pairs: readonly VintagePair[]): Promise<Map<string, string>> {
+    const ids = new Map<string, string>();
+    const unique = [...new Map(pairs.map((pair) => [vintageKey(pair.wineId, pair.vintage), pair])).values()];
+    for (const batch of chunk(unique, WRITE_BATCH)) {
+      // Sans LWIN-11 (comme `ensureVintage` appelé sans LWIN) ; un couple déjà en base n'est ni réécrit ni rendu.
+      const inserted = assertDb(
+        await this.db
+          .from('wine_vintages')
+          .upsert(
+            batch.map((pair) => ({ wine_id: pair.wineId, vintage: pair.vintage })),
+            { onConflict: 'wine_id,vintage', ignoreDuplicates: true },
+          )
+          .select('id, wine_id, vintage'),
+        'wine_vintages (création par lots)',
+      ) as Row[] | null;
+      for (const row of inserted ?? []) ids.set(vintageKey(String(row.wine_id), String(row.vintage)), String(row.id));
+      // Couples déjà présents (créés par une autre synchronisation) : relus.
+      const missing = batch.filter((pair) => !ids.has(vintageKey(pair.wineId, pair.vintage)));
+      const wanted = new Set(missing.map((pair) => vintageKey(pair.wineId, pair.vintage)));
+      const vintages = [...new Set(missing.map((pair) => pair.vintage))];
+      for (const wineIds of chunk([...new Set(missing.map((pair) => pair.wineId))], IN_BATCH)) {
+        const rows = await readAll(
+          (from, to) =>
+            this.db.from('wine_vintages').select('id, wine_id, vintage').in('wine_id', wineIds).in('vintage', vintages).order('id').range(from, to),
+          'wine_vintages (lecture par lots)',
+        );
+        for (const row of rows) {
+          const key = vintageKey(String(row.wine_id), String(row.vintage));
+          if (wanted.has(key)) ids.set(key, String(row.id));
+        }
+      }
+    }
+    const absent = unique.filter((pair) => !ids.has(vintageKey(pair.wineId, pair.vintage))).length;
+    if (absent) throw new Error(`Erreur base de données (wine_vintages : ${absent} millésime(s) ni créé(s) ni relu(s))`);
+    return ids;
+  }
+
   async searchWines(query: string, limit: number): Promise<WineSearchHit[]> {
     const rows = assertDb(await this.db.rpc('search_wines', { query, max_results: limit }), 'search_wines') as Row[] | null;
     return (rows ?? []).map((row) => ({
@@ -465,14 +520,24 @@ export class SupabaseMarketStore extends MarketStore {
 
   // ── Observations & synthèses ─────────────────────────────────────────────
 
-  async existingDedupKeys(keys: string[]): Promise<Set<string>> {
-    const found = new Set<string>();
-    for (const batch of chunk(keys, 80)) {
+  async observationFingerprints(sourceId: string, keys?: readonly string[]): Promise<Map<string, string | null>> {
+    const found = new Map<string, string | null>();
+    const columns = 'dedup_key, empreinte:raw->>empreinte';
+    if (!keys) {
+      const rows = await readAll(
+        (from, to) => this.db.from('market_observations').select(columns).eq('source_id', sourceId).order('id').range(from, to),
+        'market_observations (empreintes de la source)',
+      );
+      for (const row of rows) found.set(String(row.dedup_key), str(row.empreinte));
+      return found;
+    }
+    // Clés longues (`source:référence`) : 80 par filtre `in (...)` (longueur d'URL).
+    for (const batch of chunk([...keys], 80)) {
       const rows = assertDb(
-        await this.db.from('market_observations').select('dedup_key').in('dedup_key', batch),
+        await this.db.from('market_observations').select(columns).in('dedup_key', batch),
         'market_observations (doublons)',
       ) as Row[] | null;
-      for (const row of rows ?? []) found.add(String(row.dedup_key));
+      for (const row of rows ?? []) found.set(String(row.dedup_key), str(row.empreinte));
     }
     return found;
   }
@@ -630,6 +695,19 @@ export class SupabaseMarketStore extends MarketStore {
       'wine_market_summary (à rafraîchir)',
     ) as Row[] | null;
     return (rows ?? []).map((row) => String(row.wine_vintage_id));
+  }
+
+  async vintagesNeedingSummary(vintageIds: readonly string[], computedBeforeIso: string): Promise<string[]> {
+    const fresh = new Set<string>();
+    for (const batch of chunk([...new Set(vintageIds)], IN_BATCH)) {
+      // Comparaison des dates faite par la base (format `timestamptz` relu ≠ ISO du code).
+      const rows = assertDb(
+        await this.db.from('wine_market_summary').select('wine_vintage_id').in('wine_vintage_id', batch).gte('computed_at', computedBeforeIso),
+        'wine_market_summary (synthèses récentes)',
+      ) as Row[] | null;
+      for (const row of rows ?? []) fresh.add(String(row.wine_vintage_id));
+    }
+    return [...new Set(vintageIds)].filter((id) => !fresh.has(id));
   }
 
   async upsertSummaries(rows: SummaryRow[]): Promise<void> {
