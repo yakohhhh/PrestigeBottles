@@ -140,25 +140,23 @@ export function EditBottleDialog({
   };
 
   const label = (id: string, text: string) => (
-    <label htmlFor={id} className="mb-1 block text-xs font-medium text-slate">
+    <label htmlFor={id} className="label mb-1.5 block text-slate">
       {text}
     </label>
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-night/70 p-4 backdrop-blur-sm">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-bottle-title"
-        className="relative flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+        className="relative flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-md border border-line bg-card shadow-[0_24px_60px_-20px_rgba(16,12,11,0.55)]"
       >
-        <div className="flex items-center justify-between border-b border-surface-border px-6 py-5">
+        <div className="flex items-center justify-between border-b border-line px-5 py-4 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-wine/10">
-              <Pencil className="h-4 w-4 text-wine" aria-hidden="true" />
-            </div>
-            <h2 id="edit-bottle-title" className="text-base font-semibold text-charcoal">
+            <Pencil className="h-4 w-4 shrink-0 text-wine" aria-hidden="true" />
+            <h2 id="edit-bottle-title" className="display text-2xl text-ink">
               Modifier la bouteille
             </h2>
           </div>
@@ -166,14 +164,14 @@ export function EditBottleDialog({
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="rounded-lg p-2 text-slate transition-colors hover:bg-surface-bg hover:text-charcoal"
+            className="rounded-md p-2 text-slate transition-colors hover:bg-paper-deep hover:text-ink"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <form
-          className="space-y-4 overflow-y-auto p-6"
+          className="space-y-4 overflow-y-auto p-5 sm:p-6"
           onSubmit={(event) => {
             event.preventDefault();
             void save();
@@ -190,7 +188,7 @@ export function EditBottleDialog({
           <RegionSelect idPrefix="edit" value={form.region} onChange={(region) => set("region", region)} />
           {form.region === "" && <FieldHint>Choisissez le pays puis la région.</FieldHint>}
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 items-end gap-3">
             <div>
               {label("edit-millesime", "Millésime")}
               <Input id="edit-millesime" value={form.millesime} maxLength={4} placeholder="2015 ou NV" onChange={(e) => set("millesime", e.target.value)} />
@@ -211,7 +209,7 @@ export function EditBottleDialog({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 items-end gap-3">
             <div>
               {label("edit-format", "Format")}
               <select id="edit-format" className={selectClassName} value={form.format} onChange={(e) => set("format", e.target.value as Form["format"])}>
@@ -241,9 +239,9 @@ export function EditBottleDialog({
             />
           </div>
 
-          <fieldset className="space-y-3 rounded-xl border border-surface-border p-4">
-            <legend className="px-1 text-xs font-semibold text-charcoal">État et provenance</legend>
-            <div className="grid grid-cols-2 gap-3">
+          <fieldset className="space-y-3 rounded-md border border-line p-4">
+            <legend className="label px-1.5 text-slate">État et provenance</legend>
+            <div className="grid grid-cols-2 items-end gap-3">
               <div>
                 {label("edit-ullage", "Niveau")}
                 <select id="edit-ullage" className={selectClassName} value={form.ullage} onChange={(e) => set("ullage", e.target.value as Form["ullage"])}>
@@ -289,19 +287,19 @@ export function EditBottleDialog({
                 </select>
               </div>
             </div>
-            <label className="flex items-center gap-2 text-sm text-charcoal">
-              <input type="checkbox" checked={form.owc} onChange={(e) => set("owc", e.target.checked)} />
+            <label className="flex items-center gap-2 text-sm text-ink">
+              <input type="checkbox" className="accent-wine" checked={form.owc} onChange={(e) => set("owc", e.target.checked)} />
               Caisse bois d&apos;origine
             </label>
           </fieldset>
 
           {error && (
-            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+            <div role="alert" className="rounded-md bg-status-sell/10 px-3 py-2 text-xs leading-relaxed text-status-sell">
               {error}
             </div>
           )}
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2 border-t border-line pt-4">
             <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
               Annuler
             </Button>

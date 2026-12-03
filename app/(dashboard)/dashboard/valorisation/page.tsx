@@ -329,7 +329,7 @@ export default function ValorisationPage() {
 
           {/* ═══ Chiffre clé ═══ */}
           <Card className={PANEL} aria-busy={loadingCellar || insights.loading}>
-            <div className="grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
               <div className="px-5 py-7 sm:px-8 sm:py-9">
                 <p className="label text-slate">Valeur de marché estimée (bouteilles cotées)</p>
                 <p className="figure mt-4 text-[clamp(3rem,8vw,5.75rem)] text-ink">
@@ -407,7 +407,7 @@ export default function ValorisationPage() {
             </div>
 
             {/* Couverture : ce qui entre dans le total, ce qui en est exclu */}
-            <div className="grid border-t border-line md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:divide-x md:divide-line">
+            <div className="grid grid-cols-1 border-t border-line md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:divide-x md:divide-line">
               <div className="px-5 py-4 sm:px-8">
                 <p className="label text-slate">Dernière mise à jour</p>
                 <p className="mt-1.5 text-sm tabular-nums text-ink">
@@ -462,7 +462,7 @@ export default function ValorisationPage() {
             </div>
           </Card>
 
-          <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] xl:items-start">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] xl:items-start">
             {/* ═══ Évolution ═══ */}
             <Card className={PANEL}>
               <PanelHeader
@@ -625,7 +625,7 @@ export default function ValorisationPage() {
           {/* ═══ Méthode ═══ */}
           <Card className={PANEL}>
             <PanelHeader title="Méthode de valorisation" subtitle="Cinq étapes, de la vente conclue au rapport" />
-            <ol className="grid divide-y divide-line md:grid-cols-5 md:divide-x md:divide-y-0">
+            <ol className="grid grid-cols-1 divide-y divide-line md:grid-cols-5 md:divide-x md:divide-y-0">
               {methodologySteps.map((step, index) => (
                 <li key={step.title} className="grid grid-cols-[3rem_1fr] gap-x-3 px-5 py-5 sm:px-6 md:block">
                   <span className="figure text-3xl text-wine" aria-hidden="true">
@@ -687,7 +687,7 @@ export default function ValorisationPage() {
             ) : null}
 
             {sourceList.length > 0 ? (
-              <ul className="grid divide-y divide-line md:grid-cols-2 md:divide-y-0 md:[&>li]:border-b md:[&>li]:border-line md:[&>li:nth-child(odd)]:border-r">
+              <ul className="grid grid-cols-1 divide-y divide-line md:grid-cols-2 md:divide-y-0 md:[&>li]:border-b md:[&>li]:border-line md:[&>li:nth-child(odd)]:border-r">
                 {sourceList.map((source) => {
                   const state = sourceState(source);
                   return (

@@ -90,10 +90,10 @@ export function MarketMatchNotice({
   const sameName = bottleName !== undefined && bottleName.trim().toLowerCase() === match.wineName.trim().toLowerCase();
   if (match.status === "certain" && sameName) return null;
   if (match.status === "certain") {
-    return <p className={cn("text-xs text-slate", className)}>{`Cote et marché de la référence ${label(match)}.`}</p>;
+    return <p className={cn("text-xs leading-relaxed text-slate", className)}>{`Cote et marché de la référence ${label(match)}.`}</p>;
   }
   return (
-    <p className={cn("text-xs text-slate", className)}>
+    <p className={cn("text-xs leading-relaxed text-slate", className)}>
       {`Rapprochement confirmé par vous : cote et marché de ${label(match)}. `}
       <button
         type="button"

@@ -34,7 +34,7 @@ import {
  */
 
 export const selectClassName =
-  "h-9 w-full rounded-lg border border-surface-border bg-white px-3 text-sm text-charcoal focus:outline-none focus:ring-2 focus:ring-wine/30 disabled:opacity-60";
+  "h-10 w-full rounded-md border border-input bg-card px-3 font-sans text-sm normal-case tracking-normal text-ink transition-colors focus:border-wine focus:outline-none focus:ring-2 focus:ring-wine/25 disabled:opacity-60";
 
 export const FORMAT_LABELS: Record<BottleFormatCode, string> = {
   "demi-bouteille": "Demi-bouteille (37,5 cl)",
@@ -128,7 +128,7 @@ export function RegionSelect({
   return (
     <div className="grid grid-cols-2 gap-2">
       <div>
-        <label htmlFor={`${idPrefix}-pays`} className="mb-1 block text-xs font-medium text-slate">
+        <label htmlFor={`${idPrefix}-pays`} className="label mb-1.5 block text-slate">
           Pays
         </label>
         <select
@@ -148,7 +148,7 @@ export function RegionSelect({
         </select>
       </div>
       <div>
-        <label htmlFor={`${idPrefix}-region`} className="mb-1 block text-xs font-medium text-slate">
+        <label htmlFor={`${idPrefix}-region`} className="label mb-1.5 block text-slate">
           Région
         </label>
         <select
@@ -213,7 +213,7 @@ export const HINT_SOURCE_LABELS: Record<NonNullable<RegionHint["source"]>, strin
 /** Petit libellé d'aide sous un champ. */
 export function FieldHint({ children, tone = "slate" }: { children: React.ReactNode; tone?: "slate" | "error" }) {
   return (
-    <p className={cn("mt-1 text-[11px]", tone === "error" ? "text-red-600" : "text-slate")} role={tone === "error" ? "alert" : undefined}>
+    <p className={cn("mt-1.5 font-sans text-xs normal-case leading-snug tracking-normal", tone === "error" ? "text-status-sell" : "text-slate")} role={tone === "error" ? "alert" : undefined}>
       {children}
     </p>
   );

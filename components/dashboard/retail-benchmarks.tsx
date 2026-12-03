@@ -11,18 +11,19 @@ import type { RetailBenchmark } from "@/backend/src/market-data/contract";
 export function RetailBenchmarks({ benchmarks }: { benchmarks: RetailBenchmark[] | undefined }) {
   if (!benchmarks?.length) return null;
   return (
-    <div className="mt-4">
-      <h4 className="mb-2 text-xs font-medium text-charcoal">Repères de prix de détail</h4>
-      <ul className="space-y-1 text-xs text-slate">
+    <div className="mt-4 border-t border-line pt-3">
+      <h4 className="label mb-1 text-slate">Repères de prix de détail</h4>
+      <ul className="divide-y divide-line text-xs text-slate">
         {benchmarks.map((benchmark, index) => (
-          <li key={`${benchmark.url ?? benchmark.venue ?? benchmark.sourceId}-${index}`} className="flex flex-wrap items-center gap-2">
-            <span className="font-medium text-charcoal">{benchmark.venue ?? benchmark.sourceId}</span>
+          <li key={`${benchmark.url ?? benchmark.venue ?? benchmark.sourceId}-${index}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+            <span className="text-sm font-medium text-ink">{benchmark.venue ?? benchmark.sourceId}</span>
             <span>{benchmark.regimeLabel}</span>
-            <span className="font-mono">{formatEur(benchmark.priceEur75cl, { precise: true })}</span>
-            <time dateTime={benchmark.observedAt}>{formatDate(benchmark.observedAt)}</time>
+            <span className="ml-auto font-mono text-sm tabular-nums text-ink">{formatEur(benchmark.priceEur75cl, { precise: true })}</span>
+            <time dateTime={benchmark.observedAt} className="font-mono tabular-nums">{formatDate(benchmark.observedAt)}</time>
             {benchmark.foreign && (
               <Badge
-                className="border-amber-200 bg-amber-50 text-[10px] text-amber-800"
+                variant="amber"
+                className="rounded-full text-[10px]"
                 title="Prix de détail hors de France : fiscalité, accises et marges d'un autre pays"
               >
                 Repère étranger
