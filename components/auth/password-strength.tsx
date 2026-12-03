@@ -5,16 +5,13 @@ import { useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { MIN_PASSWORD_LENGTH } from "@/lib/validations/auth";
 
-// Le couple couleur/libellé est séparé volontairement : les couleurs de marque
-// (gold #B8963E → 2,5:1, status-amber #D4A373 → 2,3:1, olive #6F7D4E → 4,45:1)
-// échouent toutes au ratio WCAG AA de 4,5:1 exigé pour du texte sur fond clair.
-// Elles ne servent donc qu'aux barres — des objets graphiques, dont le seuil
-// est de 3:1 — pendant que le libellé reste sur une couleur de texte neutre.
+// Couleur et libellé sont séparés : les teintes d'état colorent les barres (objets
+// graphiques), le libellé reste à l'encre pour tenir le contraste de texte.
 const LEVELS = [
   { label: "Trop court", bar: "bg-destructive", text: "text-destructive" },
   { label: "Faible", bar: "bg-status-amber", text: "text-foreground" },
-  { label: "Correct", bar: "bg-gold", text: "text-foreground" },
-  { label: "Solide", bar: "bg-olive", text: "text-foreground" },
+  { label: "Correct", bar: "bg-gold-ink", text: "text-foreground" },
+  { label: "Solide", bar: "bg-status-good", text: "text-foreground" },
 ] as const;
 
 function scorePassword(value: string): number {
@@ -46,13 +43,13 @@ export function PasswordStrength({ value }: { value: string }) {
           <span
             key={index}
             className={cn(
-              "h-1 flex-1 rounded-full transition-colors duration-300",
+              "h-0.5 flex-1 rounded-full transition-colors duration-300",
               index <= score ? level.bar : "bg-border",
             )}
           />
         ))}
       </div>
-      <p className={cn("mt-1.5 text-xs font-medium", level.text)}>
+      <p className={cn("label font-mono mt-2", level.text)}>
         Robustesse : {level.label}
       </p>
     </div>

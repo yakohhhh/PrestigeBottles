@@ -12,14 +12,16 @@ export const metadata: Metadata = {
 
 export default function CartPage() {
   return (
-    <main className="min-h-screen bg-surface-bg pb-20 pt-28">
-      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+    <main className="min-h-screen bg-paper pb-24 pt-28 sm:pt-32">
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
         <Breadcrumb items={[{ label: "Accueil", href: "/" }, { label: "Panier" }]} />
-        <h1 className="mt-6 text-3xl font-bold text-charcoal">Votre panier</h1>
+        <h1 className="display font-display mt-8 text-[clamp(2.75rem,7vw,4.5rem)] text-ink">
+          Votre <em className="text-slate">panier</em>
+        </h1>
 
         <CartPageContent />
 
-        <div className="mt-16">
+        <div className="mt-20">
           <AlcoholLegalNotice />
         </div>
       </div>

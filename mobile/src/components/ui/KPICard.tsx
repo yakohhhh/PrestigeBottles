@@ -1,7 +1,7 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { Feather } from '@expo/vector-icons';
-import { colors, typography, spacing, radius, shadows } from '../../design-system/tokens';
+import { View, Text, StyleSheet, ViewStyle } from 'react-native';
+import { colors, typography, spacing } from '../../design-system/tokens';
+import { text, trendColor } from '../../design-system/helpers';
 import { formatPercentage } from '../../utils/format';
 
 interface KPICardProps {
@@ -9,110 +9,114 @@ interface KPICardProps {
   value: string;
   change?: number;
   subtitle?: string;
-  icon?: keyof typeof Feather.glyphMap;
-  accentColor?: string;
+  /** Sur fond sombre (hero) : étiquette or, chiffre papier. */
+  onDark?: boolean;
+  /** Mode simplifié : chiffre plus grand. */
+  large?: boolean;
+  style?: ViewStyle;
 }
 
-export function KPICard({
-  label,
-  value,
-  change,
-  subtitle,
-  icon,
-  accentColor = colors.wine[700],
-}: KPICardProps) {
-  const isPositive = change !== undefined && change >= 0;
-  const changeColor = change === undefined
-    ? colors.text.tertiary
-    : isPositive
-    ? colors.status.buy
-    : colors.status.sell;
-
+/** Un chiffre sous son étiquette mono. S'aligne en rangée, séparé par des filets. */
+export function KPICard({ label, value, change, subtitle, onDark = false, large = false, style }: KPICardProps) {
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        {icon && (
-          <View style={[styles.iconContainer, { backgroundColor: accentColor + '12' }]}>
-            <Feather name={icon} size={16} color={accentColor} />
-          </View>
-        )}
-        <Text style={styles.label}>{label}</Text>
-      </View>
-      <Text style={styles.value}>{value}</Text>
-      <View style={styles.footer}>
-        {change !== undefined && (
-          <View style={[styles.changeBadge, { backgroundColor: changeColor + '12' }]}>
-            <Feather
-              name={isPositive ? 'trending-up' : 'trending-down'}
-              size={12}
-              color={changeColor}
-            />
-            <Text style={[styles.changeText, { color: changeColor }]}>
-              {formatPercentage(change)}
-            </Text>
-          </View>
-        )}
-        {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
-      </View>
+    <View style={[styles.container, style]}>
+      <Text style={[text.label, onDark && styles.labelOnDark]} numberOfLines={1}>
+        {label}
+      </Text>
+      <Text
+        style={[styles.value, large && styles.valueLarge, onDark && styles.valueOnDark]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
+        {value}
+      </Text>
+      {change !== undefined && (
+        <Text style={[styles.change, { color: trendColor(change) }]}>{formatPercentage(change)}</Text>
+      )}
+      {subtitle && (
+        <Text style={[styles.subtitle, onDark && styles.subtitleOnDark]} numberOfLines={1}>
+          {subtitle}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+/** Rangée de chiffres séparés par des filets verticaux. */
+export function KPIRow({
+  children,
+  onDark = false,
+  style,
+}: {
+  children: React.ReactNode;
+  onDark?: boolean;
+  style?: ViewStyle;
+}) {
+  const items = React.Children.toArray(children);
+  return (
+    <View style={[styles.row, style]}>
+      {items.map((child, index) => (
+        <View
+          key={index}
+          style={[
+            styles.cell,
+            index > 0 && styles.cellDivider,
+            index > 0 && onDark && styles.cellDividerDark,
+          ]}
+        >
+          {child}
+        </View>
+      ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: colors.surface.primary,
-    borderRadius: radius.lg,
-    padding: spacing.base,
-    ...shadows.sm,
-    gap: spacing.sm,
-    flex: 1,
+    gap: spacing.xs,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  iconContainer: {
-    width: 28,
-    height: 28,
-    borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  label: {
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.caption,
-    color: colors.text.tertiary,
-    letterSpacing: typography.letterSpacing.wide,
-    textTransform: 'uppercase',
-    flex: 1,
+  labelOnDark: {
+    color: colors.gold,
   },
   value: {
-    fontFamily: typography.families.display,
-    fontSize: typography.sizes.h2,
-    color: colors.text.primary,
-    letterSpacing: typography.letterSpacing.tight,
+    fontFamily: typography.families.sansMedium,
+    fontSize: 18,
+    lineHeight: 24,
+    fontVariant: ['tabular-nums'],
+    color: colors.ink,
   },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
+  valueLarge: {
+    fontSize: 26,
+    lineHeight: 32,
   },
-  changeBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xxs,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xxs,
-    borderRadius: radius.xs,
+  valueOnDark: {
+    color: colors.onDark,
   },
-  changeText: {
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.micro,
+  change: {
+    fontFamily: typography.families.mono,
+    fontSize: 12,
+    fontVariant: ['tabular-nums'],
   },
   subtitle: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.caption,
-    color: colors.text.tertiary,
+    fontFamily: typography.families.sans,
+    fontSize: 12,
+    color: colors.slate,
+  },
+  subtitleOnDark: {
+    color: colors.onDarkMuted,
+  },
+  row: {
+    flexDirection: 'row',
+  },
+  cell: {
+    flex: 1,
+  },
+  cellDivider: {
+    borderLeftWidth: 1,
+    borderLeftColor: colors.line,
+    paddingLeft: spacing.base,
+  },
+  cellDividerDark: {
+    borderLeftColor: colors.lineDark,
   },
 });

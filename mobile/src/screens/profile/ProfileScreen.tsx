@@ -1,19 +1,11 @@
 import React from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  StyleSheet,
-  SafeAreaView,
-  TouchableOpacity,
-  Alert,
-} from 'react-native';
+import { View, Text, ScrollView, StyleSheet, Pressable, Alert } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { colors, typography, spacing, radius } from '../../design-system/tokens';
-import { Card } from '../../components/ui/Card';
+import { text } from '../../design-system/helpers';
+import { Screen, SectionHeader, NavRow } from '../../components/ui/Layout';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { Divider } from '../../components/ui/Layout';
 import { useAppStore } from '../../store';
 import { useSimplifiedMode } from '../../hooks/useSimplifiedMode';
 
@@ -22,17 +14,17 @@ const PLAN_OPTIONS = [
     key: 'free' as const,
     label: 'Gratuit',
     price: '0',
-    features: ['5 bouteilles max', 'Score de confiance', 'Vue marche'],
+    features: ['5 bouteilles max', 'Score de confiance', 'Vue marché'],
   },
   {
     key: 'premium' as const,
     label: 'Premium',
     price: '29',
     features: [
-      'Bouteilles illimitees',
-      'Rapports PDF certifies',
-      'Score de liquidite',
-      'Marketplace',
+      'Bouteilles illimitées',
+      'Rapports PDF',
+      'Score de liquidité',
+      'Marché',
       'Support prioritaire',
     ],
   },
@@ -44,8 +36,8 @@ const PLAN_OPTIONS = [
       'Tout Premium',
       'Mode B2B Notaire',
       'Multi-clients',
-      'API acces',
-      'Account manager dedie',
+      'Accès API',
+      'Interlocuteur dédié',
     ],
   },
 ];
@@ -56,6 +48,8 @@ const USER_TYPES = [
   { key: 'gestionnaire' as const, label: 'Gestionnaire', icon: 'bar-chart' as const },
 ];
 
+const PLAN_LABEL = { free: 'Gratuit', premium: 'Premium', professional: 'Professional' } as const;
+
 type NavProps = { navigation: { navigate: (screen: string, params?: Record<string, unknown>) => void; goBack: () => void } };
 
 export function ProfileScreen({ navigation }: NavProps) {
@@ -64,379 +58,343 @@ export function ProfileScreen({ navigation }: NavProps) {
   const { isSimplified, enable, disable } = useSimplifiedMode();
 
   const handleLogout = () => {
-    Alert.alert(
-      'Deconnexion',
-      'Cette fonctionnalite sera disponible prochainement.',
-      [{ text: 'Compris', style: 'default' }]
-    );
+    Alert.alert('Déconnexion', 'Cette fonctionnalité sera disponible prochainement.', [
+      { text: 'Compris', style: 'default' },
+    ]);
   };
 
+  const identity = (large: boolean) => (
+    <View style={styles.identity}>
+      <View style={[styles.avatar, large && styles.avatarLarge]}>
+        <Text style={[styles.avatarText, large && styles.avatarTextLarge]}>
+          {user.firstName[0]}
+          {user.lastName[0]}
+        </Text>
+      </View>
+      <View style={styles.identityText}>
+        <Text style={[text.title, styles.name, large && styles.nameLarge]} accessibilityRole="header">
+          {user.firstName} {user.lastName}
+        </Text>
+        <Text style={[styles.email, large && styles.emailLarge]} numberOfLines={1}>
+          {user.email}
+        </Text>
+      </View>
+    </View>
+  );
+
+  // ---- Mode simplifié : identité, offre, deux actions. ----
   if (isSimplified) {
     return (
-      <SafeAreaView style={styles.container}>
-        <ScrollView contentContainerStyle={[styles.content, { alignItems: 'center', paddingTop: spacing.xxl }]} showsVerticalScrollIndicator={false}>
-          <View style={styles.avatarContainer}>
-            <Text style={styles.avatarText}>{user.firstName[0]}{user.lastName[0]}</Text>
-          </View>
-          <Text style={[styles.userName, { fontSize: typography.sizes.h2, marginTop: spacing.lg }]}>{user.firstName} {user.lastName}</Text>
-          <Text style={[styles.userEmail, { fontSize: typography.sizes.body, marginBottom: spacing.xl }]}>{user.email}</Text>
-          <Badge
-            label={user.plan === 'free' ? 'Abonnement Gratuit' : user.plan === 'premium' ? 'Abonnement Premium' : 'Abonnement Professional'}
-            variant={user.plan === 'free' ? 'neutral' : user.plan === 'premium' ? 'gold' : 'wine'}
-          />
+      <Screen>
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          <Text style={[text.label, styles.eyebrow]}>Profil</Text>
+          {identity(true)}
+          <Text style={styles.simplePlan}>Offre {PLAN_LABEL[user.plan]}</Text>
 
-          <View style={{ width: '100%', marginTop: spacing.xxl, gap: spacing.md }}>
+          <View style={styles.simpleActions}>
             <Button
               title="Passer en mode complet"
-              variant="outline"
+              size="lg"
               fullWidth
-              onPress={async () => { await disable(); navigation.navigate('DashboardTab'); }}
+              onPress={async () => {
+                await disable();
+                navigation.navigate('DashboardTab');
+              }}
             />
-            <Button
-              title="Se déconnecter"
-              variant="ghost"
-              fullWidth
-              onPress={handleLogout}
-            />
+            <Button title="Se déconnecter" variant="outline" size="lg" fullWidth onPress={handleLogout} />
           </View>
         </ScrollView>
-      </SafeAreaView>
+      </Screen>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <Screen>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Profile header */}
-        <View style={styles.header}>
-          <View style={styles.avatarContainer}>
-            <Text style={styles.avatarText}>
-              {user.firstName[0]}{user.lastName[0]}
-            </Text>
-          </View>
-          <Text style={styles.userName}>{user.firstName} {user.lastName}</Text>
-          <Text style={styles.userEmail}>{user.email}</Text>
-          <View style={styles.badgeRow}>
-            <Badge
-              label={user.plan === 'free' ? 'Gratuit' : user.plan === 'premium' ? 'Premium' : 'Professional'}
-              variant={user.plan === 'free' ? 'neutral' : user.plan === 'premium' ? 'gold' : 'wine'}
-            />
-            <Badge
-              label={USER_TYPES.find((t) => t.key === user.userType)?.label ?? user.userType}
-              variant="default"
-            />
+        <Text style={[text.label, styles.eyebrow]}>Profil</Text>
+        {identity(false)}
+        <View style={styles.badgeRow}>
+          <Badge label={PLAN_LABEL[user.plan]} variant={user.plan === 'free' ? 'neutral' : 'wine'} />
+          <Badge label={USER_TYPES.find((t) => t.key === user.userType)?.label ?? user.userType} />
+          {user.company && <Text style={[text.label, styles.company]} numberOfLines={1}>{user.company}</Text>}
+        </View>
+
+        {/* ---- Type de compte ---- */}
+        <View style={styles.block}>
+          <SectionHeader title="Type de compte" />
+          <View style={styles.segments}>
+            {USER_TYPES.map((type) => {
+              const active = user.userType === type.key;
+              return (
+                <Pressable
+                  key={type.key}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: active }}
+                  style={[styles.segment, active && styles.segmentActive]}
+                  onPress={() => updateUser({ userType: type.key })}
+                >
+                  <Feather name={type.icon} size={16} color={active ? colors.paper : colors.slate} />
+                  <Text style={[styles.segmentLabel, active && styles.segmentLabelActive]} numberOfLines={1}>
+                    {type.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
 
-        {/* User type */}
-        <Card header="Type de compte" style={styles.section}>
-          {USER_TYPES.map((type) => (
-            <TouchableOpacity
-              key={type.key}
-              style={[
-                styles.typeRow,
-                user.userType === type.key && styles.typeRowActive,
-              ]}
-              activeOpacity={0.6}
-              onPress={() => updateUser({ userType: type.key })}
-            >
-              <View style={[
-                styles.typeIconContainer,
-                user.userType === type.key && styles.typeIconContainerActive,
-              ]}>
-                <Feather
-                  name={type.icon}
-                  size={16}
-                  color={user.userType === type.key ? colors.wine[700] : colors.text.tertiary}
-                />
-              </View>
-              <Text style={[
-                styles.typeLabel,
-                user.userType === type.key && styles.typeLabelActive,
-              ]}>
-                {type.label}
-              </Text>
-              {user.userType === type.key && (
-                <Feather name="check" size={16} color={colors.wine[700]} />
-              )}
-            </TouchableOpacity>
-          ))}
-        </Card>
-
-        {/* Plans */}
-        <Card header="Abonnement" style={styles.section}>
+        {/* ---- Offres ---- */}
+        <View style={styles.block}>
+          <SectionHeader title="Abonnement" subtitle="Par mois" />
           {PLAN_OPTIONS.map((plan, index) => {
             const isActive = user.plan === plan.key;
             return (
-              <React.Fragment key={plan.key}>
-                <View style={[styles.planRow, isActive && styles.planRowActive]}>
-                  <View style={styles.planHeader}>
-                    <View>
-                      <Text style={styles.planLabel}>{plan.label}</Text>
-                      <Text style={styles.planPrice}>
-                        {plan.price} EUR<Text style={styles.planPeriod}>/mois</Text>
-                      </Text>
-                    </View>
+              <View key={plan.key} style={[styles.plan, index > 0 && styles.rowBorder]}>
+                <View style={styles.planHeader}>
+                  <View style={styles.planTitle}>
+                    <Text style={text.rowTitle}>{plan.label}</Text>
                     {isActive && <Badge label="Actif" variant="success" />}
                   </View>
-                  <View style={styles.planFeatures}>
-                    {plan.features.map((f) => (
-                      <View key={f} style={styles.featureRow}>
-                        <Feather name="check" size={12} color={colors.olive[500]} />
-                        <Text style={styles.featureText}>{f}</Text>
-                      </View>
-                    ))}
-                  </View>
-                  {!isActive && (
-                    <Button
-                      title={`Passer a ${plan.label}`}
-                      variant="outline"
-                      size="sm"
-                      fullWidth
-                    />
-                  )}
+                  <Text style={styles.planPrice}>
+                    {plan.price} €
+                  </Text>
                 </View>
-                {index < PLAN_OPTIONS.length - 1 && <Divider />}
-              </React.Fragment>
+                <Text style={styles.planFeatures}>{plan.features.join(' · ')}</Text>
+                {!isActive && (
+                  <Button title={`Choisir ${plan.label}`} variant="outline" size="sm" style={styles.planButton} />
+                )}
+              </View>
             );
           })}
-        </Card>
+        </View>
 
-        {/* Settings links */}
-        <Card style={styles.section}>
-          <SettingsRow icon="bell" label="Notifications" />
-          <Divider />
-          <SettingsRow icon="lock" label="Securite" />
-          <Divider />
-          <SettingsRow icon="file-text" label="Conditions d'utilisation" />
-          <Divider />
-          <SettingsRow icon="help-circle" label="Centre d'aide" />
-        </Card>
-
-        {/* Mode simplifié */}
-        <Card style={styles.section}>
-          <View style={styles.simplifiedRow}>
-            <View style={styles.simplifiedIcon}>
-              <Feather name="smartphone" size={16} color={colors.wine[700]} />
-            </View>
-            <View style={{ flex: 1 }}>
+        {/* ---- Affichage ---- */}
+        <View style={styles.block}>
+          <SectionHeader title="Affichage" />
+          <View style={styles.simplified}>
+            <View style={styles.simplifiedText}>
               <Text style={styles.simplifiedLabel}>Mode simplifié</Text>
-              <Text style={styles.simplifiedSub}>Interface épurée pour une navigation plus simple</Text>
+              <Text style={text.label}>Grands caractères · l’essentiel</Text>
             </View>
+            <Button
+              title="Activer"
+              variant="outline"
+              size="sm"
+              accessibilityLabel="Activer le mode simplifié"
+              onPress={async () => {
+                await enable();
+                navigation.navigate('DashboardTab');
+              }}
+            />
           </View>
-          <Button
-            title="Activer le mode simplifié"
-            variant="outline"
-            fullWidth
-            onPress={async () => { await enable(); navigation.navigate('DashboardTab'); }}
-          />
-        </Card>
+        </View>
 
-        {/* Logout */}
-        <View style={styles.logoutSection}>
+        {/* ---- Réglages ---- */}
+        <View style={styles.block}>
+          <SectionHeader title="Réglages" />
+          <NavRow first icon="bell" label="Notifications" />
+          <NavRow icon="lock" label="Sécurité" />
+          <NavRow icon="file-text" label="Conditions d’utilisation" />
+          <NavRow icon="help-circle" label="Centre d’aide" />
+        </View>
+
+        <View style={styles.logout}>
           <Button
-            title="Se deconnecter"
+            title="Se déconnecter"
             variant="outline"
             fullWidth
             onPress={handleLogout}
-            icon={<Feather name="log-out" size={16} color={colors.text.secondary} />}
+            icon={<Feather name="log-out" size={16} color={colors.ink} />}
           />
-          <Text style={styles.versionText}>Prestige Bottles v1.0.0</Text>
+          <Text style={[text.label, styles.version]}>Prestige Bottles · v1.0.0</Text>
         </View>
       </ScrollView>
-    </SafeAreaView>
-  );
-}
-
-function SettingsRow({ icon, label }: { icon: keyof typeof Feather.glyphMap; label: string }) {
-  return (
-    <TouchableOpacity style={styles.settingsRow} activeOpacity={0.6}>
-      <View style={styles.settingsIconContainer}>
-        <Feather name={icon} size={16} color={colors.text.tertiary} />
-      </View>
-      <Text style={styles.settingsLabel}>{label}</Text>
-      <Feather name="chevron-right" size={16} color={colors.text.disabled} />
-    </TouchableOpacity>
+    </Screen>
   );
 }
 
 export default ProfileScreen;
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.surface.secondary,
-  },
   content: {
-    paddingBottom: spacing.xxxl,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.huge,
   },
-  header: {
+  eyebrow: {
+    marginBottom: spacing.base,
+  },
+
+  // Identité
+  identity: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: spacing.xl,
-    gap: spacing.sm,
+    gap: spacing.base,
   },
-  avatarContainer: {
-    width: 72,
-    height: 72,
-    borderRadius: radius.full,
-    backgroundColor: colors.wine[700],
+  avatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.night,
+    borderWidth: 1,
+    borderColor: colors.gold,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.xs,
+  },
+  avatarLarge: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
   },
   avatarText: {
-    fontFamily: typography.families.heading,
-    fontSize: typography.sizes.h1,
-    color: colors.white,
+    fontFamily: typography.families.display,
+    fontSize: 20,
+    color: colors.gold,
   },
-  userName: {
-    fontFamily: typography.families.heading,
-    fontSize: typography.sizes.h2,
-    color: colors.text.primary,
+  avatarTextLarge: {
+    fontSize: 26,
   },
-  userEmail: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.bodySm,
-    color: colors.text.tertiary,
+  identityText: {
+    flex: 1,
+    gap: 2,
+  },
+  name: {
+    fontSize: 26,
+    lineHeight: 32,
+  },
+  nameLarge: {
+    fontSize: 30,
+    lineHeight: 36,
+  },
+  email: {
+    fontFamily: typography.families.mono,
+    fontSize: 12,
+    lineHeight: 18,
+    color: colors.slate,
+  },
+  emailLarge: {
+    fontFamily: typography.families.sans,
+    fontSize: 16,
+    lineHeight: 22,
+    color: colors.ink,
   },
   badgeRow: {
     flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.xs,
-  },
-  section: {
-    marginHorizontal: spacing.lg,
-    marginBottom: spacing.base,
-  },
-  typeRow: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.md,
+    gap: spacing.sm,
+    marginTop: spacing.base,
   },
-  typeRowActive: {
-    backgroundColor: colors.wine[50],
+  company: {
+    flex: 1,
+    textAlign: 'right',
   },
-  typeIconContainer: {
-    width: 32,
-    height: 32,
+
+  block: {
+    marginTop: spacing.xxl,
+  },
+  rowBorder: {
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
+
+  // Type de compte
+  segments: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.base,
+  },
+  segment: {
+    flex: 1,
+    height: 64,
+    borderWidth: 1,
+    borderColor: colors.line,
     borderRadius: radius.sm,
-    backgroundColor: colors.slate[100],
+    backgroundColor: colors.paperHi,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: spacing.xs + 2,
   },
-  typeIconContainerActive: {
-    backgroundColor: colors.wine[100],
+  segmentActive: {
+    backgroundColor: colors.ink,
+    borderColor: colors.ink,
   },
-  typeLabel: {
-    flex: 1,
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.body,
-    color: colors.text.secondary,
+  segmentLabel: {
+    fontFamily: typography.families.sansMedium,
+    fontSize: 13,
+    color: colors.slate,
   },
-  typeLabelActive: {
-    color: colors.text.primary,
+  segmentLabelActive: {
+    color: colors.paper,
   },
-  planRow: {
-    paddingVertical: spacing.md,
-    gap: spacing.sm,
-  },
-  planRowActive: {
-    backgroundColor: colors.wine[50],
-    marginHorizontal: -spacing.base,
-    paddingHorizontal: spacing.base,
-    borderRadius: radius.md,
+
+  // Offres
+  plan: {
+    paddingVertical: spacing.base,
+    gap: spacing.xs + 2,
   },
   planHeader: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    gap: spacing.md,
   },
-  planLabel: {
-    fontFamily: typography.families.heading,
-    fontSize: typography.sizes.h4,
-    color: colors.text.primary,
-  },
-  planPrice: {
-    fontFamily: typography.families.display,
-    fontSize: typography.sizes.h2,
-    color: colors.text.primary,
-    marginTop: spacing.xxs,
-  },
-  planPeriod: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.bodySm,
-    color: colors.text.tertiary,
-  },
-  planFeatures: {
-    gap: spacing.xs,
-  },
-  featureRow: {
+  planTitle: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
   },
-  featureText: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.bodySm,
-    color: colors.text.secondary,
+  planPrice: {
+    ...text.number,
+    fontSize: 17,
+    lineHeight: 22,
   },
-  settingsRow: {
+  planFeatures: {
+    ...text.bodyMuted,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  planButton: {
+    alignSelf: 'flex-start',
+    marginTop: spacing.sm,
+  },
+
+  // Mode simplifié
+  simplified: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: spacing.md,
-    gap: spacing.md,
+    gap: spacing.base,
+    paddingTop: spacing.base,
   },
-  settingsIconContainer: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.sm,
-    backgroundColor: colors.slate[100],
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  settingsLabel: {
+  simplifiedText: {
     flex: 1,
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.body,
-    color: colors.text.primary,
-  },
-  logoutSection: {
-    paddingHorizontal: spacing.lg,
-    marginTop: spacing.md,
-    gap: spacing.md,
-    alignItems: 'center',
-  },
-  versionText: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.caption,
-    color: colors.text.disabled,
-  },
-  simplifiedRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    marginBottom: spacing.md,
-  },
-  simplifiedIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.md,
-    backgroundColor: colors.wine[50],
-    alignItems: 'center',
-    justifyContent: 'center',
+    gap: 2,
   },
   simplifiedLabel: {
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.body,
-    color: colors.text.primary,
+    fontFamily: typography.families.sansMedium,
+    fontSize: 15,
+    color: colors.ink,
   },
-  simplifiedSub: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.bodySm,
-    color: colors.text.tertiary,
-    marginTop: spacing.xxs,
+  simplePlan: {
+    fontFamily: typography.families.sansMedium,
+    fontSize: 19,
+    lineHeight: 26,
+    color: colors.ink,
+    marginTop: spacing.xl,
+    paddingTop: spacing.lg,
+    borderTopWidth: 1,
+    borderTopColor: colors.ink,
+  },
+  simpleActions: {
+    marginTop: spacing.xxl,
+    gap: spacing.md,
+  },
+
+  logout: {
+    marginTop: spacing.xxl,
+    gap: spacing.base,
+  },
+  version: {
+    textAlign: 'center',
   },
 });

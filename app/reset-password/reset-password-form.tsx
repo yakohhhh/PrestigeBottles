@@ -80,7 +80,7 @@ export function ResetPasswordForm({ available = false }: { available?: boolean }
       }
     >
       {done ? (
-        <p role="status" className="rounded-md border p-4 text-sm">
+        <p role="status" className="rounded-md border border-status-good/30 bg-status-good/10 p-4 text-sm leading-relaxed text-foreground">
           Votre mot de passe a été modifié.{" "}
           <Link href="/dashboard" className={linkClass}>Accéder à mon espace</Link>
         </p>

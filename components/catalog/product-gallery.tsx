@@ -19,9 +19,13 @@ import { BottlePlaceholder } from "@/components/catalog/product-card";
  * défiler les vues au clavier.
  */
 
-/** Cadrage de l'image principale : pleine largeur en mobile, une colonne
- *  sur deux à partir de `md`, plafonnée par le conteneur `max-w-6xl`. */
-const MAIN_SIZES = "(max-width: 767px) 100vw, (max-width: 1152px) 45vw, 544px";
+/** Cadrage de l'image principale : pleine largeur jusqu'à `lg`, puis sept
+ *  colonnes sur douze, plafonnées par le conteneur `max-w-7xl`. */
+const MAIN_SIZES = "(max-width: 1023px) 100vw, (max-width: 1280px) 58vw, 720px";
+
+const PLATE = "overflow-hidden rounded-md border border-line bg-paper-deep";
+const LIGHTBOX_CONTROL =
+  "rounded-full border border-line bg-paper-hi/95 p-2.5 text-ink transition-colors duration-300 hover:bg-paper-hi hover:text-wine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper-hi";
 
 export function ProductGallery({
   images,
@@ -39,7 +43,7 @@ export function ProductGallery({
       <div
         role="img"
         aria-label={`${productName} — photo non disponible`}
-        className="aspect-square w-full overflow-hidden rounded-2xl border border-surface-border bg-surface-card"
+        className={cn("aspect-square w-full", PLATE)}
       >
         <BottlePlaceholder label="Photo à venir" />
       </div>
@@ -80,7 +84,10 @@ export function ProductGallery({
         onMouseMove={handleMouseMove}
         onMouseLeave={() => setZoom(null)}
         aria-label={`Agrandir l'image : ${active.alt}`}
-        className="group relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-2xl border border-surface-border bg-surface-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine"
+        className={cn(
+          "group relative block aspect-square w-full cursor-zoom-in transition-colors duration-[350ms] hover:border-wine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine",
+          PLATE,
+        )}
       >
         <Image
           src={active.src}
@@ -99,15 +106,23 @@ export function ProductGallery({
         />
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-charcoal/75 px-2.5 py-1.5 text-xs font-medium text-white opacity-0 backdrop-blur transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+          className="label font-mono pointer-events-none absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full border border-line bg-paper-hi px-2.5 py-1.5 text-ink opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100"
         >
           <ZoomIn className="h-3.5 w-3.5" />
           Agrandir
         </span>
+        {total > 1 && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-3 font-mono text-xs tabular-nums text-slate"
+          >
+            {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
+          </span>
+        )}
       </button>
 
       {total > 1 && (
-        <ul className="mt-3 grid grid-cols-4 gap-3">
+        <ul className="mt-3 grid grid-cols-5 gap-3 sm:grid-cols-6">
           {images.map((image, position) => (
             <li key={`${image.src}-${position}`}>
               <button
@@ -116,10 +131,10 @@ export function ProductGallery({
                 aria-label={`Vue ${position + 1} sur ${total} : ${image.alt}`}
                 aria-current={position === index ? "true" : undefined}
                 className={cn(
-                  "relative block aspect-square w-full overflow-hidden rounded-xl border-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine",
+                  "relative block aspect-square w-full overflow-hidden rounded-md border bg-paper-deep transition-[border-color,opacity] duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine",
                   position === index
                     ? "border-wine"
-                    : "border-surface-border hover:border-wine/40",
+                    : "border-line opacity-70 hover:border-wine/50 hover:opacity-100",
                 )}
               >
                 {/* alt vide : le bouton porte déjà le libellé, éviter la double annonce. */}
@@ -144,13 +159,13 @@ export function ProductGallery({
             flèches, pour qu'il reste lisible sur le fond sombre. */}
         <DialogContent
           aria-describedby={undefined}
-          className="w-[min(calc(100vw-2rem),calc(100dvh-2rem),64rem)] max-w-none border-0 bg-transparent p-0 shadow-none [&>button]:right-3 [&>button]:top-3 [&>button]:rounded-full [&>button]:bg-white/90 [&>button]:p-2.5 [&>button]:text-charcoal [&>button]:opacity-100 [&>button]:shadow [&>button]:hover:bg-white"
+          className="w-[min(calc(100vw-2rem),calc(100dvh-2rem),64rem)] max-w-none border-0 bg-transparent p-0 shadow-none [&>button]:right-3 [&>button]:top-3 [&>button]:rounded-full [&>button]:border [&>button]:border-line [&>button]:bg-paper-hi/95 [&>button]:p-2.5 [&>button]:text-ink [&>button]:opacity-100 [&>button]:hover:bg-paper-hi"
         >
           <DialogTitle className="sr-only">
             {productName} — vue {index + 1} sur {total}
           </DialogTitle>
 
-          <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-charcoal">
+          <div className="relative aspect-square w-full overflow-hidden rounded-md bg-night">
             <Image
               src={active.src}
               alt={active.alt}
@@ -166,7 +181,7 @@ export function ProductGallery({
                   type="button"
                   onClick={() => go(index - 1)}
                   aria-label="Vue précédente"
-                  className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-2.5 text-charcoal shadow transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className={cn("absolute left-3 top-1/2 -translate-y-1/2", LIGHTBOX_CONTROL)}
                 >
                   <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -174,7 +189,7 @@ export function ProductGallery({
                   type="button"
                   onClick={() => go(index + 1)}
                   aria-label="Vue suivante"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-2.5 text-charcoal shadow transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className={cn("absolute right-3 top-1/2 -translate-y-1/2", LIGHTBOX_CONTROL)}
                 >
                   <ChevronRight className="h-5 w-5" aria-hidden="true" />
                 </button>

@@ -1,6 +1,5 @@
 import { Euro, Package, ShoppingCart, Users } from "lucide-react";
 import { RevenueChart, type RevenuePoint } from "@/components/admin/revenue-chart";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSessionToken } from "@/lib/auth/server";
 import { headers } from "next/headers";
 import { bridgeAdminStats } from "@/lib/server/backend-bridge";
@@ -45,25 +44,43 @@ function Kpi({
   value,
   subtext,
   icon: Icon,
+  lead = false,
 }: {
   title: string;
   value: string;
   subtext?: string;
   icon: React.ComponentType<{ className?: string }>;
+  /** Le chiffre clé de l'écran : seul à parler en Fraunces. */
+  lead?: boolean;
 }) {
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium text-neutral-500 uppercase tracking-wider">
-          {title}
-        </CardTitle>
-        <Icon className="h-4 w-4 text-wine" />
-      </CardHeader>
-      <CardContent>
-        <div className="text-3xl font-bold text-charcoal">{value}</div>
-        {subtext && <p className="mt-1 text-xs text-neutral-500">{subtext}</p>}
-      </CardContent>
-    </Card>
+    <div className="flex flex-col gap-4 bg-card p-5">
+      <div className="flex items-center justify-between gap-3">
+        <p className="label font-mono text-muted-foreground">{title}</p>
+        <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      </div>
+      <div
+        className={
+          lead
+            ? "figure font-display text-[2.75rem] text-ink"
+            : "text-[1.75rem] font-medium leading-none tracking-tight tabular-nums text-ink"
+        }
+      >
+        {value}
+      </div>
+      {subtext && <p className="label mt-auto font-mono text-muted-foreground">{subtext}</p>}
+    </div>
+  );
+}
+
+function PageHeader() {
+  return (
+    <header className="pb-6">
+      <p className="label font-mono text-wine">Administration</p>
+      <h1 className="display mt-3 font-display text-4xl text-ink sm:text-5xl">
+        Vue <span className="italic">d&apos;ensemble</span>
+      </h1>
+    </header>
   );
 }
 
@@ -72,9 +89,9 @@ export default async function AdminOverviewPage() {
 
   if (!stats) {
     return (
-      <div className="p-4">
-        <h1 className="text-2xl font-semibold text-charcoal">Administration</h1>
-        <p className="mt-4 text-sm text-neutral-500">
+      <div>
+        <PageHeader />
+        <p role="status" className="rounded-md border border-status-amber/30 bg-status-amber/10 px-4 py-3 text-sm text-ink">
           Impossible de charger les indicateurs (backend indisponible).
         </p>
       </div>
@@ -84,17 +101,15 @@ export default async function AdminOverviewPage() {
   const { kpis, revenueSeries, criticalStock } = stats;
 
   return (
-    <div className="flex flex-col gap-6 p-2 md:p-4">
-      <div>
-        <h1 className="text-2xl font-semibold text-charcoal">Administration</h1>
-        <p className="text-sm text-neutral-500">Vue d&apos;ensemble de l&apos;activité</p>
-      </div>
+    <div className="flex flex-col gap-6">
+      <PageHeader />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-px overflow-hidden rounded-md border border-line bg-line sm:grid-cols-2 xl:grid-cols-4">
         <Kpi
+          lead
           title="Chiffre d'affaires (30j)"
           value={kpis.revenue30d === null ? "Indisponible" : euro.format(kpis.revenue30d)}
-          subtext={`Valeur déclarée totale des caves : ${euro.format(kpis.totalValue)}`}
+          subtext={`Valeur déclarée des caves : ${euro.format(kpis.totalValue)}`}
           icon={Euro}
         />
         <Kpi
@@ -111,47 +126,51 @@ export default async function AdminOverviewPage() {
         />
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Revenus — 30 derniers jours</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-neutral-500">{kpis.revenue30d === null ? "Les données de commandes ne sont pas encore disponibles." : null}</p>
+      <section className="rounded-md border border-line bg-card">
+        <header className="flex items-baseline justify-between gap-4 border-b border-line px-5 py-4">
+          <h2 className="text-[15px] font-semibold text-ink">Revenus</h2>
+          <p className="label font-mono text-muted-foreground">30 derniers jours</p>
+        </header>
+        <div className="p-5">
+          {kpis.revenue30d === null ? (
+            <p className="text-sm text-muted-foreground">Les données de commandes ne sont pas encore disponibles.</p>
+          ) : null}
           {revenueSeries.length > 0 && <RevenueChart data={revenueSeries} />}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Références en stock critique</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {criticalStock.length === 0 ? (
-            <p className="text-sm text-neutral-500">Aucune référence en stock critique.</p>
-          ) : (
+      <section className="rounded-md border border-line bg-card">
+        <header className="flex items-baseline justify-between gap-4 border-b border-line px-5 py-4">
+          <h2 className="text-[15px] font-semibold text-ink">Références en stock critique</h2>
+          <p className="label font-mono tabular-nums text-muted-foreground">{criticalStock.length}</p>
+        </header>
+        {criticalStock.length === 0 ? (
+          <p className="px-5 py-8 text-sm text-muted-foreground">Aucune référence en stock critique.</p>
+        ) : (
+          <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-surface-border text-left text-neutral-500">
-                  <th scope="col" className="py-2 font-medium">Bouteille</th>
-                  <th scope="col" className="py-2 font-medium">Millésime</th>
-                  <th scope="col" className="py-2 text-right font-medium">Quantité</th>
+                <tr className="border-b border-line text-left">
+                  <th scope="col" className="label px-5 py-3 font-mono font-normal text-muted-foreground">Bouteille</th>
+                  <th scope="col" className="label px-5 py-3 font-mono font-normal text-muted-foreground">Millésime</th>
+                  <th scope="col" className="label px-5 py-3 text-right font-mono font-normal text-muted-foreground">Quantité</th>
                 </tr>
               </thead>
               <tbody>
                 {criticalStock.map((item) => (
-                  <tr key={item.id} className="border-b border-surface-border/60 last:border-0">
-                    <td className="py-2 text-charcoal">{item.nom}</td>
-                    <td className="py-2 text-neutral-600">{item.millesime}</td>
-                    <td className="py-2 text-right font-medium text-status-sell">
+                  <tr key={item.id} className="border-b border-line last:border-0">
+                    <td className="px-5 py-3 text-ink">{item.nom}</td>
+                    <td className="px-5 py-3 tabular-nums text-muted-foreground">{item.millesime}</td>
+                    <td className="px-5 py-3 text-right font-medium tabular-nums text-status-sell">
                       {item.quantite}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          )}
-        </CardContent>
-      </Card>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

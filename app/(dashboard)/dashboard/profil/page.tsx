@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { IconUserCircle } from "@tabler/icons-react";
 import { AccountDataCard } from "@/components/account/account-data-card";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -81,93 +79,92 @@ export default function ProfilPage() {
     setPasswordStatus("Mot de passe modifié.");
   }
 
+  const statusClass = "text-sm text-status-good";
+  const sectionClass = "grid gap-x-10 gap-y-5 border-t border-line py-8 lg:grid-cols-[15rem_minmax(0,26rem)]";
+
   return (
-    <div className="flex flex-col gap-6 p-2 md:p-4">
-      <div className="flex items-center gap-3">
-        <IconUserCircle className="h-7 w-7 text-wine" />
+    <div className="mx-auto flex w-full max-w-4xl flex-col p-2 md:p-4">
+      <header className="pb-8">
+        <p className="label font-mono text-wine">Compte</p>
+        <h1 className="display mt-3 font-display text-4xl text-ink sm:text-5xl">
+          Mon <span className="italic">profil</span>
+        </h1>
+        <p className="label mt-4 font-mono text-muted-foreground">
+          {user ? `${user.email} · rôle ${user.role}` : "Chargement…"}
+        </p>
+      </header>
+
+      <section className={sectionClass} aria-labelledby="profil-informations">
         <div>
-          <h1 className="text-2xl font-semibold text-charcoal">Mon profil</h1>
-          <p className="text-sm text-neutral-500">
-            {user ? `${user.email} · rôle ${user.role}` : "Chargement…"}
-          </p>
+          <p className="label font-mono text-muted-foreground">01</p>
+          <h2 id="profil-informations" className="mt-2 text-[15px] font-semibold text-ink">Informations</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Nom affiché dans l&apos;application.</p>
         </div>
-      </div>
+        <form onSubmit={handleNameSubmit} className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="name">Nom</Label>
+            <Input
+              id="name"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
+          {nameError && (
+            <p role="alert" className="text-sm text-destructive">{nameError}</p>
+          )}
+          {nameStatus && (
+            <p role="status" className={statusClass}>{nameStatus}</p>
+          )}
+          <Button type="submit" variant="wine" className="self-start">
+            Enregistrer
+          </Button>
+        </form>
+      </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Informations</CardTitle>
-            <CardDescription>Votre nom tel qu&apos;affiché dans l&apos;application.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleNameSubmit} className="flex flex-col gap-4">
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="name">Nom</Label>
-                <Input
-                  id="name"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                />
-              </div>
-              {nameError && (
-                <p role="alert" className="text-sm text-destructive">{nameError}</p>
-              )}
-              {nameStatus && (
-                <p role="status" className="text-sm text-emerald-700">{nameStatus}</p>
-              )}
-              <Button type="submit" variant="wine" className="self-start">
-                Enregistrer
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+      <section className={sectionClass} aria-labelledby="profil-mot-de-passe">
+        <div>
+          <p className="label font-mono text-muted-foreground">02</p>
+          <h2 id="profil-mot-de-passe" className="mt-2 text-[15px] font-semibold text-ink">Mot de passe</h2>
+          <p className="mt-1 text-sm text-muted-foreground">8 caractères minimum.</p>
+        </div>
+        <form onSubmit={handlePasswordSubmit} className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="current-password">Mot de passe actuel</Label>
+            <Input
+              id="current-password"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="new-password">Nouveau mot de passe</Label>
+            <Input
+              id="new-password"
+              type="password"
+              autoComplete="new-password"
+              required
+              minLength={8}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+            />
+          </div>
+          {passwordError && (
+            <p role="alert" className="text-sm text-destructive">{passwordError}</p>
+          )}
+          {passwordStatus && (
+            <p role="status" className={statusClass}>{passwordStatus}</p>
+          )}
+          <Button type="submit" variant="wine" className="self-start">
+            Changer le mot de passe
+          </Button>
+        </form>
+      </section>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Mot de passe</CardTitle>
-            <CardDescription>8 caractères minimum.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handlePasswordSubmit} className="flex flex-col gap-4">
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="current-password">Mot de passe actuel</Label>
-                <Input
-                  id="current-password"
-                  type="password"
-                  autoComplete="current-password"
-                  required
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="new-password">Nouveau mot de passe</Label>
-                <Input
-                  id="new-password"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  minLength={8}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                />
-              </div>
-              {passwordError && (
-                <p role="alert" className="text-sm text-destructive">{passwordError}</p>
-              )}
-              {passwordStatus && (
-                <p role="status" className="text-sm text-emerald-700">{passwordStatus}</p>
-              )}
-              <Button type="submit" variant="wine" className="self-start">
-                Changer le mot de passe
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-
-        <AccountDataCard />
-      </div>
+      <AccountDataCard />
     </div>
   );
 }

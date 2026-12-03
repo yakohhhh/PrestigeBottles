@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import Link from "next/link";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { ShoppingBag, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/context/cart-context";
 import { useCartStore } from "@/lib/cart/store";
@@ -27,7 +27,7 @@ export function CartDrawer() {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-charcoal/40 backdrop-blur-[2px] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-night/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         <DialogPrimitive.Content
           onOpenAutoFocus={() => {
             returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -40,20 +40,20 @@ export function CartDrawer() {
               target.focus();
             }
           }}
-          className="fixed inset-y-0 right-0 z-[60] flex w-full max-w-md flex-col bg-surface-card shadow-2xl duration-300 ease-out data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:animate-in data-[state=open]:slide-in-from-right motion-reduce:animate-none"
+          className="fixed inset-y-0 right-0 z-[60] flex w-full max-w-md flex-col border-l border-line bg-paper shadow-2xl duration-300 ease-out data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:animate-in data-[state=open]:slide-in-from-right motion-reduce:animate-none"
         >
-          <header className="flex items-center justify-between border-b border-surface-border px-6 py-5">
-            <DialogPrimitive.Title className="text-lg font-semibold text-charcoal">
+          <header className="flex items-center justify-between border-b border-line px-6 py-5">
+            <DialogPrimitive.Title className="flex items-baseline gap-3 font-display text-2xl tracking-[-0.02em] text-ink">
               Votre panier
               {totals.articles > 0 && (
-                <span className="ml-2 text-sm font-normal text-slate">
+                <span className="font-mono text-xs tracking-normal tabular-nums text-slate">
                   {totals.articles} bouteille{totals.articles > 1 ? "s" : ""}
                 </span>
               )}
             </DialogPrimitive.Title>
             <DialogPrimitive.Close
               aria-label="Fermer le panier"
-              className="rounded-full p-2 text-slate transition-colors hover:bg-surface-bg hover:text-charcoal"
+              className="rounded-md p-2 text-slate transition-colors duration-300 hover:text-wine focus-visible:outline-2 focus-visible:outline-wine"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </DialogPrimitive.Close>
@@ -63,13 +63,13 @@ export function CartDrawer() {
           </DialogPrimitive.Description>
 
           {items.length === 0 ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-wine/10 text-wine">
-                <ShoppingBag className="h-6 w-6" aria-hidden="true" />
-              </div>
+            <div className="flex flex-1 flex-col items-start justify-center gap-6 px-6">
               <div>
-                <p className="font-semibold text-charcoal">Votre panier est vide</p>
-                <p className="mt-1 text-sm text-slate">
+                <p className="label font-mono text-slate">0 bouteille</p>
+                <p className="mt-3 font-display text-3xl leading-[1.05] tracking-[-0.025em] text-ink">
+                  Votre panier est vide
+                </p>
+                <p className="mt-2 text-sm text-slate">
                   Parcourez le catalogue pour y ajouter vos bouteilles.
                 </p>
               </div>
@@ -81,13 +81,13 @@ export function CartDrawer() {
             </div>
           ) : (
             <>
-              <ul className="flex-1 divide-y divide-surface-border overflow-y-auto px-6">
+              <ul className="flex-1 divide-y divide-line overflow-y-auto px-6">
                 {items.map((item) => (
                   <CartLine key={item.slug} item={item} compact onNavigate={close} />
                 ))}
               </ul>
 
-              <footer className="border-t border-surface-border bg-surface-bg px-6 py-5">
+              <footer className="border-t border-line bg-paper-hi px-6 py-5">
                 <CartSummary totals={totals} />
                 <div className="mt-5 grid gap-2">
                   <Button variant="wine" size="lg" asChild>

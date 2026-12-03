@@ -1,29 +1,31 @@
 import React from 'react';
 import { View, Text, StyleSheet, ViewStyle } from 'react-native';
-import { colors, typography, radius, spacing, shadows } from '../../design-system/tokens';
+import { colors, radius, spacing } from '../../design-system/tokens';
+import { text } from '../../design-system/helpers';
 
-type CardVariant = 'default' | 'elevated' | 'outlined' | 'wine';
+type CardVariant = 'default' | 'elevated' | 'outlined' | 'wine' | 'night';
 
 interface CardProps {
   children: React.ReactNode;
   variant?: CardVariant;
   style?: ViewStyle;
   header?: string;
+  /** Sous-titre en étiquette mono, sous le titre. */
+  subtitle?: string;
   headerRight?: React.ReactNode;
 }
 
-export function Card({
-  children,
-  variant = 'default',
-  style,
-  header,
-  headerRight,
-}: CardProps) {
+/** Carte : papier clair et filet 1 px. `night` et `wine` sont les panneaux sombres. */
+export function Card({ children, variant = 'default', style, header, subtitle, headerRight }: CardProps) {
+  const dark = variant === 'night' || variant === 'wine';
   return (
     <View style={[styles.base, variantMap[variant], style]}>
       {header && (
         <View style={styles.headerRow}>
-          <Text style={styles.headerText}>{header}</Text>
+          <View style={styles.headerLeft}>
+            <Text style={[text.cardTitle, dark && styles.onDark]}>{header}</Text>
+            {subtitle && <Text style={[text.label, dark && styles.onDarkMuted]}>{subtitle}</Text>}
+          </View>
           {headerRight}
         </View>
       )}
@@ -34,37 +36,33 @@ export function Card({
 
 const styles = StyleSheet.create({
   base: {
-    backgroundColor: colors.surface.primary,
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
+    borderWidth: 1,
     padding: spacing.base,
   },
   headerRow: {
     flexDirection: 'row',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    gap: spacing.md,
     marginBottom: spacing.md,
   },
-  headerText: {
-    fontFamily: typography.families.heading,
-    fontSize: typography.sizes.h4,
-    color: colors.text.primary,
+  headerLeft: {
+    flex: 1,
+    gap: 2,
+  },
+  onDark: {
+    color: colors.onDark,
+  },
+  onDarkMuted: {
+    color: colors.onDarkMuted,
   },
 });
 
 const variantMap: Record<CardVariant, ViewStyle> = {
-  default: {
-    ...shadows.sm,
-  },
-  elevated: {
-    ...shadows.md,
-  },
-  outlined: {
-    borderWidth: 1,
-    borderColor: colors.border.default,
-  },
-  wine: {
-    borderWidth: 1,
-    borderColor: colors.wine[200],
-    backgroundColor: colors.wine[50],
-  },
+  default: { backgroundColor: colors.paperHi, borderColor: colors.line },
+  elevated: { backgroundColor: colors.paperHi, borderColor: colors.line },
+  outlined: { backgroundColor: colors.transparent, borderColor: colors.line },
+  wine: { backgroundColor: colors.oxblood, borderColor: colors.oxblood },
+  night: { backgroundColor: colors.night, borderColor: colors.night },
 };

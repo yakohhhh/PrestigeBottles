@@ -41,7 +41,7 @@ export function ConfirmDialog({
             type="button"
             variant="outline"
             data-autofocus
-            className="flex-1 border-surface-border text-slate rounded-full"
+            className="flex-1 border-line text-ink rounded-md"
             onClick={onClose}
             disabled={busy}
           >
@@ -49,7 +49,7 @@ export function ConfirmDialog({
           </Button>
           <Button
             type="button"
-            className="flex-1 bg-red-600 hover:bg-red-700 text-white rounded-full"
+            className="flex-1 bg-destructive hover:bg-destructive/90 text-destructive-foreground rounded-md"
             onClick={() => void confirm()}
             disabled={busy}
           >
@@ -58,7 +58,7 @@ export function ConfirmDialog({
         </>
       }
     >
-      <p className="px-6 pt-5 pb-3 text-sm text-slate leading-relaxed">{description}</p>
+      <p className="px-6 pt-5 pb-3 text-sm text-muted-foreground leading-relaxed">{description}</p>
     </ModalShell>
   );
 }

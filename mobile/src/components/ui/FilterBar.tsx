@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, TouchableOpacity, StyleSheet, ScrollView, ViewStyle } from 'react-native';
+import { Text, Pressable, StyleSheet, ScrollView, ViewStyle } from 'react-native';
 import { colors, typography, spacing, radius } from '../../design-system/tokens';
 
 interface FilterChip {
@@ -12,29 +12,33 @@ interface FilterBarProps {
   selected: string;
   onSelect: (key: string) => void;
   style?: ViewStyle;
+  /** Mode simplifié : puces plus hautes, texte plus grand. */
+  large?: boolean;
 }
 
-export function FilterBar({ filters, selected, onSelect, style }: FilterBarProps) {
+/** Puces de filtre : pilule à filet, la puce active passe en encre. */
+export function FilterBar({ filters, selected, onSelect, style, large = false }: FilterBarProps) {
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      style={style}
+      style={[styles.scroll, style]}
       contentContainerStyle={styles.container}
     >
       {filters.map((f) => {
         const isActive = f.key === selected;
         return (
-          <TouchableOpacity
+          <Pressable
             key={f.key}
-            style={[styles.chip, isActive && styles.chipActive]}
+            accessibilityRole="button"
+            accessibilityState={{ selected: isActive }}
+            style={[styles.chip, large && styles.chipLarge, isActive && styles.chipActive]}
             onPress={() => onSelect(f.key)}
-            activeOpacity={0.7}
           >
-            <Text style={[styles.chipText, isActive && styles.chipTextActive]}>
+            <Text style={[styles.chipText, large && styles.chipTextLarge, isActive && styles.chipTextActive]}>
               {f.label}
             </Text>
-          </TouchableOpacity>
+          </Pressable>
         );
       })}
     </ScrollView>
@@ -42,29 +46,41 @@ export function FilterBar({ filters, selected, onSelect, style }: FilterBarProps
 }
 
 const styles = StyleSheet.create({
+  scroll: {
+    flexGrow: 0,
+  },
   container: {
-    flexDirection: 'row',
-    gap: spacing.sm,
     paddingHorizontal: spacing.lg,
+    gap: spacing.sm,
+    alignItems: 'center',
   },
   chip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    height: 32,
+    paddingHorizontal: spacing.md + 2,
     borderRadius: radius.full,
     borderWidth: 1,
-    borderColor: colors.border.default,
-    backgroundColor: colors.surface.primary,
+    borderColor: colors.line,
+    backgroundColor: colors.paperHi,
+    justifyContent: 'center',
+  },
+  chipLarge: {
+    height: 44,
+    paddingHorizontal: spacing.base,
   },
   chipActive: {
-    backgroundColor: colors.charcoal,
-    borderColor: colors.charcoal,
+    backgroundColor: colors.ink,
+    borderColor: colors.ink,
   },
   chipText: {
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.bodySm,
-    color: colors.text.secondary,
+    fontFamily: typography.families.sansMedium,
+    fontSize: 13,
+    color: colors.slate,
+  },
+  chipTextLarge: {
+    fontSize: 16,
+    color: colors.ink,
   },
   chipTextActive: {
-    color: colors.white,
+    color: colors.paper,
   },
 });

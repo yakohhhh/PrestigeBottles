@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 
 /** Error boundary globale (#68) : erreurs de rendu des pages. */
 export default function ErrorPage({
@@ -18,25 +17,42 @@ export default function ErrorPage({
   }, [error]);
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-surface-bg px-4 text-center">
-      <p className="text-sm font-medium uppercase tracking-widest text-wine">Erreur</p>
-      <h1 className="text-3xl font-semibold text-charcoal">
-        Une erreur inattendue s&apos;est produite
-      </h1>
-      <p className="max-w-md text-sm text-neutral-500">
-        Nos équipes ont été notifiées. Vous pouvez réessayer ou revenir à
-        l&apos;accueil.
-        {error.digest && (
-          <span className="mt-2 block text-xs text-neutral-400">Référence : {error.digest}</span>
-        )}
+    <main className="relative flex min-h-svh flex-col justify-between overflow-hidden bg-night px-6 py-8 text-paper sm:px-12 sm:py-10">
+      <p className="font-display text-lg tracking-tight">
+        Prestige <span className="italic">Bottles</span>
       </p>
-      <div className="flex gap-3">
-        <Button variant="wine" onClick={reset}>
-          Réessayer
-        </Button>
-        <Button variant="outline" asChild>
-          <Link href="/">Retour à l&apos;accueil</Link>
-        </Button>
+
+      <div className="max-w-3xl py-16">
+        <p className="label font-mono mb-6 text-gold">Erreur</p>
+        <h1 className="display font-display text-[clamp(2.5rem,7vw,5.5rem)]">
+          Une erreur inattendue <span className="italic">s&apos;est produite</span>
+        </h1>
+        <p className="mt-6 max-w-sm text-sm leading-relaxed text-paper/60">
+          Nos équipes ont été notifiées.
+        </p>
+        <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4">
+          <button
+            type="button"
+            onClick={reset}
+            className="inline-flex h-10 items-center justify-center rounded-md bg-paper px-5 text-sm font-medium text-ink transition-colors hover:bg-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-night"
+          >
+            Réessayer
+          </button>
+          <Link
+            href="/"
+            className="rounded-sm text-sm text-paper/70 underline decoration-paper/30 underline-offset-4 transition-colors hover:text-paper hover:decoration-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+          >
+            Retour à l&apos;accueil
+          </Link>
+        </div>
+      </div>
+
+      <div className="flex items-end justify-between gap-6 border-t border-gold/25 pt-4">
+        {error.digest ? (
+          <p className="label font-mono text-paper/50">Référence : {error.digest}</p>
+        ) : (
+          <span />
+        )}
       </div>
     </main>
   );

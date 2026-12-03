@@ -1,15 +1,16 @@
 import React from 'react';
-import { Platform } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Feather } from '@expo/vector-icons';
-import { colors, typography, spacing } from '../design-system/tokens';
+import { colors, typography } from '../design-system/tokens';
 import {
   TAB_BAR_HEIGHT,
   TAB_BAR_PADDING_BOTTOM,
-  TAB_BAR_PADDING_TOP,
+  TAB_BAR_SCAN_SIZE,
 } from '../design-system/platform';
+import { useAppStore } from '../store';
 
 // Screens
 import { DashboardScreen } from '../screens/dashboard/DashboardScreen';
@@ -62,6 +63,7 @@ function DashboardNavigator() {
     <DashboardStack.Navigator
       screenOptions={{
         headerShown: false,
+        contentStyle: { backgroundColor: colors.paper },
         animation: Platform.OS === 'ios' ? 'default' : 'slide_from_right',
       }}
     >
@@ -82,6 +84,7 @@ function CaveNavigator() {
     <CaveStack.Navigator
       screenOptions={{
         headerShown: false,
+        contentStyle: { backgroundColor: colors.paper },
         animation: Platform.OS === 'ios' ? 'default' : 'slide_from_right',
       }}
     >
@@ -92,87 +95,97 @@ function CaveNavigator() {
 }
 
 // ---------------------------------------------------------------------------
+// Tab bar : nuit, filet or au-dessus de l'onglet actif, étiquettes mono,
+// le scan en bouton central relevé.
+// ---------------------------------------------------------------------------
+
+const TAB_META: Record<keyof MainTabParamList, { label: string; icon: keyof typeof Feather.glyphMap }> = {
+  DashboardTab: { label: 'Accueil', icon: 'home' },
+  CaveTab: { label: 'Cave', icon: 'grid' },
+  ScanTab: { label: 'Scanner', icon: 'camera' },
+  MarketplaceTab: { label: 'Marché', icon: 'shopping-bag' },
+  ProfileTab: { label: 'Profil', icon: 'user' },
+};
+
+function PrestigeTabBar({ state, navigation, insets }: BottomTabBarProps) {
+  const isSimplified = useAppStore((s) => s.isSimplified);
+  const focusedName = state.routes[state.index].name as keyof MainTabParamList;
+
+  // Le scanner est plein écran : il porte sa propre barre.
+  if (focusedName === 'ScanTab') return null;
+
+  const paddingBottom = Math.max(insets.bottom, TAB_BAR_PADDING_BOTTOM);
+
+  return (
+    <View style={[styles.bar, { height: TAB_BAR_HEIGHT + paddingBottom, paddingBottom }]}>
+      {state.routes.map((route, index) => {
+        const name = route.name as keyof MainTabParamList;
+        const meta = TAB_META[name];
+        const focused = state.index === index;
+        const isScan = name === 'ScanTab';
+
+        const onPress = () => {
+          const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+          if (!focused && !event.defaultPrevented) {
+            navigation.navigate(route.name, route.params);
+          }
+        };
+
+        return (
+          <Pressable
+            key={route.key}
+            accessibilityRole="button"
+            accessibilityState={focused ? { selected: true } : {}}
+            accessibilityLabel={meta.label}
+            onPress={onPress}
+            style={styles.tab}
+          >
+            {isScan ? (
+              <View style={styles.scanButton}>
+                <Feather name="camera" size={22} color={colors.paper} />
+              </View>
+            ) : (
+              <>
+                <View style={[styles.indicator, focused && styles.indicatorActive]} />
+                <Feather name={meta.icon} size={20} color={focused ? colors.onDark : colors.onDarkMuted} />
+              </>
+            )}
+            <Text
+              style={[
+                styles.tabLabel,
+                isSimplified && styles.tabLabelLarge,
+                (focused || isSimplified) && styles.tabLabelStrong,
+                focused && styles.tabLabelActive,
+              ]}
+              numberOfLines={1}
+            >
+              {meta.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Main tabs
 // ---------------------------------------------------------------------------
 
 function MainTabs() {
   return (
     <Tab.Navigator
-      screenOptions={({ route }) => ({
+      tabBar={(props) => <PrestigeTabBar {...props} />}
+      screenOptions={{
         headerShown: false,
-        tabBarStyle: {
-          backgroundColor: colors.surface.primary,
-          borderTopColor: Platform.OS === 'ios' ? colors.border.subtle : 'transparent',
-          borderTopWidth: Platform.OS === 'ios' ? 0.5 : 0,
-          height: TAB_BAR_HEIGHT,
-          paddingTop: TAB_BAR_PADDING_TOP,
-          paddingBottom: TAB_BAR_PADDING_BOTTOM,
-          ...(Platform.OS === 'android' ? { elevation: 8 } : {}),
-        },
-        tabBarActiveTintColor: colors.wine[700],
-        tabBarInactiveTintColor: colors.text.disabled,
-        tabBarLabelStyle: {
-          fontFamily: typography.families.bodyMedium,
-          fontSize: Platform.OS === 'ios' ? typography.sizes.micro : typography.sizes.label,
-          letterSpacing: 0.3,
-          marginTop: Platform.OS === 'android' ? spacing.xxs : 0,
-        },
-        tabBarIconStyle: {
-          marginBottom: Platform.OS === 'android' ? -spacing.xxs : 0,
-        },
-        tabBarIcon: ({ color }) => {
-          let iconName: keyof typeof Feather.glyphMap = 'home';
-
-          switch (route.name) {
-            case 'DashboardTab':
-              iconName = 'home';
-              break;
-            case 'CaveTab':
-              iconName = 'grid';
-              break;
-            case 'ScanTab':
-              iconName = 'camera';
-              break;
-            case 'MarketplaceTab':
-              iconName = 'shopping-bag';
-              break;
-            case 'ProfileTab':
-              iconName = 'user';
-              break;
-          }
-
-          return <Feather name={iconName} size={20} color={color} />;
-        },
-      })}
+        sceneStyle: { backgroundColor: colors.paper },
+      }}
     >
-      <Tab.Screen
-        name="DashboardTab"
-        component={DashboardNavigator}
-        options={{ tabBarLabel: 'Accueil' }}
-      />
-      <Tab.Screen
-        name="CaveTab"
-        component={CaveNavigator}
-        options={{ tabBarLabel: 'Cave' }}
-      />
-      <Tab.Screen
-        name="ScanTab"
-        component={ScannerScreen}
-        options={{
-          tabBarLabel: 'Scanner',
-          tabBarStyle: { display: 'none' },
-        }}
-      />
-      <Tab.Screen
-        name="MarketplaceTab"
-        component={MarketplaceScreen}
-        options={{ tabBarLabel: 'Marche' }}
-      />
-      <Tab.Screen
-        name="ProfileTab"
-        component={ProfileScreen}
-        options={{ tabBarLabel: 'Profil' }}
-      />
+      <Tab.Screen name="DashboardTab" component={DashboardNavigator} />
+      <Tab.Screen name="CaveTab" component={CaveNavigator} />
+      <Tab.Screen name="ScanTab" component={ScannerScreen} />
+      <Tab.Screen name="MarketplaceTab" component={MarketplaceScreen} />
+      <Tab.Screen name="ProfileTab" component={ProfileScreen} />
     </Tab.Navigator>
   );
 }
@@ -181,10 +194,80 @@ function MainTabs() {
 // Root navigator -- direct to dashboard, no auth
 // ---------------------------------------------------------------------------
 
+const navigationTheme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    primary: colors.wine,
+    background: colors.paper,
+    card: colors.night,
+    text: colors.ink,
+    border: colors.line,
+  },
+};
+
 export function RootNavigator() {
   return (
-    <NavigationContainer>
+    <NavigationContainer theme={navigationTheme}>
       <MainTabs />
     </NavigationContainer>
   );
 }
+
+const styles = StyleSheet.create({
+  bar: {
+    flexDirection: 'row',
+    backgroundColor: colors.night,
+    borderTopWidth: 1,
+    borderTopColor: colors.lineDark,
+  },
+  tab: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    paddingBottom: 9,
+    gap: 6,
+  },
+  indicator: {
+    position: 'absolute',
+    top: -1,
+    width: 28,
+    height: 2,
+    backgroundColor: colors.transparent,
+  },
+  indicatorActive: {
+    backgroundColor: colors.gold,
+  },
+  tabLabel: {
+    fontFamily: typography.families.mono,
+    fontSize: 9.5,
+    lineHeight: 12,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    color: colors.onDarkMuted,
+  },
+  tabLabelLarge: {
+    fontSize: 11,
+    lineHeight: 14,
+    letterSpacing: 0.4,
+  },
+  tabLabelStrong: {
+    color: colors.onDark,
+  },
+  tabLabelActive: {
+    color: colors.gold,
+  },
+  scanButton: {
+    width: TAB_BAR_SCAN_SIZE,
+    height: TAB_BAR_SCAN_SIZE,
+    borderRadius: TAB_BAR_SCAN_SIZE / 2,
+    backgroundColor: colors.wine,
+    borderWidth: 1,
+    borderColor: colors.gold,
+    alignItems: 'center',
+    justifyContent: 'center',
+    // Relevé au-dessus de la barre : le libellé reste à sa place, dessous.
+    position: 'absolute',
+    top: -(TAB_BAR_SCAN_SIZE / 2 - 4),
+  },
+});

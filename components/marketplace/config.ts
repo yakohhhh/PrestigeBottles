@@ -44,41 +44,13 @@ export const COMMISSION_RATE = 0.05;
 
 /** Visuel de substitution (pas de photo d'illustration) par nature de vin. */
 export const wineTypeVisual: Record<WineTypeCode, { gradient: string; iconColor: string; dot: string }> = {
-  vin_rouge: {
-    gradient: "from-[#722F37]/20 via-[#722F37]/10 to-[#722F37]/5",
-    iconColor: "text-wine/60",
-    dot: "bg-wine",
-  },
-  vin_blanc: {
-    gradient: "from-[#B8963E]/20 via-[#B8963E]/10 to-[#B8963E]/5",
-    iconColor: "text-gold/60",
-    dot: "bg-gold",
-  },
-  vin_rose: {
-    gradient: "from-pink-200/40 via-pink-100/20 to-pink-50/10",
-    iconColor: "text-pink-400/60",
-    dot: "bg-pink-400",
-  },
-  vin_liquoreux: {
-    gradient: "from-amber-300/30 via-amber-200/15 to-amber-50/10",
-    iconColor: "text-amber-600/60",
-    dot: "bg-amber-500",
-  },
-  vin_effervescent: {
-    gradient: "from-[#6F7D4E]/15 via-[#6F7D4E]/8 to-surface-bg",
-    iconColor: "text-olive/60",
-    dot: "bg-olive",
-  },
-  champagne: {
-    gradient: "from-[#C9A86A]/25 via-[#6F7D4E]/10 to-surface-bg",
-    iconColor: "text-olive/60",
-    dot: "bg-olive",
-  },
-  vin_mute: {
-    gradient: "from-amber-700/20 via-amber-600/10 to-amber-50/10",
-    iconColor: "text-amber-800/60",
-    dot: "bg-amber-700",
-  },
+  vin_rouge: { gradient: "from-wine/15 to-paper-deep", iconColor: "text-wine/60", dot: "bg-wine" },
+  vin_blanc: { gradient: "from-gold/20 to-paper-deep", iconColor: "text-gold-ink/60", dot: "bg-gold" },
+  vin_rose: { gradient: "from-chart-5/15 to-paper-deep", iconColor: "text-chart-5/60", dot: "bg-chart-5" },
+  vin_liquoreux: { gradient: "from-status-amber/20 to-paper-deep", iconColor: "text-status-amber/70", dot: "bg-status-amber" },
+  vin_effervescent: { gradient: "from-olive/15 to-paper-deep", iconColor: "text-olive/60", dot: "bg-olive" },
+  champagne: { gradient: "from-gold-muted/20 to-paper-deep", iconColor: "text-gold-ink/60", dot: "bg-gold-muted" },
+  vin_mute: { gradient: "from-oxblood/20 to-paper-deep", iconColor: "text-oxblood/60", dot: "bg-oxblood" },
 };
 
 export const listingStatusConfig: Record<
@@ -87,27 +59,27 @@ export const listingStatusConfig: Record<
 > = {
   brouillon: {
     label: "Brouillon",
-    className: "bg-surface-bg text-slate border-surface-border",
+    className: "bg-status-stable/10 text-status-stable border-transparent",
     Icon: FileText,
   },
   active: {
     label: "En vente",
-    className: "bg-blue-50 text-blue-700 border-blue-200",
+    className: "bg-wine/10 text-wine border-transparent",
     Icon: ShoppingCart,
   },
   reservee: {
     label: "Réservée",
-    className: "bg-amber-50 text-amber-700 border-amber-200",
+    className: "bg-status-amber/10 text-status-amber border-transparent",
     Icon: Clock,
   },
   vendue: {
     label: "Vendue",
-    className: "bg-green-50 text-green-700 border-green-200",
+    className: "bg-status-good/10 text-status-good border-transparent",
     Icon: CheckCircle,
   },
   retiree: {
     label: "Retirée",
-    className: "bg-slate/10 text-slate border-slate/20",
+    className: "bg-status-stable/10 text-status-stable border-transparent",
     Icon: Archive,
   },
 };

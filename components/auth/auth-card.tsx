@@ -31,24 +31,20 @@ export function AuthCard({
       initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: reduceMotion ? 0 : 0.35, ease: [0.16, 1, 0.3, 1] }}
-      className={cn("w-full max-w-md", className)}
+      className={cn("w-full max-w-[25rem]", className)}
     >
       <header className="mb-8">
-        <p className="mb-3 text-xs font-medium uppercase tracking-[0.25em] text-wine">
-          {eyebrow}
-        </p>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          {title}
-        </h1>
+        <p className="label font-mono mb-4 text-wine">{eyebrow}</p>
+        <h1 className="display font-display text-[2.5rem] text-foreground sm:text-5xl">{title}</h1>
         {description ? (
-          <p className="mt-2 text-sm text-muted-foreground">{description}</p>
+          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{description}</p>
         ) : null}
       </header>
 
       {children}
 
       {footer ? (
-        <footer className="mt-8 text-center text-sm text-muted-foreground">
+        <footer className="mt-8 border-t border-line pt-5 text-sm text-muted-foreground">
           {footer}
         </footer>
       ) : null}

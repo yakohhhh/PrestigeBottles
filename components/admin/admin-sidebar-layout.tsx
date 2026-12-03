@@ -6,54 +6,54 @@ import {
   IconLayoutDashboard,
 } from "@tabler/icons-react";
 import { Sidebar, SidebarBody, SidebarLink } from "@/components/ui/sidebar";
-import { Logo, LogoIcon, LogoutButton } from "@/components/ui/sidebar-layout";
-import { cn } from "@/lib/utils";
+import { Logo, LogoutButton } from "@/components/ui/sidebar-layout";
 
+// Même coque que l'espace client : barre « cave » à gauche, contenu sur papier.
 export function AdminSidebarLayout({ children }: { children: React.ReactNode }) {
   const links = [
     {
       label: "Vue d'ensemble",
       href: "/admin",
-      icon: <IconLayoutDashboard className="text-charcoal h-5 w-5 shrink-0" />,
+      icon: <IconLayoutDashboard stroke={1.5} />,
     },
     {
       label: "Sources de données",
       href: "/admin/sources",
-      icon: <IconDatabase className="text-charcoal h-5 w-5 shrink-0" />,
-    },
-    {
-      label: "Retour au site",
-      href: "/dashboard",
-      icon: <IconArrowBackUp className="text-charcoal h-5 w-5 shrink-0" />,
+      icon: <IconDatabase stroke={1.5} />,
     },
   ];
   const [open, setOpen] = useState(false);
 
   return (
-    <div
-      className={cn(
-        "rounded-md flex flex-col md:flex-row bg-surface-bg w-full flex-1 mx-auto border border-surface-border overflow-hidden",
-        "h-screen"
-      )}
-    >
+    <div className="flex h-dvh w-full flex-col overflow-hidden bg-paper text-ink md:flex-row">
       <Sidebar open={open} setOpen={setOpen}>
-        <SidebarBody className="justify-between gap-10">
-          <div className="flex flex-col flex-1 overflow-y-auto overflow-x-hidden">
-            {open ? <Logo /> : <LogoIcon />}
-            <div className="mt-8 flex flex-col gap-2">
-              {links.map((link, idx) => (
-                <SidebarLink key={idx} link={link} />
+        <SidebarBody className="justify-between gap-8">
+          <div className="flex flex-1 flex-col overflow-y-auto overflow-x-hidden">
+            <Logo />
+            <nav aria-label="Administration" className="mt-9 flex flex-col gap-0.5">
+              <p className="label mb-2 px-3 font-mono text-paper/40">Administration</p>
+              {links.map((link) => (
+                <SidebarLink key={link.href} link={link} />
               ))}
-              <LogoutButton />
-            </div>
+            </nav>
+          </div>
+          <div className="flex flex-col gap-0.5 border-t border-sidebar-border pt-3">
+            <SidebarLink
+              link={{
+                label: "Retour au site",
+                href: "/dashboard",
+                icon: <IconArrowBackUp stroke={1.5} />,
+              }}
+            />
+            <LogoutButton />
           </div>
         </SidebarBody>
       </Sidebar>
-      <div className="flex flex-1">
-        <div className="p-2 md:p-10 rounded-tl-2xl border border-surface-border bg-white flex flex-col gap-2 flex-1 w-full h-full overflow-y-auto">
+      <main className="min-w-0 flex-1 overflow-y-auto bg-paper">
+        <div className="mx-auto flex min-h-full w-full max-w-[1360px] flex-col gap-2 px-5 pb-16 pt-7 md:px-10 md:pb-20 md:pt-11">
           {children}
         </div>
-      </div>
+      </main>
     </div>
   );
 }

@@ -39,7 +39,7 @@ export function ModalShell({
       }}
     >
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-night/70 backdrop-blur-sm" />
         <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4">
           <DialogPrimitive.Content
             aria-labelledby={titleId}
@@ -59,23 +59,23 @@ export function ModalShell({
               if (busy) event.preventDefault();
             }}
             className={cn(
-              "pointer-events-auto bg-white rounded-2xl border border-surface-border shadow-2xl w-full max-w-md max-h-[calc(100vh-2rem)] flex flex-col focus:outline-none",
+              "pointer-events-auto bg-card rounded-md border border-line shadow-[0_24px_60px_-20px_rgb(0_0_0/0.6)] w-full max-w-md max-h-[calc(100vh-2rem)] flex flex-col focus:outline-none",
               className,
             )}
           >
-            <div className="flex items-start justify-between gap-4 p-6 border-b border-surface-border">
+            <div className="flex items-start justify-between gap-4 p-6 border-b border-line">
               <div className="min-w-0">
-                <DialogPrimitive.Title id={titleId} className="text-lg font-bold text-charcoal">
+                <DialogPrimitive.Title id={titleId} className="display font-display text-2xl text-ink">
                   {title}
                 </DialogPrimitive.Title>
-                {subtitle && <p className="text-sm text-slate mt-0.5 truncate">{subtitle}</p>}
+                {subtitle && <p className="text-sm text-muted-foreground mt-0.5 truncate">{subtitle}</p>}
               </div>
               <button
                 type="button"
                 onClick={onClose}
                 disabled={busy}
                 aria-label="Fermer"
-                className="p-1.5 rounded-lg hover:bg-surface-bg text-slate transition-colors disabled:opacity-50"
+                className="p-1.5 rounded-md hover:bg-paper-deep text-muted-foreground transition-colors disabled:opacity-50"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>

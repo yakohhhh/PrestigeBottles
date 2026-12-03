@@ -90,87 +90,70 @@ export function AccessibilityPopup() {
       aria-labelledby="accessibility-popup-title"
       aria-describedby="accessibility-popup-desc"
       onKeyDown={handleKeyDown}
-      className="fixed inset-0 z-9999 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-300"
+      className="fixed inset-0 z-9999 flex items-end justify-center bg-night/70 p-4 animate-in fade-in duration-300 sm:items-center"
     >
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="relative bg-white rounded-2xl shadow-2xl max-w-lg w-full p-8 border border-surface-border focus:outline-none"
+        className="relative w-full max-w-lg rounded-md border border-line bg-paper-hi p-6 text-ink shadow-[0_24px_60px_-20px_rgb(0_0_0/0.6)] focus:outline-none sm:p-8"
       >
         {/* Bouton fermer */}
         <button
           onClick={handleDismiss}
           aria-label="Fermer ce message"
-          className="absolute top-4 right-4 text-slate hover:text-charcoal transition-colors"
+          className="absolute right-3 top-3 flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-paper-deep hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine"
         >
-          <X className="w-5 h-5" />
+          <X className="size-4" aria-hidden="true" />
         </button>
 
         {/* Entête */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-wine/10 mb-4">
-            <Eye className="w-7 h-7 text-wine" aria-hidden="true" />
-          </div>
-          <h2
-            id="accessibility-popup-title"
-            className="text-xl font-bold text-charcoal mb-2"
-          >
-            Choisissez votre expérience
-          </h2>
-          <p
-            id="accessibility-popup-desc"
-            className="text-sm text-slate leading-relaxed"
-          >
-            Nous proposons une version simplifiée du site, conçue pour être
-            plus facile à lire et à utiliser. Quelle version préférez-vous ?
-          </p>
-        </div>
+        <p className="label font-mono mb-4 text-wine">Accessibilité</p>
+        <h2 id="accessibility-popup-title" className="display font-display pr-8 text-3xl text-ink sm:text-4xl">
+          Choisissez votre <span className="italic">expérience</span>
+        </h2>
+        <p id="accessibility-popup-desc" className="mt-3 text-sm leading-relaxed text-muted-foreground">
+          Nous proposons une version simplifiée du site, conçue pour être
+          plus facile à lire et à utiliser. Quelle version préférez-vous ?
+        </p>
 
         {/* Choix */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {/* Version normale */}
           <button
             onClick={() => handleChoice("normal")}
-            className="group flex flex-col items-center gap-3 p-5 rounded-xl border-2 border-surface-border hover:border-wine hover:bg-wine/5 transition-all text-left focus:outline-none focus:ring-2 focus:ring-wine focus:ring-offset-2"
+            className="group flex flex-col gap-3 rounded-md border border-line p-4 text-left transition-colors hover:border-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-wine focus-visible:ring-offset-2 focus-visible:ring-offset-paper-hi"
           >
-            <div className="w-10 h-10 rounded-lg bg-surface-bg flex items-center justify-center group-hover:bg-wine/10 transition-colors">
-              <Layers className="w-5 h-5 text-slate group-hover:text-wine transition-colors" aria-hidden="true" />
-            </div>
-            <div>
-              <p className="font-semibold text-charcoal text-sm">
-                Version classique
-              </p>
-              <p className="text-xs text-slate mt-1 leading-relaxed">
+            <span className="flex items-center justify-between">
+              <Layers className="size-5 text-muted-foreground transition-colors group-hover:text-ink" aria-hidden="true" />
+            </span>
+            <span>
+              <span className="block text-[15px] font-semibold text-ink">Version classique</span>
+              <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
                 Interface complète avec toutes les fonctionnalités.
-              </p>
-            </div>
+              </span>
+            </span>
           </button>
 
           {/* Version accessible */}
           <button
             onClick={() => handleChoice("accessible")}
-            className="group flex flex-col items-center gap-3 p-5 rounded-xl border-2 border-wine bg-wine/5 hover:bg-wine/10 transition-all text-left focus:outline-none focus:ring-2 focus:ring-wine focus:ring-offset-2"
+            className="group flex flex-col gap-3 rounded-md border border-wine bg-wine/5 p-4 text-left transition-colors hover:bg-wine/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-wine focus-visible:ring-offset-2 focus-visible:ring-offset-paper-hi"
           >
-            <div className="w-10 h-10 rounded-lg bg-wine/10 flex items-center justify-center">
-              <Eye className="w-5 h-5 text-wine" aria-hidden="true" />
-            </div>
-            <div>
-              <p className="font-semibold text-wine text-sm">
-                Version accessible
-              </p>
-              <p className="text-xs text-slate mt-1 leading-relaxed">
+            <span className="flex items-center justify-between">
+              <Eye className="size-5 text-wine" aria-hidden="true" />
+              <span className="label font-mono rounded-full bg-wine/10 px-2 py-0.5 text-wine">Recommandé</span>
+            </span>
+            <span>
+              <span className="block text-[15px] font-semibold text-wine">Version accessible</span>
+              <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
                 Textes plus grands, contraste élevé, navigation simplifiée.
-              </p>
-            </div>
-            <span className="text-[10px] font-medium uppercase tracking-wider bg-wine text-white px-2 py-0.5 rounded-full">
-              Recommandé
+              </span>
             </span>
           </button>
         </div>
 
-        <p className="text-center text-xs text-slate mt-6">
-          Vous pourrez changer ce paramètre à tout moment dans{" "}
-          <strong className="text-charcoal">Paramètres</strong>.
+        <p className="label font-mono mt-6 border-t border-line pt-4 text-muted-foreground">
+          Modifiable à tout moment dans <strong className="font-medium text-ink">Paramètres</strong>
         </p>
       </div>
     </div>

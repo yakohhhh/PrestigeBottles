@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { Inter, Atkinson_Hyperlegible } from "next/font/google";
+import { Atkinson_Hyperlegible, Fraunces, Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AccessibilityProvider } from "@/context/accessibility-context";
@@ -13,7 +13,16 @@ import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 import { DEFAULT_OG_IMAGE, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site-config";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+// Trois voix (DIRECTION.md) : Fraunces pour les titres et chiffres clés, Geist pour
+// l'interface, Geist Mono pour les étiquettes. Auto-hébergées par next/font.
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  axes: ["opsz", "SOFT"],
+  variable: "--font-fraunces",
+});
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 const atkinson = Atkinson_Hyperlegible({
   subsets: ["latin"],
   weight: ["400", "700"],
@@ -72,7 +81,7 @@ export default async function RootLayout({
   await connection();
   return (
     <html lang="fr" data-scroll-behavior="smooth">
-      <body className={`${inter.variable} ${atkinson.variable} font-sans`}>
+      <body className={`${fraunces.variable} ${geist.variable} ${geistMono.variable} ${atkinson.variable} font-sans`}>
         <AccessibilityProvider>
           <CartProvider>
             <TooltipProvider>{children}</TooltipProvider>

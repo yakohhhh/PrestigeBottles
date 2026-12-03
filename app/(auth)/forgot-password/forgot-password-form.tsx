@@ -75,7 +75,7 @@ export function ForgotPasswordForm({ available = false, linkInvalid = false }: {
     <AuthCard
       eyebrow="Réinitialisation"
       title="Mot de passe oublié"
-      description="Indiquez l'adresse de votre compte : nous vous enverrons un lien pour choisir un nouveau mot de passe."
+      description="Recevez un lien pour choisir un nouveau mot de passe."
       footer={backToLogin}
     >
       <div className="space-y-4">
@@ -88,7 +88,7 @@ export function ForgotPasswordForm({ available = false, linkInvalid = false }: {
         ) : null}
         {sent ? (
           // Même message que le compte existe ou non : aucune information sur les comptes.
-          <p role="status" className="rounded-md border p-4 text-sm">
+          <p role="status" className="rounded-md border border-status-good/30 bg-status-good/10 p-4 text-sm leading-relaxed text-foreground">
             Si un compte existe pour cette adresse, un e-mail de réinitialisation vient d&apos;être envoyé. Ouvrez le lien dans ce même navigateur ; il expire rapidement.
           </p>
         ) : null}

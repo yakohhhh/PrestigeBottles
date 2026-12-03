@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { BadgeCheck, MapPin } from "lucide-react";
+import { BadgeCheck } from "lucide-react";
 import { Breadcrumb } from "@/components/catalog/breadcrumb";
 import { ProductGallery } from "@/components/catalog/product-gallery";
 import { AddToCart } from "@/components/catalog/add-to-cart";
@@ -130,8 +130,15 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
   const similaires = await loadSimilar(product);
   const breadcrumb = buildBreadcrumb(product);
 
+  const facts: [string, string][] = [
+    ["Région", regionLabel(product.region)],
+    ...(Object.keys(CARACTERISTIQUES_LABELS) as (keyof Product["caracteristiques"])[]).map(
+      (key): [string, string] => [CARACTERISTIQUES_LABELS[key], product.caracteristiques[key]],
+    ),
+  ];
+
   return (
-    <main className="min-h-screen bg-surface-bg pb-20 pt-28">
+    <main className="min-h-screen bg-paper pb-24 pt-28 sm:pt-32">
       {/* Données structurées : consommées par les moteurs, invisibles à l'écran. */}
       <script
         type="application/ld+json"
@@ -144,85 +151,87 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
 
       <CatalogLiveRefresh productId={product.id} />
 
-      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-        <Breadcrumb items={breadcrumb} />
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* Téléphone : fil d'ariane, galerie, puis la fiche. À partir de `lg`,
+            la galerie tient sept colonnes et la fiche, collante, les cinq autres. */}
+        <div className="flex flex-col gap-y-6 lg:grid lg:grid-cols-12 lg:items-start lg:gap-x-12 xl:gap-x-16">
+          <div className="order-2 lg:order-none lg:col-span-7">
+            <ProductGallery images={product.images} productName={product.nom} />
+          </div>
 
-        <div className="mt-8 grid gap-10 md:grid-cols-2 lg:gap-14">
-          <ProductGallery images={product.images} productName={product.nom} />
+          <div className="contents lg:sticky lg:top-28 lg:col-span-5 lg:block">
+            <div className="order-1 lg:order-none">
+              <Breadcrumb items={breadcrumb} />
+            </div>
 
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-wine">
-              {product.producteur}
-            </p>
-            <h1 className="mt-2 text-3xl font-bold text-charcoal sm:text-4xl">
-              {product.nom}{" "}
-              <span className="text-slate">{product.millesime}</span>
-            </h1>
-
-            <p className="mt-3 flex items-center gap-1.5 text-sm text-slate">
-              <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {regionLabel(product.region)} · {product.type}
-            </p>
-
-            <p className="mt-6 flex items-baseline gap-3">
-              <span className="text-3xl font-bold text-charcoal">{euro.format(product.prix)}</span>
-              {product.prixBarre && (
-                <span className="text-lg text-slate line-through">
-                  <span className="sr-only">au lieu de </span>
-                  {euro.format(product.prixBarre)}
-                </span>
-              )}
-            </p>
-            <p className="mt-1 text-sm text-slate">
-              {product.quantite === 0
-                ? "Épuisé"
-                : product.quantite > 1
-                  ? `${product.quantite} bouteilles disponibles`
-                  : "Dernière bouteille disponible"}
-            </p>
-
-            {product.description && (
-              <p className="mt-6 text-base leading-relaxed text-charcoal/80">
-                {product.description}
+            <div className="order-3 lg:order-none lg:mt-8">
+              <p className="label font-mono text-gold-ink">
+                {regionLabel(product.region)} · {product.type}
               </p>
-            )}
+              <h1 className="display font-display mt-4 text-[clamp(2.25rem,4.2vw,3.5rem)] text-ink">
+                {product.nom}{" "}
+                <span className="block italic text-slate">{product.millesime}</span>
+              </h1>
+              {product.producteur !== product.nom && (
+                <p className="mt-4 text-sm text-slate">{product.producteur}</p>
+              )}
 
-            <p className="mt-4 flex items-center gap-1.5 text-sm text-slate">
-              <BadgeCheck className="h-4 w-4 shrink-0 text-olive" aria-hidden="true" />
-              Vendu et expédié par Prestige Bottles
-            </p>
+              <div className="mt-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-t border-line pt-6">
+                <p className="flex items-baseline gap-3">
+                  <span className="figure font-display text-5xl text-ink">{euro.format(product.prix)}</span>
+                  {product.prixBarre && (
+                    <span className="font-mono text-sm tabular-nums text-slate line-through">
+                      <span className="sr-only">au lieu de </span>
+                      {euro.format(product.prixBarre)}
+                    </span>
+                  )}
+                </p>
+                <p className="font-mono text-xs tabular-nums text-slate">
+                  {product.quantite === 0
+                    ? "Épuisé"
+                    : product.quantite > 1
+                      ? `${product.quantite} bouteilles disponibles`
+                      : "Dernière bouteille disponible"}
+                </p>
+              </div>
 
-            {isFeatureEnabled("cart") && <AddToCart product={product} />}
+              {isFeatureEnabled("cart") && <AddToCart product={product} />}
 
-            <section className="mt-10" aria-labelledby="caracteristiques">
-              <h2 id="caracteristiques" className="text-lg font-semibold text-charcoal">
-                Caractéristiques
-              </h2>
-              <dl className="mt-4 divide-y divide-surface-border border-y border-surface-border">
-                {(
-                  Object.keys(CARACTERISTIQUES_LABELS) as (keyof Product["caracteristiques"])[]
-                ).map((key) => (
-                  <div key={key} className="flex justify-between gap-6 py-3 text-sm">
-                    <dt className="text-slate">{CARACTERISTIQUES_LABELS[key]}</dt>
-                    <dd className="text-right font-medium text-charcoal">
-                      {product.caracteristiques[key]}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
+              <p className="mt-4 flex items-center gap-1.5 text-xs text-slate">
+                <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-status-good" aria-hidden="true" />
+                Vendu et expédié par Prestige Bottles
+              </p>
+
+              {product.description && (
+                <p className="mt-8 text-[0.9375rem] leading-relaxed text-ink/80">
+                  {product.description}
+                </p>
+              )}
+
+              <section className="mt-10" aria-labelledby="caracteristiques">
+                <h2 id="caracteristiques" className="label font-mono text-slate">
+                  Caractéristiques
+                </h2>
+                <dl className="mt-3 divide-y divide-line border-y border-line">
+                  {facts.map(([label, value]) => (
+                    <div key={label} className="flex items-baseline justify-between gap-6 py-3">
+                      <dt className="label font-mono text-slate">{label}</dt>
+                      <dd className="text-right text-sm text-ink">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            </div>
           </div>
         </div>
 
         {similaires.length > 0 && (
-          <section className="mt-20" aria-labelledby="similaires">
-            <h2 id="similaires" className="text-2xl font-bold text-charcoal">
-              Produits similaires
+          <section className="mt-24 border-t border-line pt-10 lg:mt-32" aria-labelledby="similaires">
+            <p className="label font-mono text-slate">Produits similaires</p>
+            <h2 id="similaires" className="display font-display mt-4 text-4xl text-ink sm:text-5xl">
+              À découvrir <em className="text-slate">aussi</em>
             </h2>
-            <p className="mt-1 text-sm text-slate">
-              D&apos;autres bouteilles de la même région ou du même type.
-            </p>
-            <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <ul className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
               {similaires.map((similaire) => (
                 <li key={similaire.slug}>
                   <ProductCard product={similaire} />
@@ -232,7 +241,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
           </section>
         )}
 
-        <div className="mt-16">
+        <div className="mt-20">
           <AlcoholLegalNotice />
         </div>
       </div>

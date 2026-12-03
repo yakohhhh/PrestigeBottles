@@ -5,7 +5,7 @@ Plateforme de valorisation et de revente de vins et champagnes de prestige (50 �
 ## Stack technique
 
 - **Web** : Next.js 16, React 19, TypeScript 7, TailwindCSS 4
-- **UI** : Shadcn/ui, Radix UI, Framer Motion, Recharts
+- **UI** : Shadcn/ui, Radix UI, Framer Motion, Recharts, three.js (scène de la landing)
 - **Backend** : NestJS 12, adaptateur Express 5
 - **Mobile** : React Native / Expo
 - **Linting** : ESLint 9
@@ -55,9 +55,7 @@ PrestigeBottles/
 ├── components/           # Composants React réutilisables
 │   ├── ui/               # Composants UI (Shadcn/ui)
 │   ├── dashboard/        # Composants spécifiques au dashboard
-│   ├── landing/          # Composants de la landing page
-│   └── blocks/           # Blocs de mise en page
-├── hooks/                # Hooks React custom
+│   ├── landing/          # Landing : sections, hero vidéo, scène 3D (three.js)
 ├── lib/                  # Utilitaires
 ├── backend/              # API NestJS (workspace npm)
 ├── mobile/               # Application mobile React Native
@@ -68,6 +66,7 @@ PrestigeBottles/
 
 ## Documentation
 
+- [Direction artistique : palette, typographie, règles de texte](DIRECTION.md)
 - [Fichiers versionnés, caches et modèles OCR](docs/repository.md)
 - [Tests et validation](docs/testing.md)
 - [API catalogue produits](docs/catalog-api.md)

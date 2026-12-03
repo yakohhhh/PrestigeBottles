@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
 
 export interface BreadcrumbItem {
   label: string;
@@ -18,24 +17,26 @@ export interface BreadcrumbItem {
 export function Breadcrumb({ items }: { items: BreadcrumbItem[] }) {
   return (
     <nav aria-label="Fil d'ariane">
-      <ol className="flex flex-wrap items-center gap-1.5 text-sm text-slate">
+      <ol className="label font-mono flex flex-wrap items-center gap-x-2 text-slate">
         {items.map((item, index) => {
           const isLast = index === items.length - 1;
 
           return (
-            <li key={`${item.label}-${index}`} className="flex items-center gap-1.5">
+            <li key={`${item.label}-${index}`} className="flex items-center gap-x-2">
               {index > 0 && (
-                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate/50" aria-hidden="true" />
+                <span className="text-slate/50" aria-hidden="true">
+                  /
+                </span>
               )}
               {item.href && !isLast ? (
                 <Link
                   href={item.href}
-                  className="inline-flex min-h-8 items-center rounded py-1.5 transition-colors hover:text-wine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine"
+                  className="inline-flex min-h-8 items-center rounded-sm transition-colors duration-300 hover:text-wine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine"
                 >
                   {item.label}
                 </Link>
               ) : (
-                <span className="font-medium text-charcoal" aria-current={isLast ? "page" : undefined}>
+                <span className="text-ink" aria-current={isLast ? "page" : undefined}>
                   {item.label}
                 </span>
               )}

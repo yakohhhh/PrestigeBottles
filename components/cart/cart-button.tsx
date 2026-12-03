@@ -25,7 +25,7 @@ export function CartButton({ className }: { className?: string }) {
       onClick={openCart}
       aria-label={label}
       className={cn(
-        "relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-charcoal transition-colors hover:bg-wine/8 hover:text-wine",
+        "relative flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-ink transition-colors duration-300 hover:text-wine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine",
         className,
       )}
     >
@@ -38,7 +38,7 @@ export function CartButton({ className }: { className?: string }) {
           animate={{ scale: 1 }}
           transition={{ type: "spring", stiffness: 500, damping: 15 }}
           aria-hidden="true"
-          className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-wine px-1 text-[10px] font-bold tabular-nums leading-none text-white"
+          className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-wine px-1 font-mono text-[10px] font-medium tabular-nums leading-none text-paper-hi"
         >
           {totalArticles > 99 ? "99+" : totalArticles}
         </motion.span>
