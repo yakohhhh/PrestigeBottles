@@ -510,15 +510,13 @@ Vega Sicilia, Pingus, Alión, Priorat, Rioja, Toro…), les autres régions ensu
 
 ### Étapes du robot (job `collecter`, le 1er du mois à 02:30 UTC, créneau « Visit-time » de Vinmonopolet, ou à la demande)
 
-> **CI de la PR de veille.** Les commits et la PR sont poussés avec le jeton des
-> Actions (`GITHUB_TOKEN`), qui ne déclenche pas les autres workflows : les
-> contrôles obligatoires (Lint, Test, Build) ne tournent pas d'eux-mêmes. Avant
-> la fusion, un membre relance la CI sur la branche (« Re-run » impossible sans
-> exécution : pousser un commit vide `git commit --allow-empty`, ou fermer et
-> rouvrir la PR), ou l'équipe installe une GitHub App dont le jeton déclenche la
-> CI (ticket de suite). Le `Visit-time 00:00-05:00 UTC` de Vinmonopolet n'est
-> pas vérifié par le client : la planification le respecte (02:30 UTC) ; une
-> exécution manuelle hors créneau doit exclure cette source (`sources`).
+> **CI de la PR de veille.** Les commits et la PR sont poussés avec le jeton de
+> la GitHub App de l'équipe, qui déclenche la CI (#276 ; installation :
+> `docs/ci-cd.md`, « GitHub App de la veille »). Le client HTTP applique le
+> `Visit-time` de robots.txt (UTC) avant chaque requête : hors créneau, ou si
+> le créneau se ferme en cours de collecte, la source est ignorée avec son
+> motif, sans garder de ligne. Une valeur illisible ferme aussi la source. Seul
+> robots.txt est lu hors créneau, pour connaître cette règle.
 
 1. **Collecte** : `node scripts/faits-publics/collecter.mjs --mois AAAA-MM --sortie <dossier>`
    lance chaque collecteur de `scripts/faits-publics/collecteurs/<id>.mjs`
@@ -527,7 +525,7 @@ Vega Sicilia, Pingus, Alión, Priorat, Rioja, Toro…), les autres régions ensu
    les autres sont ignorés et listés. Fenêtre : 36 mois avant la fin du mois →
    dernier jour du mois, borné à aujourd'hui. Chaque collecteur passe par le
    client `collecteurs/http.mjs` : robots.txt lu une fois par hôte et
-   respecté (`Disallow`, `Crawl-delay`), cadence ≥ 2 s par hôte, User-Agent
+   respecté (`Disallow`, `Crawl-delay`, `Visit-time`), cadence ≥ 2 s par hôte, User-Agent
    `PrestigeBottles-veille/1.0`, deux nouvelles tentatives sur 429/5xx, au
    plus 400 requêtes par source (`--max-requetes`), aucun cookie, redirections
    contrôlées hôte par hôte, journal `requests.log` (date, hôte, chemin,

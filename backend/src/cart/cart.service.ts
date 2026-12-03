@@ -86,6 +86,11 @@ export class CartService {
     return [...bySlug.values()].filter((line) => line.quantite > 0).slice(0, MAX_CART_LINES);
   }
 
+  /** Efface de la mémoire les données d'un compte supprimé (#262). */
+  forgetOwner(ownerId: string): void {
+    this.repository.forgetOwner?.(ownerId);
+  }
+
   private async save(ownerId: string, items: CartLine[]): Promise<Cart> {
     const stored = await this.repository.save(ownerId, items, new Date().toISOString());
     return { ownerId, items: stored.items.map((line) => ({ ...line })), updatedAt: stored.updatedAt };

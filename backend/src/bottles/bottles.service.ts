@@ -173,6 +173,11 @@ export class BottlesService {
     return this.repository.delete(id, ownerId);
   }
 
+  /** Efface de la mémoire les données d'un compte supprimé (#262). */
+  forgetOwner(ownerId: string): void {
+    this.repository.forgetOwner?.(ownerId);
+  }
+
   async getCellarStats(ownerId: string): Promise<CellarStats> {
     const bottles = await this.repository.findAll(ownerId);
 

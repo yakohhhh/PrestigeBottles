@@ -21,6 +21,8 @@ export interface CartRepository {
    * compte ne s'écrasent pas (la seconde repart de l'état écrit par la première).
    */
   mutate(ownerId: string, mutator: CartMutator, updatedAt: () => string): Promise<StoredCart>;
+  /** Mémoire seulement : en base, supprimer le compte efface le panier en cascade (#262). */
+  forgetOwner?(ownerId: string): void;
 }
 
 /** Au-delà, la fusion échoue plutôt que de boucler (contention anormale). */
@@ -46,6 +48,10 @@ export class InMemoryCartRepository implements CartRepository {
   async save(ownerId: string, items: CartLine[], updatedAt: string): Promise<StoredCart> {
     this.carts.set(ownerId, { items: copyItems(items), updatedAt });
     return { items: copyItems(items), updatedAt };
+  }
+
+  forgetOwner(ownerId: string): void {
+    this.carts.delete(ownerId);
   }
 
   /** File par compte : les mutations d'un même panier s'exécutent l'une après l'autre. */

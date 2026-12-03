@@ -16,8 +16,9 @@
  * `<id>/hors-referentiel.json` (vins vus mais absents du référentiel, sans citation : versionnable),
  * `<id>/README.md` (pages lues, requêtes, durée, notes), `<id>/requests.log`
  * (journal du client HTTP) et `collecte.json` (résumé par source : lignes,
- * hors référentiel, requêtes, durée, erreurs). Une source qui échoue n'arrête
- * pas les autres ; code de sortie 0 si au moins une source a réussi, 1 sinon.
+ * hors référentiel, requêtes, durée, erreurs). Une source sans fiche autorisée
+ * ou hors du créneau `Visit-time` de son robots.txt est ignorée avec son motif.
+ * Une source qui échoue n'arrête pas les autres ; code de sortie 0 si au moins une source a réussi, 1 sinon.
  */
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -26,7 +27,7 @@ import { performance } from 'node:perf_hooks';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ErreurCollecte, fenetre } from './collecteurs/commun.mjs';
 import { jourValide } from './dates.mjs';
-import { MAX_REQUETES, chargerVerifierSource, creerHttp, hoteDe } from './collecteurs/http.mjs';
+import { ErreurHorsCreneau, MAX_REQUETES, chargerVerifierSource, creerHttp, hoteDe } from './collecteurs/http.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const REFERENTIEL = resolve(root, 'backend/src/market-data/referentiel.data.ts');
@@ -184,8 +185,13 @@ export async function executer(options) {
       log(`[${id}] ${gardees.length} ligne(s), ${horsReferentiel.length} hors référentiel, ${http.requetes} requête(s)`);
     } catch (erreur) {
       const message = erreur instanceof Error ? erreur.message : String(erreur);
-      source.erreurs.push(message);
-      log(`[${id}] échec : ${message}`);
+      if (erreur instanceof ErreurHorsCreneau) {
+        resume.ignorees[id] = `${message} ; ${http.requetes} requête(s) déjà faite(s), aucune ligne gardée`;
+        log(`[${id}] ignoré, ${resume.ignorees[id]}`);
+      } else {
+        source.erreurs.push(message);
+        log(`[${id}] échec : ${message}`);
+      }
     } finally {
       source.requetes = http?.requetes ?? 0;
       source.dureeMs = ms(performance.now() - debut);
