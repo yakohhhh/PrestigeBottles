@@ -31,9 +31,14 @@ on:
 permissions:
   contents: read
 
+# Une poussée du robot (verification.json à signer) n'écrit rien : groupe à part, sinon
+# elle annulerait une vérification signée en attente dans la file.
 concurrency:
-  group: veille-bouteilles
+  group: veille-bouteilles${{ github.event_name == 'push' && endsWith(github.actor, '[bot]') && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: false
+
+env:
+  APP_CONFIGUREE: ${{ secrets.APP_ID != '' && secrets.APP_PRIVATE_KEY != '' }}
 
 jobs:
   collecter:
@@ -121,10 +126,23 @@ jobs:
         env:
           DOSSIER: ${{ steps.mois.outputs.dossier }}
         run: node scripts/faits-publics/veille.mjs publier "${RUNNER_TEMP}/collecte" "${DOSSIER}"
+      - name: Jeton de la GitHub App (valable 1 h, créé au dernier moment ; ses poussées déclenchent la CI)
+        if: steps.branche.outputs.deja_signee != 'true' && env.APP_CONFIGUREE == 'true'
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: GitHub App non configurée
+        if: steps.branche.outputs.deja_signee != 'true' && env.APP_CONFIGUREE != 'true'
+        run: |
+          echo "::warning::Secrets APP_ID et APP_PRIVATE_KEY absents (docs/ci-cd.md) : la CI ne démarre pas seule sur la PR ; la fermer puis la rouvrir."
       - name: Pousser la branche du mois (créée depuis la branche par défaut, ou mise à jour)
         if: steps.branche.outputs.deja_signee != 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
           BRANCHE: ${{ steps.mois.outputs.branche }}
           DOSSIER: ${{ steps.mois.outputs.dossier }}
           MOIS: ${{ steps.mois.outputs.mois }}
@@ -146,7 +164,7 @@ jobs:
       - name: Ouvrir ou mettre à jour la PR « validez-vous cette veille ? »
         if: steps.branche.outputs.deja_signee != 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
           BRANCHE: ${{ steps.mois.outputs.branche }}
           DOSSIER: ${{ steps.mois.outputs.dossier }}
           MOIS: ${{ steps.mois.outputs.mois }}
@@ -172,7 +190,8 @@ jobs:
           gh pr edit "${numero}" --repo "${GITHUB_REPOSITORY}" --add-reviewer "${relecteurs}" || echo "::warning::Relecteurs non demandés (${relecteurs}) : à faire à la main."
 
   ecrire:
-    if: github.event_name == 'push'
+    # Le jeton de l'App déclenche aussi ce workflow : seule la poussée d'une personne est traitée.
+    if: github.event_name == 'push' && !endsWith(github.actor, '[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -246,10 +265,23 @@ jobs:
         run: |
           npm test -- faits-publics
           npm run test:automation
+      - name: Jeton de la GitHub App (valable 1 h, créé au dernier moment ; ses poussées déclenchent la CI)
+        if: steps.etat.outputs.statut == 'signé' && env.APP_CONFIGUREE == 'true'
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: GitHub App non configurée
+        if: steps.etat.outputs.statut == 'signé' && env.APP_CONFIGUREE != 'true'
+        run: |
+          echo "::warning::Secrets APP_ID et APP_PRIVATE_KEY absents (docs/ci-cd.md) : la CI ne démarre pas seule sur la PR ; la fermer puis la rouvrir."
       - name: Pousser le jeu écrit et commenter la PR
         if: steps.etat.outputs.statut == 'signé'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
           PR: ${{ steps.etat.outputs.pr }}
           DOSSIER: ${{ steps.etat.outputs.dossier }}
           MOIS: ${{ steps.etat.outputs.mois }}

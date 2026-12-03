@@ -69,16 +69,38 @@ export class UsersService {
     return user;
   }
 
-  /** Change le mot de passe après vérification de l'actuel (#25). */
-  async changePassword(id: string, currentPassword: string, newPassword: string): Promise<void> {
+  /** Vérifie le mot de passe actuel avant une opération sensible. */
+  async verifyPasswordById(id: string, password: string): Promise<User> {
     const user = this.findById(id);
     if (!user) {
       throw new NotFoundException('Utilisateur introuvable');
     }
-    const valid = await bcrypt.compare(currentPassword, user.passwordHash);
+    const valid = await bcrypt.compare(password, user.passwordHash);
     if (!valid) {
       throw new UnauthorizedException('Mot de passe actuel incorrect');
     }
+    return user;
+  }
+
+  /** Données du compte sans l'empreinte du mot de passe, pour l'export (#262). */
+  exportData(id: string): Omit<User, 'passwordHash'> {
+    const user = this.findById(id);
+    if (!user) {
+      throw new NotFoundException('Utilisateur introuvable');
+    }
+    const data: Partial<User> = { ...user };
+    delete data.passwordHash;
+    return data as Omit<User, 'passwordHash'>;
+  }
+
+  remove(id: string): void {
+    const user = this.findById(id);
+    if (user) this.users.delete(user.email);
+  }
+
+  /** Change le mot de passe après vérification de l'actuel (#25). */
+  async changePassword(id: string, currentPassword: string, newPassword: string): Promise<void> {
+    const user = await this.verifyPasswordById(id, currentPassword);
     user.passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
   }
 
@@ -91,7 +113,8 @@ export class UsersService {
   async create(email: string, password: string, name: string, role: UserRole = 'user', consent?: RegistrationConsent): Promise<User> {
     const normalized = email.trim().toLowerCase();
     if (this.users.has(normalized)) {
-      throw new ConflictException('Un compte existe déjà avec cet email');
+      // Même message neutre qu'avec Supabase (KNOWN_ERRORS).
+      throw new ConflictException('Impossible de créer un compte avec cette adresse.');
     }
 
     const user: User = {
@@ -105,7 +128,7 @@ export class UsersService {
     };
     // Hashing yields to concurrent requests; check again before inserting.
     if (this.users.has(normalized)) {
-      throw new ConflictException('Un compte existe déjà avec cet email');
+      throw new ConflictException('Impossible de créer un compte avec cette adresse.');
     }
     this.users.set(normalized, user);
     return user;

@@ -6,6 +6,7 @@ import { limitEmbeddedRequest } from '@/lib/server/embedded-rate-limit';
 import { RegisterDto } from '@/backend/src/auth/dto/register.dto';
 import { LoginDto } from '@/backend/src/auth/dto/login.dto';
 import { ChangePasswordDto } from '@/backend/src/auth/dto/change-password.dto';
+import { DeleteAccountDto } from '@/backend/src/account/dto/delete-account.dto';
 import { UpdateProfileDto } from '@/backend/src/auth/dto/update-profile.dto';
 import { CreateBottleDto } from '@/backend/src/bottles/dto/create-bottle.dto';
 import { UpdateBottleDto } from '@/backend/src/bottles/dto/update-bottle.dto';
@@ -191,6 +192,20 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
         return json({ ok: true });
       }
       await backend.users.changePassword(u.id, body.currentPassword, body.newPassword);
+      return json({ ok: true });
+    }
+
+    // ── Export et suppression du compte (#262) ───────────────────────────────
+    if (method === 'GET' && path === 'account/export') {
+      const u = requireUser();
+      if (u instanceof NextResponse) return u;
+      return json(await backend.account.exportData(u, (await requestAccessToken(request))!));
+    }
+    if (method === 'POST' && path === 'account/delete') {
+      const u = requireUser();
+      if (u instanceof NextResponse) return u;
+      const body = await validateDto(DeleteAccountDto, await readJsonBody(request));
+      await backend.account.deleteAccount(u, body.password);
       return json({ ok: true });
     }
 
