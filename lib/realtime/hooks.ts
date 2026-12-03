@@ -110,11 +110,17 @@ export interface CellarInsightsProgress {
   items: BottleInsight[];
   /** Références de la cave (toutes pages). */
   total: number;
-  /** Faux tant que des pages restent à charger. */
+  /**
+   * Faux tant que des pages restent à charger. Vrai aussi quand le plafond
+   * de `MAX_INSIGHT_PAGES` a tronqué la cave : `items.length < total`.
+   */
   complete: boolean;
 }
 
-/** Garde-fou : au-delà, la cave est tronquée (100 références par page → 2 000 références). */
+/**
+ * Garde-fou : au-delà, la cave est tronquée (20 pages de
+ * `CELLAR_INSIGHTS_PAGE_SIZE`, 50 références → 1 000 références).
+ */
 const MAX_INSIGHT_PAGES = 20;
 
 /**

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FAITS_PUBLICS, FAITS_PUBLICS_VERSION } from '../faits-publics.data';
 import { IG_ESPAGNE_SOURCE } from '../ig-espagne.data';
@@ -98,6 +100,12 @@ describe('fiches de légalité des sources (#69)', () => {
       expect([f.cgu.lu, f.cgu.clauses.length], id).toEqual(['2026-11-30', 1]);
       expect(motif(verifierSource(`https://${f.hotes[0]}/`, '2026-11-30', FICHES_LEGALITE)), id).toBe(`fiche ${id} : refusé`);
     }
+    // Catawiki (revue de #290) : une seule URL pour ses conditions, celle de la fiche, reprise par le registre des demandes.
+    const catawiki = spanish.find((x) => x.id === 'catawiki')!;
+    const demandes = readFileSync(resolve(__dirname, '../../../../docs/sources/demandes-acces.md'), 'utf8');
+    const urlsCatawiki = [...`${JSON.stringify(catawiki)} ${demandes}`.matchAll(/https?:\/\/[\w.-]*catawiki\.com[^\s)'"`]*/g)].map((m) => m[0]);
+    expect(urlsCatawiki.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(urlsCatawiki)).toEqual(new Set([catawiki.cgu.url]));
     // Collecte du 2026-11-23 (#264) : 11 maisons espagnoles de plus (Subarna, « autorisé », est comptée avec les faits publics).
     for (const id of ['balclis', 'subastas-segre', 'todocoleccion', 'abalarte', 'oemv-oive', 'templum-fine-art']) {
       const f = spanish.find((x) => x.id === id);
@@ -109,7 +117,9 @@ describe('fiches de légalité des sources (#69)', () => {
   });
 
   it('les 30 sources évaluées le 2026-11-23 (collecte, #264) : clauses courtes, 3 « autorisé » relues (#263), Baghera exclue', () => {
-    const collecte = FICHES_LEGALITE.filter((f) => f.cgu.lu === '2026-11-23' && !['eambrosia', 'mapa'].includes(f.id));
+    // Les 4 « autorisé » de la collecte ont leurs conditions relues le 2026-11-27 (#263) : `cgu.lu` est celui de cette relecture.
+    const reluesCollecte = ['subarna', 'auctionet', 'baghera-wines', 'munich-wine-company'];
+    const collecte = FICHES_LEGALITE.filter((f) => f.cgu.lu === '2026-11-23' || reluesCollecte.includes(f.id));
     expect(collecte).toHaveLength(30);
     for (const f of collecte) {
       const relue = RELUES_263.includes(f.id);
@@ -262,6 +272,10 @@ describe('verifierSource', () => {
       const relue = RELUES_263.includes(f.id);
       expect([f.id, f.typeRelecteur, f.relecteur]).toEqual(relue ? [f.id, 'humain', 'Paul Bast (paullz57)'] : [f.id, 'agent', f.relecteur]);
       expect([f.id, finDeValiditeFiche(f)]).toEqual([f.id, relue ? '2027-11-27' : '2027-01-01']);
+      // Conditions relues sur la page source le jour de la relecture (convention de fiches.data.ts).
+      if (relue) expect([f.id, f.cgu.lu]).toEqual([f.id, '2026-11-27']);
+      // Une fiche relue par une personne ne se dit plus provisoire ni relue par un agent seul.
+      if (relue) expect(`${f.motif} ${f.prochaineEtape ?? ''}`, f.id).not.toMatch(/provisoire|agent seul|relecture humaine/i);
     }
     // Au lendemain de la fin provisoire, seules les lignes des fiches relues par une personne restent acceptées.
     const acceptees = FAITS_PUBLICS.filter((row) => verifierSource(row.url, '2027-01-01', FICHES_LEGALITE).ok);
