@@ -87,13 +87,13 @@ describe('journal du pipeline (ingestion)', () => {
     for (const s of report.steps) expect(s.durationMs, s.name).toBeGreaterThan(0);
   });
 
-  it('second passage du même lot : tout est reconnu au dédoublonnage', async () => {
+  it('second passage du même lot : tout est reconnu au dédoublonnage, rien n\'est réécrit', async () => {
     const { service } = setup();
     await service.ingest(OUTPUT, { sourceId: 'sothebys', runId: 'run-1', now: NOW });
     const again = await service.ingest(OUTPUT, { sourceId: 'sothebys', runId: 'run-2', now: NOW });
-    expect(again).toMatchObject({ inserted: 0, updated: 3 });
+    expect(again).toMatchObject({ inserted: 0, updated: 0, unchanged: 3 });
     expect(again.steps.find((s) => s.name === 'dedoublonnage')!.details).toMatchObject({ deja_connues: 3 });
-    expect(again.steps.find((s) => s.name === 'stockage')!.details).toMatchObject({ mises_a_jour: 3 });
+    expect(again.steps.find((s) => s.name === 'stockage')).toMatchObject({ inCount: 3, outCount: 3, details: { inchangees: 3 } });
   });
 
   it('est persisté dans sync_runs.steps et exposé par SyncRunSummary.steps', async () => {
