@@ -113,7 +113,8 @@ export class UsersService {
   async create(email: string, password: string, name: string, role: UserRole = 'user', consent?: RegistrationConsent): Promise<User> {
     const normalized = email.trim().toLowerCase();
     if (this.users.has(normalized)) {
-      throw new ConflictException('Un compte existe déjà avec cet email');
+      // Même message neutre qu'avec Supabase (KNOWN_ERRORS).
+      throw new ConflictException('Impossible de créer un compte avec cette adresse.');
     }
 
     const user: User = {
@@ -127,7 +128,7 @@ export class UsersService {
     };
     // Hashing yields to concurrent requests; check again before inserting.
     if (this.users.has(normalized)) {
-      throw new ConflictException('Un compte existe déjà avec cet email');
+      throw new ConflictException('Impossible de créer un compte avec cette adresse.');
     }
     this.users.set(normalized, user);
     return user;

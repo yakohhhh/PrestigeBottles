@@ -52,12 +52,18 @@ async function httpRequest(
   if (init.token) headers.Authorization = `Bearer ${init.token}`;
   if (init.clientIp) Object.assign(headers, proxyClientHeaders(init.clientIp, init.method, new URL(getServerApiBase() + path).pathname));
 
-  const response = await fetch(`${getServerApiBase()}${path}`, {
-    method: init.method,
-    headers,
-    body: init.body === undefined ? undefined : JSON.stringify(init.body),
-    cache: 'no-store',
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${getServerApiBase()}${path}`, {
+      method: init.method,
+      headers,
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      cache: 'no-store',
+    });
+  } catch (error) {
+    console.error('[backend-bridge] backend unreachable:', error);
+    return { status: 503, data: { ...EMBEDDED_CONFIG_ERROR } };
+  }
   const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
   return {
     status: response.status,
