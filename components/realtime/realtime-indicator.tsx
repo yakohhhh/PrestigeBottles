@@ -9,20 +9,20 @@ const CONFIG: Record<RealtimeStatus, { label: string; description: string; dot: 
   live: {
     label: "Temps réel",
     description: "Les changements s'affichent dès qu'ils sont publiés.",
-    dot: "bg-green-500",
-    className: "bg-green-50 text-green-700 border-green-200",
+    dot: "bg-status-good",
+    className: "bg-status-good/10 text-status-good",
   },
   polling: {
     label: "Actualisation auto",
     description: "Les données sont rechargées régulièrement et à chaque retour sur la page.",
     dot: "bg-gold",
-    className: "bg-gold/10 text-gold-muted border-gold/20",
+    className: "bg-gold/10 text-gold-ink",
   },
   offline: {
     label: "Hors ligne",
     description: "Connexion interrompue : les données affichées peuvent ne plus être à jour.",
-    dot: "bg-red-500",
-    className: "bg-red-50 text-red-700 border-red-200",
+    dot: "bg-status-sell",
+    className: "bg-status-sell/10 text-status-sell",
   },
 };
 
@@ -59,19 +59,19 @@ export function RealtimeIndicator({
       aria-live="polite"
       title={config.description}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap",
+        "label inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 whitespace-nowrap",
         config.className,
         className,
       )}
     >
-      <span className="relative flex h-2 w-2" aria-hidden="true">
+      <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
         {status === "live" && (
           <span className={cn("absolute inline-flex h-full w-full rounded-full opacity-75 motion-safe:animate-ping", config.dot)} />
         )}
-        <span className={cn("relative inline-flex h-2 w-2 rounded-full", config.dot)} />
+        <span className={cn("relative inline-flex h-1.5 w-1.5 rounded-full", config.dot)} />
       </span>
       {config.label}
-      {since && <span className="font-normal opacity-75">· {since}</span>}
+      {since && <span className="opacity-70">· {since}</span>}
       <span className="sr-only">. {config.description}</span>
     </span>
   );

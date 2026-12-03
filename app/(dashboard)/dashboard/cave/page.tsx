@@ -4,17 +4,13 @@ import React, { Suspense, useCallback, useMemo, useState } from "react";
 import { csvCell } from "@/lib/csv-cell";
 import {
   Search,
-  Filter,
   Wine,
   ArrowUpDown,
+  ArrowDownRight,
+  ArrowUpRight,
   Eye,
   Download,
   ChevronDown,
-  Shield,
-  Droplets,
-  TrendingUp,
-  MapPin,
-  Calendar,
   ScanLine,
   Trash2,
   RefreshCw,
@@ -26,7 +22,6 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { deleteBottle as apiDeleteBottle, Bottle, Region } from "@/lib/api";
 import { COUNTRY_LABELS, REGION_COUNTRIES, regionCountry, regionsOfCountry, type RegionCountry } from "@/backend/src/shared/regions";
@@ -35,7 +30,7 @@ import { ScanBottleDialog } from "@/components/dashboard/ScanBottleDialog";
 import { EditBottleDialog } from "@/components/dashboard/edit-bottle-dialog";
 import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
 import { DataNotice, EmptyState } from "@/components/dashboard/template-state";
-import { formatEur, formatNumber, formatPct, PLACEHOLDER, regionBadgeStyle, regionLabel } from "@/components/dashboard/format";
+import { formatEur, formatNumber, formatPct, PLACEHOLDER, regionColor, regionLabel } from "@/components/dashboard/format";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -106,24 +101,24 @@ function ScoreBar({ score, label }: { score: number; label: string }) {
   // 0 = score non renseigné (bouteille scannée) : « — » plutôt qu'une note nulle.
   if (!(score > 0)) {
     return (
-      <span className="text-xs font-mono text-slate" aria-label={`${label} : non renseigné`}>
+      <span className="font-mono text-xs text-slate" aria-label={`${label} : non renseigné`}>
         {PLACEHOLDER}
       </span>
     );
   }
   const color =
-    score >= 90 ? "bg-green-500" : score >= 80 ? "bg-gold" : score >= 70 ? "bg-amber-500" : "bg-red-500";
+    score >= 90 ? "bg-status-good" : score >= 80 ? "bg-gold" : score >= 70 ? "bg-status-amber" : "bg-status-sell";
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center justify-end gap-2.5">
       <div
-        className="w-16 h-1.5 bg-surface-bg rounded-full overflow-hidden"
+        className="h-1 w-12 overflow-hidden rounded-full bg-paper-deep"
         role="img"
         aria-label={`${label} : ${score} sur 100`}
       >
         <div className={cn("h-full rounded-full transition-all", color)} style={{ width: `${score}%` }} />
       </div>
-      <span className="text-xs font-mono font-medium text-charcoal" aria-hidden="true">
+      <span className="w-6 text-right font-mono text-xs tabular-nums text-ink" aria-hidden="true">
         {score}
       </span>
     </div>
@@ -137,10 +132,8 @@ function FilterChip({ active, onClick, children }: { active: boolean; onClick: (
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "px-3 py-1 text-xs font-medium rounded-full border transition-all",
-        active
-          ? "bg-wine text-white border-wine shadow-sm"
-          : "bg-white text-slate border-surface-border hover:border-wine/30 hover:text-charcoal",
+        "h-8 rounded-full border px-3.5 text-xs font-medium transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine",
+        active ? "border-wine bg-wine text-paper-hi" : "border-line text-slate hover:border-ink hover:text-ink",
       )}
     >
       {children}
@@ -149,25 +142,24 @@ function FilterChip({ active, onClick, children }: { active: boolean; onClick: (
 }
 
 function trendColor(value: number) {
-  if (value >= 10) return "text-green-600";
-  if (value >= 5) return "text-green-500";
-  if (value < 0) return "text-red-500";
-  return "text-amber-500";
+  if (value >= 5) return "text-status-good";
+  if (value < 0) return "text-status-sell";
+  return "text-status-amber";
 }
 
 function SortHeader({
   field,
   label,
-  icon: Icon,
   align = "left",
+  className,
   sortField,
   sortDirection,
   onSort,
 }: {
   field: SortField;
   label: string;
-  icon?: React.ComponentType<{ className?: string }>;
   align?: "left" | "right";
+  className?: string;
   sortField: SortField;
   sortDirection: SortDirection;
   onSort: (field: SortField) => void;
@@ -176,21 +168,20 @@ function SortHeader({
   return (
     <th
       scope="col"
-      className={cn("px-4 py-3", align === "right" ? "text-right" : "text-left")}
+      className={cn("h-10 px-3 font-normal", align === "right" ? "text-right" : "text-left", className)}
       aria-sort={active ? (sortDirection === "asc" ? "ascending" : "descending") : "none"}
     >
       <button
         type="button"
         onClick={() => onSort(field)}
         className={cn(
-          "flex items-center gap-1 text-xs text-slate font-medium uppercase tracking-wider hover:text-charcoal transition-colors",
-          align === "right" && "ml-auto",
+          "label inline-flex items-center gap-1 whitespace-nowrap transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine",
+          active ? "text-ink" : "text-slate",
         )}
       >
-        {Icon && <Icon className="w-3 h-3" aria-hidden="true" />}
         {label}
         {active && (
-          <span className="text-wine text-[10px]" aria-hidden="true">
+          <span className="text-wine" aria-hidden="true">
             {sortDirection === "asc" ? "↑" : "↓"}
           </span>
         )}
@@ -215,14 +206,12 @@ export default function CavePage() {
 
 function CaveFallback() {
   return (
-    <div className="flex flex-col overflow-hidden h-full">
-      <header className="bg-white border-b border-surface-border px-6 py-5">
-        <div className="max-w-7xl mx-auto">
-          <h1 className="text-2xl font-bold text-charcoal">Ma cave</h1>
-          <p className="text-sm text-slate mt-1">Chargement…</p>
-        </div>
+    <div className="flex flex-col">
+      <header>
+        <p className="label text-slate">Inventaire</p>
+        <h1 className="display mt-3 text-[clamp(2rem,1.4rem+1.6vw,3rem)] text-ink">Ma cave</h1>
+        <p className="label mt-4 text-slate">Chargement…</p>
       </header>
-      <main className="flex-1 bg-surface-bg" />
     </div>
   );
 }
@@ -345,374 +334,347 @@ function CaveContent() {
   const statValue = (value: string) => (pending ? "…" : isEmpty ? PLACEHOLDER : value);
 
   const stats = [
-    { label: "Total bouteilles", value: statValue(formatNumber(totalQty)), icon: Wine, iconColor: "text-wine", iconBg: "bg-wine/5" },
-    { label: "Références", value: statValue(formatNumber(totalRefs)), icon: Filter, iconColor: "text-gold", iconBg: "bg-gold/5" },
-    { label: "Valeur déclarée", value: statValue(formatEur(totalValue)), icon: TrendingUp, iconColor: "text-green-600", iconBg: "bg-green-50" },
+    { label: "Total bouteilles", value: statValue(formatNumber(totalQty)) },
+    { label: "Références", value: statValue(formatNumber(totalRefs)) },
     {
       label: "Score de confiance moyen",
       value: statValue(avgConfiance === null ? PLACEHOLDER : `${avgConfiance}/100`),
-      icon: Shield,
-      iconColor: "text-wine",
-      iconBg: "bg-wine/5",
     },
     {
       label: "Score de liquidité moyen",
       value: statValue(avgLiquidite === null ? PLACEHOLDER : `${avgLiquidite}/100`),
-      icon: Droplets,
-      iconColor: "text-blue-600",
-      iconBg: "bg-blue-50",
     },
   ];
 
   const filtersActive = Boolean(search.trim()) || activeCountry !== "Tous";
+  const cellClass = "px-3 first:pl-5 last:pr-5 md:first:pl-7 md:last:pr-7";
 
   return (
-    <div className="flex flex-col overflow-hidden h-full">
-      {/* Page header */}
-      <header className="bg-white border-b border-surface-border px-6 py-5">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-start justify-between gap-3">
+    <div className="flex flex-col">
+      {/* En-tête : titre, chiffre clé, repères */}
+      <header className="border-b border-line pb-10 md:pb-12">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-charcoal">Ma cave</h1>
-            <p className="text-sm text-slate mt-1">
-              {pending ? (
-                "Chargement…"
-              ) : isEmpty ? (
-                "Aucune bouteille enregistrée pour le moment."
-              ) : (
-                <>
-                  {formatNumber(totalQty)} bouteille{totalQty > 1 ? "s" : ""} &mdash; {formatNumber(totalRefs)}{" "}
-                  référence{totalRefs > 1 ? "s" : ""} &mdash; Valeur déclarée :{" "}
-                  <span className="font-semibold text-charcoal">{formatEur(totalValue)}</span>
-                </>
-              )}
-            </p>
+            <p className="label text-slate">Inventaire</p>
+            <h1 className="display mt-3 text-[clamp(2rem,1.4rem+1.6vw,3rem)] text-ink">Ma cave</h1>
           </div>
           <RealtimeIndicator status={status} updatedAt={updatedAt} />
         </div>
+
+        <div className="mt-10 grid grid-cols-1 gap-x-12 gap-y-8 md:mt-12 lg:grid-cols-12 lg:items-end">
+          <div className="lg:col-span-5">
+            <p className="label text-slate">Valeur déclarée</p>
+            <p className={cn("figure mt-3 text-[clamp(3rem,1.6rem+5.2vw,6rem)] font-normal text-ink", pending && "text-slate/60")}>
+              {statValue(formatEur(totalValue))}
+            </p>
+            {(pending || isEmpty) && (
+              <p className="label mt-4 text-slate">
+                {pending ? "Chargement…" : "Aucune bouteille enregistrée pour le moment."}
+              </p>
+            )}
+          </div>
+          <dl className="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-4 lg:col-span-7 lg:border-l lg:border-line lg:pl-12">
+            {stats.map((s) => (
+              <div key={s.label} className="flex flex-col-reverse justify-start gap-2">
+                <dd className="text-[26px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-ink">{s.value}</dd>
+                <dt className="label text-slate">{s.label}</dt>
+              </div>
+            ))}
+          </dl>
+        </div>
       </header>
 
-      {/* Main scrollable area */}
-      <main className="flex-1 overflow-y-auto bg-surface-bg">
-        <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
-          {error && <DataNotice kind="error" onRetry={() => void refresh()} />}
+      <main className="mt-8 space-y-6 md:mt-10">
+        {error && <DataNotice kind="error" onRetry={() => void refresh()} />}
 
-          {/* Action bar */}
-          <div className="flex flex-col lg:flex-row lg:flex-wrap lg:items-center gap-4">
-            {/* Search */}
-            <div className="relative flex-1 max-w-md">
-              <label htmlFor="cave-search" className="sr-only">
-                Rechercher un vin dans ma cave
-              </label>
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate" aria-hidden="true" />
-              <Input
-                id="cave-search"
-                type="search"
-                placeholder="Rechercher un vin…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-10 border-surface-border bg-white"
-              />
+        {/* Barre d'actions */}
+        <div className="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-center">
+          {/* Recherche */}
+          <div className="relative flex-1 lg:max-w-sm">
+            <label htmlFor="cave-search" className="sr-only">
+              Rechercher un vin dans ma cave
+            </label>
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate" aria-hidden="true" />
+            <Input
+              id="cave-search"
+              type="search"
+              placeholder="Rechercher un vin…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+
+          {/* Filtre pays, puis région du pays choisi : sa propre ligne, sous les actions */}
+          <div className="flex flex-col gap-2.5 lg:order-last lg:basis-full">
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrer par pays">
+              <span className="label mr-2 text-slate">Pays</span>
+              {countryFilters.map(({ key, label }) => (
+                <FilterChip
+                  key={String(key)}
+                  active={activeCountry === key}
+                  onClick={() => {
+                    setActiveCountry(key);
+                    setActiveRegion("Toutes");
+                  }}
+                >
+                  {label}
+                </FilterChip>
+              ))}
             </div>
-
-            {/* Filtre pays, puis région du pays choisi : sa propre ligne, sous les actions */}
-            <div className="flex flex-col gap-2 lg:order-last lg:basis-full">
-              <div className="flex items-center gap-1.5 flex-wrap" role="group" aria-label="Filtrer par pays">
-                <span className="text-xs text-slate font-medium mr-1 flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
-                  Pays :
-                </span>
-                {countryFilters.map(({ key, label }) => (
-                  <FilterChip
-                    key={String(key)}
-                    active={activeCountry === key}
-                    onClick={() => {
-                      setActiveCountry(key);
-                      setActiveRegion("Toutes");
-                    }}
-                  >
-                    {label}
+            {activeCountry !== "Tous" && activeCountry !== null && (
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrer par région">
+                <span className="label mr-2 text-slate">Région</span>
+                {(["Toutes", ...regionsOfCountry(activeCountry)] as const).map((r) => (
+                  <FilterChip key={r} active={activeRegion === r} onClick={() => setActiveRegion(r)}>
+                    {r === "Toutes" ? r : regionLabel(r)}
                   </FilterChip>
                 ))}
               </div>
-              {activeCountry !== "Tous" && activeCountry !== null && (
-                <div className="flex items-center gap-1.5 flex-wrap" role="group" aria-label="Filtrer par région">
-                  <span className="text-xs text-slate font-medium mr-1">Région :</span>
-                  {(["Toutes", ...regionsOfCountry(activeCountry)] as const).map((r) => (
-                    <FilterChip key={r} active={activeRegion === r} onClick={() => setActiveRegion(r)}>
-                      {r === "Toutes" ? r : regionLabel(r)}
-                    </FilterChip>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Sort dropdown */}
-            <div className="relative">
-              <button
-                type="button"
-                aria-expanded={sortDropdownOpen}
-                onClick={() => setSortDropdownOpen((o) => !o)}
-                className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate bg-white border border-surface-border rounded-lg hover:border-wine/30 transition-colors"
-              >
-                <ArrowUpDown className="w-3.5 h-3.5" aria-hidden="true" />
-                Trier par : {sortOptions.find((o) => o.value === sortField)?.label}
-                <ChevronDown
-                  className={cn("w-3.5 h-3.5 transition-transform", sortDropdownOpen && "rotate-180")}
-                  aria-hidden="true"
-                />
-              </button>
-              {sortDropdownOpen && (
-                <div className="absolute right-0 top-full mt-1 w-48 bg-white border border-surface-border rounded-lg shadow-lg z-20 py-1">
-                  {sortOptions.map((opt) => (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => {
-                        handleSort(opt.value);
-                        setSortDropdownOpen(false);
-                      }}
-                      className={cn(
-                        "w-full text-left px-4 py-2 text-xs transition-colors",
-                        sortField === opt.value
-                          ? "bg-wine/5 text-wine font-semibold"
-                          : "text-charcoal hover:bg-surface-bg",
-                      )}
-                    >
-                      {opt.label}
-                      {sortField === opt.value && (
-                        <span className="ml-1 text-[10px]" aria-hidden="true">
-                          {sortDirection === "asc" ? "↑" : "↓"}
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Action buttons */}
-            <div className="flex items-center gap-2 lg:ml-auto">
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => setScanOpen(true)}
-                className="bg-wine hover:bg-wine-hover text-white rounded-lg text-xs font-medium px-4 shadow-sm"
-              >
-                <ScanLine className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
-                Scanner une étiquette
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void refresh()}
-                className="border-surface-border text-charcoal rounded-lg text-xs font-medium px-3"
-                aria-label="Actualiser ma cave"
-                title="Actualiser"
-              >
-                <RefreshCw className={cn("w-3.5 h-3.5", pending && "animate-spin")} aria-hidden="true" />
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => downloadCsv(filteredBottles)}
-                disabled={filteredBottles.length === 0}
-                className="border-surface-border text-charcoal rounded-lg text-xs font-medium px-4"
-              >
-                <Download className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
-                Exporter CSV
-              </Button>
-            </div>
+            )}
           </div>
 
-          {/* Summary stats row */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-            {stats.map((s) => (
-              <Card key={s.label} className="p-4 border-surface-border bg-white flex flex-row items-center gap-3">
-                <div className={cn("w-9 h-9 rounded-lg flex items-center justify-center shrink-0", s.iconBg)}>
-                  <s.icon className={cn("w-4 h-4", s.iconColor)} aria-hidden="true" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[11px] text-slate leading-tight truncate">{s.label}</p>
-                  <p className="text-lg font-bold text-charcoal font-mono leading-tight mt-0.5">{s.value}</p>
-                </div>
-              </Card>
-            ))}
+          {/* Tri */}
+          <div className="relative">
+            <button
+              type="button"
+              aria-expanded={sortDropdownOpen}
+              onClick={() => setSortDropdownOpen((o) => !o)}
+              className="flex h-10 w-full items-center gap-2 rounded-md border border-line px-3 text-[13px] font-medium text-ink transition-colors duration-300 hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine lg:w-auto"
+            >
+              <ArrowUpDown className="h-3.5 w-3.5 text-slate" aria-hidden="true" />
+              Trier par : {sortOptions.find((o) => o.value === sortField)?.label}
+              <ChevronDown
+                className={cn("ml-auto h-3.5 w-3.5 text-slate transition-transform", sortDropdownOpen && "rotate-180")}
+                aria-hidden="true"
+              />
+            </button>
+            {sortDropdownOpen && (
+              <div className="absolute left-0 top-full z-20 mt-1 w-52 rounded-md border border-line bg-card p-1 shadow-[0_18px_40px_-12px_rgb(23_18_15/0.22)] lg:left-auto lg:right-0">
+                {sortOptions.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => {
+                      handleSort(opt.value);
+                      setSortDropdownOpen(false);
+                    }}
+                    className={cn(
+                      "w-full rounded-[4px] px-3 py-2 text-left text-[13px] transition-colors",
+                      sortField === opt.value ? "bg-wine/10 font-medium text-wine" : "text-ink hover:bg-paper-deep",
+                    )}
+                  >
+                    {opt.label}
+                    {sortField === opt.value && (
+                      <span className="ml-1 text-[10px]" aria-hidden="true">
+                        {sortDirection === "asc" ? "↑" : "↓"}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* Data table */}
-          <Card className="border-surface-border bg-white overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <caption className="sr-only">Bouteilles de ma cave</caption>
-                <thead>
-                  <tr className="border-b border-surface-border bg-surface-bg/60">
-                    <SortHeader field="nom" label="Vin" icon={Wine} sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
-                    <th scope="col" className="text-left px-4 py-3">
-                      <span className="flex items-center gap-1 text-xs text-slate font-medium uppercase tracking-wider">
-                        <MapPin className="w-3 h-3" aria-hidden="true" />
-                        Région
-                      </span>
-                    </th>
-                    <SortHeader field="millesime" label="Millésime" icon={Calendar} sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
-                    <th scope="col" className="text-center px-4 py-3">
-                      <span className="text-xs text-slate font-medium uppercase tracking-wider">
-                        <abbr title="Quantité" className="no-underline">
-                          Qté
-                        </abbr>
-                      </span>
-                    </th>
-                    <SortHeader field="valeur" label="Valeur déclarée" align="right" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
-                    <SortHeader field="confiance" label="Confiance" icon={Shield} sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
-                    <SortHeader field="liquidite" label="Liquidité" icon={Droplets} sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
-                    <SortHeader field="tendance" label="Tendance 12 mois" align="right" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
-                    <th scope="col" className="text-center px-4 py-3">
-                      <span className="text-xs text-slate font-medium uppercase tracking-wider">Actions</span>
-                    </th>
+          {/* Actions */}
+          <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
+            <Button type="button" variant="wine" onClick={() => setScanOpen(true)} className="w-full sm:w-auto">
+              <ScanLine className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+              Scanner une étiquette
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={() => void refresh()}
+              aria-label="Actualiser ma cave"
+              title="Actualiser"
+            >
+              <RefreshCw className={cn("h-4 w-4", pending && "animate-spin")} strokeWidth={1.5} aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => downloadCsv(filteredBottles)}
+              disabled={filteredBottles.length === 0}
+              className="flex-1 sm:flex-none"
+            >
+              <Download className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+              Exporter CSV
+            </Button>
+          </div>
+        </div>
+
+        {/* Registre */}
+        <Card className="gap-0 overflow-hidden p-0">
+          <div className="relative overflow-x-auto">
+            <table className="w-full min-w-[460px]">
+              <caption className="sr-only">Bouteilles de ma cave</caption>
+              <thead>
+                <tr className="border-b border-line bg-paper/60 [&>th:first-child]:pl-5 [&>th:last-child]:pr-5 md:[&>th:first-child]:pl-7 md:[&>th:last-child]:pr-7">
+                  <SortHeader field="nom" label="Vin" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
+                  <th scope="col" className="label hidden h-10 px-3 text-left font-normal text-slate md:table-cell">
+                    Région
+                  </th>
+                  <SortHeader field="millesime" label="Millésime" align="right" className="hidden sm:table-cell" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
+                  <th scope="col" className="label h-10 px-3 text-right font-normal text-slate">
+                    <abbr title="Quantité" className="no-underline">
+                      Qté
+                    </abbr>
+                  </th>
+                  <SortHeader field="valeur" label="Valeur déclarée" align="right" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
+                  <SortHeader field="confiance" label="Confiance" align="right" className="hidden lg:table-cell" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
+                  <SortHeader field="liquidite" label="Liquidité" align="right" className="hidden lg:table-cell" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
+                  <SortHeader field="tendance" label="Tendance 12 mois" align="right" className="hidden sm:table-cell" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} />
+                  <th scope="col" className="label h-10 px-3 text-right font-normal text-slate">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line/70">
+                {pending && (
+                  <tr>
+                    <td colSpan={9} className="py-16 text-center">
+                      <RefreshCw className="mx-auto mb-3 h-5 w-5 animate-spin text-slate/50" strokeWidth={1.5} aria-hidden="true" />
+                      <span className="label text-slate">Chargement de votre cave…</span>
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-surface-border">
-                  {pending && (
-                    <tr>
-                      <td colSpan={9} className="text-center py-16 text-sm text-slate">
-                        <RefreshCw className="w-6 h-6 mx-auto mb-3 text-surface-border animate-spin" aria-hidden="true" />
-                        Chargement de votre cave…
+                )}
+                {!pending && filteredBottles.length === 0 && (
+                  <tr>
+                    <td colSpan={9}>
+                      {bottles.length === 0 ? (
+                        <EmptyState
+                          icon={Wine}
+                          title={error ? "Votre cave n'a pas pu être chargée" : "Votre cave est vide"}
+                          description={
+                            error
+                              ? "Vos bouteilles s'afficheront ici dès que le service répondra à nouveau."
+                              : "Scannez une étiquette de vin ou de champagne : la bouteille est identifiée, puis valorisée sur les ventes de marché."
+                          }
+                          action={error ? undefined : { label: "Scanner une étiquette", onClick: () => setScanOpen(true) }}
+                        />
+                      ) : (
+                        <EmptyState
+                          title="Aucun vin ne correspond à votre recherche"
+                          description="Modifiez la recherche ou le filtre de région."
+                          action={{
+                            label: "Réinitialiser les filtres",
+                            onClick: () => {
+                              setSearch("");
+                              setActiveCountry("Tous");
+                              setActiveRegion("Toutes");
+                            },
+                          }}
+                        />
+                      )}
+                    </td>
+                  </tr>
+                )}
+                {!pending &&
+                  filteredBottles.map((bottle) => (
+                    <tr key={bottle.id} className="group transition-colors duration-300 hover:bg-paper">
+                      <td className={cn(cellClass, "min-w-[150px] py-3.5 lg:min-w-[260px]")}>
+                        <span className="block text-sm font-medium text-ink">{bottle.nom}</span>
+                        <span className="mt-0.5 block text-[13px] text-slate">
+                          {bottle.appellation}
+                          <span className="font-mono text-xs sm:hidden"> · {bottle.millesime}</span>
+                        </span>
                       </td>
-                    </tr>
-                  )}
-                  {!pending && filteredBottles.length === 0 && (
-                    <tr>
-                      <td colSpan={9}>
-                        {bottles.length === 0 ? (
-                          <EmptyState
-                            icon={Wine}
-                            title={error ? "Votre cave n'a pas pu être chargée" : "Votre cave est vide"}
-                            description={
-                              error
-                                ? "Vos bouteilles s'afficheront ici dès que le service répondra à nouveau."
-                                : "Scannez l'étiquette d'une bouteille de vin ou de champagne : elle sera identifiée et valorisée à partir des ventes de marché."
-                            }
-                            action={error ? undefined : { label: "Scanner une étiquette", onClick: () => setScanOpen(true) }}
+                      <td className={cn(cellClass, "hidden md:table-cell")}>
+                        <span className="inline-flex items-center gap-2 whitespace-nowrap text-[13px] text-ink">
+                          <span
+                            className="h-2 w-2 shrink-0 rounded-[2px]"
+                            style={{ backgroundColor: regionColor(bottle.region) }}
+                            aria-hidden="true"
                           />
+                          {regionLabel(bottle.region)}
+                        </span>
+                      </td>
+                      <td className={cn(cellClass, "hidden text-right font-mono text-[13px] tabular-nums text-ink sm:table-cell")}>{bottle.millesime}</td>
+                      <td className={cn(cellClass, "text-right text-sm tabular-nums text-ink")}>{bottle.quantite}</td>
+                      <td className={cn(cellClass, "text-right")}>
+                        <span className="whitespace-nowrap text-sm font-semibold tabular-nums text-ink">
+                          {bottle.valeurUnitaire > 0 ? formatEur(bottle.valeurUnitaire) : PLACEHOLDER}
+                        </span>
+                      </td>
+                      <td className={cn(cellClass, "hidden text-right lg:table-cell")}>
+                        <ScoreBar score={bottle.confiance} label="Confiance" />
+                      </td>
+                      <td className={cn(cellClass, "hidden text-right lg:table-cell")}>
+                        <ScoreBar score={bottle.liquidite} label="Liquidité" />
+                      </td>
+                      <td className={cn(cellClass, "hidden text-right sm:table-cell")}>
+                        {bottle.tendance12m !== 0 ? (
+                          <span
+                            className={cn(
+                              "inline-flex items-center justify-end gap-1 whitespace-nowrap text-[13px] font-medium tabular-nums",
+                              trendColor(bottle.tendance12m),
+                            )}
+                          >
+                            {bottle.tendance12m < 0 ? (
+                              <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />
+                            ) : (
+                              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                            {formatPct(bottle.tendance12m)}
+                          </span>
                         ) : (
-                          <EmptyState
-                            title="Aucun vin ne correspond à votre recherche"
-                            description="Modifiez la recherche ou le filtre de région."
-                            action={{
-                              label: "Réinitialiser les filtres",
-                              onClick: () => {
-                                setSearch("");
-                                setActiveCountry("Tous");
-                                setActiveRegion("Toutes");
-                              },
-                            }}
-                          />
+                          <span className="font-mono text-xs text-slate">{PLACEHOLDER}</span>
                         )}
                       </td>
-                    </tr>
-                  )}
-                  {!pending &&
-                    filteredBottles.map((bottle) => (
-                      <tr key={bottle.id} className="hover:bg-surface-bg/50 transition-colors group">
-                        <td className="px-4 py-3">
-                          <div>
-                            <span className="font-medium text-charcoal text-sm">{bottle.nom}</span>
-                            <p className="text-xs text-slate mt-0.5">{bottle.appellation}</p>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <Badge
-                            variant="outline"
-                            className="text-[11px] font-medium text-charcoal"
-                            style={regionBadgeStyle(bottle.region)}
+                      <td className={cellClass}>
+                        <div className="-mr-2 flex items-center justify-end">
+                          <Button asChild variant="ghost" size="icon" className="h-9 w-9 text-wine hover:bg-wine/10">
+                            <Link href={`/dashboard/bottle/${bottle.id}`} aria-label={`Voir la fiche de ${bottle.nom}`}>
+                              <Eye className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                            </Link>
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setEditing(bottle)}
+                            aria-label={`Modifier ${bottle.nom}`}
+                            className="h-9 w-9 text-slate hover:bg-paper-deep hover:text-ink"
                           >
-                            {regionLabel(bottle.region)}
-                          </Badge>
-                        </td>
-                        <td className="px-4 py-3">
-                          <span className="text-sm text-charcoal font-mono">{bottle.millesime}</span>
-                        </td>
-                        <td className="px-4 py-3 text-center">
-                          <span className="text-sm text-charcoal font-medium">{bottle.quantite}</span>
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <span className="text-sm font-bold text-charcoal font-mono">
-                            {bottle.valeurUnitaire > 0 ? formatEur(bottle.valeurUnitaire) : PLACEHOLDER}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <ScoreBar score={bottle.confiance} label="Confiance" />
-                        </td>
-                        <td className="px-4 py-3">
-                          <ScoreBar score={bottle.liquidite} label="Liquidité" />
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <div className="flex items-center justify-end gap-1">
-                            <TrendingUp className={cn("w-3.5 h-3.5", trendColor(bottle.tendance12m))} aria-hidden="true" />
-                            <span className={cn("text-sm font-semibold font-mono", trendColor(bottle.tendance12m))}>
-                              {bottle.tendance12m !== 0 ? formatPct(bottle.tendance12m) : PLACEHOLDER}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center justify-center gap-1">
-                            <Button
-                              asChild
-                              variant="ghost"
-                              size="sm"
-                              className="text-wine hover:text-wine-hover hover:bg-wine/5 opacity-60 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
-                            >
-                              <Link href={`/dashboard/bottle/${bottle.id}`} aria-label={`Voir la fiche de ${bottle.nom}`}>
-                                <Eye className="w-4 h-4" aria-hidden="true" />
-                              </Link>
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setEditing(bottle)}
-                              aria-label={`Modifier ${bottle.nom}`}
-                              className="text-slate hover:text-wine hover:bg-wine/5 opacity-60 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
-                            >
-                              <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => void handleDelete(bottle)}
-                              aria-label={`Supprimer ${bottle.nom} de ma cave`}
-                              className="text-slate hover:text-red-500 hover:bg-red-50 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
-            </div>
+                            <Pencil className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => void handleDelete(bottle)}
+                            aria-label={`Supprimer ${bottle.nom} de ma cave`}
+                            className="h-9 w-9 text-slate hover:bg-status-sell/10 hover:text-status-sell md:opacity-0 md:focus-visible:opacity-100 md:group-hover:opacity-100"
+                          >
+                            <Trash2 className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
 
-            {/* Table footer */}
-            <div className="flex items-center justify-between px-4 py-3 border-t border-surface-border bg-surface-bg/40">
-              <p className="text-xs text-slate">
-                {filteredBottles.length} vin{filteredBottles.length > 1 && "s"} affiché
-                {filteredBottles.length > 1 && "s"}
-                {filtersActive && " (filtre actif)"}
-              </p>
-              <p className="text-xs text-slate">
-                Valeur déclarée affichée :{" "}
-                <span className="font-semibold text-charcoal font-mono">
-                  {filteredBottles.length > 0
-                    ? formatEur(filteredBottles.reduce((sum, b) => sum + b.valeurUnitaire * b.quantite, 0))
-                    : PLACEHOLDER}
-                </span>
-              </p>
-            </div>
-          </Card>
-        </div>
+          {/* Pied de registre */}
+          <div className="label flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 border-t border-line bg-paper/60 px-5 py-3.5 text-slate md:px-7">
+            <p>
+              {filteredBottles.length} vin{filteredBottles.length > 1 && "s"} affiché
+              {filteredBottles.length > 1 && "s"}
+              {filtersActive && " (filtre actif)"}
+            </p>
+            <p>
+              Valeur déclarée affichée :{" "}
+              <span className="text-ink">
+                {filteredBottles.length > 0
+                  ? formatEur(filteredBottles.reduce((sum, b) => sum + b.valeurUnitaire * b.quantite, 0))
+                  : PLACEHOLDER}
+              </span>
+            </p>
+          </div>
+        </Card>
       </main>
 
       {scanOpen && <ScanBottleDialog onClose={() => setScanOpen(false)} onBottleAdded={handleBottleAdded} />}

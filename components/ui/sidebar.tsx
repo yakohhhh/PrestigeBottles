@@ -2,17 +2,22 @@
 
 import { cn } from "@/lib/utils";
 import Link, { LinkProps } from "next/link";
-import React, { useState, createContext, useContext } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import React, { useState, createContext, useContext, useEffect } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Menu, X } from "lucide-react";
+// Même contexte que `usePathname()` ; lu directement pour rester `null` hors routeur (tests, Storybook).
+import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 
 interface Links {
   label: string;
   href: string;
   icon: React.JSX.Element | React.ReactNode;
+  /** Préfixes supplémentaires qui marquent l'entrée comme active (ex. fiche bouteille → « Ma cave »). */
+  alsoActiveFor?: string[];
 }
 
 interface SidebarContextProps {
+  /** Ouverture du volet mobile. La barre de bureau est toujours dépliée. */
   open: boolean;
   setOpen: React.Dispatch<React.SetStateAction<boolean>>;
   animate: boolean;
@@ -85,18 +90,12 @@ export const DesktopSidebar = ({
   children,
   ...props
 }: React.ComponentProps<typeof motion.div>) => {
-  const { open, setOpen, animate } = useSidebar();
   return (
     <motion.div
       className={cn(
-        "h-full px-4 py-4 hidden md:flex md:flex-col bg-neutral-100 dark:bg-neutral-800 w-[300px] flex-shrink-0",
+        "hidden h-full w-[248px] flex-shrink-0 border-r border-sidebar-border bg-night px-4 pb-5 pt-7 text-paper md:flex md:flex-col",
         className
       )}
-      animate={{
-        width: animate ? (open ? "300px" : "60px") : "300px",
-      }}
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
       {...props}
     >
       {children}
@@ -110,41 +109,63 @@ export const MobileSidebar = ({
   ...props
 }: React.ComponentProps<"div">) => {
   const { open, setOpen } = useSidebar();
+  const reduceMotion = useReducedMotion();
+  const pathname = useContext(PathnameContext);
+
+  // Le volet se referme à chaque navigation et sur Échap.
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname, setOpen]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, setOpen]);
+
   return (
     <>
       <div
-        className={cn(
-          "h-10 px-4 py-4 flex flex-row md:hidden items-center justify-between bg-neutral-100 dark:bg-neutral-800 w-full"
-        )}
+        className="flex h-14 w-full flex-shrink-0 flex-row items-center justify-between border-b border-sidebar-border bg-night px-5 text-paper md:hidden"
         {...props}
       >
-        <div className="flex justify-end z-20 w-full">
-          <Menu
-            className="text-neutral-800 dark:text-neutral-200 cursor-pointer"
-            onClick={() => setOpen(!open)}
-          />
-        </div>
+        <Link
+          href="/"
+          className="font-display text-[19px] leading-none tracking-[-0.02em] text-paper"
+        >
+          Prestige Bottles
+        </Link>
+        <button
+          type="button"
+          aria-label={open ? "Fermer le menu" : "Ouvrir le menu"}
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className="-mr-2 flex h-10 w-10 items-center justify-center rounded-md text-paper/80 transition-colors hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+        >
+          <Menu className="h-5 w-5" strokeWidth={1.5} />
+        </button>
         <AnimatePresence>
           {open && (
             <motion.div
-              initial={{ x: "-100%", opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              exit={{ x: "-100%", opacity: 0 }}
-              transition={{
-                duration: 0.3,
-                ease: "easeInOut",
-              }}
+              initial={reduceMotion ? { opacity: 0 } : { y: "-4%", opacity: 0 }}
+              animate={reduceMotion ? { opacity: 1 } : { y: 0, opacity: 1 }}
+              exit={reduceMotion ? { opacity: 0 } : { y: "-4%", opacity: 0 }}
+              transition={{ duration: 0.35, ease: [0.76, 0, 0.24, 1] }}
               className={cn(
-                "fixed h-full w-full inset-0 bg-white dark:bg-neutral-900 p-10 z-[100] flex flex-col justify-between",
+                "fixed inset-0 z-[100] flex h-full w-full flex-col justify-between overflow-y-auto bg-night px-5 pb-8 pt-4 text-paper",
                 className
               )}
             >
-              <div
-                className="absolute right-10 top-10 z-50 text-neutral-800 dark:text-neutral-200 cursor-pointer"
-                onClick={() => setOpen(!open)}
+              <button
+                type="button"
+                aria-label="Fermer le menu"
+                onClick={() => setOpen(false)}
+                className="absolute right-3 top-2 z-50 flex h-10 w-10 items-center justify-center rounded-md text-paper/80 transition-colors hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
               >
-                <X />
-              </div>
+                <X className="h-5 w-5" strokeWidth={1.5} />
+              </button>
               {children}
             </motion.div>
           )}
@@ -153,6 +174,15 @@ export const MobileSidebar = ({
     </>
   );
 };
+
+function isActivePath(pathname: string | null, link: Links): boolean {
+  if (!pathname) return false;
+  if (pathname === link.href) return true;
+  // Les racines de section (« /dashboard », « /admin ») ne s'activent que sur leur propre page.
+  const isSectionRoot = link.href.split("/").filter(Boolean).length < 2;
+  if (!isSectionRoot && pathname.startsWith(`${link.href}/`)) return true;
+  return (link.alsoActiveFor ?? []).some((prefix) => pathname.startsWith(prefix));
+}
 
 export const SidebarLink = ({
   link,
@@ -163,26 +193,26 @@ export const SidebarLink = ({
   className?: string;
   props?: LinkProps;
 }) => {
-  const { open, animate } = useSidebar();
+  const pathname = useContext(PathnameContext);
+  const active = isActivePath(pathname, link);
   return (
     <Link
       href={link.href}
+      aria-current={active ? "page" : undefined}
       className={cn(
-        "flex items-center justify-start gap-2 group/sidebar py-2",
+        "group/sidebar relative flex h-10 items-center justify-start gap-3 rounded-md px-3 text-sm transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+        // Les icônes passées par les appelants portent parfois leur propre couleur : on l'aligne sur le lien.
+        "[&_svg]:h-[18px] [&_svg]:w-[18px] [&_svg]:shrink-0 [&_svg]:!text-current",
+        active
+          ? "bg-sidebar-accent text-paper before:absolute before:inset-y-2 before:left-0 before:w-px before:bg-gold [&_svg]:!text-gold"
+          : "text-paper/60 hover:bg-sidebar-accent/60 hover:text-paper",
         className
       )}
       {...props}
     >
       {link.icon}
-      <motion.span
-        animate={{
-          display: animate ? (open ? "inline-block" : "none") : "inline-block",
-          opacity: animate ? (open ? 1 : 0) : 1,
-        }}
-        className="text-neutral-700 dark:text-neutral-200 text-sm group-hover/sidebar:translate-x-1 transition duration-150 whitespace-pre inline-block !p-0 !m-0"
-      >
-        {link.label}
-      </motion.span>
+      <span className="truncate">{link.label}</span>
     </Link>
   );
 };

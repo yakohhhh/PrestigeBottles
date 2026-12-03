@@ -5,21 +5,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
-  TrendingUp,
-  TrendingDown,
+  ArrowDownRight,
+  ArrowUpRight,
   Wine,
   FileDown,
   Search,
   Bell,
-  Eye,
-  Shield,
-  Droplets,
   AlertTriangle,
-  Lock,
   Plus,
   Sparkles,
-  Info,
-  LineChart,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,7 +31,6 @@ import {
   PieChart,
   Pie,
   Cell,
-  Legend,
 } from "recharts";
 import { useAlerts, useCellar, useLiveQuery, usePortfolioAnalytics } from "@/lib/realtime";
 import type { AlertSeverity, Bottle, CellarAlert } from "@/lib/api";
@@ -96,19 +89,19 @@ function initials(user: SessionUser): string {
 function ScoreBar({ score, label }: { score: number | null | undefined; label: string }) {
   if (typeof score !== "number" || !Number.isFinite(score) || score <= 0) {
     return (
-      <span className="text-xs font-mono text-slate" aria-label={`${label} : non renseigné`}>
+      <span className="font-mono text-xs text-slate" aria-label={`${label} : non renseigné`}>
         {PLACEHOLDER}
       </span>
     );
   }
   const clamped = Math.max(0, Math.min(100, Math.round(score)));
   const color =
-    clamped >= 90 ? "bg-green-500" : clamped >= 80 ? "bg-gold" : clamped >= 70 ? "bg-amber-500" : "bg-red-500";
+    clamped >= 90 ? "bg-status-good" : clamped >= 80 ? "bg-gold" : clamped >= 70 ? "bg-status-amber" : "bg-status-sell";
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center justify-end gap-2.5">
       <div
-        className="w-16 h-1.5 bg-surface-bg rounded-full overflow-hidden"
+        className="h-1 w-14 overflow-hidden rounded-full bg-paper-deep"
         role="meter"
         aria-label={label}
         aria-valuemin={0}
@@ -117,7 +110,7 @@ function ScoreBar({ score, label }: { score: number | null | undefined; label: s
       >
         <div className={cn("h-full rounded-full transition-all", color)} style={{ width: `${clamped}%` }} />
       </div>
-      <span className="text-xs font-mono font-medium text-charcoal">{clamped}/100</span>
+      <span className="w-12 text-right font-mono text-xs tabular-nums text-ink">{clamped}/100</span>
     </div>
   );
 }
@@ -131,76 +124,95 @@ function HistoryTooltip({
 }) {
   if (active && payload && payload.length) {
     return (
-      <div className="bg-white border border-surface-border rounded-lg p-3 shadow-lg">
-        <p className="text-xs text-slate mb-1">{formatDate(payload[0].payload.date)}</p>
-        <p className="text-sm font-bold text-charcoal font-mono">{formatEur(payload[0].value)}</p>
+      <div className="rounded-md border border-line bg-card px-3 py-2.5 shadow-[0_18px_40px_-12px_rgb(23_18_15/0.22)]">
+        <p className="label mb-1.5 text-slate">{formatDate(payload[0].payload.date)}</p>
+        <p className="text-sm font-semibold tabular-nums text-ink">{formatEur(payload[0].value)}</p>
       </div>
     );
   }
   return null;
 }
 
+/** En-tête de panneau : titre, sous-titre en étiquette, contrôle à droite. */
+function PanelHeader({
+  title,
+  note,
+  noteTitle,
+  children,
+}: {
+  title: string;
+  note?: React.ReactNode;
+  /** Explication complète, en infobulle. */
+  noteTitle?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="mb-6 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+      <div className="min-w-0">
+        <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">{title}</h2>
+        {note && (
+          <p className="label mt-1.5 text-slate" title={noteTitle}>
+            {note}
+          </p>
+        )}
+      </div>
+      {children}
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ */
-/*  KPI CARD                                                           */
+/*  KPI                                                                */
 /* ------------------------------------------------------------------ */
 
-interface KpiCardProps {
+interface KpiTileProps {
   label: string;
   value: string;
   /** Une ou plusieurs lignes d'explication sous la valeur. */
   hint?: string | string[];
-  trend?: { value: number | null; label: string };
-  icon: React.ReactNode;
-  mono?: boolean;
   busy?: boolean;
 }
 
-function KpiCard({ label, value, hint, trend, icon, mono = true, busy = false }: KpiCardProps) {
-  const trendValue = trend?.value ?? null;
-  const positive = trendValue !== null && trendValue > 0;
-  const negative = trendValue !== null && trendValue < 0;
-  const TrendIcon = negative ? TrendingDown : TrendingUp;
+/** Tuile secondaire : étiquette, valeur, note. Séparée par des filets, sans boîte. */
+function KpiTile({ label, value, hint, busy = false }: KpiTileProps) {
   return (
-    <Card className="p-5 border-surface-border bg-white hover:shadow-md transition-shadow" aria-busy={busy}>
-      <div className="flex items-start justify-between mb-3">
-        <p className="text-xs text-slate uppercase tracking-wider font-medium">{label}</p>
-        <div
-          className="w-8 h-8 rounded-lg bg-surface-bg border border-surface-border flex items-center justify-center"
-          aria-hidden="true"
-        >
-          {icon}
-        </div>
-      </div>
-      <p className={cn("text-3xl font-bold text-charcoal", mono && "font-mono", busy && "text-slate/60")}>{value}</p>
-      {trend && (
-        <div className="flex items-center gap-1.5 mt-2">
-          {trendValue !== null && (
-            <TrendIcon
-              className={cn("w-3.5 h-3.5", positive ? "text-green-600" : negative ? "text-red-600" : "text-slate")}
-              aria-hidden="true"
-            />
-          )}
-          <span
-            className={cn(
-              "text-sm font-medium",
-              positive ? "text-green-600" : negative ? "text-red-600" : "text-slate",
-            )}
-          >
-            {formatPct(trendValue)}
-          </span>
-          <span className="text-xs text-slate">{trend.label}</span>
-        </div>
-      )}
+    <div className="flex flex-col gap-2 py-5 first:pt-0 last:pb-0 sm:py-0" aria-busy={busy}>
+      <p className="label text-slate">{label}</p>
+      <p className={cn("text-[28px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-ink", busy && "text-slate/60")}>
+        {value}
+      </p>
       {hint && (
-        <div className="mt-2 space-y-0.5">
+        <div className="space-y-0.5">
           {(Array.isArray(hint) ? hint : [hint]).map((line) => (
-            <p key={line} className="text-xs text-slate">
+            <p key={line} className="text-[13px] leading-snug text-slate">
               {line}
             </p>
           ))}
         </div>
       )}
-    </Card>
+    </div>
+  );
+}
+
+/** Variation : sa couleur sur une teinte à 10 % d'elle-même. */
+function TrendPill({ value }: { value: number | null }) {
+  const positive = value !== null && value > 0;
+  const negative = value !== null && value < 0;
+  const Icon = negative ? ArrowDownRight : ArrowUpRight;
+  return (
+    <span
+      className={cn(
+        "inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-xs font-medium tabular-nums",
+        positive
+          ? "bg-status-good/10 text-status-good"
+          : negative
+            ? "bg-status-sell/10 text-status-sell"
+            : "bg-status-stable/10 text-slate",
+      )}
+    >
+      {value !== null && <Icon className="h-3.5 w-3.5" aria-hidden="true" />}
+      {formatPct(value)}
+    </span>
   );
 }
 
@@ -210,21 +222,11 @@ function KpiCard({ label, value, hint, trend, icon, mono = true, busy = false }:
 
 const SEVERITY_ORDER: Record<AlertSeverity, number> = { critique: 0, attention: 1, opportunite: 2, info: 3 };
 
-const SEVERITY_STYLES: Record<AlertSeverity, { label: string; bubble: string; icon: string; badge: string }> = {
-  critique: { label: "Critique", bubble: "bg-red-50", icon: "text-red-600", badge: "bg-red-50 text-red-700 border-red-200" },
-  attention: {
-    label: "Attention",
-    bubble: "bg-amber-50",
-    icon: "text-amber-600",
-    badge: "bg-amber-50 text-amber-700 border-amber-200",
-  },
-  opportunite: {
-    label: "Opportunité",
-    bubble: "bg-green-50",
-    icon: "text-green-600",
-    badge: "bg-green-50 text-green-700 border-green-200",
-  },
-  info: { label: "Info", bubble: "bg-blue-50", icon: "text-blue-600", badge: "bg-blue-50 text-blue-700 border-blue-200" },
+const SEVERITY_STYLES: Record<AlertSeverity, { label: string; icon: string; badge: string }> = {
+  critique: { label: "Critique", icon: "text-status-sell", badge: "bg-status-sell/10 text-status-sell" },
+  attention: { label: "Attention", icon: "text-status-amber", badge: "bg-status-amber/10 text-status-amber" },
+  opportunite: { label: "Opportunité", icon: "text-status-good", badge: "bg-status-good/10 text-status-good" },
+  info: { label: "Info", icon: "text-slate", badge: "bg-status-stable/10 text-slate" },
 };
 
 type ActivityItem =
@@ -358,128 +360,120 @@ export default function Dashboard() {
 
   const loadingCellar = cellar.loading && bottles === null;
 
+  const analyticsBusy = loadingCellar || (hasBottles && analytics.loading);
+  const marketTrend =
+    roi && roi.latentGainPct !== null
+      ? {
+          value: roi.latentGainPct,
+          label:
+            coverage && (coverage.bottlesWithoutMarketValue > 0 || coverage.bottlesToConfirm > 0)
+              ? "plus-value latente (bouteilles cotées)"
+              : "plus-value latente",
+        }
+      : undefined;
+  const axisTick = { fontSize: 11, fill: "var(--muted-foreground)", fontFamily: "var(--font-mono)" };
+
   return (
-    <div className="flex flex-col overflow-hidden h-full">
-      {/* ── Header ─────────────────────────────────────────────────── */}
-      <header className="bg-white border-b border-surface-border px-6 py-3">
-        <div className="flex items-center justify-between max-w-7xl mx-auto gap-4">
-          {/* Left -- search */}
-          <form role="search" onSubmit={handleSearch} className="relative hidden sm:block">
-            <label htmlFor="dashboard-search" className="sr-only">
-              Rechercher une bouteille dans ma cave
-            </label>
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate" aria-hidden="true" />
-            <Input
-              id="dashboard-search"
-              type="search"
-              name="q"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Rechercher dans ma cave…"
-              className="pl-10 w-72 border-surface-border bg-surface-bg/50 focus:bg-white transition-colors"
-            />
-          </form>
+    <div className="flex flex-col">
+      {/* ── Barre d'outils ─────────────────────────────────────────── */}
+      <header className="flex items-center justify-between gap-2 sm:gap-4">
+        <form role="search" onSubmit={handleSearch} className="relative min-w-0 flex-1 sm:w-80 sm:flex-none">
+          <label htmlFor="dashboard-search" className="sr-only">
+            Rechercher une bouteille dans ma cave
+          </label>
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate" aria-hidden="true" />
+          <Input
+            id="dashboard-search"
+            type="search"
+            name="q"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Rechercher dans ma cave…"
+            className="pl-10"
+          />
+        </form>
 
-          {/* Right -- actions */}
-          <div className="flex items-center gap-3 ml-auto">
-            <RealtimeIndicator status={cellar.status} updatedAt={cellar.updatedAt} className="hidden md:inline-flex" />
+        <div className="flex shrink-0 items-center gap-1 sm:ml-auto sm:gap-2">
+          <RealtimeIndicator status={cellar.status} updatedAt={cellar.updatedAt} className="mr-2 hidden md:inline-flex" />
 
-            <Button
-              asChild
-              size="sm"
-              className="bg-wine hover:bg-wine-hover text-white rounded-full text-xs font-medium px-4 shadow-sm"
+          <Button asChild variant="ghost" size="icon" className="relative">
+            <a
+              href="#activite"
+              aria-label={alertCount === 0 ? "Aucune alerte" : `${alertCount} alerte${alertCount > 1 ? "s" : ""}`}
             >
-              <Link href="/dashboard/reports">
-                <FileDown className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
-                Exporter PDF
+              <Bell className="h-[18px] w-[18px] text-ink" strokeWidth={1.5} aria-hidden="true" />
+              {alertCount > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute right-0.5 top-0.5 h-4 min-w-4 rounded-full bg-wine px-1 text-center text-[10px] font-semibold leading-4 text-paper-hi"
+                >
+                  {alertCount > 99 ? "99+" : alertCount}
+                </span>
+              )}
+            </a>
+          </Button>
+
+          <Button asChild variant="outline" className="px-3 sm:px-4">
+            <Link href="/dashboard/reports">
+              <FileDown className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+              <span className="sr-only sm:not-sr-only">Exporter PDF</span>
+            </Link>
+          </Button>
+
+          {user ? (
+            <Button asChild variant="ghost" className="hidden items-center gap-2 px-2 sm:flex">
+              <Link href="/dashboard/profil" aria-label={`Mon profil : ${user.name || user.email}`}>
+                <Avatar className="h-8 w-8">
+                  <AvatarFallback className="bg-ink text-xs font-medium text-paper-hi">{initials(user)}</AvatarFallback>
+                </Avatar>
+                <span className="max-w-40 truncate text-sm font-medium text-ink">{user.name || user.email}</span>
               </Link>
             </Button>
-
-            {/* Alerts */}
-            <Button asChild variant="ghost" size="icon" className="relative">
-              <a
-                href="#activite"
-                aria-label={
-                  alertCount === 0 ? "Aucune alerte" : `${alertCount} alerte${alertCount > 1 ? "s" : ""}`
-                }
-              >
-                <Bell size={18} className="text-slate" aria-hidden="true" />
-                {alertCount > 0 && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-wine text-white text-[10px] font-semibold leading-4 text-center"
-                  >
-                    {alertCount > 99 ? "99+" : alertCount}
-                  </span>
-                )}
-              </a>
-            </Button>
-
-            {/* User */}
-            {user ? (
-              <Button asChild variant="ghost" className="hidden sm:flex items-center gap-2">
-                <Link href="/dashboard/profil" aria-label={`Mon profil : ${user.name || user.email}`}>
-                  <Avatar className="w-8 h-8">
-                    <AvatarFallback className="bg-wine text-white text-xs font-semibold">{initials(user)}</AvatarFallback>
-                  </Avatar>
-                  <span className="text-sm font-medium text-charcoal max-w-40 truncate">{user.name || user.email}</span>
-                </Link>
+          ) : (
+            !session.loading && (
+              <Button asChild variant="ghost" className="hidden sm:flex">
+                <Link href="/login">Se connecter</Link>
               </Button>
-            ) : (
-              !session.loading && (
-                <Button asChild variant="ghost" className="hidden sm:flex text-sm text-charcoal">
-                  <Link href="/login">Se connecter</Link>
-                </Button>
-              )
-            )}
-          </div>
+            )
+          )}
         </div>
       </header>
 
-      {/* ── Main content ───────────────────────────────────────────── */}
-      <main className="flex-1 overflow-y-auto p-6 bg-surface-bg">
-        <div className="max-w-7xl mx-auto space-y-6">
-          {/* Title */}
-          <div>
-            <h1 className="text-2xl font-bold text-charcoal tracking-tight">Tableau de bord</h1>
-            <p className="text-slate text-sm mt-1">Vue d&apos;ensemble de la valorisation de votre cave</p>
+      <main className="mt-10 space-y-10 md:mt-14 md:space-y-12">
+        {/* ── Titre + chiffre clé ──────────────────────────────────── */}
+        <section className="grid grid-cols-1 gap-x-12 gap-y-10 border-b border-line pb-10 lg:grid-cols-12 md:pb-12">
+          <div className="lg:col-span-7" aria-busy={analyticsBusy}>
+            <p className="label text-slate">Vue d&apos;ensemble</p>
+            <h1 className="display mt-3 text-[clamp(2rem,1.4rem+1.6vw,3rem)] text-ink">Tableau de bord</h1>
+
+            <p className="label mt-10 text-slate md:mt-14">Valeur de marché estimée</p>
+            <p
+              className={cn(
+                "figure mt-3 text-[clamp(3.25rem,1.6rem+6.4vw,7.25rem)] font-normal text-ink",
+                analyticsBusy && "text-slate/60",
+              )}
+            >
+              {roi ? formatEur(roi.marketValueEur) : PLACEHOLDER}
+            </p>
+            {marketTrend && (
+              <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                <TrendPill value={marketTrend.value} />
+                <span className="label text-slate">{marketTrend.label}</span>
+              </div>
+            )}
+            {marketValueHints.length > 0 && (
+              <ul className="mt-5 space-y-1 border-l border-line pl-4">
+                {marketValueHints.map((line) => (
+                  <li key={line} className="text-[13px] leading-snug text-slate">
+                    {line}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
-          {cellar.error && <DataNotice kind="error" onRetry={() => void cellar.refresh()} />}
-
-          {isEmpty && (
-            <Card className="border-surface-border bg-white">
-              <EmptyState
-                icon={Wine}
-                title="Votre cave est vide"
-                description="Ajoutez vos premières bouteilles (scan d'étiquette ou saisie) : valeur, scores et historique s'afficheront ici à partir de vos données."
-                action={{ label: "Ajouter une bouteille", href: "/dashboard/cave" }}
-                compact
-              />
-            </Card>
-          )}
-
-          {/* ── KPI Row ──────────────────────────────────────────── */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <KpiCard
-              label="Valeur de marché estimée"
-              value={roi ? formatEur(roi.marketValueEur) : PLACEHOLDER}
-              trend={
-                roi && roi.latentGainPct !== null
-                  ? {
-                      value: roi.latentGainPct,
-                      label:
-                        coverage && (coverage.bottlesWithoutMarketValue > 0 || coverage.bottlesToConfirm > 0)
-                          ? "plus-value latente (bouteilles cotées)"
-                          : "plus-value latente",
-                    }
-                  : undefined
-              }
-              hint={marketValueHints.length > 0 ? marketValueHints : undefined}
-              icon={<TrendingUp className="w-4 h-4 text-wine" />}
-              busy={loadingCellar || (hasBottles && analytics.loading)}
-            />
-            <KpiCard
+          <div className="flex flex-col justify-end divide-y divide-line sm:grid sm:grid-cols-3 sm:gap-x-8 sm:divide-y-0 lg:col-span-5 lg:flex lg:flex-col lg:gap-0 lg:divide-y lg:border-l lg:border-line lg:pl-12 [&>div]:lg:py-6">
+            <KpiTile
               label="Bouteilles"
               value={hasBottles && totals ? formatNumber(totals.bottles) : PLACEHOLDER}
               hint={
@@ -487,424 +481,411 @@ export default function Dashboard() {
                   ? `${formatNumber(totals.references)} référence${totals.references > 1 ? "s" : ""}`
                   : undefined
               }
-              icon={<Wine className="w-4 h-4 text-wine" />}
               busy={loadingCellar}
             />
-            <KpiCard
+            <KpiTile
               label="Confiance des cotes"
               value={portfolio ? formatScore(portfolio.confidence.averageScore) : PLACEHOLDER}
               hint={confidenceHint}
-              icon={<Shield className="w-4 h-4 text-gold" />}
-              busy={loadingCellar || (hasBottles && analytics.loading)}
+              busy={analyticsBusy}
             />
-            <KpiCard
-              label="Liquidité"
-              value={formatScore(liquidityScore)}
-              hint={liquidityHint}
-              icon={<Droplets className="w-4 h-4 text-gold" />}
-              busy={loadingCellar || (hasBottles && analytics.loading)}
-            />
+            <KpiTile label="Liquidité" value={formatScore(liquidityScore)} hint={liquidityHint} busy={analyticsBusy} />
           </div>
+        </section>
 
-          {hasBottles && analytics.error && (
-            <DataNotice
-              kind="error"
-              title="Analyse de marché indisponible"
-              description="La valeur de marché et la plus-value latente ne peuvent pas être calculées pour le moment."
-              onRetry={() => void analytics.refresh()}
+        {cellar.error && <DataNotice kind="error" onRetry={() => void cellar.refresh()} />}
+
+        {isEmpty && (
+          <Card className="gap-0 py-0">
+            <EmptyState
+              icon={Wine}
+              title="Votre cave est vide"
+              description="Scannez ou saisissez vos premières bouteilles : valeur, scores et historique s'affichent ici."
+              action={{ label: "Ajouter une bouteille", href: "/dashboard/cave" }}
+              compact
             />
-          )}
-
-          {/* ── Valuation Chart (full width) ─────────────────────── */}
-          <Card className="p-6 border-surface-border bg-white">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-3">
-              <div>
-                <h2 className="text-sm font-semibold text-charcoal">Évolution de la valorisation</h2>
-                <p className="text-xs text-slate mt-0.5">
-                  Somme des cotes de marché enregistrées (ventes comparables), aux quantités actuelles
-                  {history.totalCount > history.includedCount &&
-                    ` (${history.includedCount} références les plus valorisées sur ${history.totalCount})`}
-                </p>
-              </div>
-              <div
-                className="flex gap-1 bg-surface-bg rounded-lg p-0.5 border border-surface-border"
-                role="group"
-                aria-label="Période affichée"
-              >
-                {TIME_RANGES.map(({ key, label }) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setTimeRange(key)}
-                    aria-pressed={timeRange === key}
-                    className={cn(
-                      "px-3 py-1.5 text-xs font-medium rounded-md transition-all",
-                      timeRange === key ? "bg-wine text-white shadow-sm" : "text-slate hover:text-charcoal",
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {history.error && history.points.length === 0 ? (
-              <ChartPlaceholder
-                height={280}
-                title="Historique indisponible"
-                description="Les versions de valorisation n'ont pas pu être chargées."
-                action={{ label: "Réessayer", onClick: () => void history.refresh() }}
-              />
-            ) : isEmpty ? (
-              <ChartPlaceholder
-                height={280}
-                title="Aucune bouteille à valoriser"
-                description="La courbe se construira à partir des valorisations de vos bouteilles."
-                action={{ label: "Ajouter une bouteille", href: "/dashboard/cave" }}
-              />
-            ) : loadingCellar || history.loading ? (
-              <ChartPlaceholder height={280} title="Chargement de l'historique…" />
-            ) : history.points.length < 2 ? (
-              <ChartPlaceholder
-                height={280}
-                title="Historique en cours de constitution"
-                description="Un point est enregistré à chaque cote de marché établie sur des ventes comparables. La courbe apparaîtra dès que deux dates de cote seront disponibles."
-              />
-            ) : chartData.length < 2 ? (
-              <ChartPlaceholder
-                height={280}
-                title="Pas assez de points sur cette période"
-                description={`Votre historique débute le ${formatDate(history.points[0].date)}. Choisissez une période plus longue.`}
-              />
-            ) : (
-              <div role="img" aria-label={`Évolution de la valeur de la cave du ${formatDate(chartData[0].date)} au ${formatDate(chartData[chartData.length - 1].date)} : de ${formatEur(chartData[0].value)} à ${formatEur(chartData[chartData.length - 1].value)}`}>
-                <ResponsiveContainer width="100%" height={280}>
-                  <AreaChart data={chartData}>
-                    <defs>
-                      <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#7A1E2C" stopOpacity={0.2} />
-                        <stop offset="95%" stopColor="#7A1E2C" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E0DDD9" vertical={false} />
-                    <XAxis
-                      dataKey="date"
-                      tick={{ fontSize: 11, fill: "#6B7280" }}
-                      axisLine={false}
-                      tickLine={false}
-                      tickFormatter={tickFormatter}
-                      minTickGap={24}
-                    />
-                    <YAxis
-                      tick={{ fontSize: 11, fill: "#6B7280" }}
-                      axisLine={false}
-                      tickLine={false}
-                      tickFormatter={(v: number) => formatEurCompact(v)}
-                      width={56}
-                    />
-                    <Tooltip content={<HistoryTooltip />} />
-                    <Area
-                      type="monotone"
-                      dataKey="value"
-                      stroke="#7A1E2C"
-                      strokeWidth={2.5}
-                      fillOpacity={1}
-                      fill="url(#colorValue)"
-                      dot={chartData.length <= 12}
-                      activeDot={{ r: 5, fill: "#7A1E2C", stroke: "#fff", strokeWidth: 2 }}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            )}
           </Card>
+        )}
 
-          {/* ── Portfolio distribution + Activity feed ────────────── */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Pie chart -- 1/3 */}
-            <Card className="p-6 border-surface-border bg-white">
-              <h3 className="text-sm font-semibold text-charcoal mb-1">Répartition du portefeuille</h3>
-              <p className="text-xs text-slate mb-4">
-                Par région viticole,{" "}
-                {totals && totals.value > 0 ? "en part de la valeur déclarée" : "en part du nombre de bouteilles"}
-              </p>
-              {pieData.length > 0 ? (
+        {hasBottles && analytics.error && (
+          <DataNotice
+            kind="error"
+            title="Analyse de marché indisponible"
+            description="La valeur de marché et la plus-value latente ne peuvent pas être calculées pour le moment."
+            onRetry={() => void analytics.refresh()}
+          />
+        )}
+
+        {/* ── Courbe de valorisation ───────────────────────────────── */}
+        <Card className="gap-0 p-5 md:p-7">
+          <PanelHeader
+            title="Évolution de la valorisation"
+            note={
+              <>
+                Cotes de marché · quantités actuelles
+                {history.totalCount > history.includedCount &&
+                  ` · ${history.includedCount} références les plus valorisées sur ${history.totalCount}`}
+              </>
+            }
+            noteTitle="Somme des cotes de marché enregistrées (ventes comparables), aux quantités actuelles"
+          >
+            <div className="flex rounded-md border border-line p-0.5" role="group" aria-label="Période affichée">
+              {TIME_RANGES.map(({ key, label }) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setTimeRange(key)}
+                  aria-pressed={timeRange === key}
+                  className={cn(
+                    "h-8 rounded-[4px] px-3 text-xs font-medium transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine",
+                    timeRange === key ? "bg-wine text-paper-hi" : "text-slate hover:text-ink",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </PanelHeader>
+
+          {history.error && history.points.length === 0 ? (
+            <ChartPlaceholder
+              height={300}
+              title="Historique indisponible"
+              description="Les versions de valorisation n'ont pas pu être chargées."
+              action={{ label: "Réessayer", onClick: () => void history.refresh() }}
+            />
+          ) : isEmpty ? (
+            <ChartPlaceholder
+              height={300}
+              title="Aucune bouteille à valoriser"
+              description="La courbe se construit à partir des cotes de vos bouteilles."
+              action={{ label: "Ajouter une bouteille", href: "/dashboard/cave" }}
+            />
+          ) : loadingCellar || history.loading ? (
+            <ChartPlaceholder height={300} title="Chargement de l'historique…" />
+          ) : history.points.length < 2 ? (
+            <ChartPlaceholder
+              height={300}
+              title="Historique en cours de constitution"
+              description="La courbe apparaît dès que deux dates de cote sont disponibles."
+            />
+          ) : chartData.length < 2 ? (
+            <ChartPlaceholder
+              height={300}
+              title="Pas assez de points sur cette période"
+              description={`Votre historique débute le ${formatDate(history.points[0].date)}. Choisissez une période plus longue.`}
+            />
+          ) : (
+            <div role="img" aria-label={`Évolution de la valeur de la cave du ${formatDate(chartData[0].date)} au ${formatDate(chartData[chartData.length - 1].date)} : de ${formatEur(chartData[0].value)} à ${formatEur(chartData[chartData.length - 1].value)}`}>
+              <ResponsiveContainer width="100%" height={300}>
+                <AreaChart data={chartData} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.16} />
+                      <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid stroke="var(--border)" vertical={false} />
+                  <XAxis
+                    dataKey="date"
+                    tick={axisTick}
+                    axisLine={false}
+                    tickLine={false}
+                    tickFormatter={tickFormatter}
+                    minTickGap={24}
+                    tickMargin={10}
+                  />
+                  <YAxis
+                    tick={axisTick}
+                    axisLine={false}
+                    tickLine={false}
+                    tickFormatter={(v: number) => formatEurCompact(v)}
+                    width={56}
+                  />
+                  <Tooltip content={<HistoryTooltip />} cursor={{ stroke: "var(--foreground)", strokeWidth: 1, strokeDasharray: "2 3" }} />
+                  <Area
+                    type="monotone"
+                    dataKey="value"
+                    stroke="var(--chart-1)"
+                    strokeWidth={1.75}
+                    fillOpacity={1}
+                    fill="url(#colorValue)"
+                    dot={chartData.length <= 12 ? { r: 2.5, fill: "var(--card)", stroke: "var(--chart-1)", strokeWidth: 1.5 } : false}
+                    activeDot={{ r: 4, fill: "var(--chart-1)", stroke: "var(--card)", strokeWidth: 2 }}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </Card>
+
+        {/* ── Répartition + activité ───────────────────────────────── */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <Card className="gap-0 p-5 md:p-7 lg:col-span-5 lg:self-start">
+            <PanelHeader
+              title="Répartition du portefeuille"
+              note={
+                <>
+                  Par région ·{" "}
+                  {totals && totals.value > 0 ? "part de la valeur déclarée" : "part du nombre de bouteilles"}
+                </>
+              }
+            />
+            {pieData.length > 0 ? (
+              <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center lg:flex-col xl:flex-row">
                 <div
+                  className="w-full max-w-[200px] shrink-0"
                   role="img"
                   aria-label={`Répartition par région : ${pieData.map((d) => `${d.name} ${formatPct(d.value, { signed: false })}`).join(", ")}`}
                 >
-                  <ResponsiveContainer width="100%" height={260}>
+                  <ResponsiveContainer width="100%" height={200}>
                     <PieChart>
                       <Pie
                         data={pieData}
                         cx="50%"
                         cy="50%"
-                        innerRadius={55}
-                        outerRadius={85}
-                        paddingAngle={pieData.length > 1 ? 3 : 0}
+                        innerRadius={68}
+                        outerRadius={96}
+                        paddingAngle={pieData.length > 1 ? 1.5 : 0}
                         dataKey="value"
-                        strokeWidth={0}
+                        stroke="var(--card)"
+                        strokeWidth={pieData.length > 1 ? 2 : 0}
                       >
                         {pieData.map((entry) => (
                           <Cell key={entry.name} fill={entry.color} />
                         ))}
                       </Pie>
-                      <Legend
-                        verticalAlign="bottom"
-                        height={36}
-                        formatter={(value: string) => <span className="text-xs text-charcoal">{value}</span>}
-                      />
                       <Tooltip
                         formatter={(value) => [formatPct(Number(value), { signed: false }), "Part"]}
-                        contentStyle={{ borderRadius: "8px", border: "1px solid #E0DDD9", fontSize: "12px" }}
+                        contentStyle={{
+                          borderRadius: "6px",
+                          border: "1px solid var(--border)",
+                          background: "var(--card)",
+                          fontSize: "12px",
+                        }}
                       />
                     </PieChart>
                   </ResponsiveContainer>
                 </div>
-              ) : (
-                <ChartPlaceholder
-                  height={260}
-                  title={loadingCellar ? "Chargement…" : "Aucune répartition à afficher"}
-                  description={
-                    loadingCellar ? undefined : "La répartition par région apparaîtra dès l'ajout de bouteilles."
-                  }
-                />
-              )}
-            </Card>
-
-            {/* Activity feed -- 2/3 */}
-            <Card id="activite" className="p-6 border-surface-border bg-white lg:col-span-2 scroll-mt-6">
-              <div className="flex items-center justify-between mb-5 gap-3">
-                <div>
-                  <h3 className="text-sm font-semibold text-charcoal">Activité récente</h3>
-                  <p className="text-xs text-slate mt-0.5">Alertes de votre cave et derniers ajouts</p>
-                </div>
-                <RealtimeIndicator status={alerts.status} updatedAt={alerts.updatedAt} />
-              </div>
-
-              {alerts.error && (
-                <DataNotice
-                  kind="error"
-                  title="Alertes indisponibles"
-                  description="Les alertes de votre cave n'ont pas pu être chargées."
-                  onRetry={() => void alerts.refresh()}
-                  className="mb-3"
-                />
-              )}
-
-              {activity.length > 0 ? (
-                <ul className="space-y-2">
-                  {activity.map((item) => {
-                    if (item.kind === "alerte") {
-                      const style = SEVERITY_STYLES[item.alert.severity];
-                      return (
-                        <li key={item.id}>
-                          <Link
-                            href={`/dashboard/bottle/${item.alert.bottleId}`}
-                            className="flex items-center gap-3 p-3 rounded-xl hover:bg-surface-bg transition-colors"
-                          >
-                            <div
-                              className={cn("w-9 h-9 rounded-full flex items-center justify-center shrink-0", style.bubble)}
-                              aria-hidden="true"
-                            >
-                              <AlertTriangle className={cn("w-4 h-4", style.icon)} />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <p className="text-sm font-medium text-charcoal truncate">
-                                {item.alert.nom} {item.alert.millesime}
-                              </p>
-                              <p className="text-xs text-slate line-clamp-2">{item.alert.message}</p>
-                            </div>
-                            <div className="text-right shrink-0 space-y-1">
-                              <Badge className={cn("text-[10px]", style.badge)}>{style.label}</Badge>
-                              {item.time !== null && (
-                                <p className="text-xs text-slate">Analyse {formatRelativeTime(item.time, now)}</p>
-                              )}
-                            </div>
-                          </Link>
-                        </li>
-                      );
-                    }
-                    return (
-                      <li key={item.id}>
-                        <Link
-                          href={`/dashboard/bottle/${item.bottle.id}`}
-                          className="flex items-center gap-3 p-3 rounded-xl hover:bg-surface-bg transition-colors"
-                        >
-                          <div
-                            className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-wine/5"
-                            aria-hidden="true"
-                          >
-                            <Plus className="w-4 h-4 text-wine" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium text-charcoal truncate">
-                              {item.bottle.nom} {item.bottle.millesime}
-                            </p>
-                            <p className="text-xs text-slate">
-                              Ajoutée à la cave · {item.bottle.quantite} bouteille{item.bottle.quantite > 1 ? "s" : ""}
-                            </p>
-                          </div>
-                          <div className="text-right shrink-0">
-                            <p
-                              className="text-sm font-semibold font-mono text-charcoal"
-                              title="Valeur déclarée par bouteille"
-                            >
-                              {item.bottle.valeurUnitaire > 0 ? formatEur(item.bottle.valeurUnitaire) : PLACEHOLDER}
-                            </p>
-                            {item.time !== null && <p className="text-xs text-slate">{formatRelativeTime(item.time, now)}</p>}
-                          </div>
-                        </Link>
-                      </li>
-                    );
-                  })}
+                <ul className="w-full min-w-0 divide-y divide-line" aria-hidden="true">
+                  {pieData.map((entry) => (
+                    <li key={entry.name} className="flex items-center gap-3 py-2.5 text-sm">
+                      <span className="h-2 w-2 shrink-0 rounded-[2px]" style={{ backgroundColor: entry.color }} />
+                      <span className="min-w-0 flex-1 truncate text-ink">{entry.name}</span>
+                      <span className="font-mono text-xs tabular-nums text-slate">
+                        {formatPct(entry.value, { signed: false })}
+                      </span>
+                    </li>
+                  ))}
                 </ul>
-              ) : (
-                <EmptyState
-                  icon={Sparkles}
-                  title={loadingCellar || alerts.loading ? "Chargement de l'activité…" : "Aucune activité pour le moment"}
-                  description={
-                    loadingCellar || alerts.loading
-                      ? undefined
-                      : "Les alertes (apogée indicative, pic de valeur sur cote réelle, tendance) et vos ajouts récents apparaîtront ici."
-                  }
-                  action={isEmpty ? { label: "Ajouter une bouteille", href: "/dashboard/cave" } : undefined}
-                  compact
-                />
-              )}
-            </Card>
-          </div>
-
-          {/* ── Top 5 Bottles Table ───────────────────────────────── */}
-          <Card className="p-6 border-surface-border bg-white">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-3">
-              <div>
-                <h3 className="text-sm font-semibold text-charcoal">Top 5 bouteilles par valeur déclarée</h3>
-                <p className="text-xs text-slate mt-1">
-                  Classement par valeur unitaire déclarée (prix d&apos;achat ou estimation personnelle)
-                </p>
-              </div>
-              {hasBottles && (
-                <Link href="/dashboard/cave" className="text-xs font-medium text-wine hover:text-wine-hover">
-                  Voir toute la cave
-                </Link>
-              )}
-            </div>
-
-            {topBottles.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <caption className="sr-only">Les cinq bouteilles de votre cave à la plus forte valeur unitaire déclarée</caption>
-                  <thead>
-                    <tr className="border-b border-surface-border">
-                      <th scope="col" className="text-left p-3 text-xs text-slate font-medium uppercase tracking-wider">
-                        Vin
-                      </th>
-                      <th
-                        scope="col"
-                        className="text-left p-3 text-xs text-slate font-medium uppercase tracking-wider hidden sm:table-cell"
-                      >
-                        Appellation
-                      </th>
-                      <th scope="col" className="text-left p-3 text-xs text-slate font-medium uppercase tracking-wider">
-                        Millésime
-                      </th>
-                      <th scope="col" className="text-right p-3 text-xs text-slate font-medium uppercase tracking-wider">
-                        Valeur déclarée
-                      </th>
-                      <th
-                        scope="col"
-                        className="text-left p-3 text-xs text-slate font-medium uppercase tracking-wider hidden md:table-cell"
-                      >
-                        Confiance
-                      </th>
-                      <th
-                        scope="col"
-                        className="text-left p-3 text-xs text-slate font-medium uppercase tracking-wider hidden md:table-cell"
-                      >
-                        Liquidité
-                      </th>
-                      <th scope="col" className="text-center p-3 text-xs text-slate font-medium uppercase tracking-wider">
-                        Détail
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-surface-border">
-                    {topBottles.map((bottle) => (
-                      <tr key={bottle.id} className="hover:bg-surface-bg/50 transition-colors">
-                        <td className="p-3">
-                          <div className="flex items-center gap-2">
-                            <div
-                              className="w-7 h-7 rounded-lg bg-wine/5 flex items-center justify-center shrink-0"
-                              aria-hidden="true"
-                            >
-                              <Wine className="w-3.5 h-3.5 text-wine" />
-                            </div>
-                            <span className="font-medium text-charcoal text-sm">{bottle.nom}</span>
-                          </div>
-                        </td>
-                        <td className="p-3 text-sm text-slate hidden sm:table-cell">{bottle.appellation || PLACEHOLDER}</td>
-                        <td className="p-3 text-sm text-charcoal font-mono">{bottle.millesime || PLACEHOLDER}</td>
-                        <td className="p-3 text-right">
-                          <span className="text-sm font-bold text-charcoal font-mono">
-                            {bottle.valeurUnitaire > 0 ? formatEur(bottle.valeurUnitaire) : PLACEHOLDER}
-                          </span>
-                        </td>
-                        <td className="p-3 hidden md:table-cell">
-                          <ScoreBar score={bottle.confiance} label={`Confiance ${bottle.nom}`} />
-                        </td>
-                        <td className="p-3 hidden md:table-cell">
-                          <ScoreBar score={bottle.liquidite} label={`Liquidité ${bottle.nom}`} />
-                        </td>
-                        <td className="p-3 text-center">
-                          <Button
-                            asChild
-                            variant="ghost"
-                            size="sm"
-                            className="text-wine hover:text-wine-hover hover:bg-wine/5"
-                          >
-                            <Link href={`/dashboard/bottle/${bottle.id}`} aria-label={`Voir le détail de ${bottle.nom} ${bottle.millesime}`}>
-                              <Eye className="w-4 h-4" aria-hidden="true" />
-                            </Link>
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
               </div>
             ) : (
-              <EmptyState
-                icon={Wine}
-                title={loadingCellar ? "Chargement de la cave…" : "Aucune bouteille en cave"}
-                description={loadingCellar ? undefined : "Vos bouteilles les mieux valorisées s'afficheront ici."}
-                action={isEmpty ? { label: "Ajouter une bouteille", href: "/dashboard/cave" } : undefined}
-                compact
+              <ChartPlaceholder
+                height={220}
+                title={loadingCellar ? "Chargement…" : "Aucune répartition à afficher"}
+                description={loadingCellar ? undefined : "Visible dès l'ajout de bouteilles."}
               />
             )}
           </Card>
 
-          {/* ── Trust Badges ──────────────────────────────────────── */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-6 py-4">
-            <div className="flex items-center gap-2 text-slate">
-              <LineChart className="w-4 h-4" aria-hidden="true" />
-              <span className="text-xs font-medium">Cotes fondées sur des ventes conclues quand elles existent</span>
-            </div>
-            <div className="hidden sm:block w-px h-4 bg-surface-border" />
-            <div className="flex items-center gap-2 text-slate">
-              <Info className="w-4 h-4" aria-hidden="true" />
-              <span className="text-xs font-medium">
-                Données actualisées automatiquement
-                {cellar.updatedAt ? ` · ${formatRelativeTime(cellar.updatedAt, now)}` : ""}
-              </span>
-            </div>
-            <div className="hidden sm:block w-px h-4 bg-surface-border" />
-            <div className="flex items-center gap-2 text-slate">
-              <Lock className="w-4 h-4" aria-hidden="true" />
-              <span className="text-xs font-medium">Conforme RGPD</span>
-            </div>
-          </div>
+          <Card id="activite" className="scroll-mt-6 gap-0 p-5 md:p-7 lg:col-span-7">
+            <PanelHeader title="Activité récente" note="Alertes · derniers ajouts">
+              <RealtimeIndicator status={alerts.status} updatedAt={alerts.updatedAt} />
+            </PanelHeader>
+
+            {alerts.error && (
+              <DataNotice
+                kind="error"
+                title="Alertes indisponibles"
+                description="Les alertes de votre cave n'ont pas pu être chargées."
+                onRetry={() => void alerts.refresh()}
+                className="mb-3"
+              />
+            )}
+
+            {activity.length > 0 ? (
+              <ul className="-mx-2 divide-y divide-line/70">
+                {activity.map((item) => {
+                  if (item.kind === "alerte") {
+                    const style = SEVERITY_STYLES[item.alert.severity];
+                    return (
+                      <li key={item.id}>
+                        <Link
+                          href={`/dashboard/bottle/${item.alert.bottleId}`}
+                          className="flex items-start gap-3 rounded-md px-2 py-3.5 transition-colors duration-300 hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine"
+                        >
+                          <AlertTriangle
+                            className={cn("mt-0.5 h-4 w-4 shrink-0", style.icon)}
+                            strokeWidth={1.5}
+                            aria-hidden="true"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium text-ink">
+                              {item.alert.nom} {item.alert.millesime}
+                            </p>
+                            <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-slate">{item.alert.message}</p>
+                          </div>
+                          <div className="flex shrink-0 flex-col items-end gap-1.5">
+                            <Badge className={cn("border-transparent", style.badge)}>{style.label}</Badge>
+                            {item.time !== null && (
+                              <p className="label text-slate">Analyse {formatRelativeTime(item.time, now)}</p>
+                            )}
+                          </div>
+                        </Link>
+                      </li>
+                    );
+                  }
+                  return (
+                    <li key={item.id}>
+                      <Link
+                        href={`/dashboard/bottle/${item.bottle.id}`}
+                        className="flex items-start gap-3 rounded-md px-2 py-3.5 transition-colors duration-300 hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine"
+                      >
+                        <Plus className="mt-0.5 h-4 w-4 shrink-0 text-wine" strokeWidth={1.5} aria-hidden="true" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-ink">
+                            {item.bottle.nom} {item.bottle.millesime}
+                          </p>
+                          <p className="mt-0.5 text-[13px] leading-snug text-slate">
+                            Ajoutée à la cave · {item.bottle.quantite} bouteille{item.bottle.quantite > 1 ? "s" : ""}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 flex-col items-end gap-1.5">
+                          <p className="text-sm font-medium tabular-nums text-ink" title="Valeur déclarée par bouteille">
+                            {item.bottle.valeurUnitaire > 0 ? formatEur(item.bottle.valeurUnitaire) : PLACEHOLDER}
+                          </p>
+                          {item.time !== null && <p className="label text-slate">{formatRelativeTime(item.time, now)}</p>}
+                        </div>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <EmptyState
+                icon={Sparkles}
+                title={loadingCellar || alerts.loading ? "Chargement de l'activité…" : "Aucune activité pour le moment"}
+                description={loadingCellar || alerts.loading ? undefined : "Alertes et ajouts récents s'affichent ici."}
+                compact
+              />
+            )}
+          </Card>
         </div>
+
+        {/* ── Cinq premières bouteilles ────────────────────────────── */}
+        <Card className="gap-0 overflow-hidden p-0">
+          <div className="px-5 pt-5 md:px-7 md:pt-7">
+            <PanelHeader
+              title="Top 5 bouteilles par valeur déclarée"
+              note="Valeur unitaire déclarée"
+              noteTitle="Classement par valeur unitaire déclarée (prix d'achat ou estimation personnelle)"
+            >
+              {hasBottles && (
+                <Link
+                  href="/dashboard/cave"
+                  className="label inline-flex items-center gap-1.5 text-wine underline-offset-4 hover:underline"
+                >
+                  Voir toute la cave
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              )}
+            </PanelHeader>
+          </div>
+
+          {topBottles.length > 0 ? (
+            <div className="relative overflow-x-auto">
+              <table className="w-full">
+                <caption className="sr-only">Les cinq bouteilles de votre cave à la plus forte valeur unitaire déclarée</caption>
+                <thead>
+                  <tr className="border-y border-line bg-paper/60 text-slate [&>th]:h-10 [&>th]:px-3 [&>th]:font-normal [&>th:first-child]:pl-5 md:[&>th:first-child]:pl-7 [&>th:last-child]:pr-5 md:[&>th:last-child]:pr-7">
+                    <th scope="col" className="label text-left">
+                      Vin
+                    </th>
+                    <th scope="col" className="label hidden text-left sm:table-cell">
+                      Appellation
+                    </th>
+                    <th scope="col" className="label hidden text-right sm:table-cell">
+                      Millésime
+                    </th>
+                    <th scope="col" className="label text-right">
+                      Valeur déclarée
+                    </th>
+                    <th scope="col" className="label hidden text-right md:table-cell">
+                      Confiance
+                    </th>
+                    <th scope="col" className="label hidden text-right md:table-cell">
+                      Liquidité
+                    </th>
+                    <th scope="col" className="label text-right">
+                      Détail
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line/70">
+                  {topBottles.map((bottle, index) => (
+                    <tr
+                      key={bottle.id}
+                      className="h-[52px] transition-colors duration-300 hover:bg-paper [&>td]:px-3 [&>td:first-child]:pl-5 md:[&>td:first-child]:pl-7 [&>td:last-child]:pr-5 md:[&>td:last-child]:pr-7"
+                    >
+                      <td>
+                        <div className="flex items-center gap-3">
+                          <span className="w-4 font-mono text-[11px] tabular-nums text-slate" aria-hidden="true">
+                            {index + 1}
+                          </span>
+                          <span className="py-2 text-sm font-medium text-ink">
+                            {bottle.nom}
+                            {bottle.millesime && <span className="font-mono text-xs font-normal text-slate sm:hidden"> · {bottle.millesime}</span>}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="hidden text-sm text-slate sm:table-cell">{bottle.appellation || PLACEHOLDER}</td>
+                      <td className="hidden text-right font-mono text-[13px] tabular-nums text-ink sm:table-cell">{bottle.millesime || PLACEHOLDER}</td>
+                      <td className="text-right">
+                        <span className="whitespace-nowrap text-sm font-semibold tabular-nums text-ink">
+                          {bottle.valeurUnitaire > 0 ? formatEur(bottle.valeurUnitaire) : PLACEHOLDER}
+                        </span>
+                      </td>
+                      <td className="hidden text-right md:table-cell">
+                        <ScoreBar score={bottle.confiance} label={`Confiance ${bottle.nom}`} />
+                      </td>
+                      <td className="hidden text-right md:table-cell">
+                        <ScoreBar score={bottle.liquidite} label={`Liquidité ${bottle.nom}`} />
+                      </td>
+                      <td className="text-right">
+                        <Button asChild variant="ghost" size="icon" className="-mr-2 h-9 w-9 text-wine hover:bg-wine/10">
+                          <Link href={`/dashboard/bottle/${bottle.id}`} aria-label={`Voir le détail de ${bottle.nom} ${bottle.millesime}`}>
+                            <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                          </Link>
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="border-t border-line">
+              <EmptyState
+                icon={Wine}
+                title={loadingCellar ? "Chargement de la cave…" : "Aucune bouteille en cave"}
+                description={loadingCellar ? undefined : "Vos bouteilles les mieux valorisées s'affichent ici."}
+                compact
+              />
+            </div>
+          )}
+        </Card>
+
+        {/* ── Notes de bas de page ─────────────────────────────────── */}
+        <ul className="label flex flex-col gap-x-6 gap-y-2 text-slate sm:flex-row sm:flex-wrap sm:items-center">
+          <li>Cotes fondées sur des ventes conclues quand elles existent</li>
+          <li aria-hidden="true" className="hidden h-3 w-px bg-line sm:block" />
+          <li>
+            Données actualisées automatiquement
+            {cellar.updatedAt ? ` · ${formatRelativeTime(cellar.updatedAt, now)}` : ""}
+          </li>
+          <li aria-hidden="true" className="hidden h-3 w-px bg-line sm:block" />
+          <li>Conforme RGPD</li>
+        </ul>
       </main>
     </div>
   );
