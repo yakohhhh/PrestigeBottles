@@ -39,7 +39,8 @@ un vin du référentiel en est proche mais que le libellé est plus précis, `ra
 ## Client `http` (runner)
 
 ```js
-http.get(url, { accept })          // → { status, texte, url, enTetes } ; respecte robots.txt (refuse si interdit),
+http.get(url, { accept })          // → { status, texte, url, enTetes } ; respecte robots.txt (refuse si interdit,
+                                   //   ou hors créneau `Visit-time` : `ErreurHorsCreneau`, à ne pas intercepter, source ignorée),
                                    //   cadence ≥ 2 s par hôte, UA « PrestigeBottles-veille/1.0 (+https://github.com/yakohhhh/PrestigeBottles) »,
                                    //   2 nouvelles tentatives sur 429/5xx, aucun cookie, aucune connexion, jamais plus que ctx.maxRequetes.
 http.json(url)                     // → objet (Accept: application/json)

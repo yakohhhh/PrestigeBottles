@@ -60,6 +60,10 @@ export interface ValuationHistoryRepository {
   /** `null` si cette version existe déjà (enregistrement concurrent). */
   insert(version: ValuationVersion, ownerId: string): Promise<ValuationVersion | null>;
   confirm(bottleId: string, ownerId: string, version: number, at: string): Promise<void>;
+  /** Toutes les versions d'un compte, bouteilles confondues. */
+  listByOwner(ownerId: string): Promise<ValuationVersion[]>;
+  /** Mémoire seulement : en base, supprimer le compte efface l'historique en cascade (#262). */
+  forgetOwner?(ownerId: string): void;
 }
 
 export function createValuationHistoryRepository(): ValuationHistoryRepository {
@@ -91,6 +95,15 @@ export class InMemoryValuationHistoryRepository implements ValuationHistoryRepos
     const entry = this.history.get(bottleId);
     const target = entry?.ownerId === ownerId ? entry.versions.find((candidate) => candidate.version === version) : undefined;
     if (target) target.lastConfirmedAt = at;
+  }
+
+  async listByOwner(ownerId: string): Promise<ValuationVersion[]> {
+    return [...this.history.values()].filter((entry) => entry.ownerId === ownerId)
+      .flatMap((entry) => entry.versions.map((version) => ({ ...version })));
+  }
+
+  forgetOwner(ownerId: string): void {
+    for (const [bottleId, entry] of this.history) if (entry.ownerId === ownerId) this.history.delete(bottleId);
   }
 }
 
@@ -188,6 +201,15 @@ export class SupabaseValuationHistoryRepository implements ValuationHistoryRepos
       .eq('bottle_id', bottleId).eq('owner_id', ownerId).eq('version', version);
     unwrap(result, 'confirmation valorisation');
   }
+
+  async listByOwner(ownerId: string): Promise<ValuationVersion[]> {
+    const rows = await fetchAll<ValuationVersionRow>(
+      (from, to) => this.db().from(TABLE).select('*').eq('owner_id', ownerId)
+        .order('bottle_id', { ascending: true }).order('version', { ascending: true }).range(from, to),
+      'export valorisations',
+    );
+    return rows.map(valuationVersionFromRow);
+  }
 }
 
 /**
@@ -283,5 +305,15 @@ export class ValuationHistoryService {
   async getHistory(bottleId: string, ownerId: string): Promise<ValuationVersion[]> {
     const versions = await this.repository.list(bottleId, ownerId);
     return versions.filter((version) => version.basis === 'ventes-comparables');
+  }
+
+  /** Tout l'historique du compte, anciennes versions comprises, pour l'export (#262). */
+  exportData(ownerId: string): Promise<ValuationVersion[]> {
+    return this.repository.listByOwner(ownerId);
+  }
+
+  /** Efface de la mémoire les données d'un compte supprimé (#262). */
+  forgetOwner(ownerId: string): void {
+    this.repository.forgetOwner?.(ownerId);
   }
 }

@@ -166,6 +166,21 @@ test('executer : chaque source écrit ses fichiers, une source qui échoue n’a
   assert.deepEqual(readdirSync(sortie).filter((f) => f.endsWith('.json')).sort(), ['bon-1.json', 'bon-2.json', 'collecte.json', 'reseau-1.json']);
 });
 
+test('executer : une source hors de son créneau Visit-time est ignorée avec son motif, les autres continuent (#276)', async () => {
+  const sortie = mkdtempSync(join(tmpdir(), 'collecte-creneau-'));
+  const appels = [];
+  const fetchImpl = async (url) => {
+    appels.push(url);
+    return new Response('User-agent: *\nVisit-time: 0000-0500', { status: 200 });
+  };
+  const resume = await executer({ mois: '2026-11', jour: '2026-12-01', maxRequetes: 10, sources: ['reseau', 'bon'], collecteurs: collecteursFactices(), sortie, verifier, referentiel, fetchImpl, dormir: async () => {}, maintenant: () => Date.parse('2026-12-01T06:00:00Z'), log: () => {} });
+  assert.deepEqual(resume.ignorees, { reseau: 'bonhams.com : hors du créneau Visit-time 0000-0500 (UTC) de robots.txt, à 06:00 UTC ; 1 requête(s) déjà faite(s), aucune ligne gardée' });
+  assert.deepEqual(Object.keys(resume.sources), ['bon']);
+  assert.deepEqual([resume.totaux.reussies, resume.totaux.echouees, resume.totaux.ignorees], [1, 0, 1]);
+  assert.deepEqual(appels, ['https://www.bonhams.com/robots.txt']);
+  assert.ok(!existsSync(join(sortie, 'reseau-1.json')));
+});
+
 test('CLI : code 0 si au moins une source a réussi, 1 sinon ; --sources inconnu consigné', () => {
   const dossier = collecteursFactices();
   const sortie = mkdtempSync(join(tmpdir(), 'collecte-cli-'));

@@ -2,8 +2,8 @@
  * Client HTTP des collecteurs (CONTRAT.md, « Client http »). Un collecteur ne
  * touche jamais au réseau directement : ce client applique, pour chaque hôte,
  * la fiche de légalité (`verifierSource`, usage « prix », au jour du relevé),
- * robots.txt (lu une fois par hôte : `Disallow`/`Allow`, `Crawl-delay`), une
- * cadence minimale, le User-Agent de la veille, deux nouvelles tentatives sur
+ * robots.txt (lu une fois par hôte : `Disallow`/`Allow`, `Crawl-delay`,
+ * `Visit-time` en UTC, contrôlé avant chaque requête), une cadence minimale, le User-Agent de la veille, deux nouvelles tentatives sur
  * 429/5xx, un plafond de requêtes et un journal `requests.log`
  * (date, hôte, chemin, statut, ms : aucune donnée personnelle, pas de
  * paramètres d'URL). Aucun cookie n'est envoyé ni conservé ; les redirections
@@ -34,6 +34,14 @@ export class ErreurHttp extends ErreurCollecte {
   }
 }
 
+/** Requête hors du créneau `Visit-time` de robots.txt : le runner ignore la source avec ce motif. */
+export class ErreurHorsCreneau extends ErreurCollecte {
+  constructor(message, details) {
+    super(message, details);
+    this.name = 'ErreurHorsCreneau';
+  }
+}
+
 /** URL sans paramètres ni fragment (journal, messages d'erreur). */
 export function sansParametres(url) {
   try {
@@ -58,8 +66,25 @@ export async function chargerVerifierSource() {
 }
 
 /**
+ * Créneau `Visit-time` (« 0000-0500 » ou « 00:00-05:00 », UTC) en minutes.
+ * Illisible : bornes NaN, donc jamais ouvert (prudence, comme un robots.txt indisponible).
+ */
+function analyserCreneau(texte) {
+  const m = texte.match(/^([01]\d|2[0-3]):?([0-5]\d)\s*-\s*(?:([01]\d|2[0-3]):?([0-5]\d)|24:?00)$/);
+  return { texte, debut: m ? Number(m[1]) * 60 + Number(m[2]) : NaN, fin: !m ? NaN : m[3] ? Number(m[3]) * 60 + Number(m[4]) : 1440 };
+}
+
+/** L'instant (ms) est-il dans un des créneaux (début inclus, fin exclue, minuit franchi possible) ? Aucun créneau : toujours. */
+export function dansCreneau(creneaux, instant) {
+  const date = new Date(instant);
+  const t = date.getUTCHours() * 60 + date.getUTCMinutes();
+  return !creneaux.length || creneaux.some(({ debut, fin }) => (debut <= fin ? t >= debut && t < fin : t >= debut || t < fin));
+}
+
+/**
  * Règles de robots.txt pour notre agent : groupe `prestigebottles-veille` s'il
- * existe, sinon `*`. Renvoie `{ regles: [{ autorise, motif }], crawlDelayMs }`.
+ * existe, sinon `*`. Renvoie
+ * `{ regles: [{ autorise, motif }], crawlDelayMs, creneaux: [{ texte, debut, fin }] }`.
  * Correspondance : règle la plus longue l'emporte ; `Allow` gagne à égalité.
  */
 export function analyserRobots(texte) {
@@ -75,7 +100,7 @@ export function analyserRobots(texte) {
     const valeur = m[2].trim();
     if (champ === 'user-agent') {
       if (!dernierEtaitAgent || !courant) {
-        courant = { agents: [], regles: [], crawlDelay: null };
+        courant = { agents: [], regles: [], crawlDelay: null, creneaux: [] };
         groupes.push(courant);
       }
       courant.agents.push(valeur.toLowerCase());
@@ -88,7 +113,7 @@ export function analyserRobots(texte) {
     else if (champ === 'crawl-delay') {
       const secondes = Number(valeur.replace(',', '.'));
       if (Number.isFinite(secondes) && secondes > 0) courant.crawlDelay = secondes;
-    }
+    } else if (champ === 'visit-time' && valeur) courant.creneaux.push(analyserCreneau(valeur));
   }
   // Plusieurs groupes pour le même agent se fusionnent (RFC 9309, § 2.2.1) : la
   // règle la plus longue l'emporte ensuite (cms.munichwinecompany.eu : « Disallow: / »
@@ -97,7 +122,7 @@ export function analyserRobots(texte) {
   const retenus = propres.length ? propres : groupes.filter((g) => g.agents.includes('*'));
   const regles = retenus.flatMap((g) => g.regles);
   const crawlDelay = retenus.map((g) => g.crawlDelay).filter(Boolean).sort((a, b) => b - a)[0] ?? null;
-  return { regles, crawlDelayMs: crawlDelay ? Math.round(crawlDelay * 1000) : 0 };
+  return { regles, crawlDelayMs: crawlDelay ? Math.round(crawlDelay * 1000) : 0, creneaux: retenus.flatMap((g) => g.creneaux) };
 }
 
 function motifRobots(motif) {
@@ -176,11 +201,19 @@ export function creerHttp({
   async function requete(url, accept) {
     if (etat.requetes >= maxRequetes) throw new ErreurCollecte(`plafond de ${maxRequetes} requêtes atteint`, { maxRequetes });
     const hote = hoteDe(url);
-    const cadence = Math.max(cadenceMs, robotsParHote.get(hote)?.crawlDelayMs ?? 0);
+    const robots = robotsParHote.get(hote);
+    const cadence = Math.max(cadenceMs, robots?.crawlDelayMs ?? 0);
     const derniere = dernierePar.get(hote);
     if (derniere !== undefined) {
       const reste = derniere + cadence - maintenant();
       if (reste > 0) await dormir(reste);
+    }
+    // Après l'attente : le créneau peut se fermer pendant la collecte ou entre deux tentatives.
+    const creneaux = robots?.creneaux ?? [];
+    if (!dansCreneau(creneaux, maintenant())) {
+      const motif = `hors du créneau Visit-time ${creneaux.map((c) => c.texte).join(', ')} (UTC) de robots.txt, à ${new Date(maintenant()).toISOString().slice(11, 16)} UTC`;
+      etat.refus.push({ hote, motif });
+      throw new ErreurHorsCreneau(`${hote} : ${motif}`, { hote, motif });
     }
     etat.requetes += 1;
     const debut = maintenant();

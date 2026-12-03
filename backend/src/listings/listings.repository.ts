@@ -43,6 +43,8 @@ export interface ListingsRepository {
   /** `null` si l'annonce n'existe pas ou ne respecte plus la garde (écriture concurrente). */
   update(id: string, patch: ListingPatch, guard: ListingGuard): Promise<MarketplaceListing | null>;
   delete(id: string, guard: ListingGuard): Promise<boolean>;
+  /** Mémoire seulement : en base, supprimer le compte efface les annonces en cascade (#262). */
+  forgetOwner?(ownerId: string): void;
 }
 
 export function createListingsRepository(): ListingsRepository {
@@ -121,5 +123,9 @@ export class InMemoryListingsRepository implements ListingsRepository {
     const current = this.listings.get(id);
     if (!current || !passes(current, guard)) return false;
     return this.listings.delete(id);
+  }
+
+  forgetOwner(ownerId: string): void {
+    for (const listing of this.listings.values()) if (listing.sellerId === ownerId) this.listings.delete(listing.id);
   }
 }

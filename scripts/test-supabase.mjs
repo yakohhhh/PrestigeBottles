@@ -10,12 +10,15 @@ const local = JSON.parse(execFileSync('npm', ['exec', '--yes', '--package=supaba
 const authUrl = new URL(local.API_URL);
 assert.ok(['127.0.0.1', 'localhost'].includes(authUrl.hostname), 'Tests require a local Supabase instance');
 const key = local.PUBLISHABLE_KEY || local.ANON_KEY;
-const admin = createClient(local.API_URL, local.SERVICE_ROLE_KEY || local.SECRET_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+const secretKey = local.SERVICE_ROLE_KEY || local.SECRET_KEY;
+const admin = createClient(local.API_URL, secretKey, { auth: { persistSession: false, autoRefreshToken: false } });
 const origin = 'http://localhost:3000';
 const mailUrl = local.MAILPIT_URL || local.INBUCKET_URL || 'http://127.0.0.1:54334';
 const accounts = [];
 const env = { ...process.env, NODE_ENV: 'production', NEXT_PUBLIC_SUPABASE_URL: local.API_URL,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key, AUTH_SECRET: randomBytes(32).toString('hex'),
+  // Account deletion needs the server key (#262); application data stays in memory, as before.
+  SUPABASE_SECRET_KEY: secretKey, PB_DISABLE_DATABASE: '1',
   BACKEND_ORIGIN: '', BACKEND_INTERNAL_URL: '', VERCEL: '', PORT: '3001' };
 let children = [];
 
@@ -157,8 +160,36 @@ try {
     });
     assert.ok(!revoked.ok, 'Logged-out refresh token must be revoked');
     assert.equal((await page.request('/api/auth/login', 'POST', { email, password: password + '-new' })).status, 200);
-    await page.request('/api/auth/logout', 'POST');
-    console.log(`Supabase ${mode}: confirmation, PKCE, persistence, API guards, role isolation, refresh, profile, password and logout passed`);
+
+    // Export, then erasure: real cascade, audit entry without personal data, closed session (#262).
+    response = await page.request('/backend-api/account/export');
+    assert.equal(response.status, 200, 'Account export must succeed');
+    assert.equal((await response.json()).compte.email, email);
+    const seeded = await admin.from('cellar_bottles').insert({ owner_id: identity.id, nom: 'Deletion test', millesime: '2015', quantite: 1 });
+    assert.equal(seeded.error, null, 'The test bottle must be created');
+    const auditCount = async () => {
+      const { count, error } = await admin.from('account_audit_log').select('*', { count: 'exact', head: true });
+      assert.equal(error, null, 'The server must read the audit log');
+      return count;
+    };
+    const auditBefore = await auditCount();
+    assert.equal((await page.request('/api/auth/delete-account', 'POST', { password: 'incorrect-password' })).status, 401);
+    assert.equal((await admin.from('cellar_bottles').select('id').eq('owner_id', identity.id)).data.length, 1, 'A wrong password must delete nothing');
+    const beforeDeletion = page.session();
+    assert.equal((await page.request('/api/auth/delete-account', 'POST', { password: password + '-new' })).status, 200, 'Account deletion must succeed');
+    assert.ok(![...page.jar.keys()].some(name => name.startsWith('pb_auth')), 'Deletion must clear the session cookies');
+    for (const [table, column] of [['cellar_bottles', 'owner_id'], ['profiles', 'id']]) {
+      const left = await admin.from(table).select('*').eq(column, identity.id);
+      assert.equal(left.error, null);
+      assert.equal(left.data.length, 0, `${table} must be erased with the account`);
+    }
+    assert.equal(await auditCount(), auditBefore + 1, 'Deletion must be audited once');
+    const hiddenAudit = await authenticated.from('account_audit_log').select('*');
+    assert.ok(hiddenAudit.error || hiddenAudit.data.length === 0, 'Members must not read the audit log');
+    const staleToken = await fetch(`${origin}/backend-api/bottles`, { headers: { Authorization: `Bearer ${beforeDeletion.access_token}` } });
+    assert.equal(staleToken.status, 401, 'A deleted account token must be rejected');
+    assert.equal((await page.request('/api/auth/login', 'POST', { email, password: password + '-new' })).status, 401);
+    console.log(`Supabase ${mode}: confirmation, PKCE, persistence, API guards, role isolation, refresh, profile, password, logout, export and account deletion passed`);
     await stop();
   }
 } finally {

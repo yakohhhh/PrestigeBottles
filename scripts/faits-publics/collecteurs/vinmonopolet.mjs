@@ -9,7 +9,7 @@
  * `district`, `status`, `buyable`, `expired`, disponibilité ; `pagination.totalPages`).
  * Essai réel du 2026-11-23 : `pageSize` plafonné à 24 par le serveur.
  * robots.txt : `/vmpws/` n'est pas interdit ; `Crawl-delay: 10` et
- * `Visit-time: 0000-0500` (UTC) — cadence et créneau à respecter par le runner.
+ * `Visit-time: 0000-0500` (UTC) — cadence et créneau appliqués par le client `http`.
  *
  * Une requête par producteur du référentiel, espagnols d'abord, dans la limite
  * de `maxRequetes`. Un prix = `prix_marchand` TTC d'un produit actif et
@@ -67,7 +67,7 @@ export function producteursOrdonnes(referentiel) {
 export async function collecter(ctx) {
   const { jusqu, referentiel, http, log = () => {}, maxRequetes = 400 } = ctx;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(jusqu ?? '')) throw new ErreurCollecte(`jour du relevé invalide : ${jusqu}`);
-  const notes = ['robots.txt : Crawl-delay 10 s et « Visit-time: 0000-0500 » (UTC) — à respecter par la planification du runner', 'prix lus via l’API publique de recherche du site (vmpws/v2/vmp/products/search), fiche produit publique en url'];
+  const notes = ['robots.txt : Crawl-delay 10 s et « Visit-time: 0000-0500 » (UTC) — appliqués par le client http', 'prix lus via l’API publique de recherche du site (vmpws/v2/vmp/products/search), fiche produit publique en url'];
   const compteurs = {};
   const compter = (k) => {
     compteurs[k] = (compteurs[k] ?? 0) + 1;

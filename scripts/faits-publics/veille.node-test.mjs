@@ -103,7 +103,7 @@ test('corps de la PR : résumé, sources, échantillon, checklist, règles et ph
     'Couverture espagnole (3 ventes distinctes sur 36 mois) : 1 cuvée sur 26 au référentiel (Vega Sicilia Único (4)) ; 1 couple vin × millésime (Vega Sicilia Único 2010 (3)).',
     '| `bonhams` | ok | 100 | 4 | 30 | 31 | 2 min |',
     '| `auctionet` | échec : HTTP 503 après 2 nouvelles tentatives : https://auctionet.com/x | 0 | 0 | 2 | 3 | 8 s |',
-    'Sources ignorées (fiche de légalité non autorisée au 2026-12-01) : `millon` (millon.com : fiche millon : à demander).',
+    'Sources ignorées le 2026-12-01 : `millon` (millon.com : fiche millon : à demander).',
     '### Échantillon à vérifier (3 lignes)',
     '| 1 | Vega Sicilia Único | 2010 | 2 500,5 EUR / magnum | https://www.bonhams.com/auction/1/lot/1/ |',
     '| 3 | Petrus | 2015 | 1 003 GBP | https://www.bonhams.com/auction/1/lot/3/ |',
@@ -260,6 +260,27 @@ test('actions épinglées par SHA, permissions minimales, identifiants non persi
   assert.equal([...workflow.matchAll(/^ {4}permissions:/gm)].length, 2);
   assert.equal([...workflow.matchAll(/persist-credentials: false/g)].length, 2);
   assert.match(workflow, /npm ci --ignore-scripts/);
+});
+
+test('jeton de la GitHub App : créé juste avant la poussée, droits limités, poussée du robot sans effet sur « ecrire » (#276)', () => {
+  const [collecter, ecrire] = workflow.split(/^ {2}ecrire:\n/m);
+  for (const [job, avant, apres] of [
+    [collecter, 'veille.mjs publier', 'git push "https'],
+    [ecrire, 'npm run test:automation', 'git push "https'],
+  ]) {
+    const jeton = job.indexOf('uses: actions/create-github-app-token@');
+    // Valable une heure : jamais créé avant la collecte (jusqu'à 3 h) ni avant les tests.
+    assert.ok(jeton > job.indexOf(avant) && jeton < job.indexOf(apres), avant);
+    const etape = job.slice(jeton, job.indexOf('- name:', jeton));
+    assert.deepEqual([...etape.matchAll(/permission-([\w-]+): (\w+)/g)].map((m) => `${m[1]}: ${m[2]}`), ['contents: write', 'pull-requests: write']);
+    for (const etapePoussee of job.split('- name:').filter((e) => /git push "https|gh pr create/.test(e))) {
+      assert.match(etapePoussee, /GH_TOKEN: \$\{\{ steps\.app\.outputs\.token \|\| github\.token \}\}/);
+    }
+  }
+  assert.match(ecrire, /^ {4}if: github\.event_name == 'push' && !endsWith\(github\.actor, '\[bot\]'\)$/m);
+  // Une poussée du robot ne prend pas la place d'une vérification signée en attente.
+  assert.match(workflow, /^ {2}group: veille-bouteilles\$\{\{ github\.event_name == 'push' && endsWith\(github\.actor, '\[bot\]'\) && format\('-\{0\}', github\.run_id\) \|\| '' \}\}$/m);
+  assert.doesNotMatch(workflow, /^\s+[A-Z_]+: \$\{\{ secrets\.\w+ \}\}/m, 'la clé ne passe jamais par l’environnement');
 });
 
 test('aucune fusion ni poussée sur la branche par défaut, aucune citation versionnée, entrées passées par l’environnement', () => {
