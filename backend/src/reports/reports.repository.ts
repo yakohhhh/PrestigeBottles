@@ -18,6 +18,8 @@ export interface ReportsRepository {
    * (deux experts simultanés : un seul l'emporte). `null` sinon.
    */
   saveReview(id: string, expectedStatus: ReportStatus, status: ReportStatus, review: ExpertReview): Promise<ValuationReport | null>;
+  /** Mémoire seulement : en base, supprimer le compte efface les rapports en cascade (#262). */
+  forgetOwner?(ownerId: string): void;
 }
 
 export function createReportsRepository(): ReportsRepository {
@@ -56,6 +58,10 @@ export class InMemoryReportsRepository implements ReportsRepository {
     report.status = status;
     report.review = review;
     return report;
+  }
+
+  forgetOwner(ownerId: string): void {
+    for (const report of this.reports.values()) if (report.requestedById === ownerId) this.reports.delete(report.id);
   }
 }
 

@@ -148,7 +148,7 @@ export function corpsPr(mois, rapport, collecte, echantillon = [], referentiel =
     ...sources.map(([id, s]) => `| \`${id}\` | ${s.statut === 'ok' ? 'ok' : `échec : ${cellule(s.erreurs?.[0] ?? 'erreur')}`} | ${n(s.lignes)} | ${n(s.horsReferentiel)} | ${n(s.pagesLues)} | ${n(s.requetes)} | ${duree(s.dureeMs)} |`),
   ];
   if (!sources.length) out.push('| — | aucune source lancée | | | | | |');
-  if (ignorees.length) out.push('', `Sources ignorées (fiche de légalité non autorisée au ${collecte?.jour ?? '—'}) : ${ignorees.map(([id, motif]) => `\`${id}\` (${cellule(motif)})`).join(' ; ')}.`);
+  if (ignorees.length) out.push('', `Sources ignorées le ${collecte?.jour ?? '—'} : ${ignorees.map(([id, motif]) => `\`${id}\` (${cellule(motif)})`).join(' ; ')}.`);
   out.push('', `Détail par source : \`${dossier}/<source>/README.md\` ; vins vus mais absents du référentiel : \`${dossier}/<source>/hors-referentiel.json\`.`);
 
   out.push('', `### Échantillon à vérifier (${echantillon.length} ligne${echantillon.length > 1 ? 's' : ''})`, '');
