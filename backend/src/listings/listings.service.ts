@@ -98,6 +98,21 @@ export class ListingsService {
     });
   }
 
+  /** Toutes les annonces du membre, pour l'export de ses données (#262). */
+  async exportData(sellerId: string): Promise<MarketplaceListing[]> {
+    const all: MarketplaceListing[] = [];
+    for (let page = 1; ; page++) {
+      const result = await this.repository.list({ page, pageSize: 100, sortBy: 'createdAt', sortOrder: 'asc' }, { sellerId });
+      all.push(...result.items);
+      if (page >= result.totalPages) return all;
+    }
+  }
+
+  /** Efface de la mémoire les données d'un compte supprimé (#262). */
+  forgetOwner(ownerId: string): void {
+    this.repository.forgetOwner?.(ownerId);
+  }
+
   /**
    * Fiche d'une annonce : publique si elle est active, réservée ou vendue ;
    * sinon visible de son vendeur et des administrateurs seulement (404 pour

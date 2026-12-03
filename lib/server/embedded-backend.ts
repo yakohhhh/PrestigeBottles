@@ -10,6 +10,7 @@
  * mémoire de l'instance, perdue au redémarrage et non partagée.
  */
 import { JwtService } from '@nestjs/jwt';
+import { AccountService } from '@/backend/src/account/account.service';
 import { AdminService } from '@/backend/src/admin/admin.service';
 import { AlertsService } from '@/backend/src/alerts/alerts.service';
 import { AnalyticsService } from '@/backend/src/analytics/analytics.service';
@@ -51,6 +52,7 @@ export interface EmbeddedBackend {
   admin: AdminService;
   cart: CartService;
   listings: ListingsService;
+  account: AccountService;
 }
 
 export { isEmbeddedBackend } from './embedded-mode';
@@ -79,6 +81,7 @@ function build(): EmbeddedBackend {
   const admin = new AdminService(bottles, users);
   const cart = new CartService();
   const listings = new ListingsService(bottles);
+  const account = new AccountService(users, bottles, history, reports, cart, listings);
   // Mode mémoire : la première synchronisation de marché part dès la
   // construction, sans attendre un appel /market ; la valorisation l'attend
   // si le stockage est encore vide (MemoryObservationsSource, #193).
@@ -86,7 +89,7 @@ function build(): EmbeddedBackend {
 
   return {
     users, auth, bottles, products, market, history, insights, analytics, alerts,
-    storage, reports, nlQuery, narrative, ocr, admin, cart, listings,
+    storage, reports, nlQuery, narrative, ocr, admin, cart, listings, account,
   };
 }
 
