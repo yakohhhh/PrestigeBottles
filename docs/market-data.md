@@ -194,6 +194,11 @@ même contenu dans la réponse de `GET /api/market/sync-runs` et de la route cro
 5. **Contrôle** : passage `lwin` au statut `succes`, nombre de vins appariés
    dans le journal du passage (point précédent).
 
+Fait le 2026-12-01 (variables `LWIN_CSV_URL` et `LWIN_COUNTRIES=ES` en
+Production, redéploiement). Premier passage au cron du 2026-12-02 (05:59 UTC) :
+`succes` en 17 s, 213 020 lignes lues, 8 807 fiches espagnoles retenues, 729
+rapprochées, soit 725 vins avec un `lwin7` en base.
+
 **Durée et budget.** Les deux routes (cron et administration) sont des
 fonctions Vercel de `maxDuration` 60 s ; un passage dispose de
 `MARKET_SYNC_BUDGET_MS` (50 s par défaut). Seul le téléchargement est borné
