@@ -17,6 +17,8 @@ export const DEFAULT_SYNC_BUDGET_MS = 50_000;
 export const RUNNING_GUARD_MS = 15 * 60_000;
 /** Budget minimal pour démarrer une source (sinon elle attend la passe suivante). */
 const MIN_SOURCE_BUDGET_MS = 5_000;
+/** Une synthèse de plus de 20 h est recalculée (fenêtres de récence et de tendance). */
+const STALE_SUMMARY_MS = 20 * 3_600_000;
 
 const PHASE_ORDER: Record<ConnectorPhase, number> = { change: 0, referentiel: 1, notes: 2, prix: 3, interne: 4 };
 
@@ -119,6 +121,7 @@ export class MarketSyncService {
 
     const results: SyncRunSummary[] = [];
     const affected = new Set<string>();
+    const unchanged = new Set<string>();
     const shared = this.sharedContext();
     for (const connector of due) {
       const row = rows.get(connector.id)!;
@@ -130,9 +133,10 @@ export class MarketSyncService {
       const result = await this.runSource(connector, row, options.triggeredBy ?? 'cron', deadline, shared);
       results.push(result.summary);
       result.affected.forEach((id) => affected.add(id));
+      result.unchanged.forEach((id) => unchanged.add(id));
     }
 
-    await this.recompute(affected, deadline, true);
+    await this.recompute(affected, unchanged, deadline, true);
     return results;
   }
 
@@ -155,7 +159,7 @@ export class MarketSyncService {
     if (!row) throw new NotFoundException(`Source absente de market_sources : ${sourceId}`);
     if (!connector.isConfigured()) return [await this.markIgnored(row, connector)];
     const result = await this.runSource(connector, row, triggeredBy, deadline, this.sharedContext());
-    await this.recompute(result.affected, deadline, false);
+    await this.recompute(result.affected, result.unchanged, deadline, false);
     return [result.summary];
   }
 
@@ -187,7 +191,8 @@ export class MarketSyncService {
     } catch (caught) {
       error = safeErrorMessage(caught);
     }
-    const written = (report?.inserted ?? 0) + (report?.updated ?? 0);
+    // Une ligne déjà en base à l'identique compte comme écrite (rien à réécrire).
+    const written = (report?.inserted ?? 0) + (report?.updated ?? 0) + (report?.unchanged ?? 0);
     const status: SyncStatus = error || (written === 0 && parsed.total > 0) ? 'echec' : report && report.rejected > 0 ? 'partiel' : 'succes';
     const finish = {
       status,
@@ -204,7 +209,8 @@ export class MarketSyncService {
       await this.store.updateSource(source.id, { lastSyncAt: now.toISOString(), lastStatus: status, lastError: finish.error });
     }
     if (observationsChanged(report)) await this.store.refreshObservationCount(source.id);
-    if (report?.affectedVintageIds.length) await this.summaries.recompute(report.affectedVintageIds);
+    const vintages = await this.summaryTargets(report?.affectedVintageIds ?? [], report?.unchangedVintageIds ?? []);
+    if (vintages.size) await this.summaries.recompute(vintages);
 
     const errors = report?.lineErrors ?? parsed.errors.map((e) => ({ line: e.line, reason: e.reason }));
     return {
@@ -238,10 +244,10 @@ export class MarketSyncService {
     triggeredBy: Trigger,
     deadline: number,
     shared: Pick<SyncContext, 'trackedWines' | 'latestFxRates'>,
-  ): Promise<{ summary: SyncRunSummary; affected: string[] }> {
+  ): Promise<{ summary: SyncRunSummary; affected: string[]; unchanged: string[] }> {
     const now = this.now();
     if (await this.store.hasRunningRun(row.id, new Date(now.getTime() - RUNNING_GUARD_MS).toISOString())) {
-      return { summary: summary(row.id, 'ignore', now.toISOString(), { error: 'Synchronisation déjà en cours' }), affected: [] };
+      return { summary: summary(row.id, 'ignore', now.toISOString(), { error: 'Synchronisation déjà en cours' }), affected: [], unchanged: [] };
     }
 
     const run = await this.store.startRun(row.id, triggeredBy);
@@ -249,6 +255,8 @@ export class MarketSyncService {
     let error: string | null = null;
     let report: IngestReport | null = null;
     let affected: string[] = [];
+    // Passage interrompu par l'échéance : `last_sync_at` inchangé, la source reste due et reprend au passage suivant.
+    let resume = false;
     try {
       if (connector.id === 'prestige-bottles') {
         // Ventes écrites par le déclencheur SQL : seules les synthèses sont à recalculer.
@@ -272,10 +280,18 @@ export class MarketSyncService {
           importDurationMs,
           // Flux licenciés au format modèle : création producteur + vin autorisée.
           allowCreateWines: sourceDefinition(row.id)?.access === 'licence',
+          deadline,
         });
         affected = report.affectedVintageIds;
         if (output.partial) status = 'partiel';
         if (output.warnings?.length) error = redactUrls(output.warnings.join(' ; ')).slice(0, 500);
+        if (report.partial) {
+          // Échéance atteinte pendant l'écriture : clos `partiel`, la suite au passage suivant.
+          status = 'partiel';
+          resume = true;
+          const notice = `Budget de temps atteint : ${report.deferred} observation(s) reportée(s) au passage suivant`;
+          error = (error ? `${notice} ; ${error}` : notice).slice(0, 500);
+        }
       }
     } catch (caught) {
       status = caught instanceof BudgetExceededError ? 'partiel' : 'echec';
@@ -293,9 +309,29 @@ export class MarketSyncService {
       steps: report?.steps ?? [],
     };
     const { finishedAt } = await this.store.finishRun(run.id, finish);
-    await this.store.updateSource(row.id, { lastSyncAt: now.toISOString(), lastStatus: status, lastError: error });
+    await this.store.updateSource(row.id, { ...(resume ? {} : { lastSyncAt: now.toISOString() }), lastStatus: status, lastError: error });
     if (observationsChanged(report)) await this.store.refreshObservationCount(row.id);
-    return { summary: summary(row.id, status, run.startedAt, { id: run.id, finishedAt, ...finish }), affected };
+    return {
+      summary: summary(row.id, status, run.startedAt, { id: run.id, finishedAt, ...finish }),
+      affected,
+      unchanged: report?.unchangedVintageIds ?? [],
+    };
+  }
+
+  /**
+   * Millésimes dont la synthèse est à recalculer : ceux des observations
+   * écrites, plus ceux des observations inchangées dont la synthèse manque ou
+   * a plus de 20 h (comme quand chaque passage réécrivait tout ; une synthèse
+   * coupée par l'échéance est ainsi rattrapée au passage suivant).
+   */
+  private async summaryTargets(affected: Iterable<string>, unchanged: Iterable<string>): Promise<Set<string>> {
+    const ids = new Set(affected);
+    const candidates = [...new Set(unchanged)].filter((id) => !ids.has(id));
+    if (candidates.length) {
+      const staleBefore = new Date(this.now().getTime() - STALE_SUMMARY_MS).toISOString();
+      for (const id of await this.store.vintagesNeedingSummary(candidates, staleBefore)) ids.add(id);
+    }
+    return ids;
   }
 
   /**
@@ -303,10 +339,10 @@ export class MarketSyncService {
    * plus anciennes : les fenêtres de récence et de tendance avancent avec le
    * temps même sans nouvelle observation.
    */
-  private async recompute(affected: Iterable<string>, deadline: number, includeStale: boolean): Promise<void> {
-    const ids = new Set(affected);
+  private async recompute(affected: Iterable<string>, unchanged: Iterable<string>, deadline: number, includeStale: boolean): Promise<void> {
+    const ids = deadline - Date.now() > MIN_SOURCE_BUDGET_MS ? await this.summaryTargets(affected, unchanged) : new Set(affected);
     if (includeStale && deadline - Date.now() > MIN_SOURCE_BUDGET_MS) {
-      const staleBefore = new Date(this.now().getTime() - 20 * 3_600_000).toISOString();
+      const staleBefore = new Date(this.now().getTime() - STALE_SUMMARY_MS).toISOString();
       for (const id of await this.store.staleSummaryVintages(staleBefore, envInt('MARKET_RECOMPUTE_STALE_LIMIT', 300, 0, 10_000))) ids.add(id);
     }
     if (ids.size) await this.summaries.recompute(ids, { deadline, now: this.now });

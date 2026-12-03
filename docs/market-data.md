@@ -261,8 +261,10 @@ prix des monopoles sont TTC et restent du contexte (`prix_marchand`). Les taux
 BCE des dates observées sont demandés en une requête Frankfurter par année
 (`/{début}..{fin}`) et rendus dans `fxRates` ; en cas d'échec, avertissement
 et repli date par date à l'ingestion. Passage quotidien, en tête de la phase
-« prix » : rejeu idempotent (`faits-publics:<external_ref>`), une passe ratée
-est reprise le lendemain. Règles de collecte, couverture et retrait :
+« prix » : rejeu idempotent (`faits-publics:<external_ref>`) qui ne réécrit que
+les lignes nouvelles ou modifiées (empreinte `raw.empreinte`), une passe ratée
+ou coupée par le budget est reprise au passage suivant (voir « Synchronisation »).
+Règles de collecte, couverture et retrait :
 [donnees-faits-publics.md](donnees-faits-publics.md).
 
 **grapeminds** — API Wine de grapeminds
@@ -415,12 +417,55 @@ du backend embarqué, ou au premier appel `/api/market/*`), puis toutes les
 - Statuts : `succes`, `partiel` (budget atteint ou erreurs partielles),
   `echec` (message expurgé, sans secret), `ignore` (non configurée, déjà en
   cours, base absente). `last_sync_at` est mis à jour même en échec, pour ne pas
-  solliciter une API en panne à chaque passage.
+  solliciter une API en panne à chaque passage — sauf écriture coupée par le
+  budget (ci-dessous).
+- Écriture dans le budget : les observations sont écrites par lots de 250 et
+  l'échéance est vérifiée entre deux lots, 3 s avant la fin du budget
+  (`INGEST_RESERVE_MS`). Ce qui ne tient pas est **reporté** (journal :
+  `stockage.reportees`) : le passage est clos `partiel` avec le message
+  « Budget de temps atteint : N observation(s) reportée(s) au passage
+  suivant », jamais laissé `en_cours` ; `last_sync_at` n'avance pas, la source
+  reste due et reprend au passage suivant. La réconciliation d'un jeu complet
+  (`dataset-withdrawal.ts`) attend le passage qui termine.
+- Resynchronisation sans réécriture : chaque observation porte l'empreinte de
+  son contenu (`raw.empreinte`, sha-256 de la ligne hors `sync_run_id`). Une
+  observation déjà en base avec la même clé et la même empreinte n'est pas
+  réécrite (`stockage.inchangees`) : rejouer le même jeu n'écrit rien, et un
+  passage coupé reprend là où il s'est arrêté sans état à conserver. Un
+  changement de contenu (ligne corrigée, version du jeu, code du pipeline)
+  change l'empreinte : la ligne est réécrite. Les millésimes des lignes
+  inchangées gardent leur recalcul quotidien (synthèse absente ou de plus de
+  20 h).
+- Lots plutôt qu'une requête par ligne : millésimes nouveaux créés par lots
+  de 500 (`ensureVintages`), taux BCE lus par devise et par période
+  (`FxService.preload`, une page de 1 000 taux) et seuls les taux absents ou
+  changés écrits, empreintes lues par pages pour une source à jeu complet.
+- Repli Frankfurter date par date (taux absent de `fx_rates`) borné : chaque
+  appel reçoit l'échéance (réserve d'écriture comprise) et un premier échec
+  coupe le repli pour le reste du passage. Frankfurter en panne ne coûte plus
+  ~2 s par date sans taux (passage coupé à 60 s et laissé `en_cours`) : les
+  lignes concernées sont refusées `taux_change_indisponible` et reprises au
+  passage suivant, les autres sont écrites.
 - Après les sources : recalcul des synthèses des millésimes touchés, puis des
   synthèses de plus de 20 h (`MARKET_RECOMPUTE_STALE_LIMIT`, défaut 300), puis
   `refresh_market_indices()`.
 - Administration : `POST /api/market/sync` (`{ "sourceId": "liv-ex" }` force une
   source ; corps vide = sources dues), `GET /api/market/sync-runs`.
+
+Coût mesuré de `faits-publics` (requêtes PostgREST comptées par
+`market-sync-budget.spec.ts` sur `SupabaseMarketStore` et une base simulée ;
+durée estimée à 30–80 ms par requête, plus 6 appels Frankfurter) :
+
+| Passage | Avant (2026-12-01) | Après |
+| --- | ---: | ---: |
+| 1 190 lignes, base à 167 observations (production) | 1 517 requêtes, 46–121 s : coupé à 60 s | 59 requêtes, 2–5 s |
+| 1 190 lignes, base vide (référentiel seul) | 1 741 requêtes, 52–139 s | 63 requêtes, 2–5 s |
+| Même jeu, cron du lendemain | 147 requêtes, 4–12 s | 53 requêtes (synthèses seules), 2–4 s |
+| Même jeu, relance le même jour | 147 requêtes | 26 requêtes, aucune écriture de données |
+| 1 600 lignes (veille suivante, +410) | 262 requêtes | 60 requêtes |
+
+Avant : deux requêtes par millésime nouveau (lecture puis création,
+`ensureVintage`, 90 % du total) et une par date en devise (`findFxRate`).
 
 Déclenchement manuel (par exemple après avoir ajouté une clé) :
 
@@ -636,7 +681,7 @@ appelées. `CRON_SECRET` est obligatoire en production pour la route cron.
 | Source `ignore`, « Non configurée : X, Y » | Variables manquantes | Ajouter X, Y puis redéployer (lecture au runtime). |
 | Route cron 401 | En-tête absent ou secret différent | Vérifier `CRON_SECRET` dans l'environnement Vercel (Production). |
 | Route cron 503 | `CRON_SECRET` absent en production | Le définir (32 octets aléatoires). |
-| Statut `partiel` récurrent | Budget de 50 s atteint | Réduire `*_MAX_QUERIES`, augmenter la fréquence du cron, ou `MARKET_SYNC_BUDGET_MS` si la fonction le permet. |
+| Statut `partiel` récurrent | Budget de 50 s atteint | Réduire `*_MAX_QUERIES`, augmenter la fréquence du cron, ou `MARKET_SYNC_BUDGET_MS` si la fonction le permet. « N observation(s) reportée(s) » : la source reprend seule au passage suivant (`last_sync_at` inchangé) ; `POST /api/market/sync` avec son `sourceId` la termine sans attendre. |
 | Beaucoup de `vin_non_apparie` | Référentiel incomplet | Appliquer `supabase/seed/referentiel.sql`, importer LWIN, ajouter des alias (`wines.metadata.aliases`). |
 | Beaucoup de `taux_change_indisponible` | Frankfurter injoignable | Vérifier l'accès sortant ; `FRANKFURTER_API_URL` pour un miroir. |
 | `echec` « HTTP 401 » / « HTTP 403 » | Clé refusée par la source | Régénérer la clé ; vérifier le plan d'API. |

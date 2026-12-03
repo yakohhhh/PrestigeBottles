@@ -90,6 +90,17 @@ export interface NewWine {
   metadata: Record<string, unknown>;
 }
 
+/** Millésime demandé pour un vin du référentiel. */
+export interface VintagePair {
+  wineId: string;
+  vintage: string;
+}
+
+/** Clé d'un couple vin × millésime (`ensureVintages`). */
+export function vintageKey(wineId: string, vintage: string): string {
+  return `${wineId}|${vintage}`;
+}
+
 export interface WineSearchHit {
   wineId: string;
   wineName: string;
@@ -236,6 +247,11 @@ export abstract class MarketStore {
   // ── Change ───────────────────────────────────────────────────────────────
   /** Dernier taux connu à la date (au plus `maxAgeDays` jours avant). */
   abstract findFxRate(currency: string, day: string, maxAgeDays: number): Promise<{ date: string; rate: number } | null>;
+  /**
+   * Tous les taux stockés d'une devise entre deux jours inclus (lecture par
+   * pages) : une requête pour des centaines de dates au lieu d'une par date.
+   */
+  abstract loadFxRates(currency: string, fromDay: string, toDay: string): Promise<FxRateRecord[]>;
   abstract upsertFxRates(rates: FxRateRecord[]): Promise<number>;
   abstract latestFxRates(): Promise<Record<string, number>>;
 
@@ -253,12 +269,24 @@ export abstract class MarketStore {
   ): Promise<void>;
   /** Millésime d'un vin connu (créé s'il est nouveau). */
   abstract ensureVintage(wineId: string, vintage: string, lwin11?: string | null): Promise<string>;
+  /**
+   * Millésimes de vins connus, créés par lots s'ils sont nouveaux (sans
+   * LWIN-11) : identifiants par `vintageKey(wineId, vintage)`. Même résultat
+   * que `ensureVintage` appelé pour chaque couple, en quelques requêtes.
+   */
+  abstract ensureVintages(pairs: readonly VintagePair[]): Promise<Map<string, string>>;
   abstract searchWines(query: string, limit: number): Promise<WineSearchHit[]>;
   abstract updateCriticScores(updates: { wineVintageId: string; score: number; source: string }[]): Promise<number>;
   abstract listTrackedWines(limit: number): Promise<TrackedWine[]>;
 
   // ── Observations & synthèses ─────────────────────────────────────────────
-  abstract existingDedupKeys(keys: string[]): Promise<Set<string>>;
+  /**
+   * Observations déjà écrites, par clé de dédoublonnage → empreinte de leur
+   * contenu (`raw.empreinte`, null si écrite avant les empreintes). `keys`
+   * absent : toutes celles de la source (source à jeu complet, quelques pages) ;
+   * sinon les clés données seulement.
+   */
+  abstract observationFingerprints(sourceId: string, keys?: readonly string[]): Promise<Map<string, string | null>>;
   abstract upsertObservations(rows: ObservationInsert[]): Promise<void>;
   /**
    * Aligne les observations de `sourceId` sur son jeu complet (#69) : exclut
@@ -272,6 +300,8 @@ export abstract class MarketStore {
   abstract loadObservations(vintageIds: string[]): Promise<SummaryObservation[]>;
   abstract vintagesWithObservationsSince(sourceId: string, sinceIso: string | null): Promise<string[]>;
   abstract staleSummaryVintages(computedBeforeIso: string, limit: number): Promise<string[]>;
+  /** Parmi ces millésimes, ceux sans synthèse ou dont la synthèse date d'avant `computedBeforeIso`. */
+  abstract vintagesNeedingSummary(vintageIds: readonly string[], computedBeforeIso: string): Promise<string[]>;
   abstract upsertSummaries(rows: SummaryRow[]): Promise<void>;
   abstract insertValuations(rows: ValuationRow[]): Promise<void>;
   abstract refreshIndices(): Promise<number>;
