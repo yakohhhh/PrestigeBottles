@@ -42,7 +42,7 @@ Statut `succes` — reçus 103, insérés 11, mis à jour 0, refusés 92
 
 ### Open Prices — rejeu
 
-Statut `succes` — reçus 103, insérés 0, mis à jour 11, refusés 92
+Statut `succes` — reçus 103, insérés 0, mis à jour 0, refusés 92
 
 | Étape | Entrée | Sortie | Refus par motif | Compteurs |
 | --- | ---: | ---: | --- | --- |
@@ -51,7 +51,7 @@ Statut `succes` — reçus 103, insérés 0, mis à jour 11, refusés 92
 | Normalisation | 12 | 12 | — | format_deduit-du-volume : 12 |
 | Rapprochement | 12 | 11 | vin_non_apparie : 1 | methode_code-barres : 11 |
 | Dédoublonnage | 11 | 11 | — | deja_connues : 11 |
-| Stockage | 11 | 11 | — | mises_a_jour : 11 |
+| Stockage | 11 | 11 | — | inchangees : 11 |
 | Journalisation | 12 | 12 | — | motifs_distincts : 5 |
 
 ## Rapprochement au référentiel
@@ -81,7 +81,7 @@ Aucun.
 - Prix signalés en double par Open Prices (`duplicate_of`) : 0
 - Fusionnés dans le lot (même `dedup_key`) : 0
 - Déjà connus au premier passage : 0
-- Rejeu immédiat du même passage : 0 insertion(s), 11 mise(s) à jour, 92 refus — aucun doublon créé.
+- Rejeu immédiat du même passage : 0 insertion(s), 0 mise(s) à jour, 11 inchangée(s) non réécrite(s), 92 refus — aucun doublon créé.
 
 ## Couverture finale
 

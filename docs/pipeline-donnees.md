@@ -120,14 +120,15 @@ compte ses entrées, ses sorties, ses refus par motif et sa durée.
 | **nettoyage** | `toCanonical()` puis `validateCanonical()` | `ligne_invalide` (cuvée vide, prix illisible), `spiritueux` / `hors_perimetre` (catégories du code-barres, puis libellé), `millesime_invalide`, `date_invalide` (future), `devise_invalide`, `prix_invalide` | — |
 | **normalisation** | Taux BCE du jour (`fx_rates`, sinon Frankfurter), format et contenance, € / 75 cl, prix net comparable, seuil de 50 € | `taux_change_indisponible`, `prix_inferieur_seuil` | `format_publie` / `format_deduit-du-volume` / `format_par-defaut`, `frais_acheteur_*` |
 | **rapprochement** | Référentiel (producteurs, vins, produits à code-barres, notes) puis appariement : code-barres, LWIN, clé exacte, trigrammes (≥ 0,6, marge 0,05) ; création seulement pour les imports / flux licenciés avec producteur et type | `vin_non_apparie`, motifs des produits refusés (`marque_absente`, `origine_inconnue`, `type_de_vin_inconnu`…), refus du référentiel | `methode_<méthode>`, `vins_crees`, `vins_completes`, `fiches_referentiel`, `notes_critiques` |
-| **dedoublonnage** | `dedup_key` = `source:référence`, sinon `source:h:sha256(vin, millésime, nature, prix, devise, jour, lieu, lot, format)` ; même clé dans le lot : la dernière l'emporte | — (fusion, pas refus) | `fusionnees_dans_le_lot`, `deja_connues` |
-| **stockage** | Upsert `on conflict (dedup_key)`, taux et notes ; source à jeu complet (`faits-publics`) : exclusion des observations sorties du jeu, suppression des lignes d'historique des cotes (`wine_valuations`) qui les citent, réintégration de celles revenues (`dataset-withdrawal.ts`) | — | `inserees`, `mises_a_jour`, `taux_de_change`, `notes_mises_a_jour`, `exclues_hors_jeu`, `historique_cotes_supprime`, `reintegrees_au_jeu` |
+| **dedoublonnage** | `dedup_key` = `source:référence`, sinon `source:h:sha256(vin, millésime, nature, prix, devise, jour, lieu, lot, format)` ; même clé dans le lot : la dernière l'emporte ; empreinte du contenu (`raw.empreinte`) comparée à celle déjà en base | — (fusion, pas refus) | `fusionnees_dans_le_lot`, `deja_connues` |
+| **stockage** | Upsert `on conflict (dedup_key)` par lots de 250, seulement des observations nouvelles ou modifiées (empreinte différente), échéance vérifiée entre deux lots ; taux (seulement absents ou changés) et notes ; source à jeu complet (`faits-publics`) : exclusion des observations sorties du jeu, suppression des lignes d'historique des cotes (`wine_valuations`) qui les citent, réintégration de celles revenues (`dataset-withdrawal.ts`), sauf passage coupé par le budget | — | `inserees`, `mises_a_jour` (contenu changé), `inchangees` (non réécrites), `reportees` (budget atteint : passage suivant), `taux_de_change`, `taux_de_change_deja_connus`, `notes_mises_a_jour`, `exclues_hors_jeu`, `historique_cotes_supprime`, `reintegrees_au_jeu` |
 | **journalisation** | Consolidation : chaque observation reçue a une issue (écrite, fusionnée, refusée avec motif) | — | `motifs_distincts`, `erreurs_de_ligne` |
 
 Invariants (testés dans `pipeline-journal.spec.ts`) :
 
 - de `nettoyage` à `stockage`, pour les observations de prix :
-  `entrée = sortie + Σ refus` (+ `fusionnees_dans_le_lot` au dédoublonnage) ;
+  `entrée = sortie + Σ refus` (+ `fusionnees_dans_le_lot` au dédoublonnage,
+  + `reportees` au stockage d'un passage coupé par le budget) ;
 - la somme des refus de toutes les étapes est égale à `items_rejected`, et
   leur détail à `rejection_reasons` ;
 - `rapprochement` compte aussi les fiches de référentiel et les notes reçues.

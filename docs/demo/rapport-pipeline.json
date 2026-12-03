@@ -213,7 +213,7 @@
       "status": "succes",
       "itemsFetched": 103,
       "itemsInserted": 0,
-      "itemsUpdated": 11,
+      "itemsUpdated": 0,
       "itemsRejected": 92,
       "rejectionReasons": {
         "prix_inferieur_seuil": 79,
@@ -280,7 +280,7 @@
           "outCount": 11,
           "rejected": {},
           "details": {
-            "mises_a_jour": 11
+            "inchangees": 11
           }
         },
         {
@@ -350,7 +350,8 @@
     "alreadyKnown": 0,
     "replay": {
       "inserted": 0,
-      "updated": 11,
+      "updated": 0,
+      "unchanged": 11,
       "rejected": 92
     }
   },

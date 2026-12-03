@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { isoDay, matchKey } from './normalize';
+import type { ObservationInsert } from './store';
 import type { RawObservation } from './types';
 
 /**
@@ -31,4 +32,30 @@ export function dedupKey(sourceId: string, observation: RawObservation): string 
 
 export function sha256Hex(value: string): string {
   return createHash('sha256').update(value).digest('hex');
+}
+
+/** Valeur JSON aux clés triées (empreinte indépendante de l'ordre de construction des objets). */
+function sortedKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortedKeys);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.keys(value)
+      .sort()
+      .filter((key) => (value as Record<string, unknown>)[key] !== undefined)
+      .map((key) => [key, sortedKeys((value as Record<string, unknown>)[key])]),
+  );
+}
+
+/**
+ * Empreinte du contenu d'une observation prête à écrire, stockée dans
+ * `raw.empreinte` : hors passage qui l'écrit (`sync_run_id`) et hors empreinte
+ * elle-même. Deux observations de même clé et de même empreinte sont
+ * identiques : la seconde n'est pas réécrite (resynchronisation sans écriture,
+ * reprise d'un passage interrompu là où il s'est arrêté).
+ */
+export function observationFingerprint(row: ObservationInsert): string {
+  const content: Record<string, unknown> = { ...row, raw: { ...row.raw } };
+  delete content.sync_run_id;
+  delete (content.raw as Record<string, unknown>).empreinte;
+  return sha256Hex(JSON.stringify(sortedKeys(content))).slice(0, 32);
 }

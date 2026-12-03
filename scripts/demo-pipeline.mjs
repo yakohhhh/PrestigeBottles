@@ -104,5 +104,5 @@ for (const step of prices.steps) {
   const rejected = Object.entries(step.rejected).map(([k, v]) => `${k}=${v}`).join(', ');
   console.log(`  ${step.name.padEnd(15)} ${String(step.inCount).padStart(4)} → ${String(step.outCount).padEnd(4)} ${String(ms).padStart(7)} ms  ${rejected}`);
 }
-console.log(`Estimations explicables : ${report.estimates.length} ; rejeu : ${report.dedup.replay.inserted} insertion(s), ${report.dedup.replay.updated} mise(s) à jour`);
+console.log(`Estimations explicables : ${report.estimates.length} ; rejeu : ${report.dedup.replay.inserted} insertion(s), ${report.dedup.replay.updated} mise(s) à jour, ${report.dedup.replay.unchanged} inchangée(s)`);
 console.log(`Rapport : ${relative(root, join(OUT_DIR, `rapport-pipeline${suffix}.md`))} (+ .json, ${durationsFile})`);

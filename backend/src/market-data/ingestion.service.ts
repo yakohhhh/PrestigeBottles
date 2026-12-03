@@ -3,14 +3,14 @@ import { normalizeCanonical, toCanonical, validateCanonical, type CanonicalObser
 import type { PipelineStepSummary } from './contract';
 import { FrankfurterClient } from './connectors/frankfurter.connector';
 import type { DatasetWithdrawalReport } from './dataset-withdrawal';
-import { dedupKey } from './dedup';
-import { FxService } from './fx';
+import { dedupKey, observationFingerprint } from './dedup';
+import { FxService, type FxNeed } from './fx';
 import { WineMatcher } from './matcher';
-import { parseVintage, round2 } from './normalize';
+import { isoDay, parseVintage, round2 } from './normalize';
 import { defaultClock, PipelineJournal, type Clock } from './pipeline-journal';
 import { ReferenceWriter, type ReferenceReport } from './reference';
-import type { MarketStore, ObservationInsert } from './store';
-import type { ConnectorOutput, RawObservation } from './types';
+import { vintageKey, type MarketStore, type ObservationInsert, type VintagePair } from './store';
+import type { ConnectorOutput, FxRateRecord, RawObservation } from './types';
 
 /** Motifs de refus comptés dans `sync_runs.rejection_reasons`. */
 export type RejectionReason =
@@ -37,17 +37,43 @@ export interface IngestOptions {
   allowCreateWines?: boolean;
   /** Durée de la collecte (étape `import`), mesurée par l'appelant. */
   importDurationMs?: number;
+  /**
+   * Échéance absolue (epoch ms) de la synchronisation : l'écriture des
+   * observations s'arrête avant (marge {@link INGEST_RESERVE_MS}), le reste est
+   * reporté au passage suivant (`partial`). Absente : aucune limite (imports).
+   */
+  deadline?: number;
 }
+
+/**
+ * Marge laissée avant l'échéance pour clore proprement le passage (journal,
+ * statut `partiel`, compteur de la source) : jamais de passage laissé
+ * `en_cours` par une fonction coupée.
+ */
+export const INGEST_RESERVE_MS = 3_000;
+/** Observations écrites par requête : l'échéance est vérifiée entre deux lots. */
+export const STORAGE_CHUNK = 250;
 
 export interface IngestReport {
   fetched: number;
+  /** Observations nouvelles écrites. */
   inserted: number;
+  /** Observations déjà connues réécrites : leur contenu a changé. */
   updated: number;
+  /** Observations déjà connues à l'identique (même empreinte) : non réécrites. */
+  unchanged: number;
   rejected: number;
   reasons: Record<string, number>;
   /** Refus rattachés à une ligne d'import (1 = première ligne de données). */
   lineErrors: { line: number; reason: string }[];
+  /** Millésimes des observations écrites (synthèses à recalculer). */
   affectedVintageIds: string[];
+  /**
+   * Millésimes des seules observations inchangées : synthèse recalculée si
+   * elle manque ou date de plus de 20 h (comme quand tout était réécrit).
+   */
+  unchangedVintageIds: string[];
+  /** Taux de change écrits (absents ou changés en base). */
   fxRatesStored: number;
   criticScoresUpdated: number;
   reference: ReferenceReport | null;
@@ -55,6 +81,9 @@ export interface IngestReport {
   steps: PipelineStepSummary[];
   /** Alignement sur le jeu complet de la source (`ConnectorOutput.dataset`), sinon null. */
   dataset: DatasetWithdrawalReport | null;
+  /** Vrai si l'échéance a interrompu l'écriture : `deferred` observations reportées au passage suivant. */
+  partial: boolean;
+  deferred: number;
 }
 
 const AUCTION_KINDS = new Set(['enchere_marteau', 'enchere_frais_inclus']);
@@ -63,6 +92,7 @@ const AUCTION_KINDS = new Set(['enchere_marteau', 'enchere_frais_inclus']);
 interface PipelineItem {
   raw: RawObservation;
   canonical: CanonicalObservation;
+  wineId?: string;
   wineVintageId?: string;
   confidence?: number;
   method?: string;
@@ -93,15 +123,19 @@ export class MarketIngestionService {
       fetched: output.itemsFetched,
       inserted: 0,
       updated: 0,
+      unchanged: 0,
       rejected: 0,
       reasons: {},
       lineErrors: [],
       affectedVintageIds: [],
+      unchangedVintageIds: [],
       fxRatesStored: 0,
       criticScoresUpdated: 0,
       reference: null,
       steps: [],
       dataset: null,
+      partial: false,
+      deferred: 0,
     };
     const reject = (step: Parameters<PipelineJournal['reject']>[0], reason: RejectionReason, line?: number | null, detail?: string, count = 1) => {
       report.rejected += count;
@@ -121,9 +155,17 @@ export class MarketIngestionService {
     journal.detail('import', 'produits_code_barres', output.barcodeProducts?.length ?? 0);
     journal.detail('import', 'notes_critiques', output.criticScores?.length ?? 0);
 
+    // Taux BCE stockés des dates utiles, lus d'avance par période (une requête
+    // par devise et période au lieu d'une par date) ; seuls les taux reçus
+    // absents ou changés sont écrits. Repli Frankfurter date par date borné par
+    // l'échéance (marge d'écriture gardée) et coupé au premier échec.
+    const fx = new FxService(this.store, this.frankfurter, options.deadline === undefined ? undefined : options.deadline - INGEST_RESERVE_MS);
+    const fxNeeds = fxNeedsOf(observations, output.fxRates ?? []);
+    if (fxNeeds.length) await journal.time('normalisation', () => fx.preload(fxNeeds));
     if (output.fxRates?.length) {
-      report.fxRatesStored = await journal.time('stockage', () => this.store.upsertFxRates(output.fxRates!));
+      report.fxRatesStored = await journal.time('stockage', () => fx.storeRates(output.fxRates!));
       journal.detail('stockage', 'taux_de_change', report.fxRatesStored);
+      journal.detail('stockage', 'taux_de_change_deja_connus', output.fxRates.length - report.fxRatesStored);
     }
 
     const needsIndex = Boolean(
@@ -203,6 +245,12 @@ export class MarketIngestionService {
     }
 
     if (!observations.length) return this.finish(report, journal, observations.length, output, options);
+    if (options.deadline !== undefined && Date.now() > options.deadline - INGEST_RESERVE_MS) {
+      // Plus le temps d'écrire : toutes les observations attendent le passage suivant.
+      journal.count('stockage', observations.length, 0);
+      this.defer(report, journal, observations.length);
+      return this.finish(report, journal, observations.length, output, options);
+    }
 
     // ── 2. Nettoyage : schéma canonique puis contrôles ──────────────────────
     let items = await journal.time('nettoyage', () => {
@@ -219,7 +267,6 @@ export class MarketIngestionService {
     journal.count('nettoyage', observations.length, items.length);
 
     // ── 3. Normalisation : change, 75 cl, prix net comparable, seuil ────────
-    const fx = new FxService(this.store, this.frankfurter);
     const normalizedIn = items.length;
     items = await journal.time('normalisation', async () => {
       const kept: PipelineItem[] = [];
@@ -248,7 +295,7 @@ export class MarketIngestionService {
     items = await journal.time('rapprochement', async () => {
       const kept: PipelineItem[] = [];
       for (const item of items) {
-        const matched = await this.match(item, options, { matcher, writer, ensureVintage, barcodeRefusals });
+        const matched = await this.match(item, options, { matcher, writer, barcodeRefusals });
         if ('reason' in matched) {
           reject('rapprochement', matched.reason, item.raw.line);
           continue;
@@ -256,6 +303,7 @@ export class MarketIngestionService {
         journal.detail('rapprochement', `methode_${matched.method}`);
         kept.push({ ...item, ...matched });
       }
+      await this.resolveVintages(kept, matcher);
       return kept;
     });
     journal.count('rapprochement', matchIn, items.length);
@@ -263,7 +311,7 @@ export class MarketIngestionService {
     journal.detail('rapprochement', 'vins_completes', writer.report.winesUpdated - referenceCounted.updated);
 
     // ── 5. Dédoublonnage ─────────────────────────────────────────────────────
-    const { list, existing } = await journal.time('dedoublonnage', async () => {
+    const { list, stored } = await journal.time('dedoublonnage', async () => {
       const rows = new Map<string, ObservationInsert>();
       // Même clé deux fois dans le lot : la dernière version l'emporte.
       for (const item of items) {
@@ -271,22 +319,36 @@ export class MarketIngestionService {
         rows.set(row.dedup_key, row);
       }
       const unique = [...rows.values()];
-      return { list: unique, existing: unique.length ? await this.store.existingDedupKeys(unique.map((row) => row.dedup_key)) : new Set<string>() };
+      // Source à jeu complet : empreintes de toutes ses observations (quelques pages) ; sinon par clé.
+      const known = unique.length
+        ? await this.store.observationFingerprints(options.sourceId, output.dataset ? undefined : unique.map((row) => row.dedup_key))
+        : new Map<string, string | null>();
+      return { list: unique, stored: known };
     });
     journal.count('dedoublonnage', items.length, list.length);
     journal.detail('dedoublonnage', 'fusionnees_dans_le_lot', items.length - list.length);
-    journal.detail('dedoublonnage', 'deja_connues', existing.size);
+    journal.detail('dedoublonnage', 'deja_connues', list.filter((row) => stored.has(row.dedup_key)).length);
 
     // ── 6. Stockage ──────────────────────────────────────────────────────────
-    if (list.length) {
-      await journal.time('stockage', () => this.store.upsertObservations(list));
-      report.updated = list.filter((row) => existing.has(row.dedup_key)).length;
-      report.inserted = list.length - report.updated;
-      report.affectedVintageIds = [...new Set(list.map((row) => row.wine_vintage_id))];
-    }
-    journal.count('stockage', list.length, list.length);
+    // Une observation déjà écrite à l'identique (même empreinte) n'est pas
+    // réécrite : une resynchronisation du même jeu n'écrit rien, et un passage
+    // interrompu reprend là où il s'est arrêté. Écriture par lots, échéance
+    // vérifiée entre deux lots ; ce qui ne tient pas est reporté.
+    const pending = list.filter((row) => stored.get(row.dedup_key) !== row.raw.empreinte);
+    const unchanged = list.filter((row) => stored.get(row.dedup_key) === row.raw.empreinte);
+    const written = await journal.time('stockage', () => this.writeObservations(pending, options.deadline));
+    const deferred = pending.length - written.length;
+    report.updated = written.filter((row) => stored.has(row.dedup_key)).length;
+    report.inserted = written.length - report.updated;
+    report.unchanged = unchanged.length;
+    report.affectedVintageIds = [...new Set(written.map((row) => row.wine_vintage_id))];
+    const affected = new Set(report.affectedVintageIds);
+    report.unchangedVintageIds = [...new Set(unchanged.map((row) => row.wine_vintage_id))].filter((id) => !affected.has(id));
+    if (deferred > 0) this.defer(report, journal, deferred);
+    journal.count('stockage', list.length, list.length - deferred);
     journal.detail('stockage', 'inserees', report.inserted);
     journal.detail('stockage', 'mises_a_jour', report.updated);
+    journal.detail('stockage', 'inchangees', report.unchanged);
 
     return this.finish(report, journal, observations.length, output, options);
   }
@@ -305,7 +367,8 @@ export class MarketIngestionService {
     output: ConnectorOutput,
     options: IngestOptions,
   ): Promise<IngestReport> {
-    if (output.dataset && !output.partial) {
+    // Passage interrompu par l'échéance : la réconciliation attend le passage qui termine.
+    if (output.dataset && !output.partial && !report.partial) {
       const dataset = await journal.time('stockage', () => this.store.reconcileDataset(options.sourceId, output.dataset!));
       report.dataset = dataset;
       report.affectedVintageIds = [...new Set([...report.affectedVintageIds, ...dataset.vintageIds])];
@@ -328,13 +391,11 @@ export class MarketIngestionService {
     tools: {
       matcher: WineMatcher;
       writer: ReferenceWriter;
-      ensureVintage: (wineId: string, vintage: string) => Promise<string>;
       barcodeRefusals: Map<string, string>;
     },
-  ): Promise<{ wineVintageId: string; confidence: number; method: string } | { reason: RejectionReason }> {
+  ): Promise<{ wineId?: string; wineVintageId?: string; confidence: number; method: string } | { reason: RejectionReason }> {
     const observation = item.canonical;
-    const vintage = observation.vintage!;
-    let wineVintageId = observation.wineVintageId;
+    let wineVintageId = observation.wineVintageId ?? undefined;
     let confidence = observation.matchConfidence ?? 1;
     let method = wineVintageId ? 'requete-par-vin' : '';
     if (!wineVintageId) {
@@ -348,7 +409,7 @@ export class MarketIngestionService {
       if (match) {
         confidence = match.confidence;
         method = match.method;
-        wineVintageId = match.wineVintageId ?? null;
+        wineVintageId = match.wineVintageId;
       } else if (options.allowCreateWines && observation.producer && observation.wineType) {
         wineId = await tools.writer.createFromObservation({
           wineName: observation.cuvee,
@@ -364,9 +425,55 @@ export class MarketIngestionService {
         const refusal = observation.barcode ? tools.barcodeRefusals.get(observation.barcode) : undefined;
         return { reason: refusal ?? 'vin_non_apparie' };
       }
-      wineVintageId ??= await tools.matcher.vintageId(wineId, vintage, tools.ensureVintage);
+      // Millésime résolu ensuite pour tout le lot (`resolveVintages`).
+      if (!wineVintageId) return { wineId, confidence, method };
     }
     return { wineVintageId, confidence, method };
+  }
+
+  /**
+   * Millésimes des observations appariées à un vin : connus de l'index, ou
+   * créés en une requête par lot de couples nouveaux (au lieu d'une lecture et
+   * d'une écriture par ligne).
+   */
+  private async resolveVintages(items: PipelineItem[], matcher: WineMatcher): Promise<void> {
+    const missing = new Map<string, VintagePair>();
+    for (const item of items) {
+      if (item.wineVintageId || !item.wineId) continue;
+      const vintage = item.canonical.vintage!;
+      item.wineVintageId = matcher.knownVintageId(item.wineId, vintage);
+      if (!item.wineVintageId) missing.set(vintageKey(item.wineId, vintage), { wineId: item.wineId, vintage });
+    }
+    if (missing.size === 0) return;
+    const created = await this.store.ensureVintages([...missing.values()]);
+    for (const [key, pair] of missing) matcher.addVintage(pair.wineId, pair.vintage, created.get(key)!);
+    for (const item of items) item.wineVintageId ??= created.get(vintageKey(item.wineId!, item.canonical.vintage!));
+  }
+
+  /**
+   * Écrit les observations par lots de {@link STORAGE_CHUNK} tant que
+   * l'échéance le permet (marge {@link INGEST_RESERVE_MS} et durée du lot
+   * précédent) ; renvoie celles écrites, dans l'ordre.
+   */
+  private async writeObservations(rows: ObservationInsert[], deadline?: number): Promise<ObservationInsert[]> {
+    const written: ObservationInsert[] = [];
+    let lastChunkMs = 0;
+    for (let i = 0; i < rows.length; i += STORAGE_CHUNK) {
+      if (deadline !== undefined && Date.now() + lastChunkMs > deadline - INGEST_RESERVE_MS) break;
+      const chunk = rows.slice(i, i + STORAGE_CHUNK);
+      const start = Date.now();
+      await this.store.upsertObservations(chunk);
+      lastChunkMs = Date.now() - start;
+      written.push(...chunk);
+    }
+    return written;
+  }
+
+  /** Observations non traitées faute de temps : reportées au passage suivant (jamais refusées). */
+  private defer(report: IngestReport, journal: PipelineJournal, count: number): void {
+    report.partial = true;
+    report.deferred += count;
+    journal.detail('stockage', 'reportees', count);
   }
 
   /** Ligne `market_observations` depuis l'enregistrement canonique normalisé et rapproché. */
@@ -374,7 +481,7 @@ export class MarketIngestionService {
     const { raw, canonical: c } = item;
     const isAuction = AUCTION_KINDS.has(c.kind);
     const vintage = c.vintage!;
-    return {
+    const row: ObservationInsert = {
       source_id: sourceId,
       sync_run_id: runId,
       wine_vintage_id: item.wineVintageId!,
@@ -423,5 +530,26 @@ export class MarketIngestionService {
       },
       dedup_key: dedupKey(sourceId, { ...raw, vintage }),
     };
+    // Empreinte du contenu (audit et resynchronisation sans réécriture).
+    row.raw.empreinte = observationFingerprint(row);
+    return row;
   }
+}
+
+/**
+ * Dates pour lesquelles un taux sera cherché (observations en devise), plus
+ * les taux reçus de ces mêmes devises (comparés au stocké avant écriture).
+ */
+function fxNeedsOf(observations: readonly RawObservation[], rates: readonly FxRateRecord[]): FxNeed[] {
+  const needs: FxNeed[] = [];
+  const currencies = new Set<string>();
+  for (const observation of observations) {
+    const currency = observation.currency?.toUpperCase();
+    const day = isoDay(observation.observedAt);
+    if (!currency || currency === 'EUR' || !day) continue;
+    currencies.add(currency);
+    needs.push({ currency, day });
+  }
+  for (const rate of rates) if (currencies.has(rate.currency)) needs.push({ currency: rate.currency, day: rate.date });
+  return needs;
 }
