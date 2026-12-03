@@ -72,7 +72,7 @@ export function CatalogSearch() {
 
   return (
     <div
-      className="relative w-full sm:w-72"
+      className="relative w-full sm:w-80"
       onBlur={(event) => {
         // Garde le panneau ouvert quand le focus passe sur une suggestion.
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
@@ -81,7 +81,7 @@ export function CatalogSearch() {
         if (event.key === "Escape") setOpen(false);
       }}
     >
-      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate" />
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate" aria-hidden="true" />
       <Input
         type="search"
         role="combobox"
@@ -96,13 +96,13 @@ export function CatalogSearch() {
           setOpen(true);
         }}
         onFocus={() => setOpen(true)}
-        className="h-11 rounded-full border-surface-border bg-white pl-10 text-sm hover:border-wine focus-visible:border-wine focus-visible:ring-wine/20"
+        className="h-11 rounded-md border-line bg-paper-hi pl-10 text-sm hover:border-wine focus-visible:border-wine focus-visible:ring-wine/20"
       />
 
       {showSuggestions && (
         <ul
           id="catalog-suggestions"
-          className="absolute left-0 right-0 top-full z-20 mt-2 overflow-hidden rounded-2xl border border-surface-border bg-surface-card py-1.5 shadow-lg"
+          className="absolute left-0 right-0 top-full z-20 mt-2 divide-y divide-line overflow-hidden rounded-md border border-line bg-paper-hi shadow-lg"
         >
           {suggestions.map((product) => (
             <li key={product.slug}>
@@ -110,12 +110,12 @@ export function CatalogSearch() {
                 href={`/products/${product.slug}`}
                 // Annule le debounce en attente : son `replace` écraserait la navigation vers la fiche.
                 onClick={() => setPushed(value.trim())}
-                className="flex flex-col px-4 py-2 transition-colors hover:bg-surface-bg focus-visible:bg-surface-bg focus-visible:outline-none"
+                className="flex flex-col gap-0.5 px-4 py-2.5 transition-colors hover:bg-paper-deep focus-visible:bg-paper-deep focus-visible:outline-none"
               >
-                <span className="text-sm font-medium text-charcoal">
-                  {product.nom} <span className="text-slate">{product.millesime}</span>
+                <span className="font-display text-base leading-tight text-ink">
+                  {product.nom} <span className="italic text-slate">{product.millesime}</span>
                 </span>
-                <span className="text-xs text-slate">{product.producteur}</span>
+                <span className="label font-mono text-slate">{product.producteur}</span>
               </Link>
             </li>
           ))}

@@ -1,76 +1,103 @@
 import React from 'react';
 import { View, Text, StyleSheet, ViewStyle } from 'react-native';
-import { colors, typography, spacing, radius } from '../../design-system/tokens';
+import { colors, typography, spacing } from '../../design-system/tokens';
+import { text } from '../../design-system/helpers';
 
 interface ScoreBarProps {
   score: number;
   label?: string;
+  /** Qualificatif à droite de l'étiquette (« Excellent », « Haute »…). */
+  hint?: string;
   color?: string;
   height?: number;
   showValue?: boolean;
+  onDark?: boolean;
   style?: ViewStyle;
 }
 
+/** Score sur 100 : étiquette mono, valeur tabulaire, trait fin. */
 export function ScoreBar({
   score,
   label,
-  color = colors.wine[700],
-  height = 6,
+  hint,
+  color,
+  height = 3,
   showValue = true,
+  onDark = false,
   style,
 }: ScoreBarProps) {
   const clampedScore = Math.max(0, Math.min(100, score));
+  const fill = color ?? (onDark ? colors.gold : colors.wine);
 
   return (
-    <View style={[styles.container, style]}>
+    <View
+      style={style}
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: 100, now: clampedScore }}
+    >
       {(label || showValue) && (
         <View style={styles.header}>
-          {label && <Text style={styles.label}>{label}</Text>}
+          <View style={styles.labelRow}>
+            {label && <Text style={[text.label, onDark && styles.labelOnDark]}>{label}</Text>}
+            {hint && <Text style={[styles.hint, onDark && styles.hintOnDark]}>{hint}</Text>}
+          </View>
           {showValue && (
-            <Text style={[styles.value, { color }]}>{clampedScore}/100</Text>
+            <Text style={[styles.value, onDark && styles.valueOnDark]}>
+              {clampedScore}
+              <Text style={[styles.unit, onDark && styles.hintOnDark]}> /100</Text>
+            </Text>
           )}
         </View>
       )}
-      <View style={[styles.track, { height }]}>
-        <View
-          style={[
-            styles.fill,
-            {
-              width: `${clampedScore}%`,
-              backgroundColor: color,
-              height,
-            },
-          ]}
-        />
+      <View style={[styles.track, { height }, onDark && styles.trackOnDark]}>
+        <View style={{ width: `${clampedScore}%`, backgroundColor: fill, height }} />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    gap: spacing.xs,
-  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'baseline',
+    marginBottom: spacing.sm,
   },
-  label: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.bodySm,
-    color: colors.text.secondary,
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: spacing.sm,
+  },
+  labelOnDark: {
+    color: colors.gold,
+  },
+  hint: {
+    fontFamily: typography.families.sans,
+    fontSize: 13,
+    color: colors.ink,
+  },
+  hintOnDark: {
+    color: colors.onDarkMuted,
   },
   value: {
-    fontFamily: typography.families.heading,
-    fontSize: typography.sizes.bodySm,
+    fontFamily: typography.families.sansMedium,
+    fontSize: 15,
+    fontVariant: ['tabular-nums'],
+    color: colors.ink,
+  },
+  valueOnDark: {
+    color: colors.onDark,
+  },
+  unit: {
+    fontFamily: typography.families.mono,
+    fontSize: 11,
+    color: colors.slate,
   },
   track: {
-    backgroundColor: colors.slate[200],
-    borderRadius: radius.full,
+    backgroundColor: colors.paperDeep,
     overflow: 'hidden',
   },
-  fill: {
-    borderRadius: radius.full,
+  trackOnDark: {
+    backgroundColor: colors.lineDark,
   },
 });

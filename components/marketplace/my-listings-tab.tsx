@@ -39,14 +39,14 @@ function StatCard({
   iconColor: string;
 }) {
   return (
-    <Card className="p-4 border-surface-border bg-white flex flex-row items-center gap-3">
-      <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center shrink-0", iconBg)}>
+    <Card className="flex flex-row items-center gap-3 rounded-md border-line bg-card p-4 shadow-none">
+      <div className={cn("w-10 h-10 rounded-md flex items-center justify-center shrink-0", iconBg)}>
         <Icon className={cn("w-5 h-5", iconColor)} aria-hidden="true" />
       </div>
       <div className="min-w-0">
-        <p className="text-[11px] text-slate leading-tight">{label}</p>
-        <p className="text-xl font-bold text-charcoal font-mono mt-0.5">{value}</p>
-        {hint && <p className="text-[11px] text-slate/80 leading-tight mt-0.5 truncate">{hint}</p>}
+        <p className="label font-mono text-muted-foreground">{label}</p>
+        <p className="mt-1.5 text-xl font-medium tabular-nums text-ink">{value}</p>
+        {hint && <p className="text-[11px] text-muted-foreground/80 leading-tight mt-0.5 truncate">{hint}</p>}
       </div>
     </Card>
   );
@@ -54,9 +54,9 @@ function StatCard({
 
 function Loading({ label }: { label: string }) {
   return (
-    <div className="text-center py-16 bg-white rounded-2xl border border-surface-border" role="status">
-      <RefreshCw className="w-6 h-6 mx-auto mb-3 text-surface-border animate-spin" aria-hidden="true" />
-      <p className="text-sm text-slate">{label}</p>
+    <div className="text-center py-16 bg-card rounded-md border border-line" role="status">
+      <RefreshCw className="w-6 h-6 mx-auto mb-3 text-muted-foreground animate-spin" aria-hidden="true" />
+      <p className="text-sm text-muted-foreground">{label}</p>
     </div>
   );
 }
@@ -169,34 +169,34 @@ export function MyListingsTab({
           value={stats ? formatNumber(stats.onSale) : PLACEHOLDER}
           hint={stats ? "annonces actives ou réservées" : undefined}
           Icon={ShoppingCart}
-          iconBg="bg-blue-50"
-          iconColor="text-blue-600"
+          iconBg="bg-wine/10"
+          iconColor="text-wine"
         />
         <StatCard
           label="Vendues"
           value={stats ? formatNumber(stats.sold) : PLACEHOLDER}
           hint={stats ? (stats.sold > 0 ? `${formatEur(stats.soldTotal)} encaissés` : "aucune vente conclue") : undefined}
           Icon={CheckCircle}
-          iconBg="bg-green-50"
-          iconColor="text-green-600"
+          iconBg="bg-status-good/10"
+          iconColor="text-status-good"
         />
         <StatCard
           label="Revenus nets estimés"
           value={stats && stats.onSale > 0 ? formatEur(stats.netEstimate) : PLACEHOLDER}
           hint="annonces en vente, après commission de 5 %"
           Icon={Wallet}
-          iconBg="bg-gold/5"
-          iconColor="text-gold"
+          iconBg="bg-status-amber/10"
+          iconColor="text-status-amber"
         />
       </div>
 
       {/* Mes annonces */}
       <section aria-labelledby="mes-annonces-title" className="space-y-4">
         <div>
-          <h2 id="mes-annonces-title" className="text-base font-semibold text-charcoal">
+          <h2 id="mes-annonces-title" className="text-base font-semibold text-ink">
             Mes annonces
           </h2>
-          <p className="text-xs text-slate mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             {sortedListings
               ? `${sortedListings.length} annonce${sortedListings.length !== 1 ? "s" : ""}, tous statuts confondus`
               : "Brouillons, annonces en vente, réservées, vendues et retirées"}
@@ -226,7 +226,7 @@ export function MyListingsTab({
             ))}
           </div>
         ) : !myListings.error ? (
-          <div className="bg-white rounded-2xl border border-surface-border">
+          <div className="bg-card rounded-md border border-line">
             <EmptyState
               icon={Tag}
               compact
@@ -240,10 +240,10 @@ export function MyListingsTab({
       {/* Mettre en vente depuis ma cave */}
       <section aria-labelledby="depuis-ma-cave-title" className="space-y-4">
         <div>
-          <h2 id="depuis-ma-cave-title" className="text-base font-semibold text-charcoal">
+          <h2 id="depuis-ma-cave-title" className="text-base font-semibold text-ink">
             Mettre en vente depuis ma cave
           </h2>
-          <p className="text-xs text-slate mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             {bottles
               ? `${bottles.length} référence${bottles.length !== 1 ? "s" : ""} dans votre cave · vins et champagnes, 50 € minimum par bouteille`
               : "Vins et champagnes, 50 € minimum par bouteille"}
@@ -269,7 +269,7 @@ export function MyListingsTab({
             ))}
           </div>
         ) : !cellar.error ? (
-          <div className="bg-white rounded-2xl border border-surface-border">
+          <div className="bg-card rounded-md border border-line">
             <EmptyState
               icon={Wine}
               title="Votre cave est vide"

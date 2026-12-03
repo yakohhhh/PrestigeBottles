@@ -35,7 +35,7 @@ if (typeof window !== "undefined") {
     }
   }
 
-  // jsdom n'implémente pas matchMedia (utilisé par hooks/use-media-query.ts).
+  // jsdom n'implémente pas matchMedia (utilisé par la landing et Framer Motion).
   if (!window.matchMedia) {
     window.matchMedia = (query: string) =>
       ({

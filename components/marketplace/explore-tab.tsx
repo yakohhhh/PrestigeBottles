@@ -27,7 +27,7 @@ function sortPage(items: Listing[], sort: ExploreSort): Listing[] {
   return copy;
 }
 
-const sectionTitle = "text-[11px] font-semibold text-slate uppercase tracking-wider mb-2";
+const sectionTitle = "text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2";
 
 function FilterSidebar({ explore }: { explore: ExploreState }) {
   const ids = useId();
@@ -36,7 +36,7 @@ function FilterSidebar({ explore }: { explore: ExploreState }) {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h3 className="text-xs font-semibold text-charcoal uppercase tracking-wider flex items-center gap-1.5">
+        <h3 className="text-xs font-semibold text-ink uppercase tracking-wider flex items-center gap-1.5">
           <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
           Filtres
         </h3>
@@ -64,10 +64,10 @@ function FilterSidebar({ explore }: { explore: ExploreState }) {
               aria-pressed={query.sort === opt.value}
               onClick={() => explore.setSort(opt.value)}
               className={cn(
-                "w-full text-left text-sm px-2.5 py-1.5 rounded-lg transition-colors",
+                "w-full text-left text-sm px-2.5 py-1.5 rounded-md transition-colors",
                 query.sort === opt.value
                   ? "bg-wine/5 text-wine font-semibold"
-                  : "text-slate hover:text-charcoal hover:bg-surface-bg",
+                  : "text-muted-foreground hover:text-ink hover:bg-paper-deep",
               )}
             >
               {query.sort === opt.value && (
@@ -79,7 +79,7 @@ function FilterSidebar({ explore }: { explore: ExploreState }) {
         </div>
       </fieldset>
 
-      <div className="border-t border-surface-border" />
+      <div className="border-t border-line" />
 
       <fieldset>
         <legend className={sectionTitle}>Prix (€)</legend>
@@ -94,10 +94,10 @@ function FilterSidebar({ explore }: { explore: ExploreState }) {
             placeholder={`Min ${MIN_PRICE_EUR}`}
             value={inputs.priceMin}
             onChange={(e) => explore.setPriceMin(e.target.value)}
-            className="border-surface-border text-sm h-8 px-2"
+            className="border-line text-sm h-8 px-2"
             min={MIN_PRICE_EUR}
           />
-          <span className="text-slate text-xs" aria-hidden="true">
+          <span className="text-muted-foreground text-xs" aria-hidden="true">
             –
           </span>
           <label htmlFor={`${ids}-max`} className="sr-only">
@@ -110,14 +110,14 @@ function FilterSidebar({ explore }: { explore: ExploreState }) {
             placeholder="Max"
             value={inputs.priceMax}
             onChange={(e) => explore.setPriceMax(e.target.value)}
-            className="border-surface-border text-sm h-8 px-2"
+            className="border-line text-sm h-8 px-2"
             min={MIN_PRICE_EUR}
           />
         </div>
-        <p className="text-[11px] text-slate/70 mt-1.5">Toutes les annonces sont à {MIN_PRICE_EUR} € minimum.</p>
+        <p className="text-[11px] text-muted-foreground mt-1.5">Toutes les annonces sont à {MIN_PRICE_EUR} € minimum.</p>
       </fieldset>
 
-      <div className="border-t border-surface-border" />
+      <div className="border-t border-line" />
 
       <fieldset>
         <legend className={sectionTitle}>Nature du vin</legend>
@@ -133,8 +133,8 @@ function FilterSidebar({ explore }: { explore: ExploreState }) {
                 className={cn(
                   "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-all",
                   active
-                    ? "bg-charcoal text-white border-charcoal"
-                    : "bg-white text-slate border-surface-border hover:border-charcoal/30",
+                    ? "bg-ink text-paper-hi border-ink"
+                    : "bg-card text-muted-foreground border-line hover:border-ink",
                 )}
               >
                 <span className={cn("w-2 h-2 rounded-full", wineTypeVisual[type].dot)} aria-hidden="true" />
@@ -178,8 +178,8 @@ export function ExploreTab({
         className={cn(
           "px-4 py-1.5 text-xs font-medium rounded-full border shrink-0 transition-all",
           active
-            ? "bg-charcoal text-white border-charcoal"
-            : "bg-white text-slate border-surface-border hover:border-charcoal/30 hover:text-charcoal",
+            ? "bg-ink text-paper-hi border-ink"
+            : "bg-card text-muted-foreground border-line hover:border-ink hover:text-ink",
         )}
       >
         {region ? regionLabel(region) : "Toutes"}
@@ -190,14 +190,14 @@ export function ExploreTab({
   return (
     <div className="space-y-5">
       {/* Bandeau de chiffres réels */}
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 bg-white rounded-xl border border-surface-border text-xs text-slate">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 bg-card rounded-md border border-line text-xs text-muted-foreground">
         <span>
-          <span className="font-bold text-charcoal font-mono">{data ? formatNumber(data.total) : PLACEHOLDER}</span>{" "}
+          <span className="font-semibold text-ink font-mono">{data ? formatNumber(data.total) : PLACEHOLDER}</span>{" "}
           annonce{data?.total === 1 ? "" : "s"} {explore.hasFilters ? "correspondant à vos critères" : "en vente"}
         </span>
-        <div className="w-px h-4 bg-surface-border" aria-hidden="true" />
+        <div className="w-px h-4 bg-line" aria-hidden="true" />
         <span>
-          <span className="font-bold text-charcoal font-mono">{data ? formatNumber(regionsOnPage) : PLACEHOLDER}</span>{" "}
+          <span className="font-semibold text-ink font-mono">{data ? formatNumber(regionsOnPage) : PLACEHOLDER}</span>{" "}
           région{regionsOnPage === 1 ? "" : "s"} sur cette page
         </span>
         <div className="sm:ml-auto flex items-center gap-1.5 text-wine">
@@ -211,7 +211,7 @@ export function ExploreTab({
         <label htmlFor={searchId} className="sr-only">
           Rechercher une annonce
         </label>
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate" aria-hidden="true" />
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
         <input
           id={searchId}
           type="search"
@@ -219,7 +219,7 @@ export function ExploreTab({
           value={inputs.search}
           onChange={(e) => explore.setSearch(e.target.value)}
           maxLength={100}
-          className="w-full h-11 pl-11 pr-4 bg-white border border-surface-border rounded-xl text-sm text-charcoal placeholder:text-slate focus:outline-none focus:ring-2 focus:ring-wine/20 focus:border-wine/30 transition-all"
+          className="w-full h-11 pl-11 pr-4 bg-card border border-line rounded-md text-sm text-ink placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-wine/20 focus:border-wine/30 transition-all"
         />
       </div>
 
@@ -228,16 +228,16 @@ export function ExploreTab({
         {regionChip(null)}
         {REGION_COUNTRIES.map((country) => (
           <Fragment key={country}>
-            <span className="pl-2 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-slate">
+            <span className="pl-2 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
               {COUNTRY_LABELS[country].fr}
             </span>
             {regionsOfCountry(country).map(regionChip)}
           </Fragment>
         ))}
         {regionChip("Autre")}
-        <div className="ml-auto shrink-0 flex items-center gap-1.5 text-xs text-slate" aria-live="polite">
+        <div className="ml-auto shrink-0 flex items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
           {stale && <RefreshCw className="w-3 h-3 animate-spin" aria-hidden="true" />}
-          <span className="font-mono font-semibold text-charcoal">{data ? formatNumber(data.total) : PLACEHOLDER}</span>
+          <span className="font-mono font-semibold text-ink">{data ? formatNumber(data.total) : PLACEHOLDER}</span>
           résultat{data?.total === 1 ? "" : "s"}
         </div>
       </div>
@@ -248,7 +248,7 @@ export function ExploreTab({
         aria-expanded={showFilters}
         aria-controls={`${searchId}-filters`}
         onClick={() => setShowFilters((v) => !v)}
-        className="lg:hidden inline-flex items-center gap-1.5 rounded-full border border-surface-border bg-white px-4 py-1.5 text-xs font-medium text-charcoal"
+        className="lg:hidden inline-flex items-center gap-1.5 rounded-md border border-line bg-transparent px-4 py-1.5 text-xs font-medium text-ink"
       >
         <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
         {showFilters ? "Masquer les filtres" : "Trier et filtrer"}
@@ -259,7 +259,7 @@ export function ExploreTab({
           id={`${searchId}-filters`}
           aria-label="Filtres des annonces"
           className={cn(
-            "w-full lg:w-52 shrink-0 lg:sticky lg:top-4 lg:block bg-white lg:bg-transparent rounded-xl border border-surface-border lg:border-0 p-4 lg:p-0",
+            "w-full lg:w-52 shrink-0 lg:sticky lg:top-4 lg:block bg-card lg:bg-transparent rounded-md border border-line lg:border-0 p-4 lg:p-0",
             showFilters ? "block" : "hidden",
           )}
         >
@@ -276,9 +276,9 @@ export function ExploreTab({
           )}
 
           {listings.loading && !data ? (
-            <div className="text-center py-24 bg-white rounded-2xl border border-surface-border" role="status">
-              <RefreshCw className="w-6 h-6 mx-auto mb-3 text-surface-border animate-spin" aria-hidden="true" />
-              <p className="text-sm text-slate">Chargement des annonces…</p>
+            <div className="text-center py-24 bg-card rounded-md border border-line" role="status">
+              <RefreshCw className="w-6 h-6 mx-auto mb-3 text-muted-foreground animate-spin" aria-hidden="true" />
+              <p className="text-sm text-muted-foreground">Chargement des annonces…</p>
             </div>
           ) : items.length > 0 ? (
             <div
@@ -290,7 +290,7 @@ export function ExploreTab({
               ))}
             </div>
           ) : listings.error && !data ? null : data && data.total > 0 ? (
-            <div className="bg-white rounded-2xl border border-surface-border">
+            <div className="bg-card rounded-md border border-line">
               <EmptyState
                 icon={SearchX}
                 title="Cette page ne contient plus d'annonce"
@@ -299,7 +299,7 @@ export function ExploreTab({
               />
             </div>
           ) : explore.hasFilters ? (
-            <div className="bg-white rounded-2xl border border-surface-border">
+            <div className="bg-card rounded-md border border-line">
               <EmptyState
                 icon={SearchX}
                 title="Aucune annonce ne correspond à vos critères"
@@ -308,7 +308,7 @@ export function ExploreTab({
               />
             </div>
           ) : (
-            <div className="bg-white rounded-2xl border border-surface-border">
+            <div className="bg-card rounded-md border border-line">
               <EmptyState
                 icon={Tag}
                 title="Aucune annonce pour le moment"
@@ -324,20 +324,20 @@ export function ExploreTab({
                 type="button"
                 onClick={() => explore.setPage(query.page - 1)}
                 disabled={query.page <= 1 || listings.loading}
-                className="inline-flex items-center gap-1 rounded-full border border-surface-border bg-white px-4 py-1.5 text-xs font-medium text-charcoal hover:border-wine/30 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-1 rounded-md border border-line bg-transparent px-4 py-1.5 text-xs font-medium text-ink hover:border-ink disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
                 Précédent
               </button>
-              <span className="text-xs text-slate">
-                Page <span className="font-mono font-semibold text-charcoal">{data.page}</span> sur{" "}
+              <span className="text-xs text-muted-foreground">
+                Page <span className="font-mono font-semibold text-ink">{data.page}</span> sur{" "}
                 <span className="font-mono">{data.totalPages}</span>
               </span>
               <button
                 type="button"
                 onClick={() => explore.setPage(query.page + 1)}
                 disabled={query.page >= data.totalPages || listings.loading}
-                className="inline-flex items-center gap-1 rounded-full border border-surface-border bg-white px-4 py-1.5 text-xs font-medium text-charcoal hover:border-wine/30 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-1 rounded-md border border-line bg-transparent px-4 py-1.5 text-xs font-medium text-ink hover:border-ink disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Suivant
                 <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />

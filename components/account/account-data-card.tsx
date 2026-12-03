@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -83,15 +82,20 @@ export function AccountDataCard() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Mes données</CardTitle>
-        <CardDescription>Récupérez une copie de vos données ou supprimez votre compte.</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          <p className="text-sm text-charcoal">
-            Fichier JSON : compte, bouteilles et décisions de scan, historique des cotes, rapports, panier et annonces.
+    <section
+      className="grid gap-x-10 gap-y-5 border-t border-line py-8 lg:grid-cols-[15rem_minmax(0,26rem)]"
+      aria-labelledby="account-data-title"
+    >
+      <div>
+        <p className="label font-mono text-muted-foreground">03</p>
+        <h2 id="account-data-title" className="mt-2 text-[15px] font-semibold text-ink">Mes données</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Une copie, ou la suppression du compte.</p>
+      </div>
+      <div className="flex flex-col">
+        <div className="flex flex-col gap-3 pb-6">
+          <p className="label font-mono text-muted-foreground">Export · JSON</p>
+          <p className="text-sm text-ink">
+            Compte, bouteilles et décisions de scan, historique des cotes, rapports, panier et annonces.
           </p>
           {exportError && (
             <p role="alert" className="text-sm text-destructive">{exportError}</p>
@@ -101,8 +105,9 @@ export function AccountDataCard() {
           </Button>
         </div>
 
-        <div className="flex flex-col gap-2 border-t border-surface-border pt-6">
-          <p className="text-sm text-charcoal">
+        <div className="flex flex-col gap-3 border-t border-line pt-6">
+          <p className="label font-mono text-status-sell">Zone sensible</p>
+          <p className="text-sm text-ink">
             La suppression est immédiate et définitive, sans délai de rétractation.
           </p>
           <Button type="button" variant="destructive" className="self-start" onClick={() => handleOpenChange(true)}>
@@ -132,7 +137,7 @@ export function AccountDataCard() {
                   onChange={(event) => setPassword(event.target.value)}
                   aria-describedby="delete-password-help"
                 />
-                <p id="delete-password-help" className="text-xs text-neutral-500">
+                <p id="delete-password-help" className="text-xs leading-relaxed text-muted-foreground">
                   Pas de mot de passe (connexion Google) ? Déconnectez-vous, puis créez-en un avec « Mot de passe oublié ».
                 </p>
               </div>
@@ -150,7 +155,7 @@ export function AccountDataCard() {
             </form>
           </DialogContent>
         </Dialog>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

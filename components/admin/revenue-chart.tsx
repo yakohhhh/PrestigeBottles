@@ -8,7 +8,8 @@ export interface RevenuePoint {
   orders: number;
 }
 
-const WINE = "#722F37";
+// Série unique : première couleur de la gamme (DIRECTION.md).
+const SERIES = "var(--chart-1)";
 const WIDTH = 800;
 const HEIGHT = 260;
 const PAD = { top: 16, right: 16, bottom: 28, left: 56 };
@@ -102,15 +103,15 @@ export function RevenueChart({ data }: { data: RevenuePoint[] }) {
               x2={WIDTH - PAD.right}
               y1={tick.y}
               y2={tick.y}
-              stroke="#e5e5e0"
+              stroke="var(--border)"
               strokeWidth={1}
             />
             <text
               x={PAD.left - 8}
               y={tick.y + 4}
               textAnchor="end"
-              className="fill-neutral-500"
-              fontSize={11}
+              className="fill-muted-foreground font-mono tabular-nums"
+              fontSize={10}
             >
               {euro.format(tick.value)}
             </text>
@@ -123,23 +124,23 @@ export function RevenueChart({ data }: { data: RevenuePoint[] }) {
             x={points[i].x}
             y={HEIGHT - 8}
             textAnchor={i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"}
-            className="fill-neutral-500"
-            fontSize={11}
+            className="fill-muted-foreground font-mono"
+            fontSize={10}
           >
             {shortDate(points[i].date)}
           </text>
         ))}
 
-        <path d={areaPath} fill={WINE} fillOpacity={0.08} />
-        <path d={linePath} fill="none" stroke={WINE} strokeWidth={2} strokeLinejoin="round" />
+        <path d={areaPath} fill={SERIES} fillOpacity={0.08} />
+        <path d={linePath} fill="none" stroke={SERIES} strokeWidth={1.5} strokeLinejoin="round" />
 
         {/* Étiquette directe sur le dernier point */}
-        <circle cx={last.x} cy={last.y} r={4} fill={WINE} stroke="#ffffff" strokeWidth={2} />
+        <circle cx={last.x} cy={last.y} r={4} fill={SERIES} stroke="var(--card)" strokeWidth={2} />
         <text
           x={last.x - 6}
           y={last.y - 10}
           textAnchor="end"
-          className="fill-neutral-700"
+          className="fill-foreground tabular-nums"
           fontSize={11}
           fontWeight={600}
         >
@@ -153,25 +154,25 @@ export function RevenueChart({ data }: { data: RevenuePoint[] }) {
               x2={hovered.x}
               y1={PAD.top}
               y2={baseline}
-              stroke="#a3a3a3"
+              stroke="var(--muted-foreground)"
               strokeWidth={1}
               strokeDasharray="3 3"
             />
-            <circle cx={hovered.x} cy={hovered.y} r={5} fill={WINE} stroke="#ffffff" strokeWidth={2} />
+            <circle cx={hovered.x} cy={hovered.y} r={5} fill={SERIES} stroke="var(--card)" strokeWidth={2} />
           </g>
         )}
       </svg>
 
       {hovered && (
         <div
-          className="pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-md border border-surface-border bg-white px-3 py-2 text-xs shadow-md"
+          className="pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-md border border-line bg-popover px-3 py-2 text-xs shadow-[0_8px_24px_-12px_rgb(0_0_0/0.35)]"
           style={{
             left: `${(hovered.x / WIDTH) * 100}%`,
             top: `${(hovered.y / HEIGHT) * 100}%`,
           }}
         >
-          <div className="font-medium text-charcoal">{shortDate(hovered.date)}</div>
-          <div className="text-neutral-600">
+          <div className="label font-mono text-muted-foreground">{shortDate(hovered.date)}</div>
+          <div className="mt-1 whitespace-nowrap tabular-nums text-ink">
             {euro.format(hovered.revenue)} · {hovered.orders} commande{hovered.orders > 1 ? "s" : ""}
           </div>
         </div>

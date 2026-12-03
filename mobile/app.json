@@ -10,17 +10,17 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#FAFAF7"
+      "backgroundColor": "#f4efe6"
     },
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "NSCameraUsageDescription": "Prestige Bottles utilise la camera pour scanner les etiquettes et codes-barres de vos bouteilles."
+        "NSCameraUsageDescription": "Prestige Bottles utilise la caméra pour scanner les étiquettes et codes-barres de vos bouteilles."
       }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#722F37",
+        "backgroundColor": "#7a1e2c",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -35,7 +35,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Prestige Bottles utilise la camera pour scanner les etiquettes et codes-barres de vos bouteilles."
+          "cameraPermission": "Prestige Bottles utilise la caméra pour scanner les étiquettes et codes-barres de vos bouteilles."
         }
       ]
     ]

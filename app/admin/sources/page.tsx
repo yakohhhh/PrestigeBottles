@@ -49,11 +49,11 @@ const SOURCE_ACCESS_LABELS: Record<string, string> = {
 };
 
 const SYNC_STATUS: Record<SyncStatus, { label: string; className: string }> = {
-  succes: { label: "Succès", className: "bg-green-50 text-green-700 border-green-200" },
-  partiel: { label: "Partiel", className: "bg-gold/10 text-gold-muted border-gold/20" },
-  echec: { label: "Échec", className: "bg-red-50 text-red-600 border-red-200" },
-  en_cours: { label: "En cours", className: "bg-blue-50 text-blue-700 border-blue-200" },
-  ignore: { label: "Ignoré", className: "bg-surface-bg text-slate border-surface-border" },
+  succes: { label: "Succès", className: "bg-status-good/10 text-status-good" },
+  partiel: { label: "Partiel", className: "bg-status-amber/10 text-status-amber" },
+  echec: { label: "Échec", className: "bg-status-sell/10 text-status-sell" },
+  en_cours: { label: "En cours", className: "bg-wine/10 text-wine" },
+  ignore: { label: "Ignoré", className: "bg-status-stable/10 text-status-stable" },
 };
 
 /**
@@ -67,7 +67,8 @@ const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
 const MAX_ERROR_ROWS = 200;
 const TEMPLATE_PATH = "docs/templates/market-observations.csv";
 
-const thClass = "p-3 text-xs font-medium uppercase tracking-wider text-slate";
+const thClass = "label px-4 py-3 font-mono font-normal text-muted-foreground";
+const pillClass = "rounded-full border-transparent text-xs font-medium";
 
 // ─── Utilitaires ─────────────────────────────────────────────────────────────
 
@@ -110,9 +111,9 @@ function runCounts(run: Pick<SyncRunSummary, "itemsInserted" | "itemsUpdated" | 
 }
 
 function StatusBadge({ status }: { status: SyncStatus | null }) {
-  if (!status) return <span className="text-xs text-slate">{PLACEHOLDER}</span>;
+  if (!status) return <span className="text-xs text-muted-foreground">{PLACEHOLDER}</span>;
   const config = SYNC_STATUS[status];
-  return <Badge className={cn("text-xs", config.className)}>{config.label}</Badge>;
+  return <Badge variant="outline" className={cn(pillClass, config.className)}>{config.label}</Badge>;
 }
 
 const STEP_LABELS: Record<PipelineStepSummary["name"], string> = {
@@ -133,7 +134,7 @@ function formatMs(ms: number): string {
 function PipelineSteps({ steps }: { steps: PipelineStepSummary[] }) {
   const total = steps.reduce((sum, step) => sum + step.durationMs, 0);
   return (
-    <ol className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate" aria-label="Journal par étape">
+    <ol className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground" aria-label="Journal par étape">
       {steps.map((step) => {
         const rejected = Object.values(step.rejected).reduce((sum, count) => sum + count, 0);
         const reasons = Object.entries(step.rejected)
@@ -141,11 +142,11 @@ function PipelineSteps({ steps }: { steps: PipelineStepSummary[] }) {
           .join(", ");
         return (
           <li key={step.name} title={reasons || undefined}>
-            <span className="font-medium text-charcoal">{STEP_LABELS[step.name] ?? step.name}</span>{" "}
+            <span className="font-medium text-ink">{STEP_LABELS[step.name] ?? step.name}</span>{" "}
             <span className="font-mono">
               {formatNumber(step.inCount)} → {formatNumber(step.outCount)}
             </span>
-            {rejected > 0 && <span className="text-red-600"> (−{formatNumber(rejected)})</span>}
+            {rejected > 0 && <span className="text-status-sell"> (−{formatNumber(rejected)})</span>}
             {step.details?.fiches_referentiel ? (
               // Connecteur de référentiel (LWIN, #264) : vins appariés au référentiel, créés, complétés.
               <span>
@@ -154,11 +155,11 @@ function PipelineSteps({ steps }: { steps: PipelineStepSummary[] }) {
                 {formatNumber(step.details.vins_completes ?? 0)} complété(s)
               </span>
             ) : null}
-            <span className="text-slate/80"> · {formatMs(step.durationMs)}</span>
+            <span className="text-muted-foreground"> · {formatMs(step.durationMs)}</span>
           </li>
         );
       })}
-      <li className="font-medium text-charcoal">Total {formatMs(total)}</li>
+      <li className="font-medium text-ink">Total {formatMs(total)}</li>
     </ol>
   );
 }
@@ -167,7 +168,7 @@ function RejectionReasons({ reasons }: { reasons: Record<string, number> }) {
   const entries = Object.entries(reasons);
   if (entries.length === 0) return null;
   return (
-    <ul className="mt-1 space-y-0.5 text-xs text-slate">
+    <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
       {entries.map(([reason, count]) => (
         <li key={reason}>
           <span className="font-mono">{formatNumber(count)}</span> × {reason}
@@ -244,16 +245,19 @@ export default function AdminSourcesPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 p-4">
+    <div className="w-full space-y-8">
       {/* En-tête */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="mb-1 flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-semibold text-charcoal">Sources de données</h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="label font-mono text-wine">Administration</p>
             <RealtimeIndicator status={sourcesQuery.status} updatedAt={sourcesQuery.updatedAt} />
           </div>
-          <p className="text-sm text-slate">
-            État des connecteurs de marché, synchronisations et imports de fichiers
+          <h1 className="display mt-3 font-display text-4xl text-ink sm:text-5xl">
+            Sources <span className="italic">de données</span>
+          </h1>
+          <p className="label mt-4 font-mono text-muted-foreground">
+            Connecteurs, synchronisations, imports
             {sources.length > 0
               ? ` · ${syncableCount} source${syncableCount > 1 ? "s" : ""} active${syncableCount > 1 ? "s" : ""} sur ${sources.length}`
               : ""}
@@ -263,7 +267,7 @@ export default function AdminSourcesPage() {
           type="button"
           onClick={() => void runSync()}
           disabled={syncingAll || syncableCount === 0 || notConfigured || forbidden}
-          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-wine px-5 text-sm font-medium text-white transition-colors hover:bg-wine-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-wine px-4 text-sm font-medium text-paper-hi transition-colors hover:bg-wine-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine disabled:cursor-not-allowed disabled:opacity-50"
         >
           {syncingAll ? (
             <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
@@ -295,7 +299,7 @@ export default function AdminSourcesPage() {
 
       {/* Sources */}
       <section aria-labelledby="sources-title">
-        <h2 id="sources-title" className="mb-3 text-sm font-semibold text-charcoal">
+        <h2 id="sources-title" className="label mb-3 font-mono text-muted-foreground">
           Connecteurs
         </h2>
         {sources.length > 0 ? (
@@ -312,7 +316,7 @@ export default function AdminSourcesPage() {
             ))}
           </ul>
         ) : (
-          <Card className="gap-0 border-surface-border bg-white p-6">
+          <Card className="gap-0 rounded-md border-line bg-card p-6 shadow-none">
             <EmptyState
               icon={Database}
               title={sourcesQuery.loading ? "Chargement des sources…" : "Aucune source déclarée"}
@@ -375,31 +379,33 @@ function SourceItem({
           : undefined;
 
   return (
-    <li className="flex flex-col gap-4 rounded-xl border border-surface-border bg-white p-5 shadow-sm">
+    <li className="flex flex-col gap-4 rounded-md border border-line bg-card p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-semibold text-charcoal">{source.name}</h3>
+            <h3 className="text-[15px] font-semibold text-ink">{source.name}</h3>
             <Badge
+              variant="outline"
               className={cn(
-                "text-xs",
+                pillClass,
                 source.configured
-                  ? "border-green-200 bg-green-50 text-green-700"
-                  : "border-gold/20 bg-gold/10 text-gold-muted",
+                  ? "bg-status-good/10 text-status-good"
+                  : "bg-status-amber/10 text-status-amber",
               )}
             >
               {source.configured ? "Configurée" : "Non configurée"}
             </Badge>
             <Badge
+              variant="outline"
               className={cn(
-                "text-xs",
-                source.enabled ? "border-wine/15 bg-wine/5 text-wine" : "border-surface-border bg-surface-bg text-slate",
+                pillClass,
+                source.enabled ? "bg-wine/10 text-wine" : "bg-status-stable/10 text-status-stable",
               )}
             >
               {source.enabled ? "Activée" : "Désactivée"}
             </Badge>
           </div>
-          <p className="mt-1 text-xs text-slate">
+          <p className="mt-1 text-xs text-muted-foreground">
             {SOURCE_KIND_LABELS[source.kind] ?? source.kind} · {SOURCE_ACCESS_LABELS[source.access] ?? source.access}
             <span className="font-mono"> · {source.id}</span>
           </p>
@@ -422,7 +428,7 @@ function SourceItem({
           disabled={!canSync || pending}
           title={disabledReason}
           aria-describedby={disabledReason ? `sync-reason-${source.id}` : undefined}
-          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-surface-border bg-white px-4 text-xs font-medium text-charcoal transition-colors hover:border-wine/30 hover:text-wine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md border border-line bg-transparent px-3 text-xs font-medium text-ink transition-colors hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine disabled:cursor-not-allowed disabled:opacity-50"
         >
           {pending ? (
             <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" aria-hidden="true" />
@@ -440,22 +446,22 @@ function SourceItem({
       </div>
 
       {!source.configured && source.requiredEnv.length > 0 && (
-        <div className="rounded-lg border border-gold/30 bg-gold/5 px-3 py-2 text-xs text-charcoal">
+        <div className="rounded-md border border-status-amber/30 bg-status-amber/10 px-3 py-2 text-xs text-ink">
           <p className="font-medium">Variables d&apos;environnement à définir côté serveur :</p>
           <ul className="mt-1 flex flex-wrap gap-1.5">
             {source.requiredEnv.map((name) => (
               <li key={name}>
-                <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-wine">{name}</code>
+                <code className="rounded-sm bg-paper-hi px-1.5 py-0.5 font-mono text-[11px] text-wine">{name}</code>
               </li>
             ))}
           </ul>
         </div>
       )}
 
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-4 text-xs sm:grid-cols-3">
         <div>
-          <dt className="text-slate">Dernière synchronisation</dt>
-          <dd className="mt-0.5 font-medium text-charcoal">
+          <dt className="label font-mono text-muted-foreground">Dernière synchronisation</dt>
+          <dd className="mt-1.5 text-[13px] font-medium text-ink">
             {source.lastSyncAt ? (
               <time dateTime={source.lastSyncAt} title={formatDateTime(source.lastSyncAt)}>
                 {formatRelativeTime(source.lastSyncAt, now)}
@@ -466,19 +472,19 @@ function SourceItem({
           </dd>
         </div>
         <div>
-          <dt className="text-slate">Dernier statut</dt>
-          <dd className="mt-0.5">
+          <dt className="label font-mono text-muted-foreground">Dernier statut</dt>
+          <dd className="mt-1.5">
             <StatusBadge status={source.lastStatus} />
           </dd>
         </div>
         <div>
-          <dt className="text-slate">Observations</dt>
-          <dd className="mt-0.5 font-mono font-medium text-charcoal">{formatNumber(source.observationsCount)}</dd>
+          <dt className="label font-mono text-muted-foreground">Observations</dt>
+          <dd className="mt-1.5 text-[13px] font-medium tabular-nums text-ink">{formatNumber(source.observationsCount)}</dd>
         </div>
       </dl>
 
       {source.lastError && (
-        <details className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+        <details className="rounded-md border border-status-sell/30 bg-status-sell/10 px-3 py-2 text-xs text-status-sell">
           <summary className="cursor-pointer truncate font-medium">
             <AlertCircle className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden="true" />
             Dernière erreur : {source.lastError}
@@ -487,7 +493,7 @@ function SourceItem({
         </details>
       )}
 
-      {source.licenseNote && <p className="text-xs leading-relaxed text-slate">{source.licenseNote}</p>}
+      {source.licenseNote && <p className="text-xs leading-relaxed text-muted-foreground">{source.licenseNote}</p>}
       {source.attribution && <SourceAttribution attribution={source.attribution} />}
     </li>
   );
@@ -511,10 +517,10 @@ function SyncRunsCard({
   sourceNames: Map<string, string>;
 }) {
   return (
-    <Card className="gap-0 border-surface-border bg-white p-6">
+    <Card className="gap-0 rounded-md border-line bg-card p-6 shadow-none">
       <div className="mb-4 flex items-center gap-2">
-        <History className="h-4 w-4 text-wine" aria-hidden="true" />
-        <h2 className="text-sm font-semibold text-charcoal">Passages récents</h2>
+        <History className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+        <h2 className="text-[15px] font-semibold text-ink">Passages récents</h2>
       </div>
       {error && !forbidden && runs.length === 0 && (
         <DataNotice kind="error" className="mb-4" description={error.message} onRetry={onRetry} />
@@ -524,7 +530,7 @@ function SyncRunsCard({
           <table className="w-full">
             <caption className="sr-only">Derniers passages de synchronisation, toutes sources</caption>
             <thead>
-              <tr className="border-b border-surface-border">
+              <tr className="border-b border-line">
                 <th scope="col" className={cn(thClass, "text-left")}>Source</th>
                 <th scope="col" className={cn(thClass, "text-left")}>Statut</th>
                 <th scope="col" className={cn(thClass, "text-left")}>Début</th>
@@ -536,39 +542,39 @@ function SyncRunsCard({
                 <th scope="col" className={cn(thClass, "text-left")}>Erreur</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-surface-border">
+            <tbody className="divide-y divide-line">
               {runs.map((run, index) => (
                 <React.Fragment key={run.id ?? `${run.sourceId}-${run.startedAt}-${index}`}>
                 <tr className={cn("align-top", run.steps?.length ? "border-b-0" : undefined)}>
-                  <th scope="row" className="p-3 text-left text-sm font-medium text-charcoal">
+                  <th scope="row" className="px-4 py-3 text-left text-sm font-medium text-ink">
                     {sourceNames.get(run.sourceId) ?? run.sourceId}
                   </th>
                   <td className="p-3">
                     <StatusBadge status={run.status} />
                   </td>
-                  <td className="whitespace-nowrap p-3 text-xs text-slate">
+                  <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
                     <time dateTime={run.startedAt}>{formatDateTime(run.startedAt)}</time>
                   </td>
-                  <td className="whitespace-nowrap p-3 text-xs text-slate">
+                  <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
                     {run.finishedAt ? <time dateTime={run.finishedAt}>{formatDateTime(run.finishedAt)}</time> : PLACEHOLDER}
                   </td>
-                  <td className="p-3 text-right font-mono text-sm text-charcoal">{formatNumber(run.itemsFetched)}</td>
-                  <td className="p-3 text-right font-mono text-sm text-charcoal">{formatNumber(run.itemsInserted)}</td>
-                  <td className="p-3 text-right font-mono text-sm text-charcoal">{formatNumber(run.itemsUpdated)}</td>
-                  <td className="p-3 text-right font-mono text-sm text-charcoal">
+                  <td className="px-4 py-3 text-right text-sm tabular-nums text-ink">{formatNumber(run.itemsFetched)}</td>
+                  <td className="px-4 py-3 text-right text-sm tabular-nums text-ink">{formatNumber(run.itemsInserted)}</td>
+                  <td className="px-4 py-3 text-right text-sm tabular-nums text-ink">{formatNumber(run.itemsUpdated)}</td>
+                  <td className="px-4 py-3 text-right text-sm tabular-nums text-ink">
                     {formatNumber(run.itemsRejected)}
                     <div className="text-left">
                       <RejectionReasons reasons={run.rejectionReasons} />
                     </div>
                   </td>
-                  <td className="max-w-xs p-3 text-xs text-red-600">
+                  <td className="max-w-xs px-4 py-3 text-xs text-status-sell">
                     {run.error ? (
                       <details>
                         <summary className="cursor-pointer truncate">{run.error}</summary>
                         <p className="mt-1 whitespace-pre-wrap break-words font-mono text-[11px]">{run.error}</p>
                       </details>
                     ) : (
-                      <span className="text-slate">{PLACEHOLDER}</span>
+                      <span className="text-muted-foreground">{PLACEHOLDER}</span>
                     )}
                   </td>
                 </tr>
@@ -682,12 +688,12 @@ function ImportCard({
   const shownErrors = result ? result.errors.slice(0, MAX_ERROR_ROWS) : [];
 
   return (
-    <Card className="gap-0 border-surface-border bg-white p-6">
+    <Card className="gap-0 rounded-md border-line bg-card p-6 shadow-none">
       <div className="mb-4 flex items-center gap-2">
-        <FileUp className="h-4 w-4 text-wine" aria-hidden="true" />
-        <h2 className="text-sm font-semibold text-charcoal">Importer un fichier d&apos;observations</h2>
+        <FileUp className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+        <h2 className="text-[15px] font-semibold text-ink">Importer un fichier d&apos;observations</h2>
       </div>
-      <p className="mb-4 text-xs leading-relaxed text-slate">
+      <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
         Fichier CSV avec les en-têtes du gabarit <code className="font-mono text-wine">{TEMPLATE_PATH}</code> (dans la
         documentation du dépôt), ou tableau JSON de lignes au même format. 5 Mo maximum. Colonnes obligatoires :{" "}
         <code className="font-mono">wine_name</code>, <code className="font-mono">vintage</code>,{" "}
@@ -698,7 +704,7 @@ function ImportCard({
 
       <form onSubmit={onSubmit} className="flex flex-col gap-4 lg:flex-row lg:items-end">
         <div className="flex flex-col gap-1.5">
-          <label htmlFor={`${formId}-source`} className="text-xs font-medium text-charcoal">
+          <label htmlFor={`${formId}-source`} className="label font-mono text-muted-foreground">
             Source
           </label>
           <select
@@ -706,7 +712,7 @@ function ImportCard({
             value={sourceId}
             onChange={(event) => setSelectedSource(event.target.value)}
             disabled={importSources.length === 0 || submitting}
-            className="min-h-10 rounded-lg border border-surface-border bg-white px-3 text-sm text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine disabled:opacity-50"
+            className="min-h-10 rounded-md border border-input bg-transparent px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine disabled:opacity-50"
           >
             {importSources.length === 0 && <option value="">Aucune source disponible</option>}
             {importSources.map((source) => (
@@ -717,7 +723,7 @@ function ImportCard({
           </select>
         </div>
         <div className="flex flex-1 flex-col gap-1.5">
-          <label htmlFor={`${formId}-file`} className="text-xs font-medium text-charcoal">
+          <label htmlFor={`${formId}-file`} className="label font-mono text-muted-foreground">
             Fichier (.csv ou .json)
           </label>
           <input
@@ -728,13 +734,13 @@ function ImportCard({
             disabled={submitting}
             aria-invalid={fileError ? true : undefined}
             aria-describedby={fileError ? `${formId}-file-error` : `${formId}-help`}
-            className="min-h-10 rounded-lg border border-surface-border bg-white px-3 py-2 text-sm text-charcoal file:mr-3 file:rounded-full file:border-0 file:bg-wine/5 file:px-3 file:py-1 file:text-xs file:font-medium file:text-wine"
+            className="min-h-10 rounded-md border border-input bg-transparent px-3 py-2 text-sm text-ink file:mr-3 file:rounded-sm file:border-0 file:bg-paper-deep file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine"
           />
         </div>
         <button
           type="submit"
           disabled={!file || !sourceId || submitting || disabled}
-          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-wine px-5 text-sm font-medium text-white transition-colors hover:bg-wine-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-wine px-4 text-sm font-medium text-paper-hi transition-colors hover:bg-wine-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine disabled:cursor-not-allowed disabled:opacity-50"
         >
           {submitting ? (
             <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
@@ -744,13 +750,13 @@ function ImportCard({
           {submitting ? "Import en cours…" : "Importer"}
         </button>
       </form>
-      <p id={`${formId}-help`} className="mt-2 text-xs text-slate">
+      <p id={`${formId}-help`} className="mt-2 text-xs text-muted-foreground">
         {file
           ? `${file.name} · ${formatBytes(file.size)} · format ${inferFormat(file.name)?.toUpperCase()}`
           : "Le format est déduit de l'extension du fichier."}
       </p>
       {fileError && (
-        <p id={`${formId}-file-error`} role="alert" className="mt-2 text-xs font-medium text-red-600">
+        <p id={`${formId}-file-error`} role="alert" className="mt-2 text-xs font-medium text-status-sell">
           {fileError}
         </p>
       )}
@@ -760,41 +766,41 @@ function ImportCard({
         <div className="mt-6 space-y-4" role="status" aria-live="polite">
           <div className="flex flex-wrap items-center gap-3">
             <StatusBadge status={result.status} />
-            <p className="text-sm text-charcoal">
+            <p className="text-sm text-ink">
               {formatNumber(result.itemsFetched)} ligne(s) lue(s) · {runCounts(result)}
             </p>
           </div>
-          {result.error && <p className="text-xs text-red-600">{result.error}</p>}
+          {result.error && <p className="text-xs text-status-sell">{result.error}</p>}
           <RejectionReasons reasons={result.rejectionReasons} />
 
           {result.errors.length > 0 && (
             <div>
-              <h3 className="mb-2 text-xs font-medium uppercase tracking-wider text-slate">
+              <h3 className="label mb-2 font-mono text-muted-foreground">
                 Lignes refusées ({formatNumber(result.errors.length)})
               </h3>
-              <div className="max-h-96 overflow-auto rounded-lg border border-surface-border">
+              <div className="max-h-96 overflow-auto rounded-md border border-line">
                 <table className="w-full">
                   <caption className="sr-only">Lignes refusées lors de l&apos;import</caption>
-                  <thead className="sticky top-0 bg-white">
-                    <tr className="border-b border-surface-border">
+                  <thead className="sticky top-0 bg-card">
+                    <tr className="border-b border-line">
                       <th scope="col" className={cn(thClass, "w-24 text-right")}>Ligne</th>
                       <th scope="col" className={cn(thClass, "text-left")}>Motif</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-surface-border">
+                  <tbody className="divide-y divide-line">
                     {shownErrors.map((error, index) => (
                       <tr key={`${error.line}-${index}`}>
-                        <th scope="row" className="p-3 text-right font-mono text-sm font-normal text-charcoal">
+                        <th scope="row" className="px-4 py-3 text-right text-sm font-normal tabular-nums text-ink">
                           {error.line}
                         </th>
-                        <td className="p-3 text-sm text-red-600">{error.reason}</td>
+                        <td className="px-4 py-3 text-sm text-status-sell">{error.reason}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
               {result.errors.length > MAX_ERROR_ROWS && (
-                <p className="mt-2 text-xs text-slate">
+                <p className="mt-2 text-xs text-muted-foreground">
                   {formatNumber(MAX_ERROR_ROWS)} premières lignes affichées sur {formatNumber(result.errors.length)}.
                 </p>
               )}

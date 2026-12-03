@@ -1,43 +1,62 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { colors, typography, radius, spacing } from '../../design-system/tokens';
+import { View, Text, StyleSheet, ViewStyle } from 'react-native';
+import { colors, tint, typography, radius, spacing } from '../../design-system/tokens';
 
 type BadgeVariant = 'default' | 'wine' | 'gold' | 'success' | 'danger' | 'neutral' | 'info';
 
 interface BadgeProps {
   label: string;
   variant?: BadgeVariant;
+  /** Sur fond sombre : filet or, texte or. */
+  onDark?: boolean;
+  style?: ViewStyle;
 }
 
-export function Badge({ label, variant = 'default' }: BadgeProps) {
-  const config = variantMap[variant];
+/** Pastille : la couleur d'état sur une teinte à 10 % d'elle-même. */
+export function Badge({ label, variant = 'default', onDark = false, style }: BadgeProps) {
+  const color = onDark ? colors.gold : variantColor[variant];
   return (
-    <View style={[styles.base, { backgroundColor: config.bg }]}>
-      <Text style={[styles.text, { color: config.color }]}>{label}</Text>
+    <View
+      style={[
+        styles.base,
+        { backgroundColor: onDark ? colors.transparent : tint(color, 0.1) },
+        onDark && styles.onDark,
+        style,
+      ]}
+    >
+      <Text style={[styles.text, { color }]} numberOfLines={1}>
+        {label}
+      </Text>
     </View>
   );
 }
 
-const variantMap: Record<BadgeVariant, { bg: string; color: string }> = {
-  default: { bg: colors.slate[100], color: colors.slate[700] },
-  wine: { bg: colors.wine[100], color: colors.wine[700] },
-  gold: { bg: colors.gold[100], color: colors.gold[700] },
-  success: { bg: colors.status.buyLight, color: colors.status.buy },
-  danger: { bg: colors.status.sellLight, color: colors.status.sell },
-  neutral: { bg: colors.slate[200], color: colors.slate[600] },
-  info: { bg: colors.status.infoLight, color: colors.status.info },
+const variantColor: Record<BadgeVariant, string> = {
+  default: colors.slate,
+  wine: colors.wine,
+  gold: colors.goldInk,
+  success: colors.status.good,
+  danger: colors.status.sell,
+  neutral: colors.status.stable,
+  info: colors.status.amber,
 };
 
 const styles = StyleSheet.create({
   base: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.sm,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 3,
+    borderRadius: radius.full,
     alignSelf: 'flex-start',
   },
+  onDark: {
+    borderWidth: 1,
+    borderColor: tint(colors.gold, 0.45),
+  },
   text: {
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.caption,
-    letterSpacing: typography.letterSpacing.wide,
+    fontFamily: typography.families.monoMedium,
+    fontSize: 10,
+    lineHeight: 14,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
   },
 });

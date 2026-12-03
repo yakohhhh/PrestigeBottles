@@ -1,13 +1,7 @@
-import React from 'react';
-import {
-  TextInput,
-  View,
-  Text,
-  StyleSheet,
-  TextInputProps,
-  ViewStyle,
-} from 'react-native';
+import React, { useState } from 'react';
+import { Platform, TextInput, View, Text, StyleSheet, TextInputProps, TextStyle, ViewStyle } from 'react-native';
 import { colors, typography, radius, spacing } from '../../design-system/tokens';
+import { text } from '../../design-system/helpers';
 
 interface InputProps extends TextInputProps {
   label?: string;
@@ -16,30 +10,27 @@ interface InputProps extends TextInputProps {
   containerStyle?: ViewStyle;
 }
 
-export function Input({
-  label,
-  error,
-  icon,
-  containerStyle,
-  style,
-  ...props
-}: InputProps) {
+export function Input({ label, error, icon, containerStyle, style, onFocus, onBlur, ...props }: InputProps) {
+  const [focused, setFocused] = useState(false);
   const hasError = Boolean(error);
 
   return (
-    <View style={[styles.container, containerStyle]}>
-      {label && <Text style={styles.label}>{label}</Text>}
-      <View
-        style={[
-          styles.inputContainer,
-          hasError && styles.inputError,
-          icon ? styles.withIcon : null,
-        ]}
-      >
-        {icon && <View style={styles.icon}>{icon}</View>}
+    <View style={containerStyle}>
+      {label && <Text style={[text.label, styles.label]}>{label}</Text>}
+      <View style={[styles.field, focused && styles.fieldFocused, hasError && styles.fieldError]}>
+        {icon}
         <TextInput
-          style={[styles.input, style]}
-          placeholderTextColor={colors.text.disabled}
+          style={[styles.input, webNoOutline, style]}
+          placeholderTextColor={colors.slate}
+          selectionColor={colors.wine}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
           {...props}
         />
       </View>
@@ -48,44 +39,42 @@ export function Input({
   );
 }
 
+// Web : le navigateur dessine son propre contour au focus ; le filet `wine` du champ suffit.
+const webNoOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
+
 const styles = StyleSheet.create({
-  container: {
-    gap: spacing.xs,
-  },
   label: {
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.bodySm,
-    color: colors.text.secondary,
-    marginBottom: spacing.xxs,
+    marginBottom: spacing.xs + 2,
   },
-  inputContainer: {
+  field: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: spacing.sm + 2,
+    height: 46,
+    paddingHorizontal: spacing.md + 2,
     borderWidth: 1,
-    borderColor: colors.border.default,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface.primary,
+    borderColor: colors.line,
+    borderRadius: radius.sm,
+    backgroundColor: colors.paperHi,
   },
-  withIcon: {
-    paddingLeft: spacing.md,
+  fieldFocused: {
+    borderColor: colors.wine,
   },
-  icon: {
-    marginRight: spacing.sm,
+  fieldError: {
+    borderColor: colors.status.sell,
   },
   input: {
     flex: 1,
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.body,
-    color: colors.text.primary,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.base,
-  },
-  inputError: {
-    borderColor: colors.status.sell,
+    height: '100%',
+    padding: 0,
+    fontFamily: typography.families.sans,
+    fontSize: 15,
+    color: colors.ink,
   },
   errorText: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.caption,
+    fontFamily: typography.families.sans,
+    fontSize: 13,
     color: colors.status.sell,
+    marginTop: spacing.xs,
   },
 });

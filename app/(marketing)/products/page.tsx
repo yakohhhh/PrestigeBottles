@@ -6,7 +6,8 @@ import { AlcoholLegalNotice } from "@/components/alcohol-legal-notice";
 import { ProductCard } from "@/components/catalog/product-card";
 import { CatalogFilters, CatalogSort, CatalogUrlProvider } from "@/components/catalog/catalog-filters";
 import { CatalogSearch } from "@/components/catalog/catalog-search";
-import { ProductGridSkeleton } from "@/components/catalog/product-grid-skeleton";
+import { CATALOG_GRID, ProductGridSkeleton } from "@/components/catalog/product-grid-skeleton";
+import { Button } from "@/components/ui/button";
 import { CatalogLiveRefresh } from "@/components/catalog/catalog-live-refresh";
 import {
   getCatalogFacets,
@@ -39,27 +40,27 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
   const params = parseCatalogParams(raw);
 
   return (
-    <main className="min-h-screen bg-surface-bg pb-20 pt-28">
+    <main className="min-h-screen bg-paper pb-24 pt-28 sm:pt-32">
       {/* Recherche, tri et filtres partagent un même état d'URL. */}
       <CatalogLiveRefresh />
       <CatalogUrlProvider>
-        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <Breadcrumb items={[{ label: "Accueil", href: "/" }, { label: "Catalogue" }]} />
 
-          <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
+          <header className="mt-8 flex flex-col gap-8 border-b border-line pb-8 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <h1 className="text-3xl font-bold text-charcoal sm:text-4xl">Catalogue</h1>
-              <p className="mt-2 text-slate">
-                Vins et champagnes à provenance vérifiée, à partir de 50 €.
-              </p>
+              <p className="label font-mono text-gold-ink">Provenance vérifiée · dès 50 €</p>
+              <h1 className="display font-display mt-4 text-[clamp(2.75rem,7vw,5rem)] text-ink">
+                Catalogue <em className="block text-slate">vins &amp; champagnes</em>
+              </h1>
             </div>
-            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
+            <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center lg:w-auto">
               <CatalogSearch />
               <CatalogSort />
             </div>
-          </div>
+          </header>
 
-          <div className="mt-8 flex flex-col gap-8 lg:flex-row">
+          <div className="mt-8 flex flex-col gap-8 lg:mt-10 lg:flex-row lg:gap-12">
             <CatalogFilters facets={getCatalogFacets()} />
 
             <div className="min-w-0 flex-1">
@@ -69,7 +70,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
             </div>
           </div>
 
-          <div className="mt-16">
+          <div className="mt-20">
             <AlcoholLegalNotice />
           </div>
         </div>
@@ -91,17 +92,44 @@ async function loadCatalog(params: CatalogParams): Promise<CatalogResult | null>
 const isFiltered = (params: CatalogParams) =>
   Boolean(params.q || params.type || params.region || params.prixMin !== undefined || params.prixMax !== undefined);
 
+/** État sans grille (vide, indisponible) : un bloc entre deux filets, pas une carte. */
+function CatalogNotice({
+  title,
+  detail,
+  action,
+  status = false,
+}: {
+  title: string;
+  detail?: string;
+  action?: { label: string; href: string };
+  status?: boolean;
+}) {
+  return (
+    <div role={status ? "status" : undefined} className="border-y border-line py-16 sm:py-24">
+      <p className="label font-mono text-slate">Catalogue</p>
+      <p className="mt-4 max-w-xl font-display text-3xl leading-[1.05] tracking-[-0.025em] text-ink sm:text-4xl">
+        {title}
+      </p>
+      {detail && <p className="mt-3 max-w-md text-sm leading-relaxed text-slate">{detail}</p>}
+      {action && (
+        <Button asChild className="mt-8">
+          <Link href={action.href}>{action.label}</Link>
+        </Button>
+      )}
+    </div>
+  );
+}
+
 async function ProductResults({ params, raw }: { params: CatalogParams; raw: RawSearchParams }) {
   const result = await loadCatalog(params);
 
   if (!result) {
     return (
-      <div role="status" className="rounded-2xl border border-surface-border bg-surface-card px-6 py-16 text-center">
-        <p className="text-lg font-semibold text-charcoal">Catalogue momentanément indisponible</p>
-        <p className="mt-1 text-sm text-slate">
-          Les références n&apos;ont pas pu être chargées. Réessayez dans quelques instants.
-        </p>
-      </div>
+      <CatalogNotice
+        status
+        title="Catalogue momentanément indisponible"
+        detail="Les références n'ont pas pu être chargées. Réessayez dans quelques instants."
+      />
     );
   }
 
@@ -109,51 +137,47 @@ async function ProductResults({ params, raw }: { params: CatalogParams; raw: Raw
 
   if (total === 0 && !isFiltered(params)) {
     return (
-      <div role="status" className="rounded-2xl border border-surface-border bg-surface-card px-6 py-16 text-center">
-        <p className="text-lg font-semibold text-charcoal">Le catalogue est en préparation</p>
-        <p className="mt-1 text-sm text-slate">
-          Aucune bouteille n&apos;est en vente pour le moment. Les nouvelles références apparaissent ici dès leur publication.
-        </p>
-      </div>
+      <CatalogNotice
+        status
+        title="Le catalogue est en préparation"
+        detail="Aucune bouteille n'est en vente pour le moment. Les nouvelles références apparaissent ici dès leur publication."
+      />
     );
   }
 
   if (total === 0) {
     return (
-      <div className="rounded-2xl border border-surface-border bg-surface-card px-6 py-16 text-center">
-        <p className="text-lg font-semibold text-charcoal">Aucune bouteille ne correspond</p>
-        <p className="mt-1 text-sm text-slate">Élargissez la recherche ou retirez un filtre.</p>
-        <Link
-          href="/products"
-          className="mt-6 inline-flex min-h-11 items-center rounded-full bg-wine px-5 text-sm font-medium text-white transition-colors hover:bg-wine-hover"
-        >
-          Réinitialiser les filtres
-        </Link>
-      </div>
+      <CatalogNotice
+        title="Aucune bouteille ne correspond"
+        detail="Élargissez la recherche ou retirez un filtre."
+        action={{ label: "Réinitialiser les filtres", href: "/products" }}
+      />
     );
   }
 
   if (items.length === 0) {
     // Page au-delà de la dernière (lien ancien, catalogue réduit entre-temps).
     return (
-      <div className="rounded-2xl border border-surface-border bg-surface-card px-6 py-16 text-center">
-        <p className="text-lg font-semibold text-charcoal">Cette page n&apos;existe plus</p>
-        <Link
-          href="/products"
-          className="mt-6 inline-flex min-h-11 items-center rounded-full bg-wine px-5 text-sm font-medium text-white transition-colors hover:bg-wine-hover"
-        >
-          Retour au catalogue
-        </Link>
-      </div>
+      <CatalogNotice
+        title="Cette page n'existe plus"
+        action={{ label: "Retour au catalogue", href: "/products" }}
+      />
     );
   }
 
   return (
     <>
-      <p className="mb-4 text-sm text-slate" aria-live="polite">
-        {total} bouteille{total > 1 ? "s" : ""} en vente
-      </p>
-      <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-8 flex items-baseline justify-between gap-4 border-b border-line pb-3 font-mono text-xs tabular-nums text-slate">
+        <p aria-live="polite">
+          {total} bouteille{total > 1 ? "s" : ""} en vente
+        </p>
+        {totalPages > 1 && (
+          <p aria-hidden="true">
+            {page} / {totalPages}
+          </p>
+        )}
+      </div>
+      <ul className={CATALOG_GRID}>
         {items.map((product) => (
           <li key={product.slug}>
             <ProductCard product={product} />
@@ -185,13 +209,17 @@ function Pagination({
   }
 
   const linkClass =
-    "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-4 text-sm transition-colors";
-  const idleClass = "border-surface-border text-slate hover:border-wine hover:text-wine";
+    "inline-flex h-11 min-w-11 items-center justify-center rounded-md border px-3 font-mono text-xs tabular-nums transition-colors duration-300";
+  const idleClass = "border-line text-slate hover:border-wine hover:text-wine";
+  const stepClass = cn(linkClass, idleClass, "px-4 uppercase tracking-[0.12em]");
 
   return (
-    <nav aria-label="Pagination" className="mt-10 flex flex-wrap items-center justify-center gap-2">
+    <nav
+      aria-label="Pagination"
+      className="mt-16 flex flex-wrap items-center justify-center gap-2 border-t border-line pt-8"
+    >
       {page > 1 && (
-        <Link href={hrefFor(page - 1)} className={cn(linkClass, idleClass)}>
+        <Link href={hrefFor(page - 1)} className={stepClass}>
           Précédent
         </Link>
       )}
@@ -200,16 +228,13 @@ function Pagination({
           key={target}
           href={hrefFor(target)}
           aria-current={target === page ? "page" : undefined}
-          className={cn(
-            linkClass,
-            target === page ? "border-wine bg-wine text-white" : idleClass,
-          )}
+          className={cn(linkClass, target === page ? "border-ink bg-ink text-paper-hi" : idleClass)}
         >
           {target}
         </Link>
       ))}
       {page < totalPages && (
-        <Link href={hrefFor(page + 1)} className={cn(linkClass, idleClass)}>
+        <Link href={hrefFor(page + 1)} className={stepClass}>
           Suivant
         </Link>
       )}

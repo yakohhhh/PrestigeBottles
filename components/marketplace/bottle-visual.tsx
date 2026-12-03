@@ -23,7 +23,7 @@ export function BottleVisual({
 }) {
   if (image) {
     return (
-      <div className={cn("relative w-full h-44 bg-surface-bg", className)}>
+      <div className={cn("relative w-full h-44 bg-paper-deep", className)}>
         <Image src={image} alt={alt ?? ""} fill unoptimized sizes="(min-width: 1280px) 25vw, (min-width: 640px) 50vw, 100vw" className="object-cover" />
       </div>
     );
@@ -35,14 +35,14 @@ export function BottleVisual({
       aria-hidden="true"
       className={cn(
         "w-full h-44 bg-gradient-to-b flex flex-col items-center justify-center gap-2",
-        cfg ? cfg.gradient : "from-surface-border/60 via-surface-bg to-surface-bg",
+        cfg ? cfg.gradient : "from-paper-deep via-paper-deep to-paper-deep",
         className,
       )}
     >
-      <Wine className={cn("w-14 h-14", cfg ? cfg.iconColor : "text-slate/40")} />
+      <Wine className={cn("w-14 h-14", cfg ? cfg.iconColor : "text-status-stable/60")} />
       <div className="flex items-center gap-1.5">
-        <div className={cn("w-1.5 h-1.5 rounded-full", cfg ? cfg.dot : "bg-slate/40")} />
-        <span className="text-[11px] font-medium text-slate/60 uppercase tracking-wider">
+        <div className={cn("w-1.5 h-1.5 rounded-full", cfg ? cfg.dot : "bg-status-stable")} />
+        <span className="label font-mono text-muted-foreground">
           {wineType ? WINE_TYPE_LABELS[wineType] : "Vin"}
         </span>
       </div>

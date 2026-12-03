@@ -62,9 +62,9 @@ const eur = (value: number) => `${value.toLocaleString("fr-FR")} €`;
 
 /** Libellé et couleurs de la décision du scan (#209). */
 export const DECISION_DISPLAY: Record<ScanOutcome, { label: string; className: string }> = {
-  confirmer: { label: "Vin identifié", className: "bg-green-100 text-green-700" },
-  corriger: { label: "À vérifier", className: "bg-amber-100 text-amber-700" },
-  "s'abstenir": { label: "Non identifié", className: "bg-red-100 text-red-700" },
+  confirmer: { label: "Vin identifié", className: "bg-status-good/10 text-status-good" },
+  corriger: { label: "À vérifier", className: "bg-status-amber/10 text-status-amber" },
+  "s'abstenir": { label: "Non identifié", className: "bg-status-sell/10 text-status-sell" },
 };
 
 interface Draft {
@@ -468,34 +468,32 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
 
   return (
     /* Overlay */
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-night/70 p-4 backdrop-blur-sm">
       {/* Bornée à l'écran : en-tête et pied restent visibles, le contenu défile. */}
-      <div className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+      <div className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-md border border-line bg-card shadow-[0_24px_60px_-20px_rgba(16,12,11,0.55)]">
         {/* Header */}
-        <div className="flex shrink-0 items-center justify-between px-6 py-5 border-b border-surface-border">
+        <div className="flex shrink-0 items-center justify-between border-b border-line px-5 py-4 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 bg-wine/10 rounded-lg flex items-center justify-center">
-              <ScanLine className="w-5 h-5 text-wine" />
-            </div>
+            <ScanLine className="h-5 w-5 shrink-0 text-wine" />
             <div>
-              <h2 className="text-base font-semibold text-charcoal">
-                Scanner une etiquette
+              <h2 className="display text-2xl text-ink">
+                Scanner une étiquette
               </h2>
-              <p className="text-[11px] text-slate">
-                Lecture de l&apos;étiquette + cote issue des ventes conclues
+              <p className="label mt-1.5 text-slate">
+                Lecture + cote issue des ventes conclues
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-lg text-slate hover:bg-surface-bg hover:text-charcoal transition-colors"
+            className="rounded-md p-2 text-slate transition-colors hover:bg-paper-deep hover:text-ink"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="min-h-0 flex-1 overflow-y-auto p-6">
+        <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-6">
           {/* ── STEP: UPLOAD ─────────────────────────────── */}
           {step === "upload" && (
             <div className="space-y-3">
@@ -504,21 +502,19 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                 onDragLeave={() => setIsDragging(false)}
                 onDrop={handleDrop}
                 className={cn(
-                  "border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all",
+                  "cursor-pointer rounded-md border border-dashed px-6 py-10 text-center transition-colors",
                   isDragging
                     ? "border-wine bg-wine/5"
-                    : "border-surface-border bg-surface-bg/40 hover:border-wine/40 hover:bg-surface-bg"
+                    : "border-input bg-paper hover:border-wine"
                 )}
                 onClick={() => fileInputRef.current?.click()}
               >
-                <div className="w-14 h-14 bg-wine/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Upload className="w-6 h-6 text-wine" />
-                </div>
-                <p className="text-sm font-medium text-charcoal mb-1">
-                  Deposez ou cliquez pour selectionner
+                <Upload className="mx-auto mb-4 h-6 w-6 text-wine" />
+                <p className="mb-2 text-[15px] font-semibold text-ink">
+                  Déposez une photo de l&apos;étiquette
                 </p>
-                <p className="text-xs text-slate">
-                  JPG, PNG, WebP, HEIC (iPhone) — photo de l&apos;etiquette de votre bouteille
+                <p className="label text-slate">
+                  JPG · PNG · WebP · HEIC
                 </p>
                 <input
                   ref={fileInputRef}
@@ -530,15 +526,15 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
               </div>
               <Button
                 variant="outline"
-                className="w-full border-surface-border text-slate hover:text-charcoal gap-2"
+                className="w-full gap-2"
                 onClick={startCamera}
               >
                 <Camera className="w-4 h-4" />
-                Utiliser la camera
+                Utiliser la caméra
               </Button>
               <Button
                 variant="outline"
-                className="w-full border-surface-border text-slate hover:text-charcoal gap-2"
+                className="w-full gap-2"
                 onClick={startManual}
               >
                 <PenLine className="w-4 h-4" />
@@ -550,7 +546,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
           {/* ── STEP: CAMERA ─────────────────────────────── */}
           {step === "camera" && (
             <div className="space-y-3">
-              <div className="relative rounded-xl overflow-hidden bg-black aspect-video">
+              <div className="relative aspect-video overflow-hidden rounded-md bg-night">
                 <video
                   ref={videoRef}
                   autoPlay
@@ -560,23 +556,23 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                 />
                 {/* Loading overlay while video is not ready */}
                 {!videoReady && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/60">
+                  <div className="absolute inset-0 flex items-center justify-center bg-night/70">
                     <div className="flex flex-col items-center gap-2">
-                      <Loader2 className="w-7 h-7 text-white animate-spin" />
-                      <p className="text-xs text-white/80">Initialisation camera...</p>
+                      <Loader2 className="h-7 w-7 animate-spin text-gold" />
+                      <p className="label text-paper/80">Initialisation de la caméra…</p>
                     </div>
                   </div>
                 )}
                 {/* Focus guide overlay */}
                 {videoReady && (
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div className="border-2 border-white/60 rounded-lg w-3/4 h-3/4 opacity-60" />
+                    <div className="h-3/4 w-3/4 rounded-md border border-gold/70" />
                   </div>
                 )}
               </div>
               <canvas ref={canvasRef} className="hidden" />
-              <p className="text-xs text-center text-slate">
-                {videoReady ? "Centrez l'etiquette dans le cadre puis capturez" : "Demarrage de la camera..."}
+              <p className="label text-center text-slate">
+                {videoReady ? "Centrez l'étiquette dans le cadre" : "Démarrage de la caméra…"}
               </p>
             </div>
           )}
@@ -587,18 +583,18 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
               {preview && (
                 <img
                   src={preview}
-                  alt="Etiquette en cours d'analyse"
-                  className="w-28 h-28 object-cover rounded-xl border border-surface-border shadow-sm"
+                  alt="Étiquette en cours d'analyse"
+                  className="h-28 w-28 rounded-md border border-line object-cover"
                 />
               )}
               <div className="flex items-center gap-3">
                 <Loader2 className="w-5 h-5 text-wine animate-spin" />
                 <div>
-                  <p className="text-sm font-semibold text-charcoal">
-                    Analyse OCR en cours...
+                  <p className="text-[15px] font-semibold text-ink">
+                    Lecture de l&apos;étiquette…
                   </p>
-                  <p className="text-xs text-slate mt-0.5">
-                    Lecture de l&apos;étiquette et recherche de ventes comparables
+                  <p className="label mt-1 text-slate">
+                    Recherche de ventes comparables
                   </p>
                 </div>
               </div>
@@ -614,19 +610,19 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                   <img
                     src={preview}
                     alt="Etiquette scannee"
-                    className="w-20 h-20 object-cover rounded-xl border border-surface-border shadow-sm shrink-0"
+                    className="h-20 w-20 shrink-0 rounded-md border border-line object-cover"
                   />
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-base font-bold text-charcoal leading-tight">
+                    <h3 className="display text-xl text-ink">
                       {draft.nom || "Bouteille non identifiée"}
                     </h3>
                     {scanResult.scanData.decision && (
                       <span
                         data-testid="scan-decision"
                         className={cn(
-                          "text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0",
+                          "shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium",
                           DECISION_DISPLAY[scanResult.scanData.decision.outcome].className
                         )}
                       >
@@ -666,7 +662,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                       <span className="text-xs text-slate">{formatLabel(scanResult.scanData.format.volumeMl)}</span>
                     )}
                   </div>
-                  <p className="mt-1.5 text-[11px] text-slate">
+                  <p className="mt-2 text-xs text-slate">
                     {scanResult.scanData.identifiedBy === "code-barres"
                       ? `Identifiée par code-barres ${scanResult.scanData.barcode} (Open Food Facts${scanResult.scanData.productName ? ` : ${scanResult.scanData.productName}` : ""})`
                       : scanResult.scanData.barcode
@@ -677,7 +673,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
               </div>
 
               {scanResult.scanData.decision && (
-                <p role="status" className="rounded-lg bg-surface-bg px-3 py-2 text-xs text-charcoal">
+                <p role="status" className="border-l-2 border-gold bg-paper px-3 py-2 text-xs leading-relaxed text-ink">
                   {scanResult.scanData.decision.reason}
                 </p>
               )}
@@ -685,15 +681,15 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
               {/* Cuvées candidates : choix explicite, aucune cote avant ce choix */}
               {scanResult.scanData.decision?.outcome !== "confirmer" && candidates.length > 0 && (
                 <fieldset className="space-y-1.5">
-                  <legend className="text-xs font-medium text-charcoal">
+                  <legend className="label mb-1.5 text-slate">
                     {candidates.length > 1 ? "Choisissez la cuvée" : "Proposition à valider"}
                   </legend>
                   {candidates.map((candidate) => (
                     <label
                       key={candidate.wineId}
                       className={cn(
-                        "flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-xs",
-                        selectedWineId === candidate.wineId ? "border-wine bg-wine/5" : "border-surface-border"
+                        "flex cursor-pointer items-start gap-2.5 rounded-md border px-3 py-2.5 text-sm transition-colors",
+                        selectedWineId === candidate.wineId ? "border-wine bg-wine/5" : "border-line hover:border-input"
                       )}
                     >
                       <input
@@ -702,11 +698,11 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                         value={candidate.wineId}
                         checked={selectedWineId === candidate.wineId}
                         onChange={() => selectCandidate(candidate)}
-                        className="mt-0.5"
+                        className="mt-1 accent-wine"
                       />
                       <span>
-                        <span className="font-semibold text-charcoal">{candidate.name}</span>
-                        <span className="block text-[11px] text-slate">
+                        <span className="font-medium text-ink">{candidate.name}</span>
+                        <span className="block text-xs text-slate">
                           {candidate.producer}
                           {candidate.appellation ? ` · ${candidate.appellation}` : ""}
                         </span>
@@ -717,7 +713,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
               )}
 
               {scanResult.scanData.outOfScope && (
-                <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
+                <p role="alert" className="rounded-md bg-status-sell/10 px-3 py-2 text-xs leading-relaxed text-status-sell">
                   {scanResult.scanData.identifiedBy === "code-barres"
                     ? "Ce code-barres correspond à un spiritueux"
                     : "Cette étiquette est celle d'un spiritueux"}
@@ -728,25 +724,25 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
               {/* Vérification avant ajout */}
               <fieldset className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_7rem]">
                 <legend className="sr-only">Vérifier les informations lues</legend>
-                <label className="space-y-1 text-xs font-medium text-charcoal">
+                <label className="label space-y-1.5 text-slate">
                   Nom du vin
                   <Input
                     value={draft.nom}
                     onChange={(e) => changeNom(e.target.value)}
                     placeholder="Château, domaine ou cuvée"
-                    className="border-surface-border text-sm font-normal"
+                    className="font-sans text-sm normal-case tracking-normal text-ink"
                   />
                 </label>
-                <label className="space-y-1 text-xs font-medium text-charcoal">
+                <label className="label space-y-1.5 text-slate">
                   Appellation
                   <Input
                     value={draft.appellation}
                     onChange={(e) => setDraft((d) => ({ ...d, appellation: e.target.value }))}
                     placeholder="ex. Saint-Joseph"
-                    className="border-surface-border text-sm font-normal"
+                    className="font-sans text-sm normal-case tracking-normal text-ink"
                   />
                 </label>
-                <label className="space-y-1 text-xs font-medium text-charcoal">
+                <label className="label space-y-1.5 text-slate">
                   Millésime
                   <Input
                     value={draft.millesime}
@@ -754,12 +750,12 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                     placeholder="2018 ou NV"
                     inputMode="numeric"
                     aria-invalid={draftMillesimeInvalid}
-                    className="border-surface-border text-sm font-normal"
+                    className="font-sans text-sm normal-case tracking-normal text-ink"
                   />
                 </label>
               </fieldset>
               {!scanResult.scanData.detectedVintage && (
-                <p className="-mt-2 text-[11px] text-amber-700">
+                <p className="-mt-2 text-xs text-status-amber">
                   {vintageMandatory
                     ? `Mention « ${scanResult.scanData.agingMention} » : ce vin est millésimé. Saisissez le millésime de l'étiquette (« NV » impossible).`
                     : "Millésime non lu sur l'étiquette : saisissez-le (ou « NV » pour un non millésimé)."}
@@ -771,25 +767,25 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
               displayedValuation.basis === "ventes-comparables" &&
               displayedValuation.estimatedMid !== null ? (
                 <section aria-label="Cote de marché" className="space-y-1.5">
-                  <div className="bg-surface-bg rounded-xl p-4 grid grid-cols-3 gap-3">
-                    <div className="text-center">
-                      <p className="text-[10px] text-slate uppercase tracking-wide mb-0.5">Bas</p>
-                      <p className="text-sm font-bold text-charcoal font-mono">
+                  <div className="grid grid-cols-[1fr_auto_1fr] items-end divide-x divide-line rounded-md border border-line bg-paper py-4">
+                    <div className="px-3 text-center">
+                      <p className="label mb-1.5 text-slate">Bas</p>
+                      <p className="font-mono text-sm tabular-nums text-ink">
                         {displayedValuation.estimatedLow !== null ? eur(displayedValuation.estimatedLow) : "—"}
                       </p>
                     </div>
-                    <div className="text-center border-x border-surface-border">
-                      <p className="text-[10px] text-slate uppercase tracking-wide mb-0.5">Cote de marché</p>
-                      <p className="text-lg font-bold text-wine font-mono">{eur(displayedValuation.estimatedMid)}</p>
+                    <div className="px-4 text-center">
+                      <p className="label mb-1.5 text-slate">Cote de marché</p>
+                      <p className="figure text-3xl text-wine">{eur(displayedValuation.estimatedMid)}</p>
                     </div>
-                    <div className="text-center">
-                      <p className="text-[10px] text-slate uppercase tracking-wide mb-0.5">Haut</p>
-                      <p className="text-sm font-bold text-charcoal font-mono">
+                    <div className="px-3 text-center">
+                      <p className="label mb-1.5 text-slate">Haut</p>
+                      <p className="font-mono text-sm tabular-nums text-ink">
                         {displayedValuation.estimatedHigh !== null ? eur(displayedValuation.estimatedHigh) : "—"}
                       </p>
                     </div>
                   </div>
-                  <p className="text-[11px] text-slate">
+                  <p className="text-xs leading-relaxed text-slate">
                     Médiane de {displayedValuation.comparablesCount} ventes comparables conclues
                     {displayedValuation.sources.length > 0 && ` (${displayedValuation.sources.join(", ")})`}.
                     {displayedValuation.formatFactor && displayedValuation.formatFactor !== 1
@@ -799,7 +795,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                       : ""}
                   </p>
                   {displayedValuation.decision === "indicatif" && (
-                    <p className="text-[11px] font-medium text-charcoal">
+                    <p className="text-xs font-medium text-status-amber">
                       Cote indicative : à confirmer par une expertise (confiance inférieure à 70/100).
                     </p>
                   )}
@@ -807,17 +803,17 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
               ) : displayedValuation ? (
                 <div
                   role="status"
-                  className="flex items-start gap-2.5 rounded-xl border border-surface-border bg-surface-bg p-3"
+                  className="flex items-start gap-2.5 rounded-md border border-line bg-paper p-3"
                 >
                   <LineChart className="mt-0.5 h-4 w-4 shrink-0 text-slate" aria-hidden="true" />
                   <div>
-                    <p className="text-xs font-semibold text-charcoal">
+                    <p className="text-sm font-medium text-ink">
                       Cote de marché : données insuffisantes
                       {displayedValuation.comparablesCount === 0
                         ? " (aucune vente comparable)"
                         : ` (${displayedValuation.comparablesCount} vente${displayedValuation.comparablesCount > 1 ? "s" : ""} comparable${displayedValuation.comparablesCount > 1 ? "s" : ""}, 3 minimum)`}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-slate">
+                    <p className="mt-1 text-xs leading-relaxed text-slate">
                       {displayedValuation.insufficientReason ??
                         "Aucune estimation n'est affichée sans ventes conclues réelles. La cote apparaîtra dès que des ventes comparables seront connues."}
                     </p>
@@ -827,7 +823,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                 <div
                   role="status"
                   data-testid="cote-en-attente"
-                  className="flex items-start gap-2.5 rounded-xl border border-dashed border-surface-border p-3"
+                  className="flex items-start gap-2.5 rounded-md border border-dashed border-input p-3"
                 >
                   <LineChart className="mt-0.5 h-4 w-4 shrink-0 text-slate" aria-hidden="true" />
                   <p className="text-xs text-slate">Cote de marché : {pendingReason}</p>
@@ -835,7 +831,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
               )}
 
               {/* Valeur déclarée */}
-              <label className="block space-y-1 text-xs font-medium text-charcoal">
+              <label className="label block space-y-1.5 text-slate">
                 Prix d&apos;achat / valeur déclarée (€)
                 <Input
                   type="text"
@@ -845,9 +841,9 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                   placeholder="Optionnel — ex. 25"
                   aria-invalid={declaredValue === null}
                   aria-describedby="valeur-declaree-aide"
-                  className="border-surface-border text-sm font-normal"
+                  className="font-sans text-sm normal-case tracking-normal text-ink"
                 />
-                <span id="valeur-declaree-aide" className="block text-[11px] font-normal text-slate">
+                <span id="valeur-declaree-aide" className="block font-sans text-xs normal-case tracking-normal text-slate">
                   {declaredValue === null
                     ? "Saisissez un montant positif (ex. 25 ou 25,50)."
                     : "Votre prix d'achat ou votre propre estimation. Laissez vide si inconnu : ce n'est pas une cote de marché."}
@@ -870,39 +866,39 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
           {/* ── STEP: MANUAL (sans photo, #256) ───────────── */}
           {step === "manual" && (
             <div className="space-y-4">
-              <p className="text-xs text-slate">
+              <p className="text-xs leading-relaxed text-slate">
                 Saisissez la bouteille : la région est proposée d&apos;après le référentiel quand le vin, le domaine ou
                 l&apos;appellation sont reconnus.
               </p>
-              <label className="block space-y-1 text-xs font-medium text-charcoal">
+              <label className="label block space-y-1.5 text-slate">
                 Nom du vin
                 <Input
                   value={draft.nom}
                   maxLength={200}
                   placeholder="ex. Vega Sicilia Único"
                   onChange={(e) => setDraft((d) => ({ ...d, nom: e.target.value }))}
-                  className="border-surface-border text-sm font-normal"
+                  className="font-sans text-sm normal-case tracking-normal text-ink"
                 />
               </label>
               <div className="grid grid-cols-2 gap-3">
-                <label className="block space-y-1 text-xs font-medium text-charcoal">
+                <label className="label block space-y-1.5 text-slate">
                   Appellation
                   <Input
                     value={draft.appellation}
                     maxLength={200}
                     placeholder="ex. Pauillac"
                     onChange={(e) => setDraft((d) => ({ ...d, appellation: e.target.value }))}
-                    className="border-surface-border text-sm font-normal"
+                    className="font-sans text-sm normal-case tracking-normal text-ink"
                   />
                 </label>
-                <label className="block space-y-1 text-xs font-medium text-charcoal">
+                <label className="label block space-y-1.5 text-slate">
                   Millésime
                   <Input
                     value={draft.millesime}
                     maxLength={4}
                     placeholder="2015 ou NV"
                     onChange={(e) => setDraft((d) => ({ ...d, millesime: e.target.value }))}
-                    className="border-surface-border text-sm font-normal"
+                    className="font-sans text-sm normal-case tracking-normal text-ink"
                   />
                 </label>
               </div>
@@ -911,7 +907,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                 {regionHintText && <FieldHint>{regionHintText}</FieldHint>}
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <label className="block space-y-1 text-xs font-medium text-charcoal">
+                <label className="label block space-y-1.5 text-slate">
                   Format
                   <select
                     className={selectClassName}
@@ -926,14 +922,14 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                     ))}
                   </select>
                 </label>
-                <label className="block space-y-1 text-xs font-medium text-charcoal">
+                <label className="label block space-y-1.5 text-slate">
                   Valeur déclarée (€ / bouteille)
                   <Input
                     inputMode="decimal"
                     value={valeurDeclaree}
                     placeholder="Facultatif"
                     onChange={(e) => setValeurDeclaree(e.target.value)}
-                    className="border-surface-border text-sm font-normal"
+                    className="font-sans text-sm normal-case tracking-normal text-ink"
                   />
                   {declaredValue === null && <FieldHint tone="error">Saisissez un montant positif (ex. 25 ou 25,50).</FieldHint>}
                 </label>
@@ -946,16 +942,16 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
           {/* ── STEP: ERROR ───────────────────────────────── */}
           {step === "error" && (
             <div className="flex flex-col items-center py-6 gap-4 text-center">
-              <div className="w-14 h-14 bg-red-50 rounded-full flex items-center justify-center">
-                <AlertTriangle className="w-7 h-7 text-red-500" />
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-status-sell/10">
+                <AlertTriangle className="h-5 w-5 text-status-sell" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-charcoal mb-1">
-                  Echec du scan
+                <p className="display mb-2 text-2xl text-ink">
+                  Échec du scan
                 </p>
                 <p className="text-xs text-slate max-w-xs mx-auto">{error}</p>
               </div>
-              <Button variant="outline" size="sm" onClick={startManual} className="border-surface-border text-slate text-xs gap-2">
+              <Button variant="outline" size="sm" onClick={startManual} className="gap-2">
                 <PenLine className="w-3.5 h-3.5" />
                 Saisir la bouteille à la main
               </Button>
@@ -964,14 +960,13 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
         </div>
 
         {/* Footer */}
-        <div className="flex shrink-0 items-center justify-between gap-3 px-6 py-4 border-t border-surface-border bg-surface-bg/40">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-line bg-paper px-5 py-4 sm:px-6">
           {step === "camera" ? (
             <>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={handleRetry}
-                className="border-surface-border text-slate text-xs"
               >
                 Annuler
               </Button>
@@ -979,7 +974,8 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                 size="sm"
                 onClick={capturePhoto}
                 disabled={!videoReady}
-                className="bg-wine hover:bg-wine-hover text-white text-xs px-5 shadow-sm gap-2 disabled:opacity-50"
+                variant="wine"
+                className="gap-2 px-5"
               >
                 <Camera className="w-3.5 h-3.5" />
                 Capturer la photo
@@ -991,7 +987,6 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                 variant="outline"
                 size="sm"
                 onClick={handleRetry}
-                className="border-surface-border text-slate text-xs"
               >
                 Rescanner
               </Button>
@@ -999,7 +994,8 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                 size="sm"
                 onClick={handleConfirm}
                 disabled={adding || !draftComplete || region === ""}
-                className="bg-wine hover:bg-wine-hover text-white text-xs px-5 shadow-sm"
+                variant="wine"
+                className="px-5"
               >
                 {adding ? (
                   <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
@@ -1015,7 +1011,6 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                 variant="outline"
                 size="sm"
                 onClick={handleRetry}
-                className="border-surface-border text-slate text-xs"
               >
                 Scanner plutôt
               </Button>
@@ -1023,7 +1018,8 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                 size="sm"
                 onClick={handleManualConfirm}
                 disabled={adding || !manualComplete}
-                className="bg-wine hover:bg-wine-hover text-white text-xs px-5 shadow-sm"
+                variant="wine"
+                className="px-5"
               >
                 {adding ? (
                   <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
@@ -1039,16 +1035,16 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                 variant="outline"
                 size="sm"
                 onClick={onClose}
-                className="border-surface-border text-slate text-xs"
               >
                 Annuler
               </Button>
               <Button
                 size="sm"
                 onClick={handleRetry}
-                className="bg-wine hover:bg-wine-hover text-white text-xs px-5"
+                variant="wine"
+                className="px-5"
               >
-                Reessayer
+                Réessayer
               </Button>
             </>
           ) : (
@@ -1057,7 +1053,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
               size="sm"
               onClick={onClose}
               disabled={step === "processing"}
-              className="border-surface-border text-slate text-xs ml-auto"
+              className="ml-auto"
             >
               Annuler
             </Button>
@@ -1073,7 +1069,7 @@ function QuantityField({ value, onChange, error }: { value: string; onChange: (v
   return (
     <div>
       <div className="flex items-center gap-3">
-        <label htmlFor="scan-quantite" className="text-xs font-medium text-charcoal whitespace-nowrap">
+        <label htmlFor="scan-quantite" className="label whitespace-nowrap text-slate">
           Nombre de bouteilles :
         </label>
         <Input
@@ -1085,7 +1081,7 @@ function QuantityField({ value, onChange, error }: { value: string; onChange: (v
           value={value}
           aria-invalid={error ? true : undefined}
           onChange={(e) => onChange(e.target.value)}
-          className="w-24 border-surface-border text-sm"
+          className="w-24 text-sm tabular-nums"
         />
       </div>
       {error && <FieldHint tone="error">{error}</FieldHint>}
@@ -1096,7 +1092,7 @@ function QuantityField({ value, onChange, error }: { value: string; onChange: (v
 /** Erreur du serveur à l'ajout : affichée dans la fenêtre, jamais avalée (#256). */
 function AddError({ message }: { message: string }) {
   return (
-    <div role="alert" className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+    <div role="alert" className="flex items-start gap-2 rounded-md bg-status-sell/10 px-3 py-2 text-xs leading-relaxed text-status-sell">
       <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <span>{message}</span>
     </div>

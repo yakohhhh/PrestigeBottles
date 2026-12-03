@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { usesSupabaseAuth } from "@/backend/src/auth/supabase-auth";
+import { AuthShell } from "@/components/auth/auth-shell";
 import { ResetPasswordForm } from "./reset-password-form";
 
 export const metadata: Metadata = {
@@ -17,10 +18,8 @@ export const dynamic = "force-dynamic";
  */
 export default function ResetPasswordPage() {
   return (
-    <main className="grid min-h-svh place-items-center bg-background px-4 py-10">
-      <div className="w-full max-w-md">
-        <ResetPasswordForm available={usesSupabaseAuth()} />
-      </div>
-    </main>
+    <AuthShell>
+      <ResetPasswordForm available={usesSupabaseAuth()} />
+    </AuthShell>
   );
 }

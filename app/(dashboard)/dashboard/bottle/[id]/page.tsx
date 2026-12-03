@@ -4,19 +4,16 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
+  ArrowDownRight,
   ArrowLeft,
-  Calculator,
-  Droplets,
+  ArrowUpRight,
   RefreshCw,
   Search,
   ExternalLink,
   Gavel,
   Pencil,
-  Shield,
   ShoppingBag,
   Store,
-  TrendingDown,
-  TrendingUp,
   Wine,
 } from "lucide-react";
 import {
@@ -80,21 +77,49 @@ function liquidityLevel(score: number | null | undefined): { label: string; clas
     return { label: PLACEHOLDER, className: "text-slate", description: "Score de liquidité indisponible." };
   }
   if (score >= 75) {
-    return { label: "Élevée", className: "text-green-600", description: "Revente généralement rapide sur le marché secondaire." };
+    return { label: "Élevée", className: "text-status-good", description: "Revente généralement rapide sur le marché secondaire." };
   }
   if (score >= 50) {
-    return { label: "Moyenne", className: "text-gold-muted", description: "Revente possible dans un délai de quelques semaines à quelques mois." };
+    return { label: "Moyenne", className: "text-gold-ink", description: "Revente possible dans un délai de quelques semaines à quelques mois." };
   }
-  return { label: "Faible", className: "text-red-500", description: "Peu de transactions observées : revente plus lente." };
+  return { label: "Faible", className: "text-status-sell", description: "Peu de transactions observées : revente plus lente." };
 }
 
 const CONFIDENCE_LEVELS: Record<BottleInsight["confidence"]["level"], { label: string; ring: string; bar: string }> = {
-  eleve: { label: "Élevée", ring: "border-green-500", bar: "bg-green-500" },
+  eleve: { label: "Élevée", ring: "border-status-good", bar: "bg-status-good" },
   moyen: { label: "Moyenne", ring: "border-gold", bar: "bg-gold" },
-  faible: { label: "Faible", ring: "border-red-400", bar: "bg-red-400" },
+  faible: { label: "Faible", ring: "border-status-sell", bar: "bg-status-sell" },
 };
 
-const thClass = "p-3 text-xs font-medium uppercase tracking-wider text-slate";
+const thClass = "label h-10 px-3 font-normal text-slate first:pl-5 last:pr-5 md:first:pl-7 md:last:pr-7";
+const tdClass = "px-3 py-3.5 first:pl-5 last:pr-5 md:first:pl-7 md:last:pr-7";
+
+/** En-tête de carte : titre, sous-titre en étiquette (explication complète en infobulle), contrôle à droite. */
+function SectionHeader({
+  title,
+  note,
+  noteTitle,
+  children,
+}: {
+  title: string;
+  note?: React.ReactNode;
+  noteTitle?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="mb-5 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+      <div className="min-w-0">
+        <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">{title}</h3>
+        {note && (
+          <p className="label mt-1.5 text-slate" title={noteTitle}>
+            {note}
+          </p>
+        )}
+      </div>
+      {children}
+    </div>
+  );
+}
 
 // ─── Graphique ───────────────────────────────────────────────────────────────
 
@@ -114,9 +139,9 @@ function PriceTooltip({
 }) {
   if (!active || !payload || payload.length === 0) return null;
   return (
-    <div className="rounded-lg border border-surface-border bg-white p-3 shadow-lg">
-      <p className="mb-1 text-xs text-slate">{formatDate(label)}</p>
-      <p className="text-sm font-bold text-charcoal">{formatEur(payload[0].value)}</p>
+    <div className="rounded-md border border-line bg-card px-3 py-2.5 shadow-[0_18px_40px_-12px_rgb(23_18_15/0.22)]">
+      <p className="label mb-1.5 text-slate">{formatDate(label)}</p>
+      <p className="text-sm font-semibold tabular-nums text-ink">{formatEur(payload[0].value)}</p>
     </div>
   );
 }
@@ -130,37 +155,38 @@ function PriceChart({ points, label }: { points: PricePoint[]; label: string }) 
         {label} : {formatEur(first.price)} au {formatDate(first.date)}, {formatEur(last.price)} au {formatDate(last.date)}.
       </figcaption>
       <div aria-hidden="true">
-        <ResponsiveContainer width="100%" height={250}>
+        <ResponsiveContainer width="100%" height={260}>
           <AreaChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id="bottlePriceFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#7A1E2C" stopOpacity={0.15} />
-                <stop offset="95%" stopColor="#7A1E2C" stopOpacity={0} />
+                <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.16} />
+                <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#E0DDD9" vertical={false} />
+            <CartesianGrid stroke="var(--border)" vertical={false} />
             <XAxis
               dataKey="date"
-              tick={{ fontSize: 11, fill: "#6B7280" }}
+              tick={{ fontSize: 11, fill: "var(--muted-foreground)", fontFamily: "var(--font-mono)" }}
               axisLine={false}
               tickLine={false}
               minTickGap={24}
               tickFormatter={(value: string) => formatDate(value, { day: undefined, month: "short", year: "2-digit" })}
             />
             <YAxis
-              tick={{ fontSize: 11, fill: "#6B7280" }}
+              tick={{ fontSize: 11, fill: "var(--muted-foreground)", fontFamily: "var(--font-mono)" }}
               axisLine={false}
               tickLine={false}
               width={56}
               tickFormatter={(value: number) => formatEurCompact(value)}
               domain={["auto", "auto"]}
             />
-            <Tooltip content={<PriceTooltip />} />
+            <Tooltip content={<PriceTooltip />} cursor={{ stroke: "var(--foreground)", strokeWidth: 1, strokeDasharray: "2 3" }} />
             <Area
               type="monotone"
               dataKey="price"
-              stroke="#7A1E2C"
-              strokeWidth={2}
+              stroke="var(--chart-1)"
+              strokeWidth={1.75}
+              activeDot={{ r: 4, fill: "var(--chart-1)", stroke: "var(--card)", strokeWidth: 2 }}
               fillOpacity={1}
               fill="url(#bottlePriceFill)"
             />
@@ -183,48 +209,48 @@ function ObservationsTable({
   priceLabel: string;
 }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full">
+    <div className="relative overflow-x-auto">
+      <table className="w-full min-w-[680px]">
         <caption className="sr-only">{caption}</caption>
         <thead>
-          <tr className="border-b border-surface-border">
+          <tr className="border-y border-line bg-paper/60">
             <th scope="col" className={cn(thClass, "text-left")}>Date</th>
             <th scope="col" className={cn(thClass, "text-left")}>Maison / source</th>
             <th scope="col" className={cn(thClass, "text-left")}>Nature</th>
             <th scope="col" className={cn(thClass, "text-right")}>{priceLabel}</th>
             <th scope="col" className={cn(thClass, "text-left")}>Format / lot</th>
-            <th scope="col" className={cn(thClass, "text-left")}>Lien</th>
+            <th scope="col" className={cn(thClass, "text-right")}>Lien</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-surface-border">
+        <tbody className="divide-y divide-line/70">
           {observations.map((observation) => (
-            <tr key={observation.id} className="transition-colors hover:bg-surface-bg/50">
-              <td className="whitespace-nowrap p-3 text-sm text-charcoal">
+            <tr key={observation.id} className="transition-colors duration-300 hover:bg-paper">
+              <td className={cn(tdClass, "whitespace-nowrap font-mono text-xs text-ink")}>
                 <time dateTime={observation.observedAt}>{formatDate(observation.observedAt)}</time>
               </td>
-              <th scope="row" className="p-3 text-left font-normal">
-                <span className="block text-sm font-medium text-charcoal">
+              <th scope="row" className={cn(tdClass, "text-left font-normal")}>
+                <span className="block text-sm font-medium text-ink">
                   {observation.venue ?? observation.sourceName}
                 </span>
                 {(observation.saleName || observation.country) && (
-                  <span className="block text-xs text-slate">
+                  <span className="mt-0.5 block text-[13px] text-slate">
                     {[observation.saleName, observation.country].filter(Boolean).join(" · ")}
                   </span>
                 )}
               </th>
-              <td className="p-3 text-sm text-slate">
+              <td className={cn(tdClass, "text-[13px] text-slate")}>
                 {OBSERVATION_KIND_LABELS[observation.kind] ?? observation.kind}
                 {observation.includesBuyerPremium === true && observation.kind === "enchere_marteau" && (
                   <span className="block text-xs">frais inclus</span>
                 )}
               </td>
-              <td className="whitespace-nowrap p-3 text-right">
-                <span className="block font-mono text-sm font-bold text-charcoal">
+              <td className={cn(tdClass, "whitespace-nowrap text-right")}>
+                <span className="block text-sm font-semibold tabular-nums text-ink">
                   {formatEur(observation.priceEur75cl)}
-                  <span className="font-sans text-xs font-normal text-slate"> / 75 cl</span>
+                  <span className="text-xs font-normal text-slate"> / 75 cl</span>
                 </span>
                 {observation.priceEur !== observation.priceEur75cl && (
-                  <span className="block text-xs text-slate">
+                  <span className="mt-0.5 block text-xs tabular-nums text-slate">
                     {formatEur(observation.priceEur)} au total
                     {observation.currency !== "EUR"
                       ? ` (${observation.price.toLocaleString("fr-FR")} ${observation.currency})`
@@ -232,17 +258,17 @@ function ObservationsTable({
                   </span>
                 )}
               </td>
-              <td className="whitespace-nowrap p-3 text-sm text-slate">
+              <td className={cn(tdClass, "whitespace-nowrap text-[13px] text-slate")}>
                 {observation.lotQuantity > 1 ? `${observation.format} × ${observation.lotQuantity}` : observation.format}
                 {observation.lotNumber && <span className="block text-xs">Lot {observation.lotNumber}</span>}
               </td>
-              <td className="p-3 text-sm">
+              <td className={cn(tdClass, "text-right text-[13px]")}>
                 {observation.url ? (
                   <a
                     href={observation.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-wine hover:underline"
+                    className="inline-flex items-center gap-1 text-wine underline-offset-4 hover:underline"
                   >
                     Voir
                     <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -266,9 +292,9 @@ function ObservationsTable({
 // ─── Recherche de ventes et de prix pour la bouteille ───────────────────────
 
 const ESTIMATE_BASIS: Record<ExplainableEstimate["basis"], { label: string; className: string }> = {
-  "ventes-conclues": { label: "Cote · ventes conclues", className: "border-green-200 bg-green-50 text-green-700" },
-  "prix-de-detail": { label: "Prix de détail · pas une valeur de revente", className: "border-gold/20 bg-gold/10 text-gold-muted" },
-  "donnees-insuffisantes": { label: "Données insuffisantes", className: "border-surface-border bg-surface-bg text-slate" },
+  "ventes-conclues": { label: "Cote · ventes conclues", className: "border-transparent bg-status-good/10 text-status-good" },
+  "prix-de-detail": { label: "Prix de détail · pas une valeur de revente", className: "border-transparent bg-gold/10 text-gold-ink" },
+  "donnees-insuffisantes": { label: "Données insuffisantes", className: "border-transparent bg-status-stable/10 text-slate" },
 };
 
 const ESTIMATE_LEVEL: Record<ExplainableEstimate["confidence"]["level"], string> = {
@@ -285,44 +311,40 @@ function ExplainableEstimateCard({ estimate }: { estimate: ExplainableEstimate }
   const basis = ESTIMATE_BASIS[estimate.basis] ?? ESTIMATE_BASIS["donnees-insuffisantes"];
   const hasRange = estimate.mid !== null;
   return (
-    <Card className="gap-0 border-surface-border bg-white p-6">
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Calculator className="h-4 w-4 text-wine" aria-hidden="true" />
-          <h3 className="text-sm font-semibold text-charcoal">Estimation explicable</h3>
-        </div>
-        <Badge className={cn("text-xs", basis.className)}>{basis.label}</Badge>
-      </div>
+    <Card className="gap-0 p-5 md:p-7">
+      <SectionHeader title="Estimation explicable" note="Base, fourchette, calcul">
+        <Badge className={basis.className}>{basis.label}</Badge>
+      </SectionHeader>
 
-      <p className="mb-4 font-mono text-lg font-semibold text-charcoal">
+      <p className="mb-5 text-[22px] font-semibold leading-tight tracking-[-0.02em] tabular-nums text-ink">
         {hasRange
           ? `${formatEur(estimate.low, { precise: true })} – ${formatEur(estimate.mid, { precise: true })} – ${formatEur(estimate.high, { precise: true })}`
           : PLACEHOLDER}
-        <span className="ml-2 font-sans text-xs font-normal text-slate">
+        <span className="label mt-2 block font-normal text-slate">
           {hasRange ? "P25 – médiane – P75, € TTC pour 75 cl" : "aucun chiffre publié"}
         </span>
       </p>
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs md:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line/70 py-4 text-sm md:grid-cols-4 [&_dd]:mt-1 [&_dd]:tabular-nums [&_dt]:text-[13px]">
         <div>
           <dt className="text-slate">Observations</dt>
-          <dd className="font-medium text-charcoal">{formatNumber(estimate.observationsCount)}</dd>
+          <dd className="font-medium text-ink">{formatNumber(estimate.observationsCount)}</dd>
         </div>
         <div>
           <dt className="text-slate">Sources · lieux</dt>
-          <dd className="font-medium text-charcoal">
+          <dd className="font-medium text-ink">
             {formatNumber(estimate.sourcesCount)} · {formatNumber(estimate.venuesCount)}
           </dd>
         </div>
         <div>
           <dt className="text-slate">Mis à jour le</dt>
-          <dd className="font-medium text-charcoal">
+          <dd className="font-medium text-ink">
             {estimate.updatedAt ? <time dateTime={estimate.updatedAt}>{formatDate(estimate.updatedAt)}</time> : PLACEHOLDER}
           </dd>
         </div>
         <div>
           <dt className="text-slate">Confiance</dt>
-          <dd className="font-medium text-charcoal">
+          <dd className="font-medium text-ink">
             {estimate.confidence.score}/100 · {ESTIMATE_LEVEL[estimate.confidence.level] ?? estimate.confidence.level}
           </dd>
         </div>
@@ -331,16 +353,16 @@ function ExplainableEstimateCard({ estimate }: { estimate: ExplainableEstimate }
       <RetailBenchmarks benchmarks={estimate.benchmarks} />
 
       {estimate.confidence.reasons.length > 0 && (
-        <ul className="mt-4 list-disc space-y-1 pl-4 text-xs leading-relaxed text-slate">
+        <ul className="mt-4 list-disc space-y-1 pl-4 text-[13px] leading-relaxed text-slate marker:text-gold">
           {estimate.confidence.reasons.map((reason) => (
             <li key={reason}>{reason}</li>
           ))}
         </ul>
       )}
 
-      <details className="mt-4 border-t border-surface-border pt-4">
-        <summary className="cursor-pointer text-xs font-medium text-charcoal">Comment ce chiffre est calculé</summary>
-        <ol className="mt-2 list-decimal space-y-1 pl-4 text-xs leading-relaxed text-slate">
+      <details className="mt-5 border-t border-line pt-4">
+        <summary className="label cursor-pointer text-ink transition-colors hover:text-wine">Comment ce chiffre est calculé</summary>
+        <ol className="mt-3 list-decimal space-y-1 pl-4 text-[13px] leading-relaxed text-slate">
           {estimate.explanation.map((line, index) => (
             <li key={index}>{line}</li>
           ))}
@@ -351,9 +373,9 @@ function ExplainableEstimateCard({ estimate }: { estimate: ExplainableEstimate }
 }
 
 const LOOKUP_STATUS: Record<string, { label: string; className: string }> = {
-  consultee: { label: "Consultée", className: "border-green-200 bg-green-50 text-green-700" },
-  "non-configuree": { label: "Non configurée", className: "border-surface-border bg-surface-bg text-slate" },
-  indisponible: { label: "Indisponible", className: "border-red-200 bg-red-50 text-red-700" },
+  consultee: { label: "Consultée", className: "border-transparent bg-status-good/10 text-status-good" },
+  "non-configuree": { label: "Non configurée", className: "border-transparent bg-status-stable/10 text-slate" },
+  indisponible: { label: "Indisponible", className: "border-transparent bg-status-sell/10 text-status-sell" },
 };
 
 /**
@@ -384,25 +406,27 @@ function BottleLookupCard({ bottle, wineVintageId }: { bottle: Bottle; wineVinta
   const run = lookup.refresh;
 
   return (
-    <Card className="gap-0 border-surface-border bg-white p-6" aria-busy={loading}>
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h3 className="text-sm font-semibold text-charcoal">Recherche de ventes et de prix</h3>
-          <p className="mt-1 text-xs text-slate">
-            Toutes les sources connectées sont interrogées pour « {bottle.nom} {bottle.millesime} »
-            {bottle.barcode ? ` (code-barres ${bottle.barcode})` : ""}.
-          </p>
-        </div>
+    <Card className="gap-0 p-5 md:p-7" aria-busy={loading}>
+      <SectionHeader
+        title="Recherche de ventes et de prix"
+        note={
+          <>
+            Toutes les sources connectées
+            {bottle.barcode ? ` · code-barres ${bottle.barcode}` : ""}
+          </>
+        }
+        noteTitle={`Toutes les sources connectées sont interrogées pour « ${bottle.nom} ${bottle.millesime} »`}
+      >
         <button
           type="button"
           onClick={() => void run()}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-surface-border px-3 py-1.5 text-xs font-medium text-charcoal hover:bg-surface-bg disabled:opacity-60"
+          className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line px-3 text-[13px] font-medium text-ink transition-colors duration-300 hover:border-ink disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine"
         >
           <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} aria-hidden="true" />
           {loading ? "Recherche…" : "Relancer la recherche"}
         </button>
-      </div>
+      </SectionHeader>
 
       {error && <DataNotice kind="error" description={error} onRetry={() => void run()} />}
 
@@ -415,8 +439,8 @@ function BottleLookupCard({ bottle, wineVintageId }: { bottle: Bottle; wineVinta
           <p
             role="status"
             className={cn(
-              "rounded-lg px-4 py-3 text-sm",
-              result.salesCount > 0 ? "bg-green-50 text-green-800" : "bg-surface-bg text-charcoal",
+              "rounded-md px-4 py-3 text-sm",
+              result.salesCount > 0 ? "bg-status-good/10 text-status-good" : "bg-paper-deep/60 text-ink",
             )}
           >
             {result.summary}
@@ -424,13 +448,13 @@ function BottleLookupCard({ bottle, wineVintageId }: { bottle: Bottle; wineVinta
 
           {result.shelfPrices.length > 0 && (
             <div>
-              <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate">
+              <h4 className="label mb-2.5 text-slate">
                 Prix relevés en magasin pour ce code-barres
               </h4>
-              <ul className="divide-y divide-surface-border rounded-lg border border-surface-border">
+              <ul className="divide-y divide-line/70 rounded-md border border-line">
                 {result.shelfPrices.map((price) => (
                   <li key={price.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm">
-                    <span className="text-charcoal">
+                    <span className="text-ink">
                       {[price.venue, price.city].filter(Boolean).join(", ") || "Magasin non précisé"}
                       <span className="ml-2 text-xs text-slate">
                         <time dateTime={price.date}>{formatDate(price.date)}</time>
@@ -438,7 +462,7 @@ function BottleLookupCard({ bottle, wineVintageId }: { bottle: Bottle; wineVinta
                       </span>
                     </span>
                     <span className="flex items-center gap-3">
-                      <span className="font-mono font-semibold text-charcoal">
+                      <span className="font-semibold tabular-nums text-ink">
                         {price.currency === "EUR" ? formatEur(price.price) : `${formatNumber(price.price)} ${price.currency}`}
                       </span>
                       <a
@@ -458,17 +482,17 @@ function BottleLookupCard({ bottle, wineVintageId }: { bottle: Bottle; wineVinta
           )}
 
           <div>
-            <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate">Sources consultées</h4>
+            <h4 className="label mb-2.5 text-slate">Sources consultées</h4>
             <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
               {result.sources.map((source) => {
                 const status = LOOKUP_STATUS[source.status] ?? LOOKUP_STATUS.consultee;
                 return (
-                  <li key={source.id} className="rounded-lg border border-surface-border px-3 py-2.5">
+                  <li key={source.id} className="rounded-md border border-line px-4 py-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-medium text-charcoal">{source.name}</span>
-                      <Badge className={cn("shrink-0 text-[10px]", status.className)}>{status.label}</Badge>
+                      <span className="text-sm font-medium text-ink">{source.name}</span>
+                      <Badge className={cn("shrink-0", status.className)}>{status.label}</Badge>
                     </div>
-                    <p className="mt-1 text-xs text-slate">{source.note}</p>
+                    <p className="mt-1 text-[13px] text-slate">{source.note}</p>
                   </li>
                 );
               })}
@@ -553,29 +577,27 @@ export default function BottleDetailPage() {
   const backLink = (
     <Link
       href="/dashboard/cave"
-      className="inline-flex items-center gap-2 text-sm text-slate transition-colors hover:text-wine"
+      className="label inline-flex h-10 items-center gap-2 text-slate transition-colors duration-300 hover:text-wine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine"
     >
-      <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+      <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
       Retour à ma cave
     </Link>
   );
 
   if (!bottle && isNotFound(bottleQuery.error)) {
     return (
-      <div className="flex h-full flex-col overflow-hidden">
-        <main className="flex-1 overflow-y-auto bg-surface-bg p-6">
-          <div className="mx-auto max-w-5xl space-y-6">
-            {backLink}
-            <Card className="gap-0 border-surface-border bg-white p-6">
-              <EmptyState
-                icon={Wine}
-                title="Bouteille introuvable"
-                description="Cette bouteille n'existe pas ou ne fait plus partie de votre cave."
-                action={{ label: "Retour à ma cave", href: "/dashboard/cave" }}
-              />
-            </Card>
-            <AlcoholLegalNotice />
-          </div>
+      <div className="mx-auto flex w-full max-w-[1120px] flex-col">
+        {backLink}
+        <main className="mt-6 space-y-6">
+          <Card className="gap-0 p-6">
+            <EmptyState
+              icon={Wine}
+              title="Bouteille introuvable"
+              description="Cette bouteille n'existe pas ou ne fait plus partie de votre cave."
+              action={{ label: "Retour à ma cave", href: "/dashboard/cave" }}
+            />
+          </Card>
+          <AlcoholLegalNotice />
         </main>
       </div>
     );
@@ -615,321 +637,317 @@ export default function BottleDetailPage() {
 
   const indicator = wineVintageId ? marketQuery : bottleQuery;
 
+  const sectionCount = (count: number, singular: string) =>
+    count > 0 ? (
+      <span className="label inline-flex h-6 items-center rounded-full bg-paper-deep px-2.5 text-ink">
+        {count} {singular}
+        {count > 1 ? "s" : ""}
+      </span>
+    ) : null;
+
   return (
-    <div className="flex h-full flex-col overflow-hidden">
-      <main className="flex-1 overflow-y-auto bg-surface-bg p-6">
-        <div className="mx-auto max-w-5xl space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {backLink}
-            <div className="flex items-center gap-3">
-              {bottle && (
-                <button
-                  type="button"
-                  onClick={() => setEditOpen(true)}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-surface-border bg-white px-3 text-xs font-medium text-charcoal transition-colors hover:border-wine/30"
-                >
-                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                  Modifier la bouteille
-                </button>
-              )}
-              <RealtimeIndicator status={indicator.status} updatedAt={indicator.updatedAt} />
-            </div>
-          </div>
-          {bottle && editOpen && (
-            <EditBottleDialog
-              bottle={bottle}
-              onClose={() => setEditOpen(false)}
-              onSaved={() => {
-                void bottleQuery.refresh();
-                void insightQuery.refresh();
-              }}
-            />
-          )}
-
-          {bottleQuery.error && !bottle && (
-            <DataNotice kind="error" description={bottleQuery.error.message} onRetry={() => void bottleQuery.refresh()} />
-          )}
-
-          {/* En-tête */}
-          <div className="flex flex-col gap-6 md:flex-row">
-            <div
-              className="flex h-64 w-full shrink-0 items-center justify-center rounded-2xl border border-surface-border bg-linear-to-b from-wine/5 to-wine/10 md:w-48"
-              aria-hidden="true"
-            >
-              <div className="text-center">
-                <div className="mx-auto mb-2 h-32 w-12 rounded-full bg-wine/20" />
-                <p className="text-xs text-slate">Photo bouteille</p>
-              </div>
-            </div>
-
-            <div className="flex-1 space-y-4">
-              <div aria-busy={bottleQuery.loading}>
-                <div className="mb-2 flex flex-wrap items-center gap-3">
-                  <h1 className="text-2xl font-bold text-charcoal">
-                    {bottle?.nom ?? (bottleQuery.loading ? "Chargement…" : PLACEHOLDER)}
-                  </h1>
-                  {wine?.classification && (
-                    <Badge className="border-wine/15 bg-wine/5 text-xs text-wine">{wine.classification}</Badge>
-                  )}
-                </div>
-                <p className="text-sm text-slate">
-                  {bottle
-                    ? [
-                        wine?.producerName,
-                        bottle.appellation || wine?.appellationName,
-                        regionLabel(bottle.region),
-                        `Millésime ${bottle.millesime}`,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")
-                    : PLACEHOLDER}
-                </p>
-                {bottle && (
-                  <p className="mt-1 text-xs text-slate">
-                    {bottle.quantite} bouteille{bottle.quantite > 1 ? "s" : ""} en cave
-                    {" · "}
-                    {bottle.valeurUnitaire > 0
-                      ? `Valeur déclarée ${formatEur(bottle.valeurUnitaire)} / bouteille`
-                      : "Valeur déclarée non renseignée"}
-                    {wine && (wine.drinkFrom || wine.drinkTo)
-                      ? ` · À boire ${wine.drinkFrom ?? "?"}–${wine.drinkTo ?? "?"}`
-                      : ""}
-                  </p>
-                )}
-                {/* Licence CC BY 4.0 : mention obligatoire dès qu'une donnée LWIN est montrée (#274) */}
-                {wine?.lwin7 && <SourceAttribution attribution={LWIN_ATTRIBUTION} className="mt-2" />}
-              </div>
-
-              {/* Estimation */}
-              <Card className="gap-0 border-surface-border bg-white p-5">
-                {insightQuery.error && !insight && (
-                  <DataNotice
-                    kind="error"
-                    className="mb-4"
-                    title="Estimation indisponible"
-                    description={insightQuery.error.message}
-                    onRetry={() => void insightQuery.refresh()}
-                  />
-                )}
-                {bottle && (
-                  <MarketMatchNotice
-                    className="mb-4"
-                    match={marketMatch}
-                    bottleName={bottle.nom}
-                    onDecide={(decision) => void decideMatch(decision)}
-                    deciding={deciding}
-                  />
-                )}
-                {decisionError && (
-                  <DataNotice kind="error" className="mb-4" title="Décision non enregistrée" description={decisionError} />
-                )}
-                {insufficient && (
-                  <DataNotice
-                    kind="insufficient"
-                    className="mb-4"
-                    description={
-                      insufficientReason ||
-                      "Aucune vente conclue récente ne permet d'établir une cote fiable pour cette référence. Nous ne publions pas d'estimation sans comparables."
-                    }
-                  />
-                )}
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-3" aria-busy={insightQuery.loading}>
-                  <div>
-                    <p className="mb-1 text-xs font-medium uppercase tracking-wider text-slate">Cote de marché (75 cl)</p>
-                    <span className="font-mono text-3xl font-bold text-charcoal">{formatEur(estimateMid)}</span>
-                    <div className="mt-1 flex items-center gap-1.5">
-                      {typeof trend === "number" && trend !== 0 && (
-                        trend > 0 ? (
-                          <TrendingUp className="h-3.5 w-3.5 text-green-600" aria-hidden="true" />
-                        ) : (
-                          <TrendingDown className="h-3.5 w-3.5 text-red-500" aria-hidden="true" />
-                        )
-                      )}
-                      <span
-                        className={cn(
-                          "text-xs font-medium",
-                          typeof trend === "number" && trend > 0
-                            ? "text-green-600"
-                            : typeof trend === "number" && trend < 0
-                              ? "text-red-500"
-                              : "text-slate",
-                        )}
-                      >
-                        {formatPct(trend)}
-                      </span>
-                      <span className="text-xs text-slate">12 mois</span>
-                    </div>
-                    {valuation?.asOf && !insufficient && (
-                      <p className="mt-1 text-xs text-slate">Au {formatDate(valuation.asOf)}</p>
-                    )}
-                  </div>
-                  <div>
-                    <p className="mb-1 text-xs font-medium uppercase tracking-wider text-slate">Fourchette estimée</p>
-                    <div className="flex items-baseline gap-2">
-                      <span className="font-mono text-lg font-bold text-charcoal">{formatEur(estimateLow)}</span>
-                      <span className="text-sm text-slate" aria-hidden="true">–</span>
-                      <span className="sr-only">à</span>
-                      <span className="font-mono text-lg font-bold text-charcoal">{formatEur(estimateHigh)}</span>
-                    </div>
-                    <p className="mt-1 text-xs text-slate">
-                      {comparablesCount > 0
-                        ? `Basé sur ${formatNumber(comparablesCount)} vente${comparablesCount > 1 ? "s" : ""} comparable${comparablesCount > 1 ? "s" : ""}`
-                        : "Aucune vente comparable"}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="mb-1 text-xs font-medium uppercase tracking-wider text-slate">Indice de liquidité</p>
-                    <div className="flex items-center gap-2">
-                      <Droplets className={cn("h-5 w-5", liquidity.className)} aria-hidden="true" />
-                      <span className={cn("text-lg font-bold", liquidity.className)}>{liquidity.label}</span>
-                      <span className="font-mono text-xs text-slate">{formatScore(liquidityScore)}</span>
-                    </div>
-                    <p className="mt-1 text-xs text-slate">{liquidity.description}</p>
-                  </div>
-                </div>
-              </Card>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            {/* Évolution du prix */}
-            <Card className="gap-0 border-surface-border bg-white p-6 lg:col-span-2">
-              <div className="mb-4">
-                <h3 className="text-sm font-semibold text-charcoal">Évolution du prix</h3>
-                {pricePoints && <p className="mt-1 text-xs text-slate">{pricePoints.label}</p>}
-              </div>
-              {pricePoints ? (
-                <PriceChart points={pricePoints.points} label={pricePoints.label} />
-              ) : (
-                <ChartPlaceholder
-                  height={250}
-                  title={
-                    marketLoading || historyQuery.loading ? "Chargement de l'historique…" : "Historique en cours de constitution"
-                  }
-                  description={
-                    marketLoading || historyQuery.loading
-                      ? undefined
-                      : "La courbe s'affiche dès que deux cotes successives sont disponibles pour cette bouteille."
-                  }
-                />
-              )}
-            </Card>
-
-            {/* Score de confiance */}
-            <Card className="gap-0 border-surface-border bg-white p-6">
-              <div className="mb-4 flex items-center gap-2">
-                <Shield className="h-4 w-4 text-wine" aria-hidden="true" />
-                <h3 className="text-sm font-semibold text-charcoal">Score de confiance</h3>
-              </div>
-
-              <div className="mb-6 text-center">
-                <div
-                  className={cn(
-                    "mx-auto mb-2 flex h-20 w-20 items-center justify-center rounded-full border-4",
-                    confidenceLevel?.ring ?? "border-surface-border",
-                  )}
-                >
-                  <span className="text-2xl font-bold text-charcoal">
-                    {confidence ? Math.round(confidence.score) : PLACEHOLDER}
-                  </span>
-                </div>
-                <p className="text-xs text-slate">
-                  sur 100{confidenceLevel ? ` · confiance ${confidenceLevel.label.toLowerCase()}` : ""}
-                </p>
-              </div>
-
-              <dl className="space-y-4">
-                <div>
-                  <div className="mb-1 flex justify-between text-xs">
-                    <dt className="text-slate">Ventes comparables</dt>
-                    <dd className="font-medium text-charcoal">{formatNumber(comparablesCount)}</dd>
-                  </div>
-                </div>
-                <div>
-                  <div className="mb-1 flex justify-between text-xs">
-                    <dt className="text-slate">Sources de données</dt>
-                    <dd className="font-medium text-charcoal">
-                      {valuationSources.length > 0
-                        ? `${valuationSources.length} source${valuationSources.length > 1 ? "s" : ""}`
-                        : PLACEHOLDER}
-                    </dd>
-                  </div>
-                </div>
-                <div>
-                  <div className="mb-1 flex justify-between text-xs">
-                    <dt className="text-slate">Score</dt>
-                    <dd className="font-medium text-charcoal">{formatScore(confidence?.score)}</dd>
-                  </div>
-                  <div
-                    className="h-1.5 w-full rounded-full bg-surface-bg"
-                    role="progressbar"
-                    aria-label="Score de confiance"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={confidence ? Math.round(confidence.score) : undefined}
-                  >
-                    <div
-                      className={cn("h-full rounded-full", confidenceLevel?.bar ?? "bg-surface-border")}
-                      style={{ width: `${confidence ? Math.max(0, Math.min(100, confidence.score)) : 0}%` }}
-                    />
-                  </div>
-                </div>
-              </dl>
-
-              {confidence && confidence.reasons.length > 0 && (
-                <ul className="mt-4 list-disc space-y-1 pl-4 text-xs leading-relaxed text-slate">
-                  {confidence.reasons.map((reason) => (
-                    <li key={reason}>{reason}</li>
-                  ))}
-                </ul>
-              )}
-
-              <div className="mt-4 border-t border-surface-border pt-4">
-                <p className="text-xs leading-relaxed text-slate">
-                  {valuationSources.length > 0
-                    ? `Sources : ${valuationSources.join(", ")}`
-                    : insightQuery.loading
-                      ? "Chargement des sources…"
-                      : "Aucune source de marché pour cette estimation."}
-                </p>
-              </div>
-            </Card>
-          </div>
-
-          {/* Estimation explicable (ventes conclues, sinon repère prix de détail) */}
-          {market?.explainableEstimate && <ExplainableEstimateCard estimate={market.explainableEstimate} />}
-
-          {/* Fiche du vin (grapeminds, à la demande) : fenêtre sourcée, la fenêtre par région n'est qu'une estimation générique */}
+    <div className="mx-auto flex w-full max-w-[1120px] flex-col">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {backLink}
+        <div className="flex items-center gap-3">
+          <RealtimeIndicator status={indicator.status} updatedAt={indicator.updatedAt} className="hidden sm:inline-flex" />
           {bottle && (
-            <WineProfileCard
-              key={`fiche:${bottle.id}`}
-              bottle={bottle}
-              genericWindow={insight?.recommendation.drinkWindow ?? null}
-            />
+            <button
+              type="button"
+              onClick={() => setEditOpen(true)}
+              className="inline-flex h-10 items-center gap-2 rounded-md border border-line px-4 text-[13px] font-medium text-ink transition-colors duration-300 hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine"
+            >
+              <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+              Modifier la bouteille
+            </button>
           )}
+        </div>
+      </div>
+      {bottle && editOpen && (
+        <EditBottleDialog
+          bottle={bottle}
+          onClose={() => setEditOpen(false)}
+          onSaved={() => {
+            void bottleQuery.refresh();
+            void insightQuery.refresh();
+          }}
+        />
+      )}
 
-          {/* Recherche à la demande dans toutes les sources */}
-          {/* Lancée une fois l'appariement du moteur connu, pour chercher le même vin */}
-          {bottle && (insight || insightQuery.error) && (
-            <BottleLookupCard key={bottle.id} bottle={bottle} wineVintageId={insight ? wineVintageId : undefined} />
-          )}
+      <main className="mt-6 space-y-6 md:mt-8">
+        {bottleQuery.error && !bottle && (
+          <DataNotice kind="error" description={bottleQuery.error.message} onRetry={() => void bottleQuery.refresh()} />
+        )}
 
-          {/* Ventes conclues */}
-          <Card className="gap-0 border-surface-border bg-white p-6">
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-semibold text-charcoal">Historique des ventes aux enchères</h3>
-                <p className="mt-1 text-xs text-slate">Ventes conclues (enchères, bourses, plateformes), prix ramenés à 75 cl</p>
-              </div>
-              {sales.length > 0 && (
-                <Badge className="border-surface-border bg-surface-bg text-xs text-slate">
-                  {sales.length} vente{sales.length > 1 ? "s" : ""}
-                </Badge>
+        {/* En-tête : la bouteille dans le noir de la cave, sa cote éclairée */}
+        <section className="grid grid-cols-1 gap-x-12 gap-y-10 rounded-md bg-night px-6 py-8 text-paper md:px-10 md:py-11 lg:grid-cols-12">
+          <div className="flex flex-col lg:col-span-7" aria-busy={bottleQuery.loading}>
+            <p className="label text-gold">
+              {bottle ? regionLabel(bottle.region) : "Fiche bouteille"}
+            </p>
+            <h1 className="display mt-4 text-[clamp(2.125rem,1.3rem+2.6vw,3.75rem)] text-paper">
+              {bottle?.nom ?? (bottleQuery.loading ? "Chargement…" : PLACEHOLDER)}
+            </h1>
+            {bottle && (
+              <p className="mt-3 font-display text-[clamp(1.25rem,1rem+0.8vw,1.75rem)] italic leading-none text-paper/70">
+                {bottle.millesime}
+              </p>
+            )}
+            {wine?.classification && (
+              <p className="mt-5">
+                <span className="label inline-flex h-6 items-center rounded-full border border-gold/40 px-2.5 text-gold">
+                  {wine.classification}
+                </span>
+              </p>
+            )}
+            <div className="mt-8 lg:mt-auto lg:pt-10">
+              <p className="text-sm text-paper/70">
+                {bottle
+                  ? [
+                      ...new Set(
+                        [
+                          wine?.producerName,
+                          bottle.appellation || wine?.appellationName,
+                          regionLabel(bottle.region),
+                          `Millésime ${bottle.millesime}`,
+                        ].filter(Boolean),
+                      ),
+                    ].join(" · ")
+                  : PLACEHOLDER}
+              </p>
+              {bottle && (
+                <p className="label mt-2.5 leading-relaxed text-paper/50">
+                  {bottle.quantite} bouteille{bottle.quantite > 1 ? "s" : ""} en cave
+                  {" · "}
+                  {bottle.valeurUnitaire > 0
+                    ? `Valeur déclarée ${formatEur(bottle.valeurUnitaire)} / bouteille`
+                    : "Valeur déclarée non renseignée"}
+                  {wine && (wine.drinkFrom || wine.drinkTo)
+                    ? ` · À boire ${wine.drinkFrom ?? "?"}–${wine.drinkTo ?? "?"}`
+                    : ""}
+                </p>
               )}
             </div>
-            {sales.length > 0 ? (
-              <ObservationsTable caption="Ventes conclues pour cette référence" observations={sales} priceLabel="Prix réalisé" />
+          </div>
+
+          <div
+            className="flex flex-col justify-end border-t border-sidebar-border pt-8 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-12 lg:pt-0"
+            aria-busy={insightQuery.loading}
+          >
+            <p className="label text-paper/50">Cote de marché (75 cl)</p>
+            <p className="figure mt-3 text-[clamp(3.25rem,2rem+4.4vw,5.75rem)] font-normal text-paper">
+              {formatEur(estimateMid)}
+            </p>
+            <div className="mt-5 flex flex-wrap items-center gap-2.5">
+              <span
+                className={cn(
+                  "inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-xs font-medium tabular-nums",
+                  typeof trend === "number" && trend !== 0 ? "bg-paper/10 text-paper" : "bg-paper/5 text-paper/60",
+                )}
+              >
+                {typeof trend === "number" && trend !== 0 &&
+                  (trend > 0 ? (
+                    <ArrowUpRight className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
+                  ) : (
+                    <ArrowDownRight className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
+                  ))}
+                {formatPct(trend)}
+              </span>
+              <span className="label text-paper/50">12 mois</span>
+              {valuation?.asOf && !insufficient && (
+                <span className="label text-paper/50">· Au {formatDate(valuation.asOf)}</span>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* Licence CC BY 4.0 : mention obligatoire dès qu'une donnée LWIN est montrée (#274) */}
+        {wine?.lwin7 && <SourceAttribution attribution={LWIN_ATTRIBUTION} />}
+
+        {insightQuery.error && !insight && (
+          <DataNotice
+            kind="error"
+            title="Estimation indisponible"
+            description={insightQuery.error.message}
+            onRetry={() => void insightQuery.refresh()}
+          />
+        )}
+        {bottle && (
+          <MarketMatchNotice
+            match={marketMatch}
+            bottleName={bottle.nom}
+            onDecide={(decision) => void decideMatch(decision)}
+            deciding={deciding}
+          />
+        )}
+        {decisionError && <DataNotice kind="error" title="Décision non enregistrée" description={decisionError} />}
+        {insufficient && (
+          <DataNotice
+            kind="insufficient"
+            description={
+              insufficientReason ||
+              "Aucune vente conclue récente ne permet d'établir une cote fiable pour cette référence. Nous ne publions pas d'estimation sans comparables."
+            }
+          />
+        )}
+
+        {/* Repères : fourchette, liquidité, confiance */}
+        <div
+          className="grid grid-cols-1 divide-y divide-line rounded-md border border-line bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+          aria-busy={insightQuery.loading}
+        >
+          <div className="p-5 md:p-6">
+            <p className="label text-slate">Fourchette estimée</p>
+            <p className="mt-3 flex flex-wrap items-baseline gap-x-2 text-[24px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-ink">
+              {estimateLow === null && estimateHigh === null ? (
+                <span>{PLACEHOLDER}</span>
+              ) : (
+                <>
+                  <span>{formatEur(estimateLow)}</span>
+                  <span className="text-base font-normal text-slate" aria-hidden="true">–</span>
+                  <span className="sr-only">à</span>
+                  <span>{formatEur(estimateHigh)}</span>
+                </>
+              )}
+            </p>
+            <p className="mt-2.5 text-[13px] text-slate">
+              {comparablesCount > 0
+                ? `Basé sur ${formatNumber(comparablesCount)} vente${comparablesCount > 1 ? "s" : ""} comparable${comparablesCount > 1 ? "s" : ""}`
+                : "Aucune vente comparable"}
+            </p>
+          </div>
+          <div className="p-5 md:p-6">
+            <p className="label text-slate">Indice de liquidité</p>
+            <p className="mt-3 flex items-baseline gap-2.5">
+              <span className={cn("text-[24px] font-semibold leading-none tracking-[-0.03em]", liquidity.className)}>{liquidity.label}</span>
+              {liquidityScore !== null && (
+                <span className="font-mono text-xs tabular-nums text-slate">{formatScore(liquidityScore)}</span>
+              )}
+            </p>
+            <p className="mt-2.5 text-[13px] text-slate">{liquidity.description}</p>
+          </div>
+          <div className="p-5 md:p-6">
+            <p className="label text-slate">Score de confiance</p>
+            <p className="mt-3 flex items-baseline gap-2.5">
+              <span className="text-[24px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-ink">
+                {confidence ? Math.round(confidence.score) : PLACEHOLDER}
+              </span>
+              <span className="font-mono text-xs text-slate">
+                sur 100{confidenceLevel ? ` · confiance ${confidenceLevel.label.toLowerCase()}` : ""}
+              </span>
+            </p>
+            <div
+              className="mt-4 h-1 w-full overflow-hidden rounded-full bg-paper-deep"
+              role="progressbar"
+              aria-label="Score de confiance"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={confidence ? Math.round(confidence.score) : undefined}
+            >
+              <div
+                className={cn("h-full rounded-full", confidenceLevel?.bar ?? "bg-line")}
+                style={{ width: `${confidence ? Math.max(0, Math.min(100, confidence.score)) : 0}%` }}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Évolution du prix */}
+          <Card className="gap-0 p-5 md:p-7 lg:col-span-8">
+            <SectionHeader title="Évolution du prix" note={pricePoints?.label} />
+            {pricePoints ? (
+              <PriceChart points={pricePoints.points} label={pricePoints.label} />
             ) : (
+              <ChartPlaceholder
+                height={260}
+                title={
+                  marketLoading || historyQuery.loading ? "Chargement de l'historique…" : "Historique en cours de constitution"
+                }
+                description={
+                  marketLoading || historyQuery.loading
+                    ? undefined
+                    : "La courbe s'affiche dès que deux cotes successives sont disponibles."
+                }
+              />
+            )}
+          </Card>
+
+          {/* Ce qui fonde la confiance */}
+          <Card className="gap-0 p-5 md:p-7 lg:col-span-4">
+            <SectionHeader title="Score de confiance" note="Ce qui le fonde" />
+            <dl className="divide-y divide-line/70 border-y border-line/70 text-sm">
+              <div className="flex items-baseline justify-between gap-3 py-3">
+                <dt className="text-slate">Ventes comparables</dt>
+                <dd className="font-medium tabular-nums text-ink">{formatNumber(comparablesCount)}</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-3 py-3">
+                <dt className="text-slate">Sources de données</dt>
+                <dd className="font-medium tabular-nums text-ink">
+                  {valuationSources.length > 0
+                    ? `${valuationSources.length} source${valuationSources.length > 1 ? "s" : ""}`
+                    : PLACEHOLDER}
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-3 py-3">
+                <dt className="text-slate">Score</dt>
+                <dd className="font-medium tabular-nums text-ink">{formatScore(confidence?.score)}</dd>
+              </div>
+            </dl>
+
+            {confidence && confidence.reasons.length > 0 && (
+              <ul className="mt-4 space-y-1.5 text-[13px] leading-relaxed text-slate">
+                {confidence.reasons.map((reason) => (
+                  <li key={reason} className="relative pl-4 before:absolute before:left-0 before:top-[0.6em] before:h-px before:w-2 before:bg-gold">
+                    {reason}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <p className="label mt-5 leading-relaxed text-slate">
+              {valuationSources.length > 0
+                ? `Sources : ${valuationSources.join(", ")}`
+                : insightQuery.loading
+                  ? "Chargement des sources…"
+                  : "Aucune source de marché pour cette estimation."}
+            </p>
+          </Card>
+        </div>
+
+        {/* Estimation explicable (ventes conclues, sinon repère prix de détail) */}
+        {market?.explainableEstimate && <ExplainableEstimateCard estimate={market.explainableEstimate} />}
+
+        {/* Fiche du vin (grapeminds, à la demande) : fenêtre sourcée, la fenêtre par région n'est qu'une estimation générique */}
+        {bottle && (
+          <WineProfileCard
+            key={`fiche:${bottle.id}`}
+            bottle={bottle}
+            genericWindow={insight?.recommendation.drinkWindow ?? null}
+          />
+        )}
+
+        {/* Recherche à la demande dans toutes les sources */}
+        {/* Lancée une fois l'appariement du moteur connu, pour chercher le même vin */}
+        {bottle && (insight || insightQuery.error) && (
+          <BottleLookupCard key={bottle.id} bottle={bottle} wineVintageId={insight ? wineVintageId : undefined} />
+        )}
+
+        {/* Ventes conclues */}
+        <Card className="gap-0 overflow-hidden p-0">
+          <div className="px-5 pt-5 md:px-7 md:pt-7">
+            <SectionHeader
+              title="Historique des ventes aux enchères"
+              note="Ventes conclues · prix ramenés à 75 cl"
+              noteTitle="Ventes conclues (enchères, bourses, plateformes), prix ramenés à 75 cl"
+            >
+              {sectionCount(sales.length, "vente")}
+            </SectionHeader>
+          </div>
+          {sales.length > 0 ? (
+            <ObservationsTable caption="Ventes conclues pour cette référence" observations={sales} priceLabel="Prix réalisé" />
+          ) : (
+            <div className="border-t border-line">
               <EmptyState
                 compact
                 icon={Gavel}
@@ -940,27 +958,25 @@ export default function BottleDetailPage() {
                 }
                 description={marketLoading || matching || bottleQuery.loading ? undefined : noMarketDescription}
               />
-            )}
-          </Card>
-
-          {/* Offres et prix marchands */}
-          <Card className="gap-0 border-surface-border bg-white p-6">
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-semibold text-charcoal">Offres et prix marchands</h3>
-                <p className="mt-1 text-xs text-slate">
-                  Prix affichés par des cavistes et offres de bourse : un contexte, pas des ventes conclues
-                </p>
-              </div>
-              {offers.length > 0 && (
-                <Badge className="border-surface-border bg-surface-bg text-xs text-slate">
-                  {offers.length} offre{offers.length > 1 ? "s" : ""}
-                </Badge>
-              )}
             </div>
-            {offers.length > 0 ? (
-              <ObservationsTable caption="Offres et prix marchands pour cette référence" observations={offers} priceLabel="Prix affiché" />
-            ) : (
+          )}
+        </Card>
+
+        {/* Offres et prix marchands */}
+        <Card className="gap-0 overflow-hidden p-0">
+          <div className="px-5 pt-5 md:px-7 md:pt-7">
+            <SectionHeader
+              title="Offres et prix marchands"
+              note="Un contexte, pas des ventes conclues"
+              noteTitle="Prix affichés par des cavistes et offres de bourse : un contexte, pas des ventes conclues"
+            >
+              {sectionCount(offers.length, "offre")}
+            </SectionHeader>
+          </div>
+          {offers.length > 0 ? (
+            <ObservationsTable caption="Offres et prix marchands pour cette référence" observations={offers} priceLabel="Prix affiché" />
+          ) : (
+            <div className="border-t border-line">
               <EmptyState
                 compact
                 icon={Store}
@@ -971,25 +987,21 @@ export default function BottleDetailPage() {
                     : "Aucun prix marchand ni offre de bourse n'a été relevé pour cette référence."
                 }
               />
-            )}
-          </Card>
-
-          {/* Annonces en cours */}
-          <Card className="gap-0 border-surface-border bg-white p-6">
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-semibold text-charcoal">Annonces en cours</h3>
-                <p className="mt-1 text-xs text-slate">Annonces actives relevées sur d&apos;autres plateformes</p>
-              </div>
-              {listings.length > 0 && (
-                <Badge className="border-surface-border bg-surface-bg text-xs text-slate">
-                  {listings.length} annonce{listings.length > 1 ? "s" : ""}
-                </Badge>
-              )}
             </div>
-            {listings.length > 0 ? (
-              <ObservationsTable caption="Annonces en cours pour cette référence" observations={listings} priceLabel="Prix demandé" />
-            ) : (
+          )}
+        </Card>
+
+        {/* Annonces en cours */}
+        <Card className="gap-0 overflow-hidden p-0">
+          <div className="px-5 pt-5 md:px-7 md:pt-7">
+            <SectionHeader title="Annonces en cours" note="Relevées sur d'autres plateformes">
+              {sectionCount(listings.length, "annonce")}
+            </SectionHeader>
+          </div>
+          {listings.length > 0 ? (
+            <ObservationsTable caption="Annonces en cours pour cette référence" observations={listings} priceLabel="Prix demandé" />
+          ) : (
+            <div className="border-t border-line">
               <EmptyState
                 compact
                 icon={ShoppingBag}
@@ -998,11 +1010,11 @@ export default function BottleDetailPage() {
                   marketLoading || matching ? undefined : "Aucune annonce active n'a été relevée pour cette référence."
                 }
               />
-            )}
-          </Card>
+            </div>
+          )}
+        </Card>
 
-          <AlcoholLegalNotice />
-        </div>
+        <AlcoholLegalNotice />
       </main>
     </div>
   );

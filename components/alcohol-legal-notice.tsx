@@ -9,7 +9,7 @@ export const ALCOHOL_HELP_URL = "https://pnsd.sanidad.gob.es/ciudadanos/informac
 
 export function AlcoholLegalNotice({ className }: { className?: string }) {
   return (
-    <p lang="es" className={cn("border-t border-surface-border pt-4 text-xs leading-relaxed text-slate", className)}>
+    <p lang="es" className={cn("border-t border-line pt-4 text-xs leading-relaxed text-muted-foreground", className)}>
       {ALCOHOL_HEALTH_WARNING}
     </p>
   );

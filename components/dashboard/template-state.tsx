@@ -20,8 +20,8 @@ export interface TemplateAction {
 
 function ActionButton({ action, secondary = false }: { action: TemplateAction; secondary?: boolean }) {
   const className = secondary
-    ? "inline-flex min-h-9 items-center justify-center rounded-full border border-surface-border bg-white px-4 text-xs font-medium text-charcoal transition-colors hover:border-wine/30 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine"
-    : "inline-flex min-h-9 items-center justify-center rounded-full bg-wine px-4 text-xs font-medium text-white transition-colors hover:bg-wine-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine";
+    ? "inline-flex h-10 items-center justify-center rounded-md border border-line bg-transparent px-4 text-[13px] font-medium text-ink transition-colors duration-300 hover:border-ink disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine"
+    : "inline-flex h-10 items-center justify-center rounded-md bg-wine px-4 text-[13px] font-medium text-paper-hi transition-colors duration-300 hover:bg-wine-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine";
   if (action.href) {
     return (
       <Link href={action.href} className={className}>
@@ -56,17 +56,17 @@ export function EmptyState({
     <div
       className={cn(
         "flex flex-col items-center justify-center text-center",
-        compact ? "gap-2 py-6" : "gap-3 py-12",
+        compact ? "gap-2.5 py-8" : "gap-3 py-14",
         className,
       )}
     >
-      <div className="flex h-10 w-10 items-center justify-center rounded-full border border-surface-border bg-surface-bg">
-        <Icon className="h-5 w-5 text-slate" aria-hidden="true" />
+      <div className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-paper">
+        <Icon className="h-[18px] w-[18px] text-slate" aria-hidden="true" />
       </div>
-      <p className="text-sm font-medium text-charcoal">{title}</p>
-      {description && <p className="max-w-md text-xs leading-relaxed text-slate">{description}</p>}
+      <p className="text-[15px] font-semibold tracking-[-0.01em] text-ink">{title}</p>
+      {description && <p className="max-w-sm text-[13px] leading-relaxed text-slate">{description}</p>}
       {action && (
-        <div className="mt-1">
+        <div className="mt-2">
           <ActionButton action={action} />
         </div>
       )}
@@ -82,28 +82,28 @@ const NOTICES: Record<DataNoticeKind, { icon: IconType; title: string; descripti
     title: "Configurez Supabase pour activer les données de marché",
     description:
       "La base de données n'est pas encore configurée (NEXT_PUBLIC_SUPABASE_URL, clé publishable et clé serveur). Les écrans affichent leur gabarit en attendant.",
-    className: "border-gold/30 bg-gold/5",
+    className: "border-line bg-card before:bg-gold",
   },
   sync: {
     icon: Hourglass,
     title: "En attente de la première synchronisation des sources",
     description:
       "Aucune donnée de marché n'a encore été importée. Les valeurs apparaîtront ici dès la première synchronisation.",
-    className: "border-gold/30 bg-gold/5",
+    className: "border-line bg-card before:bg-gold",
   },
   insufficient: {
     icon: SearchX,
     title: "Aucune vente comparable : données insuffisantes",
     description:
       "Aucune vente conclue récente ne permet d'établir une cote fiable pour cette référence. Nous ne publions pas d'estimation sans comparables.",
-    className: "border-surface-border bg-surface-bg",
+    className: "border-line bg-card before:bg-status-stable",
   },
   error: {
     icon: AlertCircle,
     title: "Impossible de charger les données",
     description:
       "Le service ne répond pas. Reconnectez-vous puis réessayez ; en développement local, vérifiez que le backend est démarré (npm run dev).",
-    className: "border-red-200 bg-red-50",
+    className: "border-status-sell/25 bg-status-sell/10 before:bg-status-sell",
   },
 };
 
@@ -131,14 +131,18 @@ export function DataNotice({
   return (
     <div
       role={kind === "error" ? "alert" : "status"}
-      className={cn("flex flex-col gap-3 rounded-xl border px-4 py-3 sm:flex-row sm:items-start", notice.className, className)}
+      className={cn(
+        "relative flex flex-col gap-3 overflow-hidden rounded-md border py-3.5 pl-5 pr-4 before:absolute before:inset-y-0 before:left-0 before:w-0.5 sm:flex-row sm:items-start",
+        notice.className,
+        className,
+      )}
     >
-      <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", kind === "error" ? "text-red-500" : "text-gold")} aria-hidden="true" />
+      <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", kind === "error" ? "text-status-sell" : "text-gold-ink")} aria-hidden="true" />
       <div className="min-w-0 flex-1">
-        <p className={cn("text-sm font-medium", kind === "error" ? "text-red-700" : "text-charcoal")}>
+        <p className={cn("text-sm font-medium", kind === "error" ? "text-status-sell" : "text-ink")}>
           {title ?? notice.title}
         </p>
-        <p className={cn("mt-0.5 text-xs leading-relaxed", kind === "error" ? "text-red-600" : "text-slate")}>
+        <p className={cn("mt-0.5 text-[13px] leading-relaxed", kind === "error" ? "text-ink/80" : "text-slate")}>
           {description ?? notice.description}
         </p>
       </div>
@@ -149,7 +153,7 @@ export function DataNotice({
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-surface-border bg-white px-3 text-xs font-medium text-charcoal transition-colors hover:border-wine/30"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line bg-card px-3 text-[13px] font-medium text-ink transition-colors duration-300 hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine"
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
             Réessayer
@@ -174,12 +178,12 @@ export function ChartPlaceholder({
 }) {
   return (
     <div
-      className="relative flex items-center justify-center overflow-hidden rounded-xl border border-dashed border-surface-border bg-surface-bg/40"
+      className="relative flex items-center justify-center overflow-hidden rounded-md border border-dashed border-line bg-paper/60"
       style={{ height }}
     >
       <div aria-hidden="true" className="absolute inset-x-6 inset-y-8 flex flex-col justify-between">
         {[0, 1, 2, 3].map((line) => (
-          <div key={line} className="border-t border-dashed border-surface-border/80" />
+          <div key={line} className="border-t border-dashed border-line/80" />
         ))}
       </div>
       <EmptyState title={title} description={description} action={action} compact className="relative bg-transparent px-6" />

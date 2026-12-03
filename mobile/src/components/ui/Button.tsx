@@ -9,9 +9,13 @@ import {
   TextStyle,
   PressableProps,
 } from 'react-native';
-import { colors, typography, radius, spacing, shadows } from '../../design-system/tokens';
+import { colors, tint, typography, radius, spacing } from '../../design-system/tokens';
 
-type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'wine' | 'danger';
+/**
+ * primary = encre sur papier ; wine = l'action de marque ; outline = filet ;
+ * outlineDark = filet sur fond sombre ; ghost = texte seul.
+ */
+type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'outlineDark' | 'ghost' | 'wine' | 'danger';
 type ButtonSize = 'sm' | 'md' | 'lg';
 
 interface ButtonProps extends Omit<PressableProps, 'style'> {
@@ -40,32 +44,26 @@ export function Button({
 
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: Boolean(disabled || loading) }}
       style={({ pressed }) => [
         styles.base,
         vStyle.container,
         sStyle.container,
         fullWidth && styles.fullWidth,
         disabled && styles.disabled,
-        pressed && !disabled && styles.pressed,
+        pressed && !disabled && vStyle.pressed,
         style,
       ]}
       disabled={disabled || loading}
-      android_ripple={
-        variant === 'ghost' || variant === 'outline'
-          ? { color: colors.slate[300], borderless: false }
-          : undefined
-      }
       {...props}
     >
       {loading ? (
-        <ActivityIndicator
-          size="small"
-          color={variant === 'primary' || variant === 'wine' || variant === 'danger' ? colors.white : colors.wine[700]}
-        />
+        <ActivityIndicator size="small" color={vStyle.text.color} />
       ) : (
         <View style={styles.contentRow}>
-          {icon && <View style={styles.iconContainer}>{icon}</View>}
-          <Text style={[styles.text, vStyle.text, sStyle.text, disabled && styles.disabledText]}>
+          {icon}
+          <Text style={[styles.text, vStyle.text, sStyle.text]} numberOfLines={1}>
             {title}
           </Text>
         </View>
@@ -76,11 +74,17 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.md,
-    overflow: 'hidden',
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.transparent,
+  },
+  fullWidth: {
+    alignSelf: 'stretch',
+  },
+  disabled: {
+    opacity: 0.4,
   },
   contentRow: {
     flexDirection: 'row',
@@ -88,97 +92,64 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.sm,
   },
-  iconContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   text: {
-    fontFamily: typography.families.bodyMedium,
-    textAlign: 'center',
-  },
-  fullWidth: {
-    width: '100%',
-  },
-  disabled: {
-    opacity: 0.45,
-  },
-  pressed: {
-    opacity: 0.78,
-  },
-  disabledText: {
-    color: colors.text.disabled,
+    fontFamily: typography.families.sansMedium,
   },
 });
 
-const variantStyles: Record<ButtonVariant, { container: ViewStyle; text: TextStyle }> = {
+const variantStyles: Record<
+  ButtonVariant,
+  { container: ViewStyle; pressed: ViewStyle; text: TextStyle & { color: string } }
+> = {
   primary: {
-    container: {
-      backgroundColor: colors.charcoal,
-      ...shadows.sm,
-    },
-    text: { color: colors.white },
-  },
-  secondary: {
-    container: {
-      backgroundColor: colors.slate[100],
-    },
-    text: { color: colors.text.primary },
-  },
-  outline: {
-    container: {
-      backgroundColor: colors.transparent,
-      borderWidth: 1,
-      borderColor: colors.border.default,
-    },
-    text: { color: colors.text.primary },
-  },
-  ghost: {
-    container: {
-      backgroundColor: colors.transparent,
-    },
-    text: { color: colors.text.secondary },
+    container: { backgroundColor: colors.ink, borderColor: colors.ink },
+    pressed: { backgroundColor: colors.wine, borderColor: colors.wine },
+    text: { color: colors.paper },
   },
   wine: {
-    container: {
-      backgroundColor: colors.wine[700],
-      ...shadows.sm,
-    },
-    text: { color: colors.white },
+    container: { backgroundColor: colors.wine, borderColor: colors.wine },
+    pressed: { backgroundColor: colors.winePressed, borderColor: colors.winePressed },
+    text: { color: colors.paper },
+  },
+  secondary: {
+    container: { backgroundColor: colors.paperDeep, borderColor: colors.paperDeep },
+    pressed: { backgroundColor: colors.line, borderColor: colors.line },
+    text: { color: colors.ink },
+  },
+  outline: {
+    container: { backgroundColor: colors.transparent, borderColor: colors.ink },
+    pressed: { backgroundColor: colors.paperDeep },
+    text: { color: colors.ink },
+  },
+  outlineDark: {
+    container: { backgroundColor: colors.transparent, borderColor: tint(colors.paper, 0.4) },
+    pressed: { backgroundColor: tint(colors.paper, 0.1) },
+    text: { color: colors.onDark },
+  },
+  ghost: {
+    container: { backgroundColor: colors.transparent },
+    pressed: { backgroundColor: colors.paperDeep },
+    text: { color: colors.ink },
   },
   danger: {
-    container: {
-      backgroundColor: colors.status.sell,
-      ...shadows.sm,
-    },
-    text: { color: colors.white },
+    container: { backgroundColor: colors.status.sell, borderColor: colors.status.sell },
+    pressed: { opacity: 0.85 },
+    text: { color: colors.paper },
   },
 };
 
 const sizeStyles: Record<ButtonSize, { container: ViewStyle; text: TextStyle }> = {
   sm: {
-    container: {
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      minHeight: 36,
-      borderRadius: radius.sm,
-    },
-    text: { fontSize: typography.sizes.bodySm },
+    container: { height: 36, paddingHorizontal: spacing.md },
+    text: { fontSize: 13 },
   },
   md: {
-    container: {
-      paddingHorizontal: spacing.base,
-      paddingVertical: spacing.md,
-      minHeight: 44,
-    },
-    text: { fontSize: typography.sizes.body },
+    container: { height: 48, paddingHorizontal: spacing.lg },
+    text: { fontSize: 15 },
   },
+  /** Mode simplifié : cible et texte plus grands. */
   lg: {
-    container: {
-      paddingHorizontal: spacing.xl,
-      paddingVertical: spacing.base,
-      minHeight: 52,
-      borderRadius: radius.lg,
-    },
-    text: { fontSize: typography.sizes.bodyLg },
+    container: { height: 56, paddingHorizontal: spacing.xl },
+    text: { fontSize: 17 },
   },
 };

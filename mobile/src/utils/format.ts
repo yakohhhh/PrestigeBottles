@@ -25,7 +25,7 @@ export function formatNumber(value: number, decimals = 0): string {
  */
 export function formatPercentage(value: number, showSign = true): string {
   const sign = showSign && value > 0 ? '+' : '';
-  return `${sign}${value.toFixed(1)} %`;
+  return `${sign}${value.toFixed(1).replace('.', ',')} %`;
 }
 
 /**
@@ -69,7 +69,7 @@ export function getLiquidityLabel(score: number): string {
   if (score >= 85) return 'Haute';
   if (score >= 65) return 'Moyenne';
   if (score >= 40) return 'Faible';
-  return 'Tres faible';
+  return 'Très faible';
 }
 
 /**

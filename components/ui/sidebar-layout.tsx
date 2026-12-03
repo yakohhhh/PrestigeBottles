@@ -3,7 +3,8 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sidebar, SidebarBody, SidebarLink, useSidebar } from "@/components/ui/sidebar";
 import {
-  IconArrowLeft,
+  IconArrowUpRight,
+  IconLogout,
   IconBrandTabler,
   IconBulb,
   IconSettings,
@@ -16,9 +17,6 @@ import {
   IconWorldSearch,
 } from "@tabler/icons-react";
 import Link from "next/link";
-import Image from "next/image";
-import { motion } from "framer-motion";
-import { cn } from "@/lib/utils";
 import { toast } from 'sonner';
 import { notifyAuthChange } from "@/lib/auth/auth-events";
 import { isFeatureEnabled } from "@/lib/features";
@@ -29,49 +27,50 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
       label: "Vue d'ensemble",
       href: "/dashboard",
       icon: (
-        <IconBrandTabler className="text-charcoal h-5 w-5 shrink-0" />
+        <IconBrandTabler stroke={1.5} />
       ),
     },
     {
       label: "Ma cave",
       href: "/dashboard/cave",
+      alsoActiveFor: ["/dashboard/bottle/"],
       icon: (
-        <IconBottle className="text-charcoal h-5 w-5 shrink-0" />
+        <IconBottle stroke={1.5} />
       ),
     },
     {
       label: "Valorisation",
       href: "/dashboard/valorisation",
       icon: (
-        <IconChartBar className="text-charcoal h-5 w-5 shrink-0" />
+        <IconChartBar stroke={1.5} />
       ),
     },
     {
-      label: "Liquidite",
+      label: "Liquidité",
       href: "/dashboard/liquidite",
       icon: (
-        <IconDroplet className="text-charcoal h-5 w-5 shrink-0" />
+        <IconDroplet stroke={1.5} />
       ),
     },
     {
-      label: "Donnees marche",
+      label: "Données marché",
       href: "/dashboard/marche",
       icon: (
-        <IconWorldSearch className="text-charcoal h-5 w-5 shrink-0" />
+        <IconWorldSearch stroke={1.5} />
       ),
     },
     {
       label: "Recommandations",
       href: "/dashboard/recommandations",
       icon: (
-        <IconBulb className="text-charcoal h-5 w-5 shrink-0" />
+        <IconBulb stroke={1.5} />
       ),
     },
     {
       label: "Rapports",
       href: "/dashboard/reports",
       icon: (
-        <IconFileText className="text-charcoal h-5 w-5 shrink-0" />
+        <IconFileText stroke={1.5} />
       ),
     },
     // Module gelé (#210) : entrée masquée quand il est désactivé.
@@ -79,58 +78,58 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
       label: "Marketplace",
       href: "/dashboard/marketplace",
       icon: (
-        <IconShoppingCart className="text-charcoal h-5 w-5 shrink-0" />
+        <IconShoppingCart stroke={1.5} />
       ),
     }] : []),
     {
       label: "Profil",
       href: "/dashboard/profil",
       icon: (
-        <IconUserCircle className="text-charcoal h-5 w-5 shrink-0" />
+        <IconUserCircle stroke={1.5} />
       ),
     },
     {
-      label: "Parametres",
+      label: "Paramètres",
       href: "/dashboard/settings",
       icon: (
-        <IconSettings className="text-charcoal h-5 w-5 shrink-0" />
+        <IconSettings stroke={1.5} />
       ),
     },
   ];
   const [open, setOpen] = useState(false);
+  const primary = links.slice(0, -2);
+  const account = links.slice(-2);
   return (
-    <div
-      className={cn(
-        "rounded-md flex flex-col md:flex-row bg-surface-bg w-full flex-1 mx-auto border border-surface-border overflow-hidden",
-        "h-screen"
-      )}
-    >
+    <div className="flex h-dvh w-full flex-col overflow-hidden bg-paper text-ink md:flex-row">
       <Sidebar open={open} setOpen={setOpen}>
-        <SidebarBody className="justify-between gap-10">
-          <div className="flex flex-col flex-1 overflow-y-auto overflow-x-hidden">
-            {open ? <Logo /> : <LogoIcon />}
-            <div className="mt-8 flex flex-col gap-2">
-              {links.map((link, idx) => (
-                <SidebarLink key={idx} link={link} />
+        <SidebarBody className="justify-between gap-8">
+          <div className="flex flex-1 flex-col overflow-y-auto overflow-x-hidden">
+            <Logo />
+            <nav aria-label="Espace client" className="mt-9 flex flex-col gap-0.5">
+              <p className="label mb-2 px-3 text-paper/40">Cave</p>
+              {primary.map((link) => (
+                <SidebarLink key={link.href} link={link} />
               ))}
-              <LogoutButton />
-            </div>
+              <p className="label mb-2 mt-7 px-3 text-paper/40">Compte</p>
+              {account.map((link) => (
+                <SidebarLink key={link.href} link={link} />
+              ))}
+            </nav>
           </div>
-          <div>
+          <div className="flex flex-col gap-0.5 border-t border-sidebar-border pt-3">
             <SidebarLink
               link={{
-                label: "Prestige Bottles",
+                label: "Retour au site",
                 href: "/",
-                icon: (
-                  <Image src="/assets/logo.jpg" alt="Prestige Bottles" width={28} height={28} className="rounded-full shrink-0" />
-                ),
+                icon: <IconArrowUpRight stroke={1.5} />,
               }}
             />
+            <LogoutButton />
           </div>
         </SidebarBody>
       </Sidebar>
-      <div className="flex flex-1">
-        <div className="p-2 md:p-10 rounded-tl-2xl border border-surface-border bg-white flex flex-col gap-2 flex-1 w-full h-full overflow-y-auto">
+      <div className="relative min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-paper">
+        <div className="mx-auto flex min-h-full w-full max-w-[1360px] flex-col gap-2 px-5 pb-16 pt-7 md:px-10 md:pb-20 md:pt-11">
           {children}
         </div>
       </div>
@@ -139,7 +138,8 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
 }
 
 export const LogoutButton = () => {
-  const { open, animate } = useSidebar();
+  // Reste lié au contexte : le bouton n'a de sens que dans une barre latérale.
+  useSidebar();
   const router = useRouter();
   const [pending, setPending] = useState(false);
 
@@ -162,18 +162,10 @@ export const LogoutButton = () => {
       aria-label="Se déconnecter"
       disabled={pending}
       onClick={handleLogout}
-      className="flex items-center justify-start gap-2 group/sidebar py-2 cursor-pointer"
+      className="group/sidebar flex h-10 cursor-pointer items-center justify-start gap-3 rounded-md px-3 text-sm text-paper/60 transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-sidebar-accent/60 hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold disabled:opacity-50"
     >
-      <IconArrowLeft className="text-charcoal h-5 w-5 shrink-0" />
-      <motion.span
-        animate={{
-          display: animate ? (open ? "inline-block" : "none") : "inline-block",
-          opacity: animate ? (open ? 1 : 0) : 1,
-        }}
-        className="text-neutral-700 dark:text-neutral-200 text-sm group-hover/sidebar:translate-x-1 transition duration-150 whitespace-pre inline-block !p-0 !m-0"
-      >
-        Deconnexion
-      </motion.span>
+      <IconLogout className="h-[18px] w-[18px] shrink-0" stroke={1.5} />
+      <span>Déconnexion</span>
     </button>
   );
 };
@@ -182,27 +174,15 @@ export const Logo = () => {
   return (
     <Link
       href="/"
-      className="font-normal flex space-x-2 items-center text-sm text-black py-1 relative z-20"
+      className="relative z-20 flex flex-col gap-1.5 rounded-md px-3 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
     >
-      <Image src="/assets/logo.jpg" alt="Prestige Bottles" width={28} height={28} className="rounded-md shrink-0" />
-      <motion.span
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        className="font-medium text-charcoal whitespace-pre"
-      >
+      <span className="font-display text-[22px] leading-none tracking-[-0.02em] text-paper">
         Prestige Bottles
-      </motion.span>
+      </span>
+      <span aria-hidden className="h-px w-8 bg-gold" />
     </Link>
   );
 };
 
-export const LogoIcon = () => {
-  return (
-    <Link
-      href="/"
-      className="font-normal flex space-x-2 items-center text-sm text-black py-1 relative z-20"
-    >
-      <Image src="/assets/logo.jpg" alt="Prestige Bottles" width={24} height={24} className="rounded-md shrink-0" />
-    </Link>
-  );
-};
+/** Conservé pour les appelants existants : la barre n'a plus d'état replié. */
+export const LogoIcon = Logo;

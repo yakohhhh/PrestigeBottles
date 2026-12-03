@@ -103,7 +103,7 @@ export function RegisterForm({ callbackUrl, googleEnabled = false }: { callbackU
     <AuthCard
       eyebrow="Rejoignez-nous"
       title="Créer un compte"
-      description="Quelques secondes suffisent pour estimer votre cave."
+      description="Quelques secondes, puis votre première estimation."
       footer={
         <>
           Vous avez déjà un compte&nbsp;?{" "}
@@ -119,15 +119,14 @@ export function RegisterForm({ callbackUrl, googleEnabled = false }: { callbackU
       <div className="space-y-5">
         <GoogleButton label="S'inscrire avec Google" enabled={googleEnabled} callbackUrl={callbackUrl} />
 
-        <div className="relative">
-          <Separator />
-          <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-background px-3 text-xs uppercase tracking-wider text-muted-foreground">
-            ou
-          </span>
+        <div className="flex items-center gap-3" aria-hidden="true">
+          <Separator className="flex-1" />
+          <span className="label font-mono text-muted-foreground">ou</span>
+          <Separator className="flex-1" />
         </div>
 
         {formError ? <FormAlert>{formError}</FormAlert> : null}
-        {confirmationSent && <p role="status" className="rounded-md border p-4 text-sm">
+        {confirmationSent && <p role="status" className="rounded-md border border-status-good/30 bg-status-good/10 p-4 text-sm leading-relaxed text-foreground">
           Consultez votre boîte mail pour confirmer votre adresse. Ouvrez le lien dans ce même navigateur, puis connectez-vous. Si le compte existe déjà, utilisez la connexion.
         </p>}
 

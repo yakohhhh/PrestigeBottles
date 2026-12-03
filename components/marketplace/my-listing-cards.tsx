@@ -16,19 +16,19 @@ import {
 } from "./config";
 
 const outlineAction =
-  "border-surface-border text-charcoal hover:border-wine/30 text-xs rounded-full h-8";
+  "border-line text-ink hover:border-wine/30 text-xs rounded-md h-8";
 
 function PricePill({ value }: { value: number | null | undefined }) {
   return (
-    <div className="absolute bottom-2 left-2 bg-white/95 backdrop-blur-sm rounded-full px-3 py-1 shadow-sm border border-surface-border/50">
-      <span className="text-sm font-bold text-wine font-mono">{value && value > 0 ? formatEur(value) : "—"}</span>
+    <div className="absolute bottom-2 left-2 bg-paper-hi rounded-full px-3 py-1 border border-line/50">
+      <span className="text-sm font-semibold text-wine font-mono">{value && value > 0 ? formatEur(value) : "—"}</span>
     </div>
   );
 }
 
 function RegionBadge({ region }: { region: string }) {
   return (
-    <Badge variant="outline" className="text-[11px] font-medium text-charcoal" style={regionBadgeStyle(region)}>
+    <Badge variant="outline" className="text-[11px] font-medium text-ink" style={regionBadgeStyle(region)}>
       {regionLabel(region)}
     </Badge>
   );
@@ -38,18 +38,18 @@ function NetBreakdown({ label, price }: { label: string; price: number | null })
   const valid = price !== null && price > 0;
   const commission = valid ? price * COMMISSION_RATE : null;
   return (
-    <div className="bg-surface-bg rounded-xl p-3 space-y-1.5 text-xs">
+    <div className="bg-paper-deep rounded-md p-3 space-y-1.5 text-xs">
       <div className="flex justify-between">
-        <span className="text-slate">{label}</span>
-        <span className="font-mono font-semibold text-charcoal">{valid ? formatEur(price) : "—"}</span>
+        <span className="text-muted-foreground">{label}</span>
+        <span className="font-mono font-semibold text-ink">{valid ? formatEur(price) : "—"}</span>
       </div>
       <div className="flex justify-between">
-        <span className="text-slate">Commission (5 %)</span>
-        <span className="font-mono text-slate">{commission !== null ? `− ${formatEur(commission, { precise: true })}` : "—"}</span>
+        <span className="text-muted-foreground">Commission (5 %)</span>
+        <span className="font-mono text-muted-foreground">{commission !== null ? `− ${formatEur(commission, { precise: true })}` : "—"}</span>
       </div>
-      <div className="flex justify-between border-t border-surface-border pt-1.5">
-        <span className="text-charcoal font-medium">Revenu net</span>
-        <span className="font-mono font-bold text-green-700">
+      <div className="flex justify-between border-t border-line pt-1.5">
+        <span className="text-ink font-medium">Revenu net</span>
+        <span className="font-mono font-semibold text-status-good">
           {valid && commission !== null ? formatEur(price - commission, { precise: true }) : "—"}
         </span>
       </div>
@@ -90,7 +90,7 @@ export function OwnListingCard({
     <article
       aria-label={name}
       className={cn(
-        "bg-white rounded-2xl border border-surface-border overflow-hidden hover:shadow-md transition-shadow flex flex-col",
+        "bg-card rounded-md border border-line overflow-hidden hover:border-ink transition-colors duration-300 flex flex-col",
         listing.status === "retiree" && "opacity-80",
       )}
     >
@@ -107,35 +107,35 @@ export function OwnListingCard({
 
       <div className="p-4 flex flex-col gap-3 flex-1">
         <div>
-          <h3 className="font-bold text-charcoal text-sm truncate">{listing.title}</h3>
-          <p className="text-xs text-slate mt-0.5 truncate">
+          <h3 className="font-semibold text-ink text-sm truncate">{listing.title}</h3>
+          <p className="text-xs text-muted-foreground mt-0.5 truncate">
             {listing.vintage} · {FORMAT_SHORT_LABELS[listing.format]} · {WINE_TYPE_LABELS[listing.wineType]}
           </p>
         </div>
 
         <div className="flex items-center justify-between text-xs">
           <RegionBadge region={listing.region} />
-          <span className="text-slate">
+          <span className="text-muted-foreground">
             {listing.quantity} btl.
           </span>
         </div>
 
         {listing.status === "vendue" ? (
-          <div className="bg-green-50 rounded-xl p-3 space-y-1.5 text-xs">
+          <div className="bg-status-good/10 rounded-md p-3 space-y-1.5 text-xs">
             <div className="flex justify-between">
-              <span className="text-slate">Prix de vente</span>
-              <span className="font-mono font-semibold text-charcoal">{formatEur(listing.soldPriceEur)}</span>
+              <span className="text-muted-foreground">Prix de vente</span>
+              <span className="font-mono font-semibold text-ink">{formatEur(listing.soldPriceEur)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate">Vendue le</span>
-              <span className="text-charcoal">{formatDate(listing.soldAt)}</span>
+              <span className="text-muted-foreground">Vendue le</span>
+              <span className="text-ink">{formatDate(listing.soldAt)}</span>
             </div>
           </div>
         ) : (
           <NetBreakdown label="Prix unitaire" price={listing.priceEur} />
         )}
 
-        <p className="text-[11px] text-slate/70">
+        <p className="text-[11px] text-muted-foreground">
           {listing.status === "brouillon" ? "Créée" : "Mise à jour"} {formatRelativeTime(listing.updatedAt, now)}
         </p>
 
@@ -159,7 +159,7 @@ export function OwnListingCard({
                 size="sm"
                 disabled={busy}
                 onClick={() => actions.onRetire(listing)}
-                className="border-surface-border text-slate hover:text-red-600 hover:border-red-200 text-xs rounded-full h-8 px-3"
+                className="border-line text-muted-foreground hover:text-status-sell hover:border-status-sell/40 text-xs rounded-md h-8 px-3"
               >
                 <Archive className="w-3 h-3 mr-1.5" aria-hidden="true" />
                 Retirer
@@ -171,7 +171,7 @@ export function OwnListingCard({
                 size="sm"
                 disabled={busy}
                 onClick={() => actions.onRepublish(listing)}
-                className="flex-1 bg-wine hover:bg-wine-hover text-white text-xs rounded-full h-8"
+                className="flex-1 bg-wine hover:bg-wine-hover text-paper-hi text-xs rounded-md h-8"
               >
                 <RotateCcw className="w-3 h-3 mr-1.5" aria-hidden="true" />
                 {listing.status === "brouillon" ? "Publier" : "Republier"}
@@ -185,7 +185,7 @@ export function OwnListingCard({
                 disabled={busy}
                 onClick={() => actions.onDelete(listing)}
                 aria-label={`Supprimer l'annonce ${name}`}
-                className="border-surface-border text-slate hover:text-red-600 hover:border-red-200 rounded-full h-8 w-8 p-0"
+                className="border-line text-muted-foreground hover:text-status-sell hover:border-status-sell/40 rounded-md h-8 w-8 p-0"
               >
                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
               </Button>
@@ -219,7 +219,7 @@ export function CellarBottleCard({
   return (
     <article
       aria-label={`${bottle.nom} ${bottle.millesime}`}
-      className="bg-white rounded-2xl border border-surface-border overflow-hidden hover:shadow-md transition-shadow flex flex-col"
+      className="bg-card rounded-md border border-line overflow-hidden hover:border-ink transition-colors duration-300 flex flex-col"
     >
       <div className="relative">
         <BottleVisual wineType={deriveWineType(bottle)} />
@@ -232,7 +232,7 @@ export function CellarBottleCard({
               {statusCfg.label}
             </Badge>
           ) : (
-            <Badge className="text-[11px] gap-1 border bg-white/90 text-slate border-surface-border">
+            <Badge className="text-[11px] gap-1 border bg-paper-hi text-muted-foreground border-line">
               <Wine className="w-3 h-3" aria-hidden="true" />
               Dans ma cave
             </Badge>
@@ -242,15 +242,15 @@ export function CellarBottleCard({
 
       <div className="p-4 flex flex-col gap-3 flex-1">
         <div>
-          <h3 className="font-bold text-charcoal text-sm truncate">{bottle.nom}</h3>
-          <p className="text-xs text-slate mt-0.5 truncate">
+          <h3 className="font-semibold text-ink text-sm truncate">{bottle.nom}</h3>
+          <p className="text-xs text-muted-foreground mt-0.5 truncate">
             {bottle.appellation || "—"} · {bottle.millesime || "—"}
           </p>
         </div>
 
         <div className="flex items-center justify-between text-xs">
           <RegionBadge region={bottle.region} />
-          <span className="text-slate">{bottle.quantite} en stock</span>
+          <span className="text-muted-foreground">{bottle.quantite} en stock</span>
         </div>
 
         <NetBreakdown label="Valeur de cote" price={value} />
@@ -272,7 +272,7 @@ export function CellarBottleCard({
               type="button"
               size="sm"
               onClick={() => onSell(bottle)}
-              className="flex-1 bg-wine hover:bg-wine-hover text-white text-xs rounded-full h-8"
+              className="flex-1 bg-wine hover:bg-wine-hover text-paper-hi text-xs rounded-md h-8"
             >
               <ShoppingCart className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
               Mettre en vente

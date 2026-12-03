@@ -4,7 +4,7 @@
  */
 
 import type { CSSProperties } from "react";
-import { regionColor } from "@/backend/src/shared/regions";
+import { regionColor as referenceRegionColor } from "@/backend/src/shared/regions";
 
 export const PLACEHOLDER = "—";
 
@@ -109,8 +109,40 @@ export const OBSERVATION_KIND_LABELS: Record<string, string> = {
   vente_plateforme: "Vente Prestige Bottles",
 };
 
-/** Libellés et couleurs des régions : source unique `backend/src/shared/regions.ts`. */
-export { regionColor, regionLabel } from "@/backend/src/shared/regions";
+/** Libellés des régions : source unique `backend/src/shared/regions.ts`. */
+export { regionLabel } from "@/backend/src/shared/regions";
+
+/**
+ * Teintes des régions à l'écran (voir DIRECTION.md) : les cinq premières reprennent
+ * l'ordre des séries `--chart-1..5`, les suivantes restent dans la même gamme sourde
+ * (terres, lies, feuillages). Un code inconnu garde la couleur du référentiel.
+ */
+const REGION_TINTS: Record<string, string> = {
+  Bordeaux: "#7a1e2c",
+  Bourgogne: "#c2a056",
+  Champagne: "#5f6f45",
+  Rhone: "#b9643f",
+  Loire: "#3f5b6b",
+  Alsace: "#8a6f8f",
+  Languedoc: "#a6873a",
+  Provence: "#c58f86",
+  Rioja: "#a8323f",
+  RiberaDelDuero: "#2f6b4a",
+  Priorat: "#4d4a6b",
+  Toro: "#6b4226",
+  CastillaYLeon: "#8b9a6b",
+  Jerez: "#b9803a",
+  Penedes: "#5f8a8b",
+  Cava: "#a9b8a2",
+  Bierzo: "#7d4a5e",
+  RiasBaixas: "#4f7d6a",
+  EspagneAutre: "#6b6257",
+  Autre: "#8c8478",
+};
+
+export function regionColor(region: string): string {
+  return REGION_TINTS[region] ?? referenceRegionColor(region);
+}
 
 /**
  * Pastille de région : fond et bordure teintés de la couleur de la région, le

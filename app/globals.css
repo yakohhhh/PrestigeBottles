@@ -49,41 +49,47 @@
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
 
-  /* Brand palette — Prestige Wine */
-  --color-wine: #722F37;
-  --color-wine-hover: #5A1F2A;
-  --color-wine-light: #722F3710;
-  --color-gold: #B8963E;
-  --color-gold-light: #B8963E12;
-  --color-gold-muted: #A6873A;
-  --color-olive: #6F7D4E;
-  --color-olive-light: #6F7D4E15;
+  /* ── Système « Cellier » (voir DIRECTION.md) ───────────────────────────
+     Un seul accent (wine) ; l'or ne sert qu'aux filets et au texte sur fond sombre. */
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  --font-body: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
 
-  /* Surfaces */
-  --color-surface-bg: #FAFAF7;
-  --color-surface-card: #FFFFFF;
-  --color-surface-border: #E8E2D9;
+  --color-night: #100c0b;      /* la cave : hero, récit, barre latérale */
+  --color-oxblood: #2b0e13;    /* bandeau de clôture, panneaux sombres chauds */
+  --color-wine: #7a1e2c;       /* l'accent : actions, états actifs, focus */
+  --color-wine-hover: #5e1521;
+  --color-wine-light: #7a1e2c12;
+  --color-gold: #c2a056;       /* filets, texte sur fond sombre uniquement */
+  --color-gold-ink: #7a5f1e;   /* variante lisible (4.5:1) sur papier */
+  --color-gold-light: #c2a05618;
+  --color-gold-muted: #a6873a;
+  --color-olive: #5f6f45;
+  --color-olive-light: #5f6f4518;
 
-  /* Text */
-  --color-charcoal: #1C1917;
-  --color-slate: #78716C;
+  --color-paper: #f4efe6;      /* fond de page clair */
+  --color-paper-hi: #fbf8f2;   /* cartes, feuilles */
+  --color-paper-deep: #eae2d3; /* puits, bandes alternées */
+  --color-ink: #17120f;        /* texte */
+  --color-line: #e0d8c8;       /* tous les filets sur papier */
 
-  /* Status */
-  --color-status-sell: #B23A48;
-  --color-status-stable: #9CA3AF;
-  --color-status-amber: #D4A373;
+  /* Alias historiques : un millier d'usages dans l'espace client, re-teintés ici. */
+  --color-surface-bg: #f4efe6;
+  --color-surface-card: #fbf8f2;
+  --color-surface-border: #e0d8c8;
+  --color-charcoal: #17120f;
+  --color-slate: #6b6257;
 
-  /* Courbes d'animation : génèrent ease-out-strong / ease-in-out-strong */
-  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
+  /* États */
+  --color-status-sell: #a8323f;
+  --color-status-stable: #8c8478;
+  --color-status-amber: #b9803a;
+  --color-status-good: #2f6b4a;
 
-  /* Landing « registre » : polices chargées par components/landing/landing-page.tsx */
-  --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
-  --font-body: var(--font-jost), ui-sans-serif, system-ui, sans-serif;
-  --color-ink: #17120f;
-  --color-paper: #f4eee3;
-  --color-paper-deep: #ebe2d2;
-  --color-oxblood: #3a1418;
+  /* Vocabulaire d'easing : out (arrivées, survols), inOut (volets, menus). */
+  --ease-out-strong: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-strong: cubic-bezier(0.76, 0, 0.24, 1);
 }
 
 /* Grain papier : bruit SVG statique en alpha, sans mix-blend (aucun coût au scroll). */
@@ -91,86 +97,78 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* Light theme variables — PrestigeBottles palette */
+/* Thème clair — papier, encre, un accent */
 :root {
-  --radius: 0.625rem;
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.147 0.004 49.25);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.147 0.004 49.25);
-  --primary: oklch(0.216 0.006 56.043);
-  --primary-foreground: oklch(0.985 0.001 106.423);
-  --secondary: oklch(0.97 0.001 106.424);
-  --secondary-foreground: oklch(0.216 0.006 56.043);
-  --muted: oklch(0.97 0.001 106.424);
-  --muted-foreground: oklch(0.553 0.013 58.071);
-  --accent: oklch(0.97 0.001 106.424);
-  --accent-foreground: oklch(0.216 0.006 56.043);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(1 0 0);
-  --border: oklch(0.923 0.003 48.717);
-  --input: oklch(0.923 0.003 48.717);
-  --ring: oklch(0.709 0.01 56.259);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0.001 106.423);
-  --sidebar-foreground: oklch(0.147 0.004 49.25);
-  --sidebar-primary: oklch(0.216 0.006 56.043);
-  --sidebar-primary-foreground: oklch(0.985 0.001 106.423);
-  --sidebar-accent: oklch(0.97 0.001 106.424);
-  --sidebar-accent-foreground: oklch(0.216 0.006 56.043);
-  --sidebar-border: oklch(0.923 0.003 48.717);
-  --sidebar-ring: oklch(0.709 0.01 56.259);
+  --radius: 0.375rem;
+  --background: #f4efe6;
+  --foreground: #17120f;
+  --card: #fbf8f2;
+  --card-foreground: #17120f;
+  --popover: #fbf8f2;
+  --popover-foreground: #17120f;
+  --primary: #17120f;
+  --primary-foreground: #fbf8f2;
+  --secondary: #eae2d3;
+  --secondary-foreground: #17120f;
+  --muted: #eae2d3;
+  --muted-foreground: #6b6257;
+  --accent: #eae2d3;
+  --accent-foreground: #17120f;
+  --destructive: #a8323f;
+  --destructive-foreground: #fbf8f2;
+  --border: #e0d8c8;
+  --input: #d3c9b6;
+  --ring: #7a1e2c;
+  /* Séries : ordre fixe, identique dans légendes, anneaux et infobulles. */
+  --chart-1: #7a1e2c;
+  --chart-2: #c2a056;
+  --chart-3: #5f6f45;
+  --chart-4: #3f5b6b;
+  --chart-5: #b9643f;
+  --sidebar: #100c0b;
+  --sidebar-foreground: #f4efe6;
+  --sidebar-primary: #c2a056;
+  --sidebar-primary-foreground: #100c0b;
+  --sidebar-accent: #241b18;
+  --sidebar-accent-foreground: #f4efe6;
+  --sidebar-border: #2c221e;
+  --sidebar-ring: #c2a056;
 
-  /* Custom semantic tokens — Prestige Wine */
-  --wine: #722F37;
-  --wine-hover: #5A1F2A;
-  --gold: #B8963E;
-  --olive: #6F7D4E;
-  --sell: #B23A48;
-  --stable: #9CA3AF;
-  --amber: #D4A373;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.147 0.004 49.25);
+  --wine: #7a1e2c;
+  --wine-hover: #5e1521;
+  --gold: #c2a056;
+  --olive: #5f6f45;
+  --sell: #a8323f;
+  --stable: #8c8478;
+  --amber: #b9803a;
 }
 
-/* Dark theme variables */
+/* Thème sombre — la cave */
 .dark {
-  --background: oklch(0.147 0.004 49.25);
-  --foreground: oklch(0.985 0.001 106.423);
-  --card: oklch(0.216 0.006 56.043);
-  --card-foreground: oklch(0.985 0.001 106.423);
-  --popover: oklch(0.216 0.006 56.043);
-  --popover-foreground: oklch(0.985 0.001 106.423);
-  --primary: oklch(0.923 0.003 48.717);
-  --primary-foreground: oklch(0.216 0.006 56.043);
-  --secondary: oklch(0.268 0.007 34.298);
-  --secondary-foreground: oklch(0.985 0.001 106.423);
-  --muted: oklch(0.268 0.007 34.298);
-  --muted-foreground: oklch(0.709 0.01 56.259);
-  --accent: oklch(0.268 0.007 34.298);
-  --accent-foreground: oklch(0.985 0.001 106.423);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.145 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.553 0.013 58.071);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.216 0.006 56.043);
-  --sidebar-foreground: oklch(0.985 0.001 106.423);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0.001 106.423);
-  --sidebar-accent: oklch(0.268 0.007 34.298);
-  --sidebar-accent-foreground: oklch(0.985 0.001 106.423);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.553 0.013 58.071);
+  --background: #100c0b;
+  --foreground: #f4efe6;
+  --card: #1a1412;
+  --card-foreground: #f4efe6;
+  --popover: #1a1412;
+  --popover-foreground: #f4efe6;
+  --primary: #f4efe6;
+  --primary-foreground: #17120f;
+  --secondary: #241b18;
+  --secondary-foreground: #f4efe6;
+  --muted: #241b18;
+  --muted-foreground: #a89e90;
+  --accent: #241b18;
+  --accent-foreground: #f4efe6;
+  --destructive: #d5606c;
+  --destructive-foreground: #100c0b;
+  --border: #2c221e;
+  --input: #3a2e29;
+  --ring: #c2a056;
+  --chart-1: #d5606c;
+  --chart-2: #c2a056;
+  --chart-3: #8b9a6b;
+  --chart-4: #7fa3b8;
+  --chart-5: #d08a63;
 }
 
 /* Tailwind base styles */
@@ -180,6 +178,10 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "ss01", "cv11";
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
   }
   /* Ancres en smooth scroll, sous la navbar fixe (en haut à partir de sm) */
   @media (prefers-reduced-motion: no-preference) {
@@ -194,10 +196,11 @@
   }
 }
 
-/* Reduced motion : les révélations Motion (data-reveal) gardent le fondu mais perdent
-   déplacement et masque. !important pour passer devant le style inline de Motion. */
+/* Reduced motion : les révélations Motion (data-reveal) sont affichées d'emblée, sans fondu,
+   déplacement ni masque. !important pour passer devant le style inline de Motion. */
 @media (prefers-reduced-motion: reduce) {
   [data-reveal] {
+    opacity: 1 !important;
     transform: none !important;
     clip-path: none !important;
   }
@@ -206,6 +209,35 @@
 ::selection {
   background-color: var(--primary);
   color: var(--primary-foreground);
+}
+
+/* Composants typographiques partagés (landing, espace client, auth). */
+@layer components {
+  /* Étiquette : petites capitales mono, la voix « registre » du système. */
+  .label {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-size: 0.6875rem;
+    line-height: 1.3;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  /* Chiffre clé : serif d'affichage, chiffres tabulaires. */
+  .figure {
+    font-family: var(--font-fraunces), Georgia, serif;
+    font-variation-settings: "opsz" 96;
+    font-variant-numeric: tabular-nums lining-nums;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  /* Titre d'affichage (pages, sections). */
+  .display {
+    font-family: var(--font-fraunces), Georgia, serif;
+    font-variation-settings: "opsz" 144, "SOFT" 50;
+    font-weight: 400;
+    letter-spacing: -0.022em;
+    word-spacing: 0.06em;
+    line-height: 0.98;
+  }
 }
 
 @layer utilities {
@@ -307,7 +339,7 @@
 
 /* Focus visible renforcé */
 [data-accessibility="accessible"] *:focus-visible {
-  outline: 3px solid #722F37;
+  outline: 3px solid #7a1e2c;
   outline-offset: 3px;
 }
 
@@ -362,7 +394,7 @@
   bottom: 1rem;
   right: 1rem;
   z-index: 9998;
-  background: #722F37;
+  background: #7a1e2c;
   color: white;
   font-size: 0.75rem;
   font-weight: 600;
@@ -372,7 +404,7 @@
   letter-spacing: 0.02em;
 }
 
-/* Invite au défilement du hero (components/ui/home.tsx) */
+/* Invite au défilement du hero */
 @keyframes scroll-cue {
   from { transform: translateY(-100%); }
   to { transform: translateY(200%); }

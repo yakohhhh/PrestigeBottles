@@ -23,7 +23,7 @@ export function SourceAttribution({
           href={attribution.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-6 items-center gap-1 font-medium text-wine hover:underline"
+          className="inline-flex min-h-6 items-center gap-1 font-medium text-wine underline-offset-2 hover:underline"
         >
           Source
           <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -33,7 +33,7 @@ export function SourceAttribution({
           href={attribution.licenseUrl}
           target="_blank"
           rel="noopener noreferrer license"
-          className="inline-flex min-h-6 items-center gap-1 font-medium text-wine hover:underline"
+          className="inline-flex min-h-6 items-center gap-1 font-medium text-wine underline-offset-2 hover:underline"
         >
           Licence
           <ExternalLink className="h-3 w-3" aria-hidden="true" />

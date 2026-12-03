@@ -5,10 +5,6 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
   ArrowLeft,
-  BadgeCheck,
-  BookOpen,
-  Check,
-  Database,
   Download,
   Eye,
   FileText,
@@ -19,7 +15,6 @@ import {
   ShieldAlert,
   ShieldCheck,
   TrendingUp,
-  UserCheck,
   Wine,
 } from "lucide-react";
 import Link from "next/link";
@@ -48,35 +43,35 @@ const reportUsages = [
   {
     id: "succession",
     label: "Succession",
-    desc: "Pièce à joindre à un dossier notarial de succession ou de donation : valorisation détaillée référence par référence, datée.",
+    desc: "Pièce datée pour un dossier notarial de succession ou de donation.",
     icon: Scale,
   },
   {
     id: "assurance",
     label: "Assurance",
-    desc: "Justificatif de la valeur de marché de votre cave pour échanger avec votre assureur sur sa couverture.",
+    desc: "Justificatif de la valeur de marché pour votre assureur.",
     icon: Shield,
   },
   {
     id: "patrimoine",
     label: "Gestion patrimoniale",
-    desc: "Instantané chiffré de la cave à intégrer dans un bilan patrimonial, avec niveau de confiance par ligne.",
+    desc: "Instantané chiffré pour un bilan patrimonial, confiance par ligne.",
     icon: Landmark,
   },
   {
     id: "investissement",
     label: "Investissement",
-    desc: "Point de référence daté pour suivre l'évolution de la valeur de vos bouteilles d'un rapport à l'autre.",
+    desc: "Point de référence daté pour suivre l'évolution d'un rapport à l'autre.",
     icon: TrendingUp,
   },
 ];
 
 const reportContents = [
-  "Valorisation de marché unitaire par référence, issue des ventes conclues comparables",
-  "Base de calcul, niveau de confiance et verdict d'authenticité pour chaque ligne",
-  "Valorisation suspendue (« — ») lorsqu'aucune vente comparable ne permet une cote fiable",
-  "Horodatage de génération et identifiant unique du rapport",
-  "Au-delà du seuil de valeur : contre-signature d'un expert accrédité, scellée côté serveur",
+  "Cote unitaire par référence, issue des ventes conclues comparables",
+  "Base de calcul, confiance et verdict d'authenticité par ligne",
+  "« — » lorsqu'aucune vente comparable ne permet une cote fiable",
+  "Horodatage de génération et identifiant unique",
+  "Au-delà du seuil : contre-signature d'un expert accrédité, scellée côté serveur",
 ];
 
 // ---------------------------------------------------------------------------
@@ -84,16 +79,16 @@ const reportContents = [
 // ---------------------------------------------------------------------------
 
 const REPORT_STATUS: Record<ReportStatus, { label: string; className: string }> = {
-  auto: { label: "Automatique", className: "bg-surface-bg text-slate border-surface-border" },
-  "en-attente-expert": { label: "En attente d'expert", className: "bg-gold/10 text-gold-muted border-gold/20" },
-  "certifie-expert": { label: "Certifié expert", className: "bg-green-50 text-green-700 border-green-200" },
-  "rejete-expert": { label: "Rejeté", className: "bg-red-50 text-red-700 border-red-200" },
+  auto: { label: "Automatique", className: "bg-status-stable/10 text-status-stable" },
+  "en-attente-expert": { label: "En attente d'expert", className: "bg-status-amber/10 text-status-amber" },
+  "certifie-expert": { label: "Certifié expert", className: "bg-status-good/10 text-status-good" },
+  "rejete-expert": { label: "Rejeté", className: "bg-status-sell/10 text-status-sell" },
 };
 
 const CONFIDENCE_LABELS: Record<ReportLine["confidenceLevel"], { label: string; className: string }> = {
-  eleve: { label: "Élevée", className: "bg-green-50 text-green-700 border-green-200" },
-  moyen: { label: "Moyenne", className: "bg-gold/10 text-gold-muted border-gold/20" },
-  faible: { label: "Faible", className: "bg-red-50 text-red-700 border-red-200" },
+  eleve: { label: "Élevée", className: "bg-status-good/10 text-status-good" },
+  moyen: { label: "Moyenne", className: "bg-status-amber/10 text-status-amber" },
+  faible: { label: "Faible", className: "bg-status-sell/10 text-status-sell" },
 };
 
 const AUTHENTICITY_LABELS: Record<string, string> = {
@@ -133,7 +128,7 @@ function downloadReportJson(report: ValuationReport) {
 function StatusBadge({ status }: { status: ReportStatus }) {
   const info = REPORT_STATUS[status];
   return (
-    <Badge variant="outline" className={cn("text-xs", info.className)}>
+    <Badge variant="outline" className={cn("rounded-full border-transparent font-sans tracking-normal", info.className)}>
       {info.label}
     </Badge>
   );
@@ -163,7 +158,7 @@ function SealStatus({ detail }: { detail: DetailState }) {
   const valid = detail.report.signatureValid;
   if (valid === true) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-green-700">
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-status-good">
         <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
         Sceau valide : le rapport n&apos;a pas été modifié depuis la signature.
       </span>
@@ -171,7 +166,7 @@ function SealStatus({ detail }: { detail: DetailState }) {
   }
   if (valid === false) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-red-700">
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-status-sell">
         <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
         Sceau invalide : le contenu ne correspond plus à la signature de l&apos;expert.
       </span>
@@ -189,12 +184,12 @@ function ReportDetailDialog({ detail, onClose }: { detail: DetailState | null; o
   const report = detail?.report;
   return (
     <Dialog open={detail !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto bg-white">
+      <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
         {detail && report && (
           <>
             <DialogHeader>
-              <DialogTitle className="flex flex-wrap items-center gap-2 text-charcoal">
-                Rapport <span className="font-mono">{reportReference(report.id)}</span>
+              <DialogTitle className="display flex flex-wrap items-center gap-3 text-2xl text-ink">
+                Rapport <span className="font-mono text-base tracking-normal">{reportReference(report.id)}</span>
                 <StatusBadge status={report.status} />
               </DialogTitle>
               <DialogDescription>
@@ -211,41 +206,41 @@ function ReportDetailDialog({ detail, onClose }: { detail: DetailState | null; o
               />
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="rounded-xl border border-surface-border bg-surface-bg p-4">
-                <p className="text-[11px] uppercase tracking-wider text-slate">Valorisation de marché totale</p>
-                <p className="mt-1 text-2xl font-bold text-charcoal font-mono">{formatEur(report.totalMarketValue)}</p>
+            <div className="grid grid-cols-1 divide-y divide-line rounded-md border border-line sm:grid-cols-[1.4fr_1fr] sm:divide-x sm:divide-y-0">
+              <div className="p-4 sm:p-5">
+                <p className="label text-slate">Valorisation de marché totale</p>
+                <p className="figure mt-3 text-4xl text-ink sm:text-5xl">{formatEur(report.totalMarketValue)}</p>
                 {(() => {
                   const unquoted = report.lines.filter((line) => line.valeurUnitaireMarche === null).length;
                   return unquoted > 0 ? (
-                    <p className="mt-1 text-[11px] text-slate">
+                    <p className="mt-2 text-xs text-slate">
                       Hors {unquoted} ligne{unquoted > 1 ? "s" : ""} sans cote (données insuffisantes ou suspendue
                       {unquoted > 1 ? "s" : ""})
                     </p>
                   ) : null;
                 })()}
               </div>
-              <div className="rounded-xl border border-surface-border bg-surface-bg p-4">
-                <p className="text-[11px] uppercase tracking-wider text-slate">Seuil de revue expert</p>
-                <p className="mt-1 text-2xl font-bold text-charcoal font-mono">{formatEur(report.expertThreshold)}</p>
+              <div className="p-4 sm:p-5">
+                <p className="label text-slate">Seuil de revue expert</p>
+                <p className="mt-3 text-xl font-semibold tabular-nums tracking-tight text-ink">{formatEur(report.expertThreshold)}</p>
               </div>
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-surface-border">
+            <div className="overflow-x-auto rounded-md border border-line">
               <table className="w-full text-sm">
                 <caption className="sr-only">Lignes du rapport {reportReference(report.id)}</caption>
                 <thead>
-                  <tr className="border-b border-surface-border bg-surface-bg/60">
-                    <th scope="col" className="text-left p-3 text-xs text-slate font-medium uppercase tracking-wider">Vin</th>
-                    <th scope="col" className="text-left p-3 text-xs text-slate font-medium uppercase tracking-wider">Millésime</th>
-                    <th scope="col" className="text-center p-3 text-xs text-slate font-medium uppercase tracking-wider">
+                  <tr className="border-b border-line">
+                    <th scope="col" className={cn(TH, "text-left")}>Vin</th>
+                    <th scope="col" className={cn(TH, "text-left")}>Millésime</th>
+                    <th scope="col" className={cn(TH, "text-right")}>
                       <abbr title="Quantité" className="no-underline">Qté</abbr>
                     </th>
-                    <th scope="col" className="text-right p-3 text-xs text-slate font-medium uppercase tracking-wider">Cote unitaire</th>
-                    <th scope="col" className="text-left p-3 text-xs text-slate font-medium uppercase tracking-wider">Confiance</th>
+                    <th scope="col" className={cn(TH, "text-right")}>Cote unitaire</th>
+                    <th scope="col" className={cn(TH, "text-left")}>Confiance</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-surface-border">
+                <tbody className="divide-y divide-line">
                   {report.lines.length === 0 ? (
                     <tr>
                       <td colSpan={5} className="p-6 text-center text-xs text-slate">
@@ -258,15 +253,15 @@ function ReportDetailDialog({ detail, onClose }: { detail: DetailState | null; o
                       return (
                         <tr key={line.bottleId}>
                           <td className="p-3">
-                            <span className="font-medium text-charcoal">{line.nom}</span>
+                            <span className="font-medium text-ink">{line.nom}</span>
                             <p className="text-xs text-slate mt-0.5">
                               {line.region} · {BASIS_LABELS[line.basis] ?? line.basis} · Authenticité :{" "}
                               {AUTHENTICITY_LABELS[line.authenticityVerdict] ?? line.authenticityVerdict}
                             </p>
                           </td>
-                          <td className="p-3 font-mono text-charcoal">{line.millesime}</td>
-                          <td className="p-3 text-center text-charcoal">{line.quantite}</td>
-                          <td className="p-3 text-right font-mono">
+                          <td className="p-3 font-mono tabular-nums text-ink">{line.millesime}</td>
+                          <td className="p-3 text-right tabular-nums text-ink">{line.quantite}</td>
+                          <td className="whitespace-nowrap p-3 text-right tabular-nums">
                             {line.valeurUnitaireMarche === null ? (
                               <span className="text-slate">
                                 {PLACEHOLDER}{" "}
@@ -275,11 +270,11 @@ function ReportDetailDialog({ detail, onClose }: { detail: DetailState | null; o
                                 </span>
                               </span>
                             ) : (
-                              <span className="font-semibold text-charcoal">{formatEur(line.valeurUnitaireMarche)}</span>
+                              <span className="font-semibold text-ink">{formatEur(line.valeurUnitaireMarche)}</span>
                             )}
                           </td>
                           <td className="p-3">
-                            <Badge variant="outline" className={cn("text-[11px]", confidence?.className)}>
+                            <Badge variant="outline" className={cn("rounded-full border-transparent", confidence?.className)}>
                               {confidence?.label ?? line.confidenceLevel}
                             </Badge>
                           </td>
@@ -291,58 +286,55 @@ function ReportDetailDialog({ detail, onClose }: { detail: DetailState | null; o
               </table>
             </div>
 
-            <div className="rounded-xl border border-surface-border p-4 space-y-2">
-              <h3 className="flex items-center gap-2 text-sm font-semibold text-charcoal">
-                <UserCheck className="w-4 h-4 text-wine" aria-hidden="true" />
-                Revue expert
-              </h3>
+            <div className="space-y-3 rounded-md border border-line p-4 sm:p-5">
+              <h3 className="label text-slate">Revue expert</h3>
               {report.review ? (
-                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-xs">
+                <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
                   <div>
-                    <dt className="text-slate">Expert</dt>
-                    <dd className="text-charcoal font-medium">{report.review.expertName}</dd>
+                    <dt className="label text-slate">Expert</dt>
+                    <dd className="mt-1 text-ink">{report.review.expertName}</dd>
                   </div>
                   <div>
-                    <dt className="text-slate">Accréditation</dt>
-                    <dd className="text-charcoal font-medium">{report.review.accreditation}</dd>
+                    <dt className="label text-slate">Accréditation</dt>
+                    <dd className="mt-1 text-ink">{report.review.accreditation}</dd>
                   </div>
                   <div>
-                    <dt className="text-slate">Décision</dt>
-                    <dd className="text-charcoal font-medium">
+                    <dt className="label text-slate">Décision</dt>
+                    <dd className="mt-1 text-ink">
                       {report.review.decision === "certifie" ? "Certifié" : "Rejeté"}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-slate">Signé le</dt>
-                    <dd className="text-charcoal font-medium">{formatDateTime(report.review.signedAt)}</dd>
+                    <dt className="label text-slate">Signé le</dt>
+                    <dd className="mt-1 text-ink">{formatDateTime(report.review.signedAt)}</dd>
                   </div>
                   {report.review.comment && (
                     <div className="sm:col-span-2">
-                      <dt className="text-slate">Commentaire</dt>
-                      <dd className="text-charcoal">{report.review.comment}</dd>
+                      <dt className="label text-slate">Commentaire</dt>
+                      <dd className="mt-1 text-ink">{report.review.comment}</dd>
                     </div>
                   )}
                 </dl>
               ) : (
-                <p className="text-xs text-slate">
+                <p className="text-sm leading-relaxed text-slate">
                   {report.status === "en-attente-expert"
                     ? `La valeur totale dépasse le seuil de ${formatEur(report.expertThreshold)} : le rapport attend la contre-signature d'un expert accrédité.`
                     : "Rapport automatique : sa valeur totale ne dépasse pas le seuil de revue expert."}
                 </p>
               )}
-              <div className="pt-1">
+              <div className="border-t border-line pt-3">
                 <SealStatus detail={detail} />
               </div>
             </div>
 
             <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-              <Button type="button" variant="outline" onClick={onClose} className="border-surface-border">
+              <Button type="button" variant="outline" onClick={onClose}>
                 Fermer
               </Button>
               <Button
                 type="button"
+                variant="wine"
                 onClick={() => downloadReportJson(report)}
-                className="bg-wine hover:bg-wine-hover text-white"
               >
                 <Download className="w-4 h-4 mr-2" aria-hidden="true" />
                 Télécharger (JSON)
@@ -354,6 +346,9 @@ function ReportDetailDialog({ detail, onClose }: { detail: DetailState | null; o
     </Dialog>
   );
 }
+
+const TH = "label whitespace-nowrap px-3 py-3 font-normal text-slate";
+const PANEL = "gap-0 rounded-md border-line bg-card p-0 shadow-none";
 
 // ---------------------------------------------------------------------------
 // Page
@@ -442,251 +437,249 @@ export default function ReportsPage() {
 
   return (
     <div className="flex flex-col overflow-hidden h-full">
-      <main className="flex-1 overflow-y-auto p-6 bg-surface-bg">
-        <div className="max-w-5xl mx-auto space-y-6">
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-2 text-sm text-slate hover:text-wine transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            Retour au tableau de bord
-          </Link>
-
-          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-            <div>
-              <h2 className="text-2xl font-bold text-charcoal">Rapports de valorisation</h2>
-              <p className="text-slate text-sm mt-1">
-                Figez la valeur de marché de votre cave dans un rapport daté, contre-signé par un expert au-delà
-                d&apos;un seuil de valeur
-              </p>
+      <main className="flex-1 overflow-y-auto bg-background px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <div className="mx-auto max-w-6xl space-y-6">
+          <header className="space-y-5">
+            <Link
+              href="/dashboard"
+              className="label inline-flex items-center gap-2 text-slate transition-colors hover:text-wine"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              Retour au tableau de bord
+            </Link>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="label text-gold-ink">Documents · horodatés et sourcés</p>
+                <h2 className="display mt-3 text-4xl text-ink sm:text-5xl">Rapports de valorisation</h2>
+                <p className="mt-3 text-sm text-slate">Figez la valeur de marché de votre cave dans un rapport daté.</p>
+              </div>
+              <RealtimeIndicator status={reports.status} updatedAt={reports.updatedAt} />
             </div>
-            <RealtimeIndicator status={reports.status} updatedAt={reports.updatedAt} />
-          </div>
+          </header>
 
-          {/* Usages */}
-          <Card className="p-6 border-surface-border bg-white">
-            <h3 className="text-sm font-semibold text-charcoal mb-1">Usages du rapport</h3>
-            <p className="text-xs text-slate mb-4">
-              Le rapport généré est un seul et même instantané de valorisation, utilisable pour chacun de ces usages.
-            </p>
-            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {reportUsages.map((usage) => (
-                <li key={usage.id} className="p-4 rounded-xl border border-surface-border">
-                  <div className="w-10 h-10 rounded-lg flex items-center justify-center mb-3 bg-wine/5 text-wine">
-                    <usage.icon className="w-5 h-5" aria-hidden="true" />
-                  </div>
-                  <h4 className="font-semibold text-charcoal text-sm mb-1">{usage.label}</h4>
-                  <p className="text-xs text-slate leading-relaxed">{usage.desc}</p>
-                </li>
-              ))}
-            </ul>
-          </Card>
+          {cellar.error && <DataNotice kind="error" onRetry={() => void cellar.refresh()} />}
 
           {/* Aperçu & génération */}
-          <Card className="p-6 border-surface-border bg-white">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <h3 className="text-sm font-semibold text-charcoal">Aperçu du prochain rapport</h3>
-              <RealtimeIndicator status={cellar.status} updatedAt={cellar.updatedAt} />
-            </div>
-
-            {cellar.error && <DataNotice kind="error" onRetry={() => void cellar.refresh()} className="mb-4" />}
-
-            <div className="bg-charcoal rounded-xl p-6 sm:p-8 mb-6">
-              <div className="max-w-lg mx-auto space-y-5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 bg-wine rounded-lg flex items-center justify-center">
-                      <Wine className="w-4 h-4 text-white" aria-hidden="true" />
-                    </div>
-                    <div>
-                      <div className="text-white font-semibold text-sm">Prestige Bottles</div>
-                      <div className="text-white/40 text-[10px] uppercase tracking-wider">Rapport de valorisation</div>
-                    </div>
-                  </div>
-                  <div className="text-right hidden sm:block">
-                    <div className="text-white/40 text-[10px] uppercase tracking-wider">Référence</div>
-                    <div className="text-white/60 text-xs">Attribuée à la génération</div>
-                  </div>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+            {/* Le document, présenté comme une pièce */}
+            <section
+              aria-labelledby="apercu-title"
+              className="flex min-w-0 flex-col rounded-md bg-night px-5 py-6 text-paper sm:px-8 sm:py-8"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="font-display text-lg leading-none tracking-tight">Prestige Bottles</p>
+                  <p className="label mt-2 text-gold">Rapport de valorisation</p>
                 </div>
-
-                <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                  <div>
-                    <dt className="text-white/30 text-[10px] uppercase tracking-wider mb-1">Bouteilles</dt>
-                    <dd className="text-white text-sm font-medium">
-                      {cellarPending ? "…" : preview ? formatNumber(preview.totalBottles) : PLACEHOLDER}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-white/30 text-[10px] uppercase tracking-wider mb-1">Régions</dt>
-                    <dd className="text-white text-sm font-medium">
-                      {cellarPending ? "…" : preview ? formatNumber(preview.regions) : PLACEHOLDER}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-white/30 text-[10px] uppercase tracking-wider mb-1">Confiance moy.</dt>
-                    <dd className="text-gold text-sm font-semibold">
-                      {cellarPending ? "…" : averageConfidence !== null ? `${averageConfidence}/100` : PLACEHOLDER}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-white/30 text-[10px] uppercase tracking-wider mb-1">Liquidité</dt>
-                    <dd className="text-gold text-sm font-semibold">
-                      {cellarPending ? "…" : liquidity !== null ? `${Math.round(liquidity)}/100` : PLACEHOLDER}
-                    </dd>
-                  </div>
-                </dl>
-
-                <div className="border-t border-white/10 pt-4">
-                  <div className="text-[10px] text-wine uppercase tracking-widest font-semibold mb-1">
-                    Valorisation de marché estimée (bouteilles cotées)
-                  </div>
-                  <div className="text-3xl font-bold text-white">
-                    {cellarPending ? "…" : formatEur(marketValue)}
-                  </div>
-                  <div className="text-xs text-white/40 mt-1">
-                    {preview
-                      ? `${formatNumber(preview.totalBottles)} bouteille${preview.totalBottles > 1 ? "s" : ""} · ${formatNumber(preview.references)} référence${preview.references > 1 ? "s" : ""} · ${formatNumber(preview.regions)} région${preview.regions > 1 ? "s" : ""} — montant définitif figé à la génération`
-                      : "Aucune bouteille dans votre cave"}
-                  </div>
-                  {preview && uncoveredBottles > 0 && (
-                    <div className="text-xs text-white/50 mt-1">
-                      {formatNumber(uncoveredBottles)} bouteille{uncoveredBottles > 1 ? "s" : ""} sans cote (données
-                      insuffisantes) : non comptée{uncoveredBottles > 1 ? "s" : ""} dans ce total.
-                    </div>
-                  )}
-                  {preview && bottlesToConfirm > 0 && (
-                    <div className="text-xs text-white/50 mt-1">
-                      {formatNumber(bottlesToConfirm)} bouteille{bottlesToConfirm > 1 ? "s" : ""} à confirmer
-                      (rapprochement incertain, à valider sur sa fiche) : non comptée{bottlesToConfirm > 1 ? "s" : ""}{" "}
-                      dans ce total.
-                    </div>
-                  )}
+                <div className="min-w-0 text-right">
+                  <h3 id="apercu-title" className="label text-paper/50">
+                    Aperçu du prochain rapport
+                  </h3>
+                  <p className="mt-2 hidden text-xs text-paper/60 sm:block">Référence attribuée à la génération</p>
                 </div>
+              </div>
 
-                <div className="border-t border-white/10 pt-4 space-y-2">
+              <div className="mt-8 border-t border-paper/15 pt-6">
+                <p className="label text-gold">Valorisation de marché estimée (bouteilles cotées)</p>
+                <p className="figure mt-4 text-[clamp(3rem,7vw,5rem)] text-paper">
+                  {cellarPending ? "…" : formatEur(marketValue)}
+                </p>
+                <p className="mt-4 text-xs leading-relaxed text-paper/60">
+                  {preview
+                    ? `${formatNumber(preview.totalBottles)} bouteille${preview.totalBottles > 1 ? "s" : ""} · ${formatNumber(preview.references)} référence${preview.references > 1 ? "s" : ""} · ${formatNumber(preview.regions)} région${preview.regions > 1 ? "s" : ""} — montant définitif figé à la génération`
+                    : "Aucune bouteille dans votre cave"}
+                </p>
+                {preview && uncoveredBottles > 0 && (
+                  <p className="mt-1 text-xs leading-relaxed text-paper/60">
+                    {formatNumber(uncoveredBottles)} bouteille{uncoveredBottles > 1 ? "s" : ""} sans cote (données
+                    insuffisantes) : non comptée{uncoveredBottles > 1 ? "s" : ""} dans ce total.
+                  </p>
+                )}
+                {preview && bottlesToConfirm > 0 && (
+                  <p className="mt-1 text-xs leading-relaxed text-paper/60">
+                    {formatNumber(bottlesToConfirm)} bouteille{bottlesToConfirm > 1 ? "s" : ""} à confirmer
+                    (rapprochement incertain, à valider sur sa fiche) : non comptée{bottlesToConfirm > 1 ? "s" : ""}{" "}
+                    dans ce total.
+                  </p>
+                )}
+              </div>
+
+              <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 border-y border-paper/15 py-5 sm:grid-cols-4">
+                <div>
+                  <dt className="label text-paper/50">Bouteilles</dt>
+                  <dd className="mt-2 text-lg font-semibold tabular-nums">
+                    {cellarPending ? "…" : preview ? formatNumber(preview.totalBottles) : PLACEHOLDER}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="label text-paper/50">Régions</dt>
+                  <dd className="mt-2 text-lg font-semibold tabular-nums">
+                    {cellarPending ? "…" : preview ? formatNumber(preview.regions) : PLACEHOLDER}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="label text-paper/50">Confiance moy.</dt>
+                  <dd className="mt-2 text-lg font-semibold tabular-nums text-gold">
+                    {cellarPending ? "…" : averageConfidence !== null ? `${averageConfidence}/100` : PLACEHOLDER}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="label text-paper/50">Liquidité</dt>
+                  <dd className="mt-2 text-lg font-semibold tabular-nums text-gold">
+                    {cellarPending ? "…" : liquidity !== null ? `${Math.round(liquidity)}/100` : PLACEHOLDER}
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="mt-6 flex-1">
+                <p className="label text-paper/50">Premières lignes · valeur déclarée</p>
+                <div className="mt-2 divide-y divide-paper/10">
                   {preview ? (
                     <>
                       {preview.top.map((bottle) => (
-                        <div key={bottle.id} className="flex items-center justify-between gap-3 text-xs">
-                          <span className="text-white/60 truncate">
+                        <div key={bottle.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                          <span className="truncate text-paper/80">
                             {bottle.nom} {bottle.millesime}
-                            {bottle.quantite > 1 && <span className="text-white/30"> × {bottle.quantite}</span>}
+                            {bottle.quantite > 1 && <span className="text-paper/45"> × {bottle.quantite}</span>}
                           </span>
-                          <span className="text-white font-mono font-medium shrink-0" title="Valeur déclarée">
+                          <span className="shrink-0 font-medium tabular-nums" title="Valeur déclarée">
                             {bottle.valeurUnitaire > 0 ? formatEur(bottle.valeurUnitaire * bottle.quantite) : PLACEHOLDER}
                           </span>
                         </div>
                       ))}
                       {preview.references > 3 && (
-                        <div className="text-[10px] text-white/30 text-center pt-1">
+                        <p className="label pt-3 text-paper/45">
                           … et {preview.references - 3} autre{preview.references - 3 > 1 ? "s" : ""} référence
                           {preview.references - 3 > 1 ? "s" : ""}
-                        </div>
+                        </p>
                       )}
                     </>
                   ) : (
                     [0, 1, 2].map((i) => (
-                      <div key={i} className="flex items-center justify-between text-xs">
-                        <span className="text-white/30">{PLACEHOLDER}</span>
-                        <span className="text-white/30 font-mono">{PLACEHOLDER}</span>
+                      <div key={i} className="flex items-center justify-between py-2.5 text-sm">
+                        <span className="text-paper/40">{PLACEHOLDER}</span>
+                        <span className="tabular-nums text-paper/40">{PLACEHOLDER}</span>
                       </div>
                     ))
                   )}
                 </div>
+              </div>
 
-                <div className="border-t border-white/10 pt-4 flex flex-wrap gap-3">
-                  <div className="flex items-center gap-1.5 text-[10px] text-white/40">
-                    <BadgeCheck className="w-3 h-3" aria-hidden="true" />
-                    <span>Horodatage de génération</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-[10px] text-white/40">
-                    <BookOpen className="w-3 h-3" aria-hidden="true" />
-                    <span>Base de calcul par ligne</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-[10px] text-white/40">
-                    <Database className="w-3 h-3" aria-hidden="true" />
-                    <span>Ventes comparables</span>
-                  </div>
+              <p className="label mt-6 border-t border-paper/15 pt-4 text-paper/50">
+                Horodatage de génération · base de calcul par ligne · ventes comparables
+              </p>
+            </section>
+
+            {/* Générer */}
+            <Card className={cn(PANEL, "min-w-0")}>
+              <div className="border-b border-line px-5 py-4 sm:px-6">
+                <h3 className="text-[15px] font-semibold text-ink">Générer le rapport</h3>
+                <p className="label mt-1 text-slate">Toute la cave, à l&apos;instant de la génération</p>
+                <div className="mt-3">
+                  <RealtimeIndicator status={cellar.status} updatedAt={cellar.updatedAt} />
                 </div>
               </div>
-            </div>
 
-            {cellarEmpty && !cellar.error && (
-              <EmptyState
-                compact
-                icon={Wine}
-                title="Votre cave est vide"
-                description="Le rapport valorise les bouteilles de votre cave : ajoutez-en au moins une pour pouvoir le générer."
-                action={{ label: "Ajouter des bouteilles", href: "/dashboard/cave" }}
-                className="mb-6"
-              />
-            )}
+              {cellarEmpty && !cellar.error && (
+                <div className="border-b border-line">
+                  <EmptyState
+                    compact
+                    icon={Wine}
+                    title="Votre cave est vide"
+                    description="Ajoutez au moins une bouteille pour générer un rapport."
+                    action={{ label: "Ajouter des bouteilles", href: "/dashboard/cave" }}
+                  />
+                </div>
+              )}
 
-            {/* Contenu du rapport */}
-            <div className="bg-wine/5 rounded-xl p-4 border border-wine/10 mb-4">
-              <h4 className="text-xs font-medium text-wine mb-3">Contenu du rapport</h4>
-              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {reportContents.map((item) => (
-                  <li key={item} className="flex items-start gap-2 text-xs text-charcoal/70">
-                    <Check className="w-3 h-3 text-wine shrink-0 mt-0.5" aria-hidden="true" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
+              <div className="px-5 py-5 sm:px-6">
+                <h4 className="label text-slate">Contenu du rapport</h4>
+                <ul className="mt-3 space-y-2.5">
+                  {reportContents.map((item) => (
+                    <li key={item} className="flex gap-3 text-sm leading-snug text-ink">
+                      <span className="mt-[0.6em] h-px w-3 shrink-0 bg-gold" aria-hidden="true" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
 
-            {/* Seuil expert */}
-            <div className="bg-surface-bg rounded-xl p-4 border border-surface-border mb-6">
-              <h4 className="flex items-center gap-2 text-xs font-medium text-charcoal mb-2">
-                <UserCheck className="w-3.5 h-3.5 text-wine" aria-hidden="true" />
-                Revue par un expert au-delà d&apos;un seuil
-              </h4>
-              <p className="text-xs text-charcoal/70 leading-relaxed">
-                Lorsque la valorisation de marché totale dépasse le seuil de revue
-                {knownThreshold !== null ? <> ({formatEur(knownThreshold)})</> : null}, le rapport passe au statut
-                « En attente d&apos;expert ». Un expert accrédité le certifie ou le rejette ; sa décision est scellée
-                côté serveur, et toute modification ultérieure du rapport invalide ce sceau. En dessous du seuil, le
-                rapport est publié au statut « Automatique ».
-              </p>
-            </div>
+              <div className="border-t border-line px-5 py-5 sm:px-6">
+                <h4 className="label flex items-baseline justify-between gap-3 text-slate">
+                  Revue par un expert au-delà d&apos;un seuil
+                  {knownThreshold !== null && (
+                    <span className="text-sm font-semibold normal-case tracking-normal tabular-nums text-ink">
+                      {formatEur(knownThreshold)}
+                    </span>
+                  )}
+                </h4>
+                <p className="mt-2.5 text-xs leading-relaxed text-slate">
+                  Au-delà du seuil de revue, le rapport passe « En attente d&apos;expert ». Un expert accrédité le
+                  certifie ou le rejette ; sa décision est scellée côté serveur, et toute modification ultérieure
+                  invalide ce sceau. En dessous, le rapport est publié au statut « Automatique ».
+                </p>
+              </div>
 
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-              <p className="text-xs text-slate">
-                Le rapport reprend l&apos;ensemble de votre cave au moment de la génération.
-              </p>
-              <Button
-                type="button"
-                onClick={() => void handleGenerate()}
-                disabled={generating || cellarPending || bottles.length === 0}
-                aria-busy={generating}
-                className="bg-wine hover:bg-wine-hover text-white font-semibold px-6 shadow-lg shadow-wine/20 w-full sm:w-auto"
-              >
-                {generating ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" aria-hidden="true" />
-                    Génération en cours…
-                  </>
-                ) : (
-                  "Générer le rapport"
-                )}
-              </Button>
+              <div className="mt-auto border-t border-line px-5 py-5 sm:px-6">
+                <Button
+                  type="button"
+                  variant="wine"
+                  onClick={() => void handleGenerate()}
+                  disabled={generating || cellarPending || bottles.length === 0}
+                  aria-busy={generating}
+                  className="h-11 w-full"
+                >
+                  {generating ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" aria-hidden="true" />
+                      Génération en cours…
+                    </>
+                  ) : (
+                    "Générer le rapport"
+                  )}
+                </Button>
+              </div>
+            </Card>
+          </div>
+
+          {/* Usages */}
+          <Card className={PANEL}>
+            <div className="border-b border-line px-5 py-4 sm:px-6">
+              <h3 className="text-[15px] font-semibold text-ink">Usages du rapport</h3>
+              <p className="label mt-1 text-slate">Un seul instantané, quatre usages</p>
             </div>
+            <ul className="grid grid-cols-1 gap-px bg-line sm:grid-cols-2 lg:grid-cols-4">
+              {reportUsages.map((usage) => (
+                <li key={usage.id} className="bg-card px-5 py-5 sm:px-6">
+                  <usage.icon className="h-5 w-5 text-wine" aria-hidden="true" />
+                  <h4 className="mt-3 text-sm font-semibold text-ink">{usage.label}</h4>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate">{usage.desc}</p>
+                </li>
+              ))}
+            </ul>
           </Card>
 
           {/* Historique */}
-          <Card className="p-6 border-surface-border bg-white">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-semibold text-charcoal">Historique des rapports</h3>
-              <Badge variant="outline" className="bg-surface-bg text-slate border-surface-border text-xs">
+          <Card className={PANEL}>
+            <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
+              <div>
+                <h3 className="text-[15px] font-semibold text-ink">Historique des rapports</h3>
+                <p className="label mt-1 text-slate">Du plus récent au plus ancien</p>
+              </div>
+              <span className="label whitespace-nowrap tabular-nums text-slate">
                 {reports.data ? `${history.length} rapport${history.length > 1 ? "s" : ""}` : PLACEHOLDER}
-              </Badge>
+              </span>
             </div>
 
-            {reports.error && <DataNotice kind="error" onRetry={() => void reports.refresh()} className="mb-4" />}
+            {reports.error && (
+              <div className="border-b border-line p-5 sm:p-6">
+                <DataNotice kind="error" onRetry={() => void reports.refresh()} />
+              </div>
+            )}
 
             {reports.loading && !reports.data ? (
               <p className="py-10 text-center text-sm text-slate">
-                <Loader2 className="w-5 h-5 mx-auto mb-2 animate-spin text-surface-border" aria-hidden="true" />
+                <Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin text-slate" aria-hidden="true" />
                 Chargement de l&apos;historique…
               </p>
             ) : history.length === 0 ? (
@@ -694,47 +687,49 @@ export default function ReportsPage() {
                 <EmptyState
                   icon={FileText}
                   title="Aucun rapport généré"
-                  description="Vos rapports de valorisation apparaîtront ici, avec leur statut de revue expert."
+                  description="Vos rapports apparaîtront ici, avec leur statut de revue expert."
                 />
               )
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full">
+                <table className="w-full min-w-[640px]">
                   <caption className="sr-only">Historique des rapports de valorisation</caption>
                   <thead>
-                    <tr className="border-b border-surface-border">
-                      <th scope="col" className="text-left p-3 text-xs text-slate font-medium uppercase tracking-wider">Référence</th>
-                      <th scope="col" className="text-left p-3 text-xs text-slate font-medium uppercase tracking-wider">Date</th>
-                      <th scope="col" className="text-right p-3 text-xs text-slate font-medium uppercase tracking-wider">Bouteilles</th>
-                      <th scope="col" className="text-right p-3 text-xs text-slate font-medium uppercase tracking-wider">Valeur</th>
-                      <th scope="col" className="text-center p-3 text-xs text-slate font-medium uppercase tracking-wider">Statut</th>
-                      <th scope="col" className="text-center p-3 text-xs text-slate font-medium uppercase tracking-wider">Actions</th>
+                    <tr className="border-b border-line">
+                      <th scope="col" className={cn(TH, "pl-5 text-left sm:pl-6")}>Référence</th>
+                      <th scope="col" className={cn(TH, "text-left")}>Date</th>
+                      <th scope="col" className={cn(TH, "text-right")}>Bouteilles</th>
+                      <th scope="col" className={cn(TH, "text-right")}>Valeur</th>
+                      <th scope="col" className={cn(TH, "text-left")}>Statut</th>
+                      <th scope="col" className={cn(TH, "pr-5 text-right sm:pr-6")}>Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-surface-border">
+                  <tbody className="divide-y divide-line">
                     {history.map((report) => {
                       const reference = reportReference(report.id);
                       return (
-                        <tr key={report.id} className="hover:bg-surface-bg/50 transition-colors">
-                          <th scope="row" className="p-3 text-left text-xs font-mono font-normal text-slate">
+                        <tr key={report.id} className="transition-colors hover:bg-paper/70">
+                          <th scope="row" className="whitespace-nowrap py-3 pl-5 pr-3 text-left font-mono text-xs font-normal text-ink sm:pl-6">
                             {reference}
                           </th>
-                          <td className="p-3 text-sm text-slate">{formatDate(report.createdAt)}</td>
-                          <td className="p-3 text-sm text-right text-charcoal">{formatNumber(bottleCount(report))}</td>
-                          <td className="p-3 text-sm text-right font-mono font-medium text-charcoal">
+                          <td className="whitespace-nowrap p-3 font-mono text-xs tabular-nums text-slate">
+                            {formatDate(report.createdAt)}
+                          </td>
+                          <td className="p-3 text-right text-sm tabular-nums text-ink">{formatNumber(bottleCount(report))}</td>
+                          <td className="whitespace-nowrap p-3 text-right text-sm font-semibold tabular-nums text-ink">
                             {formatEur(report.totalMarketValue)}
                           </td>
-                          <td className="p-3 text-center">
+                          <td className="p-3">
                             <StatusBadge status={report.status} />
                           </td>
-                          <td className="p-3">
-                            <div className="flex items-center justify-center gap-1">
+                          <td className="py-3 pl-3 pr-5 sm:pr-6">
+                            <div className="flex items-center justify-end gap-1">
                               <Button
                                 type="button"
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => void openDetail(report)}
-                                className="text-wine hover:text-wine-hover hover:bg-wine/5 text-xs"
+                                className="text-wine hover:text-wine-hover"
                                 aria-label={`Voir le rapport ${reference}`}
                               >
                                 <Eye className="w-4 h-4 mr-1" aria-hidden="true" />
@@ -745,7 +740,7 @@ export default function ReportsPage() {
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => downloadReportJson(report)}
-                                className="text-slate hover:text-wine hover:bg-wine/5"
+                                className="text-slate hover:text-wine"
                                 aria-label={`Télécharger le rapport ${reference} (JSON)`}
                                 title="Télécharger (JSON)"
                               >

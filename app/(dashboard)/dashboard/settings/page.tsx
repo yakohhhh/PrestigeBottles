@@ -2,19 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
-import {
-  ArrowLeft,
-  User,
-  CreditCard,
-  FileText,
-  Check,
-  Mail,
-  Eye,
-  Layers,
-  Receipt,
-} from "lucide-react";
+import { ArrowLeft, User, FileText, Check, Mail, Eye, Layers, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { useAccessibility } from "@/context/accessibility-context";
@@ -59,10 +48,10 @@ const plans = [
 ];
 
 const REPORT_STATUS: Record<ReportStatus, { label: string; className: string }> = {
-  auto: { label: "Automatique", className: "bg-surface-bg text-slate border-surface-border" },
-  "en-attente-expert": { label: "En attente d'expert", className: "bg-gold/10 text-gold-muted border-gold/20" },
-  "certifie-expert": { label: "Certifié expert", className: "bg-green-50 text-green-700 border-green-200" },
-  "rejete-expert": { label: "Rejeté", className: "bg-red-50 text-red-700 border-red-200" },
+  auto: { label: "Automatique", className: "bg-status-stable/10 text-status-stable" },
+  "en-attente-expert": { label: "En attente d'expert", className: "bg-status-amber/10 text-status-amber" },
+  "certifie-expert": { label: "Certifié expert", className: "bg-status-good/10 text-status-good" },
+  "rejete-expert": { label: "Rejeté", className: "bg-status-sell/10 text-status-sell" },
 };
 
 function reportReference(id: string) {
@@ -72,17 +61,17 @@ function reportReference(id: string) {
 function ReadOnlyField({ id, label, value, icon: Icon }: { id: string; label: string; value: string; icon?: React.ComponentType<{ className?: string }> }) {
   return (
     <div>
-      <label htmlFor={id} className="text-xs text-slate block mb-1.5">
+      <label htmlFor={id} className="label mb-2 block font-mono text-muted-foreground">
         {label}
       </label>
       <div className="relative">
-        {Icon && <Icon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate" aria-hidden="true" />}
+        {Icon && <Icon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />}
         <input
           id={id}
           readOnly
           value={value}
           className={cn(
-            "flex h-10 w-full rounded-md border border-surface-border bg-surface-bg/60 px-3 py-2 text-sm text-charcoal",
+            "flex h-10 w-full rounded-md border border-line bg-paper-deep/50 px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine",
             Icon && "pl-10",
           )}
         />
@@ -90,6 +79,41 @@ function ReadOnlyField({ id, label, value, icon: Icon }: { id: string; label: st
     </div>
   );
 }
+
+/** Section : numéro et titre à gauche, contenu à droite, filet au-dessus. */
+function Section({
+  index,
+  title,
+  note,
+  action,
+  children,
+}: {
+  index: string;
+  title: string;
+  note?: string;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="grid gap-x-10 gap-y-5 border-t border-line py-8 lg:grid-cols-[13rem_minmax(0,1fr)]">
+      <div>
+        <p className="label font-mono text-muted-foreground">{index}</p>
+        <h3 className="mt-2 text-[15px] font-semibold text-ink">{title}</h3>
+        {note && <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{note}</p>}
+        {action && <div className="mt-3">{action}</div>}
+      </div>
+      <div className="min-w-0">{children}</div>
+    </section>
+  );
+}
+
+const quietLink =
+  "label font-mono text-wine underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine";
+
+const choiceBase =
+  "group flex flex-col items-start gap-3 rounded-md border p-4 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-wine focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+const choiceOn = "border-wine bg-wine/5";
+const choiceOff = "border-line hover:border-ink";
 
 export default function SettingsPage() {
   const { mode, setMode, fontSize, setFontSize } = useAccessibility();
@@ -127,37 +151,34 @@ export default function SettingsPage() {
     .slice(0, 5);
 
   return (
-    <div className="flex flex-col overflow-hidden h-full">
-      <main className="flex-1 overflow-y-auto p-6 bg-surface-bg">
-        <div className="max-w-4xl mx-auto space-y-6">
+    <div className="flex h-full flex-col overflow-hidden">
+      <main className="flex-1 overflow-y-auto bg-background p-4 sm:p-6">
+        <div className="mx-auto max-w-4xl">
           <Link
             href="/dashboard"
-            className="inline-flex items-center gap-2 text-sm text-slate hover:text-wine transition-colors"
+            className="label inline-flex items-center gap-2 font-mono text-muted-foreground transition-colors hover:text-ink"
           >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             Retour au tableau de bord
           </Link>
 
-          <div>
-            <h2 className="text-2xl font-bold text-charcoal">Profil & Paramètres</h2>
-            <p className="text-slate text-sm mt-1">Gérez votre compte, abonnement et facturation</p>
-          </div>
+          <header className="pb-8 pt-6">
+            <p className="label font-mono text-wine">Compte</p>
+            <h2 className="display mt-3 font-display text-4xl text-ink sm:text-5xl">
+              Profil &amp; <span className="italic">Paramètres</span>
+            </h2>
+          </header>
 
           {/* Profile info */}
-          <Card className="p-6 border-surface-border bg-white">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-              <div className="flex items-center gap-2">
-                <User className="w-4 h-4 text-wine" aria-hidden="true" />
-                <h3 className="text-sm font-semibold text-charcoal">Informations personnelles</h3>
-              </div>
-              <Link
-                href="/dashboard/profil"
-                className="inline-flex min-h-9 items-center rounded-full border border-surface-border px-4 text-xs font-medium text-charcoal transition-colors hover:border-wine/30 hover:text-wine"
-              >
+          <Section
+            index="01"
+            title="Informations personnelles"
+            action={
+              <Link href="/dashboard/profil" className={quietLink}>
                 Modifier mon profil
               </Link>
-            </div>
-
+            }
+          >
             {session.status === "error" && (
               <DataNotice
                 kind="error"
@@ -176,167 +197,118 @@ export default function SettingsPage() {
               />
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <ReadOnlyField id="settings-name" label="Nom complet" value={sessionValue(user?.name)} icon={User} />
               <ReadOnlyField id="settings-email" label="Email" value={sessionValue(user?.email)} icon={Mail} />
             </div>
-            <p className="mt-4 text-xs text-slate">
-              Le nom et le mot de passe se modifient depuis la page{" "}
-              <Link href="/dashboard/profil" className="font-medium text-wine hover:underline">
-                Mon profil
-              </Link>
-              .
-            </p>
-          </Card>
+          </Section>
 
           {/* Subscription */}
-          <Card className="p-6 border-surface-border bg-white">
-            <div className="flex items-center gap-2 mb-2">
-              <CreditCard className="w-4 h-4 text-wine" aria-hidden="true" />
-              <h3 className="text-sm font-semibold text-charcoal">Abonnement</h3>
-            </div>
-            <p className="text-xs text-slate mb-6">
-              La souscription en ligne n&apos;est pas encore ouverte : les offres ci-dessous seront disponibles
-              prochainement.
-            </p>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Section index="02" title="Abonnement" note="La souscription en ligne n'est pas encore ouverte.">
+            <div className="grid grid-cols-1 divide-y divide-line overflow-hidden rounded-md border border-line bg-card md:grid-cols-3 md:divide-x md:divide-y-0">
               {plans.map((plan) => (
-                <div key={plan.id} className="p-5 rounded-xl border-2 border-surface-border flex flex-col">
-                  <h4 className="font-semibold text-charcoal mb-3">{plan.name}</h4>
-                  <p className="text-2xl font-bold text-charcoal mb-4">{plan.price}</p>
-                  <ul className="space-y-2 mb-4 flex-1">
+                <div key={plan.id} className="flex flex-col p-5">
+                  <h4 className="label font-mono text-muted-foreground">{plan.name}</h4>
+                  <p className="figure mt-3 font-display text-3xl text-ink">{plan.price}</p>
+                  <ul className="mb-5 mt-5 flex-1 space-y-2 border-t border-line pt-4">
                     {plan.features.map((feature) => (
-                      <li key={feature} className="flex items-center gap-2 text-xs text-slate">
-                        <Check className="w-3 h-3 text-wine shrink-0" aria-hidden="true" />
+                      <li key={feature} className="flex items-center gap-2 text-[13px] text-ink">
+                        <Check className="h-3 w-3 shrink-0 text-wine" aria-hidden="true" />
                         {feature}
                       </li>
                     ))}
                   </ul>
-                  <Button type="button" variant="outline" size="sm" disabled className="w-full text-xs border-surface-border">
+                  <Button type="button" variant="outline" size="sm" disabled className="w-full">
                     Bientôt disponible
                   </Button>
                 </div>
               ))}
             </div>
-          </Card>
+          </Section>
 
           {/* Report history */}
-          <Card className="p-6 border-surface-border bg-white">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-wine" aria-hidden="true" />
-                <h3 className="text-sm font-semibold text-charcoal">Historique des rapports générés</h3>
-              </div>
-              <Link href="/dashboard/reports" className="text-xs font-medium text-wine hover:underline">
+          <Section
+            index="03"
+            title="Historique des rapports générés"
+            action={
+              <Link href="/dashboard/reports" className={quietLink}>
                 Voir tous les rapports
               </Link>
-            </div>
-
+            }
+          >
             {reports.error && <DataNotice kind="error" onRetry={() => void reports.refresh()} className="mb-4" />}
 
             {reports.loading && !reports.data ? (
-              <p className="text-xs text-slate py-6 text-center">Chargement des rapports…</p>
+              <p className="label py-6 font-mono text-muted-foreground">Chargement des rapports…</p>
             ) : recentReports.length === 0 ? (
               !reports.error && (
-                <EmptyState
-                  compact
-                  icon={FileText}
-                  title="Aucun rapport généré"
-                  description="Générez un rapport de valorisation de votre cave depuis la page Rapports."
-                  action={{ label: "Générer un rapport", href: "/dashboard/reports" }}
-                />
+                <div className="rounded-md border border-line bg-card">
+                  <EmptyState
+                    compact
+                    icon={FileText}
+                    title="Aucun rapport généré"
+                    description="Générez un rapport de valorisation depuis la page Rapports."
+                    action={{ label: "Générer un rapport", href: "/dashboard/reports" }}
+                  />
+                </div>
               )
             ) : (
-              <ul className="space-y-2">
+              <ul className="divide-y divide-line overflow-hidden rounded-md border border-line bg-card">
                 {recentReports.map((report) => {
                   const statusInfo = REPORT_STATUS[report.status];
                   return (
-                    <li key={report.id} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-surface-bg">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-8 h-8 bg-wine/5 rounded-lg flex items-center justify-center shrink-0">
-                          <FileText className="w-4 h-4 text-wine" aria-hidden="true" />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium text-charcoal font-mono">{reportReference(report.id)}</p>
-                          <p className="text-xs text-slate">
-                            {formatDate(report.createdAt)} · {formatEur(report.totalMarketValue)}
-                          </p>
-                        </div>
+                    <li key={report.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+                      <div className="min-w-0">
+                        <p className="font-mono text-[13px] font-medium text-ink">{reportReference(report.id)}</p>
+                        <p className="label mt-1 font-mono text-muted-foreground">{formatDate(report.createdAt)}</p>
                       </div>
-                      <Badge variant="outline" className={cn("text-xs", statusInfo.className)}>
-                        {statusInfo.label}
-                      </Badge>
+                      <div className="flex items-center gap-4">
+                        <span className="text-sm tabular-nums text-ink">{formatEur(report.totalMarketValue)}</span>
+                        <Badge variant="outline" className={cn("rounded-full border-transparent text-xs", statusInfo.className)}>
+                          {statusInfo.label}
+                        </Badge>
+                      </div>
                     </li>
                   );
                 })}
               </ul>
             )}
-          </Card>
+          </Section>
 
           {/* Billing */}
-          <Card className="p-6 border-surface-border bg-white">
-            <div className="flex items-center gap-2 mb-4">
-              <Receipt className="w-4 h-4 text-wine" aria-hidden="true" />
-              <h3 className="text-sm font-semibold text-charcoal">Facturation</h3>
+          <Section index="04" title="Facturation">
+            <div className="rounded-md border border-line bg-card">
+              <EmptyState
+                compact
+                icon={Receipt}
+                title="Aucune facture"
+                description="Vos factures apparaîtront ici à l'ouverture de la souscription en ligne."
+              />
             </div>
-            <EmptyState
-              compact
-              icon={Receipt}
-              title="Aucune facture"
-              description="Vos factures apparaîtront ici lorsque la souscription en ligne sera ouverte."
-            />
-          </Card>
+          </Section>
 
           {/* Accessibility */}
-          <Card className="p-6 border-surface-border bg-white">
-            <div className="flex items-center gap-2 mb-2">
-              <Eye className="w-4 h-4 text-wine" aria-hidden="true" />
-              <h3 className="text-sm font-semibold text-charcoal">
-                Accessibilité
-              </h3>
-            </div>
-            <p className="text-xs text-slate mb-6">
-              Choisissez la version du site adaptée à vos besoins. Le mode
-              accessible offre des textes plus grands, un contraste élevé et
-              une navigation simplifiée.
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Section index="05" title="Accessibilité" note="Textes plus grands, contraste élevé, navigation simplifiée.">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {/* Version normale */}
               <button
                 type="button"
                 onClick={() => setMode("normal")}
-                className={cn(
-                  "group flex flex-col items-start gap-3 p-5 rounded-xl border-2 transition-all text-left focus:outline-none focus:ring-2 focus:ring-wine focus:ring-offset-2",
-                  mode === "normal"
-                    ? "border-wine bg-wine/5"
-                    : "border-surface-border hover:border-wine/30"
-                )}
+                aria-pressed={mode === "normal"}
+                className={cn(choiceBase, mode === "normal" ? choiceOn : choiceOff)}
               >
-                <div className="flex items-center justify-between w-full">
-                  <div
-                    className={cn(
-                      "w-9 h-9 rounded-lg flex items-center justify-center transition-colors",
-                      mode === "normal" ? "bg-wine/10" : "bg-surface-bg"
-                    )}
-                  >
-                    <Layers
-                      className={cn(
-                        "w-4 h-4 transition-colors",
-                        mode === "normal" ? "text-wine" : "text-slate"
-                      )}
-                    />
-                  </div>
+                <div className="flex w-full items-center justify-between">
+                  <Layers
+                    className={cn("h-5 w-5 transition-colors", mode === "normal" ? "text-wine" : "text-muted-foreground")}
+                    aria-hidden="true"
+                  />
                   {mode === "normal" && (
-                    <Badge className="bg-wine text-white text-xs">Actif</Badge>
+                    <span className="label rounded-full bg-wine/10 px-2 py-0.5 font-mono text-wine">Actif</span>
                   )}
                 </div>
                 <div>
-                  <p className="font-semibold text-charcoal text-sm">
-                    Version classique
-                  </p>
-                  <p className="text-xs text-slate mt-1 leading-relaxed">
+                  <p className="text-[15px] font-semibold text-ink">Version classique</p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                     Interface complète avec toutes les fonctionnalités.
                   </p>
                 </div>
@@ -346,36 +318,21 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={() => setMode("accessible")}
-                className={cn(
-                  "group flex flex-col items-start gap-3 p-5 rounded-xl border-2 transition-all text-left focus:outline-none focus:ring-2 focus:ring-wine focus:ring-offset-2",
-                  mode === "accessible"
-                    ? "border-wine bg-wine/5"
-                    : "border-surface-border hover:border-wine/30"
-                )}
+                aria-pressed={mode === "accessible"}
+                className={cn(choiceBase, mode === "accessible" ? choiceOn : choiceOff)}
               >
-                <div className="flex items-center justify-between w-full">
-                  <div
-                    className={cn(
-                      "w-9 h-9 rounded-lg flex items-center justify-center transition-colors",
-                      mode === "accessible" ? "bg-wine/10" : "bg-surface-bg"
-                    )}
-                  >
-                    <Eye
-                      className={cn(
-                        "w-4 h-4 transition-colors",
-                        mode === "accessible" ? "text-wine" : "text-slate"
-                      )}
-                    />
-                  </div>
+                <div className="flex w-full items-center justify-between">
+                  <Eye
+                    className={cn("h-5 w-5 transition-colors", mode === "accessible" ? "text-wine" : "text-muted-foreground")}
+                    aria-hidden="true"
+                  />
                   {mode === "accessible" && (
-                    <Badge className="bg-wine text-white text-xs">Actif</Badge>
+                    <span className="label rounded-full bg-wine/10 px-2 py-0.5 font-mono text-wine">Actif</span>
                   )}
                 </div>
                 <div>
-                  <p className="font-semibold text-charcoal text-sm">
-                    Version accessible
-                  </p>
-                  <p className="text-xs text-slate mt-1 leading-relaxed">
+                  <p className="text-[15px] font-semibold text-ink">Version accessible</p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                     Textes plus grands, contraste élevé, navigation simplifiée.
                   </p>
                 </div>
@@ -384,17 +341,10 @@ export default function SettingsPage() {
 
             {/* Taille de police — visible uniquement en mode accessible */}
             {mode === "accessible" && (
-              <div className="mt-6 pt-6 border-t border-surface-border">
-                <div className="flex items-center justify-between mb-3">
-                  <div>
-                    <p className="text-sm font-semibold text-charcoal">
-                      Taille des textes
-                    </p>
-                    <p className="text-xs text-slate mt-0.5">
-                      Ajustez la taille de police selon vos besoins
-                    </p>
-                  </div>
-                  <span className="text-xs font-medium text-wine bg-wine/5 border border-wine/20 px-2.5 py-1 rounded-full">
+              <div className="mt-6 border-t border-line pt-6">
+                <div className="mb-3 flex items-center justify-between">
+                  <p className="text-[15px] font-semibold text-ink">Taille des textes</p>
+                  <span className="label rounded-full bg-wine/10 px-2.5 py-1 font-mono text-wine">
                     {fontSizeOptions.find((o) => o.value === fontSize)?.label}
                   </span>
                 </div>
@@ -405,35 +355,30 @@ export default function SettingsPage() {
                       key={option.value}
                       type="button"
                       onClick={() => setFontSize(option.value)}
+                      aria-pressed={fontSize === option.value}
                       className={cn(
-                        "flex flex-col items-center gap-1.5 p-4 rounded-xl border-2 transition-all focus:outline-none focus:ring-2 focus:ring-wine focus:ring-offset-2",
-                        fontSize === option.value
-                          ? "border-wine bg-wine/5"
-                          : "border-surface-border hover:border-wine/30"
+                        "flex flex-col items-center gap-1.5 rounded-md border p-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-wine focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                        fontSize === option.value ? choiceOn : choiceOff,
                       )}
                     >
                       <span
                         className={cn(
-                          "font-bold text-charcoal transition-all",
-                          option.value === "normal" && "text-base",
-                          option.value === "large" && "text-lg",
-                          option.value === "xlarge" && "text-xl"
+                          "font-display text-ink",
+                          option.value === "normal" && "text-xl",
+                          option.value === "large" && "text-2xl",
+                          option.value === "xlarge" && "text-3xl",
                         )}
                       >
                         Aa
                       </span>
-                      <span className="text-xs font-medium text-charcoal">
-                        {option.label}
-                      </span>
-                      <span className="text-[10px] text-slate">
-                        {option.description}
-                      </span>
+                      <span className="text-xs font-medium text-ink">{option.label}</span>
+                      <span className="label font-mono text-muted-foreground">{option.description}</span>
                     </button>
                   ))}
                 </div>
               </div>
             )}
-          </Card>
+          </Section>
         </div>
       </main>
     </div>

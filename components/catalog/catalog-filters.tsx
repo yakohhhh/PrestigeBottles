@@ -52,7 +52,7 @@ export function useCatalogUrl(): CatalogUrl {
   return value;
 }
 
-const sectionTitle = "mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate";
+const sectionTitle = "label font-mono mb-3 text-slate";
 
 /** Choix unique (l'API filtre sur un type et une région à la fois). */
 function FacetList({
@@ -72,17 +72,15 @@ function FacetList({
   return (
     <fieldset>
       <legend className={sectionTitle}>{title}</legend>
-      <div className="space-y-0.5">
+      <div>
         {options.map((item) => {
           const active = (selected ?? "") === item.value;
           return (
             <label
               key={item.value || "tous"}
               className={cn(
-                "flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm transition-colors",
-                active
-                  ? "bg-wine/5 font-semibold text-wine"
-                  : "text-slate hover:bg-surface-bg hover:text-charcoal",
+                "flex min-h-8 cursor-pointer items-center gap-2.5 py-1 text-sm transition-colors duration-300",
+                active ? "font-medium text-wine" : "text-slate hover:text-ink",
               )}
             >
               <input
@@ -90,7 +88,7 @@ function FacetList({
                 name={name}
                 checked={active}
                 onChange={() => onSelect(item.value || null)}
-                className="size-3.5 accent-wine"
+                className="size-3 accent-wine"
               />
               <span className="flex-1">{item.label}</span>
             </label>
@@ -151,9 +149,9 @@ function PriceRange() {
           value={min}
           onChange={(event) => setMin(event.target.value)}
           onBlur={() => setPrice("prixMin", min)}
-          className="h-8 border-surface-border bg-white text-sm"
+          className="h-9 font-mono text-sm tabular-nums"
         />
-        <span className="text-slate">–</span>
+        <span className="font-mono text-xs text-slate">–</span>
         <Input
           name="prixMax"
           type="number"
@@ -164,7 +162,7 @@ function PriceRange() {
           value={max}
           onChange={(event) => setMax(event.target.value)}
           onBlur={() => setPrice("prixMax", max)}
-          className="h-8 border-surface-border bg-white text-sm"
+          className="h-9 font-mono text-sm tabular-nums"
         />
         {/* Entrée valide le formulaire sans bouton visible. */}
         <button type="submit" hidden />
@@ -193,16 +191,14 @@ function FilterPanel({ facets, idPrefix }: { facets: Facets; idPrefix: string })
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-charcoal">
-          <SlidersHorizontal className="h-3.5 w-3.5" />
-          Filtres
-        </h2>
+      {/* Sur téléphone, le résumé du panneau repliable porte déjà le titre. */}
+      <div className={cn("flex items-center justify-between", idPrefix === "mobile" ? "-mb-2" : "min-h-6")}>
+        <h2 className={cn("label font-mono text-ink", idPrefix === "mobile" && "sr-only")}>Filtres</h2>
         {hasActiveFilters && (
           <button
             type="button"
             onClick={reset}
-            className="text-[11px] text-wine underline underline-offset-2 hover:text-wine-hover"
+            className="label font-mono text-wine underline underline-offset-4 transition-colors hover:text-wine-hover"
           >
             Réinitialiser
           </button>
@@ -217,11 +213,11 @@ function FilterPanel({ facets, idPrefix }: { facets: Facets; idPrefix: string })
         onSelect={(value) => select("type", value)}
       />
 
-      <div className="border-t border-surface-border" />
+      <div className="border-t border-line" />
 
       <PriceRange />
 
-      <div className="border-t border-surface-border" />
+      <div className="border-t border-line" />
 
       <FacetList
         title="Région"
@@ -237,19 +233,25 @@ function FilterPanel({ facets, idPrefix }: { facets: Facets; idPrefix: string })
 export function CatalogFilters({ facets }: { facets: Facets }) {
   return (
     <>
-      {/* Mobile / tablette : panneau repliable natif. */}
-      <details className="rounded-2xl border border-surface-border bg-surface-card p-4 lg:hidden">
-        <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-charcoal">
-          <SlidersHorizontal className="h-4 w-4" />
-          Filtres
+      {/* Mobile / tablette : panneau repliable natif, entre deux filets. */}
+      <details className="group -mt-8 border-b border-line lg:hidden">
+        <summary className="label font-mono flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 text-ink [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center gap-2">
+            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+            Filtres
+          </span>
+          <ChevronDown
+            className="h-3.5 w-3.5 text-slate transition-transform duration-300 group-open:rotate-180"
+            aria-hidden="true"
+          />
         </summary>
-        <div className="mt-4">
+        <div className="pb-6 pt-2">
           <FilterPanel facets={facets} idPrefix="mobile" />
         </div>
       </details>
 
-      <aside aria-label="Filtres" className="hidden w-56 shrink-0 lg:block">
-        <div className="sticky top-28">
+      <aside aria-label="Filtres" className="hidden w-52 shrink-0 lg:block">
+        <div className="sticky top-28 max-h-[calc(100dvh-8.5rem)] overflow-y-auto border-t border-line pb-2 pr-2 pt-4">
           <FilterPanel facets={facets} idPrefix="desktop" />
         </div>
       </aside>
@@ -263,7 +265,7 @@ export function CatalogSort() {
   return (
     <label className="relative flex items-center">
       <span className="sr-only">Trier par</span>
-      <ArrowUpDown className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-slate" />
+      <ArrowUpDown className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-slate" aria-hidden="true" />
       <select
         value={searchParams.get("sort") ?? "recent"}
         onChange={(event) =>
@@ -273,7 +275,7 @@ export function CatalogSort() {
               : params.set("sort", event.target.value),
           )
         }
-        className="h-11 w-full appearance-none rounded-full border border-surface-border bg-white pl-9 pr-8 text-sm text-charcoal outline-none transition-colors hover:border-wine focus-visible:border-wine focus-visible:ring-[3px] focus-visible:ring-wine/20 sm:w-48"
+        className="h-11 w-full appearance-none rounded-md border border-line bg-paper-hi pl-9 pr-8 text-sm text-ink outline-none transition-colors duration-300 hover:border-wine focus-visible:border-wine focus-visible:ring-[3px] focus-visible:ring-wine/20 sm:w-48"
       >
         {SORT_OPTIONS.map((option) => (
           <option key={option.value} value={option.value}>
@@ -281,7 +283,7 @@ export function CatalogSort() {
           </option>
         ))}
       </select>
-      <ChevronDown className="pointer-events-none absolute right-3 h-3.5 w-3.5 text-slate" />
+      <ChevronDown className="pointer-events-none absolute right-3 h-3.5 w-3.5 text-slate" aria-hidden="true" />
     </label>
   );
 }

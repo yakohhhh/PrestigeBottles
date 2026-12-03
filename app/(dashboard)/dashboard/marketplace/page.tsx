@@ -52,24 +52,23 @@ export default function MarketplacePage() {
 
   return (
     <div className="flex flex-col overflow-hidden h-full">
-      <header className="bg-white border-b border-surface-border px-6 py-5">
-        <div className="max-w-7xl mx-auto flex items-start justify-between gap-4 flex-wrap">
+      <header className="border-b border-line px-1 pb-6 sm:px-2">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-charcoal">Marketplace</h1>
-            <p className="text-sm text-slate mt-1">
-              Vendez les vins et champagnes de votre cave ou découvrez les bouteilles proposées par les membres
-            </p>
+            <p className="label font-mono text-wine">Entre membres</p>
+            <h1 className="display mt-3 font-display text-4xl text-ink sm:text-5xl">Marketplace</h1>
+            <p className="mt-3 text-sm text-muted-foreground">Vendez vos bouteilles, découvrez celles des membres.</p>
           </div>
           <RealtimeIndicator status={listings.status} updatedAt={listings.updatedAt} />
         </div>
       </header>
 
-      <main className="flex-1 overflow-y-auto bg-surface-bg">
-        <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
+      <main className="flex-1 overflow-y-auto bg-background">
+        <div className="mx-auto max-w-7xl space-y-6 px-1 py-6 sm:px-2">
           <div
             role="tablist"
             aria-label="Sections de la marketplace"
-            className="flex items-center gap-1 bg-white rounded-xl border border-surface-border p-1 w-fit"
+            className="flex w-fit items-center gap-6 border-b border-line"
           >
             {tabs.map((tab) => {
               const selected = activeTab === tab.id;
@@ -85,16 +84,16 @@ export default function MarketplacePage() {
                   onClick={() => setActiveTab(tab.id)}
                   onKeyDown={onTabKeyDown}
                   className={cn(
-                    "flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-medium transition-all",
-                    selected ? "bg-wine text-white shadow-sm" : "text-slate hover:text-charcoal hover:bg-surface-bg",
+                    "-mb-px flex items-center gap-2 border-b-2 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine",
+                    selected ? "border-wine text-ink" : "border-transparent text-muted-foreground hover:text-ink",
                   )}
                 >
                   {tab.label}
                   {tab.count !== undefined && (
                     <span
                       className={cn(
-                        "text-[11px] font-mono px-1.5 py-0.5 rounded-full",
-                        selected ? "bg-white/20 text-white" : "bg-surface-bg text-slate",
+                        "rounded-full px-1.5 py-0.5 font-mono text-[11px] tabular-nums",
+                        selected ? "bg-wine/10 text-wine" : "bg-paper-deep text-muted-foreground",
                       )}
                     >
                       {tab.count}

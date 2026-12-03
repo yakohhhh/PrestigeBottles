@@ -111,11 +111,10 @@ export function LoginForm({
       <div className="space-y-5">
         <GoogleButton enabled={googleEnabled} callbackUrl={callbackUrl} />
 
-        <div className="relative">
-          <Separator />
-          <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-background px-3 text-xs uppercase tracking-wider text-muted-foreground">
-            ou
-          </span>
+        <div className="flex items-center gap-3" aria-hidden="true">
+          <Separator className="flex-1" />
+          <span className="label font-mono text-muted-foreground">ou</span>
+          <Separator className="flex-1" />
         </div>
 
         {formError ? <FormAlert>{formError}</FormAlert> : null}

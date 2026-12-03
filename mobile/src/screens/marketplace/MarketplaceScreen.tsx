@@ -1,374 +1,243 @@
 import React from 'react';
-import {
-  View,
-  Text,
-  FlatList,
-  TouchableOpacity,
-  StyleSheet,
-  SafeAreaView,
-} from 'react-native';
+import { View, Text, FlatList, ScrollView, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { colors, typography, spacing, radius, shadows } from '../../design-system/tokens';
+import { colors, typography, spacing } from '../../design-system/tokens';
+import { text, trendColor } from '../../design-system/helpers';
+import { Screen, ScreenHeader, SectionHeader } from '../../components/ui/Layout';
+import { KPICard, KPIRow } from '../../components/ui/KPICard';
 import { Badge } from '../../components/ui/Badge';
-import { SectionHeader } from '../../components/ui/Layout';
+import { Button } from '../../components/ui/Button';
 import { useAppStore } from '../../store';
-import { formatCurrency } from '../../utils/format';
-import { MarketplaceItem, MarketplaceStatus } from '../../types';
+import { formatCurrency, formatNumber, formatPercentage } from '../../utils/format';
+import { MarketplaceItem, MarketplaceStatus, MarketIndex } from '../../types';
 import { useSimplifiedMode } from '../../hooks/useSimplifiedMode';
 
-function getStatusConfig(status: MarketplaceStatus): { label: string; variant: 'success' | 'gold' | 'neutral' | 'wine' } {
-  switch (status) {
-    case 'disponible': return { label: 'Disponible', variant: 'success' };
-    case 'en_vente': return { label: 'En vente', variant: 'gold' };
-    case 'vendue': return { label: 'Vendue', variant: 'neutral' };
-    case 'en_attente': return { label: 'En attente', variant: 'wine' };
-  }
-}
+const STATUS: Record<MarketplaceStatus, { label: string; variant: 'success' | 'wine' | 'neutral' | 'info' }> = {
+  disponible: { label: 'Disponible', variant: 'success' },
+  en_vente: { label: 'En vente', variant: 'wine' },
+  vendue: { label: 'Vendue', variant: 'neutral' },
+  en_attente: { label: 'En attente', variant: 'info' },
+};
 
-function MarketplaceRow({ item }: { item: MarketplaceItem }) {
-  const statusConfig = getStatusConfig(item.status);
+function MarketplaceRow({ item, first }: { item: MarketplaceItem; first: boolean }) {
+  const status = STATUS[item.status];
   const effectivePrice = item.listingPrice ?? item.suggestedPrice;
   const commissionAmount = effectivePrice * (item.commission / 100);
   const netAmount = effectivePrice - commissionAmount;
 
   return (
-    <View style={styles.itemCard}>
+    <View style={[styles.item, !first && styles.itemBorder]}>
       <View style={styles.itemHeader}>
-        <View style={styles.itemIconContainer}>
-          <Feather name="circle" size={18} color={colors.gold[600]} />
-        </View>
         <View style={styles.itemInfo}>
-          <Text style={styles.itemName} numberOfLines={1}>{item.name}</Text>
-          <Text style={styles.itemMeta}>
-            {item.appellation} {item.vintage}
+          <Text style={text.rowTitle} numberOfLines={1}>
+            {item.name}
+          </Text>
+          <Text style={text.label} numberOfLines={1}>
+            {item.appellation} · {item.vintage}
           </Text>
         </View>
-        <Badge label={statusConfig.label} variant={statusConfig.variant} />
+        <Badge label={status.label} variant={status.variant} />
       </View>
 
-      <View style={styles.priceRow}>
-        <View style={styles.priceCol}>
-          <Text style={styles.priceLabel}>Prix suggere</Text>
-          <Text style={styles.priceValue}>{formatCurrency(item.suggestedPrice)}</Text>
-        </View>
-        {item.listingPrice && (
-          <View style={styles.priceCol}>
-            <Text style={styles.priceLabel}>Prix affiche</Text>
-            <Text style={styles.priceValueAccent}>{formatCurrency(item.listingPrice)}</Text>
-          </View>
-        )}
-        <View style={styles.priceCol}>
-          <Text style={styles.priceLabel}>Net vendeur</Text>
-          <Text style={styles.priceValueNet}>{formatCurrency(netAmount)}</Text>
-        </View>
-      </View>
+      <KPIRow style={styles.itemFigures}>
+        <KPICard label="Suggéré" value={formatCurrency(item.suggestedPrice)} />
+        <KPICard label="Affiché" value={item.listingPrice ? formatCurrency(item.listingPrice) : '—'} />
+        <KPICard label="Net vendeur" value={formatCurrency(netAmount)} />
+      </KPIRow>
 
-      <View style={styles.commissionRow}>
-        <Text style={styles.commissionText}>
-          Commission : {item.commission} %
+      <View style={styles.itemFooter}>
+        <Text style={text.label}>
+          Commission {item.commission} %
+          {item.daysListed !== undefined ? ` · En ligne ${item.daysListed} j` : ''}
         </Text>
-        {item.daysListed !== undefined && (
-          <Text style={styles.commissionText}>
-            En ligne : {item.daysListed} j
-          </Text>
+        {item.status === 'disponible' && (
+          <Button
+            title="Mettre en vente"
+            variant="wine"
+            size="sm"
+            icon={<Feather name="tag" size={13} color={colors.paper} />}
+          />
         )}
       </View>
-
-      {item.status === 'disponible' && (
-        <TouchableOpacity style={styles.sellButton} activeOpacity={0.7}>
-          <Feather name="tag" size={14} color={colors.wine[700]} />
-          <Text style={styles.sellButtonText}>Mettre en vente</Text>
-        </TouchableOpacity>
-      )}
     </View>
   );
 }
 
-const STATUS_LABELS: Record<MarketplaceStatus, string> = {
-  disponible: 'Disponible à la vente',
-  en_vente: 'En vente',
-  vendue: 'Vendue',
-  en_attente: 'En attente',
-};
-
-const STATUS_COLORS: Record<MarketplaceStatus, string> = {
-  disponible: colors.status.buy,
-  en_vente: colors.gold[600],
-  vendue: colors.text.disabled,
-  en_attente: colors.wine[700],
-};
+function IndexCell({ index, first }: { index: MarketIndex; first: boolean }) {
+  return (
+    <View style={[styles.indexCell, !first && styles.indexCellBorder]}>
+      <Text style={text.label} numberOfLines={1}>
+        {index.region}
+      </Text>
+      <Text style={styles.indexValue}>{formatNumber(index.value, 1)}</Text>
+      <Text style={[styles.indexChange, { color: trendColor(index.change) }]}>{formatPercentage(index.change)}</Text>
+    </View>
+  );
+}
 
 export function MarketplaceScreen() {
   const items = useAppStore((s) => s.marketplaceItems);
   const marketIndices = useAppStore((s) => s.marketIndices);
   const { isSimplified } = useSimplifiedMode();
 
+  // ---- Mode simplifié : nom, statut, prix. ----
   if (isSimplified) {
     return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
-          <Text style={[styles.title, { fontSize: typography.sizes.h1 }]}>Marché</Text>
-          <Text style={styles.subtitle}>Vos bouteilles à vendre</Text>
-        </View>
+      <Screen>
+        <ScreenHeader large title="Vos ventes" />
         <FlatList
           data={items}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <View style={simMktStyles.row}>
-              <View style={simMktStyles.icon}>
-                <Feather name="circle" size={18} color={colors.gold[600]} />
+          renderItem={({ item, index }) => (
+            <View style={[styles.simpleRow, index > 0 && styles.itemBorder]}>
+              <View style={styles.itemInfo}>
+                <Text style={styles.simpleName} numberOfLines={2}>
+                  {item.name}
+                </Text>
+                <Text style={styles.simpleStatus}>{STATUS[item.status].label}</Text>
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={simMktStyles.name} numberOfLines={1}>{item.name}</Text>
-                <Text style={simMktStyles.year}>{item.vintage}</Text>
-                <Text style={[simMktStyles.status, { color: STATUS_COLORS[item.status] }]}>{STATUS_LABELS[item.status]}</Text>
-              </View>
-              <Text style={simMktStyles.price}>{formatCurrency(item.suggestedPrice)}</Text>
+              <Text style={styles.simplePrice}>{formatCurrency(item.suggestedPrice)}</Text>
             </View>
           )}
-          contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl }}
-          ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: colors.border.subtle }} />}
+          contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
         />
-      </SafeAreaView>
+      </Screen>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Marketplace</Text>
-        <Text style={styles.subtitle}>
-          Vendez vos bouteilles au meilleur prix du marche
-        </Text>
-      </View>
-
-      {/* Market indices strip */}
-      <View style={styles.indicesStrip}>
-        {marketIndices.slice(0, 4).map((idx) => (
-          <View key={idx.region} style={styles.indexItem}>
-            <Text style={styles.indexRegion}>{idx.region}</Text>
-            <View style={styles.indexValueRow}>
-              <Text style={styles.indexValue}>{idx.value.toFixed(1)}</Text>
-              <Feather
-                name={idx.trend === 'up' ? 'arrow-up-right' : idx.trend === 'down' ? 'arrow-down-right' : 'minus'}
-                size={12}
-                color={idx.trend === 'up' ? colors.status.buy : idx.trend === 'down' ? colors.status.sell : colors.text.tertiary}
-              />
-            </View>
-          </View>
-        ))}
-      </View>
-
-      <SectionHeader
-        title="Mes bouteilles"
-        subtitle={`${items.length} bouteilles sur le marche`}
-        style={styles.sectionHeader}
-      />
-
+    <Screen>
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <MarketplaceRow item={item} />}
+        ListHeaderComponent={
+          <>
+            <ScreenHeader eyebrow="Vendre" title="Marché" style={styles.header} />
+
+            <View style={styles.indices}>
+              <View style={styles.indicesHeader}>
+                <Text style={text.label}>Indices</Text>
+                <Text style={text.label}>Exemple illustratif</Text>
+              </View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                {marketIndices.map((idx, i) => (
+                  <IndexCell key={idx.region} index={idx} first={i === 0} />
+                ))}
+              </ScrollView>
+            </View>
+
+            <SectionHeader
+              title="Mes bouteilles"
+              subtitle={`${items.length} ${items.length > 1 ? 'annonces' : 'annonce'}`}
+              style={styles.sectionHeader}
+            />
+          </>
+        }
+        renderItem={({ item, index }) => <MarketplaceRow item={item} first={index === 0} />}
         contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}
-        ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
       />
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 export default MarketplaceScreen;
 
-const simMktStyles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: spacing.lg,
-  },
-  icon: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.full,
-    backgroundColor: colors.gold[50],
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: spacing.md,
-  },
-  name: {
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.body,
-    color: colors.text.primary,
-  },
-  year: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.bodySm,
-    color: colors.text.tertiary,
-    marginTop: spacing.xxs,
-  },
-  status: {
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.bodySm,
-    marginTop: spacing.xxs,
-  },
-  price: {
-    fontFamily: typography.families.heading,
-    fontSize: typography.sizes.body,
-    color: colors.text.primary,
-  },
-});
-
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.surface.secondary,
-  },
   header: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.base,
-    paddingBottom: spacing.sm,
-  },
-  title: {
-    fontFamily: typography.families.heading,
-    fontSize: typography.sizes.h1,
-    color: colors.text.primary,
-  },
-  subtitle: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.bodySm,
-    color: colors.text.tertiary,
-    marginTop: spacing.xxs,
-  },
-  indicesStrip: {
-    flexDirection: 'row',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    gap: spacing.sm,
-  },
-  indexItem: {
-    flex: 1,
-    backgroundColor: colors.surface.primary,
-    borderRadius: radius.sm,
-    padding: spacing.sm,
-    alignItems: 'center',
-    ...shadows.xs,
-  },
-  indexRegion: {
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.micro,
-    color: colors.text.tertiary,
-    textTransform: 'uppercase',
-    letterSpacing: typography.letterSpacing.wide,
-  },
-  indexValueRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xxs,
-    marginTop: spacing.xxs,
-  },
-  indexValue: {
-    fontFamily: typography.families.heading,
-    fontSize: typography.sizes.bodySm,
-    color: colors.text.primary,
-  },
-  sectionHeader: {
-    paddingHorizontal: spacing.lg,
-    marginTop: spacing.sm,
-    marginBottom: spacing.md,
+    paddingHorizontal: 0,
   },
   list: {
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xxxl,
+    paddingBottom: spacing.huge,
   },
-  itemCard: {
-    backgroundColor: colors.surface.primary,
-    borderRadius: radius.lg,
-    padding: spacing.base,
-    ...shadows.sm,
+
+  // Indices
+  indices: {
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: colors.line,
+    paddingVertical: spacing.base,
     gap: spacing.md,
+  },
+  indicesHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  indexCell: {
+    width: 104,
+    gap: 2,
+  },
+  indexCellBorder: {
+    borderLeftWidth: 1,
+    borderLeftColor: colors.line,
+    paddingLeft: spacing.base,
+    width: 120,
+  },
+  indexValue: {
+    ...text.figure,
+    fontSize: 20,
+    lineHeight: 26,
+  },
+  indexChange: {
+    fontFamily: typography.families.mono,
+    fontSize: 12,
+    lineHeight: 16,
+    fontVariant: ['tabular-nums'],
+  },
+
+  sectionHeader: {
+    marginTop: spacing.xxl,
+  },
+
+  // Annonce
+  item: {
+    paddingVertical: spacing.lg,
+    gap: spacing.base,
+  },
+  itemBorder: {
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
   },
   itemHeader: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: spacing.md,
-  },
-  itemIconContainer: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.md,
-    backgroundColor: colors.gold[50],
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   itemInfo: {
     flex: 1,
-    gap: spacing.xxs,
+    gap: 3,
   },
-  itemName: {
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.body,
-    color: colors.text.primary,
-  },
-  itemMeta: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.caption,
-    color: colors.text.tertiary,
-  },
-  priceRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  priceCol: {
-    gap: spacing.xxs,
-  },
-  priceLabel: {
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.micro,
-    color: colors.text.tertiary,
-    textTransform: 'uppercase',
-    letterSpacing: typography.letterSpacing.wide,
-  },
-  priceValue: {
-    fontFamily: typography.families.heading,
-    fontSize: typography.sizes.body,
-    color: colors.text.primary,
-  },
-  priceValueAccent: {
-    fontFamily: typography.families.heading,
-    fontSize: typography.sizes.body,
-    color: colors.gold[600],
-  },
-  priceValueNet: {
-    fontFamily: typography.families.heading,
-    fontSize: typography.sizes.body,
-    color: colors.status.buy,
-  },
-  commissionRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingTop: spacing.xs,
-    borderTopWidth: 1,
-    borderTopColor: colors.border.subtle,
-  },
-  commissionText: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.caption,
-    color: colors.text.tertiary,
-  },
-  sellButton: {
+  itemFigures: {},
+  itemFooter: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.wine[200],
-    backgroundColor: colors.wine[50],
+    justifyContent: 'space-between',
   },
-  sellButtonText: {
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.bodySm,
-    color: colors.wine[700],
+
+  // Mode simplifié
+  simpleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.base,
+    minHeight: 88,
+    paddingVertical: spacing.base,
+  },
+  simpleName: {
+    ...text.rowTitle,
+    fontSize: 21,
+    lineHeight: 27,
+  },
+  simpleStatus: {
+    fontFamily: typography.families.sansMedium,
+    fontSize: 16,
+    lineHeight: 22,
+    color: colors.ink,
+  },
+  simplePrice: {
+    ...text.number,
+    fontSize: 20,
+    lineHeight: 26,
   },
 });

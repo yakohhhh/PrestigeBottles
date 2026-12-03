@@ -3,25 +3,26 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
   Platform,
   Animated,
-  Dimensions,
-  SafeAreaView,
   Alert,
+  ActivityIndicator,
+  useWindowDimensions,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import { Feather } from '@expo/vector-icons';
-import { colors, typography, spacing, radius, shadows } from '../../design-system/tokens';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { colors, tint, typography, spacing, radius, shadows } from '../../design-system/tokens';
+import { text } from '../../design-system/helpers';
+import { Screen } from '../../components/ui/Layout';
 import { Button } from '../../components/ui/Button';
-import { Badge } from '../../components/ui/Badge';
+import { ScoreBar } from '../../components/ui/ScoreBar';
 import { useAppStore } from '../../store';
 import { formatCurrency } from '../../utils/format';
 import { Bottle } from '../../types';
-
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const SCAN_AREA_SIZE = SCREEN_WIDTH * 0.7;
+import { regionLabel } from '../../../../backend/src/shared/regions';
 
 // Mock wine database for demo -- simulates barcode lookup
 const WINE_DATABASE: Record<string, Partial<Bottle>> = {
@@ -59,6 +60,9 @@ type ScanState = 'scanning' | 'found' | 'not_found' | 'manual';
 type NavProps = { navigation: { navigate: (screen: string, params?: Record<string, unknown>) => void; goBack: () => void } };
 
 export function ScannerScreen({ navigation }: NavProps) {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const frameSize = Math.min(Math.round(width * 0.72), 300);
   const [permission, requestPermission] = useCameraPermissions();
   const [scanState, setScanState] = useState<ScanState>('scanning');
   const [scannedWine, setScannedWine] = useState<Partial<Bottle> | null>(null);
@@ -158,482 +162,417 @@ export function ScannerScreen({ navigation }: NavProps) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
     Alert.alert(
-      'Bouteille ajoutee',
-      `${scannedWine?.name} a ete ajoutee a votre cave.`,
+      'Bouteille ajoutée',
+      `${scannedWine?.name} a été ajoutée à votre cave.`,
       [{ text: 'Voir ma cave', onPress: () => { handleReset(); navigation.navigate('CaveTab'); } },
        { text: 'Scanner une autre', onPress: handleReset }]
     );
   };
 
-  // Permission not granted yet
-  if (!permission) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.permissionContainer}>
-          <View style={styles.permissionIconContainer}>
-            <Feather name="camera" size={40} color={colors.wine[700]} />
-          </View>
-          <Text style={styles.permissionTitle}>Acces a la camera</Text>
-          <Text style={styles.permissionText}>
-            {"Autorisez l'acces a la camera pour scanner les etiquettes et codes-barres de vos bouteilles."}
-          </Text>
-        </View>
-      </SafeAreaView>
-    );
-  }
-
-  if (!permission.granted) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.permissionContainer}>
-          <View style={styles.permissionIconContainer}>
-            <Feather name="camera-off" size={40} color={colors.text.tertiary} />
-          </View>
-          <Text style={styles.permissionTitle}>Camera requise</Text>
-          <Text style={styles.permissionText}>
-            {"L'acces a la camera est necessaire pour scanner vos bouteilles."}
-            {" Vous pouvez aussi saisir les informations manuellement."}
-          </Text>
-          <View style={styles.permissionActions}>
-            <Button
-              title="Autoriser la camera"
-              variant="wine"
-              size="lg"
-              fullWidth
-              onPress={requestPermission}
-              icon={<Feather name="camera" size={18} color={colors.white} />}
-            />
-            <Button
-              title="Saisie manuelle"
-              variant="outline"
-              size="lg"
-              fullWidth
-              onPress={handleManualEntry}
-              icon={<Feather name="edit-3" size={18} color={colors.text.secondary} />}
-            />
-          </View>
-        </View>
-      </SafeAreaView>
-    );
-  }
+  const hasCamera = Boolean(permission?.granted);
+  const showResult = (scanState === 'found' || scanState === 'not_found') && scannedWine !== null;
 
   const scanLineTranslateY = scanLineAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, SCAN_AREA_SIZE - 4],
+    outputRange: [0, frameSize - 2],
   });
 
+  const hint =
+    scanState === 'manual'
+      ? 'Recherche…'
+      : scanState !== 'scanning'
+      ? ''
+      : hasCamera
+      ? 'Cadrez l’étiquette ou le code-barres'
+      : 'Autorisez la caméra, ou saisissez la bouteille';
+
   return (
-    <View style={styles.container}>
-      {/* Camera view */}
-      <CameraView
-        style={StyleSheet.absoluteFillObject}
-        facing="back"
-        enableTorch={torchOn}
-        barcodeScannerSettings={{
-          barcodeTypes: ['ean13', 'ean8', 'qr', 'code128', 'code39'],
-        }}
-        onBarcodeScanned={scanState === 'scanning' ? handleBarCodeScanned : undefined}
-      />
+    <Screen tone="night" bleed>
+      {hasCamera && (
+        <CameraView
+          style={StyleSheet.absoluteFillObject}
+          facing="back"
+          enableTorch={torchOn}
+          barcodeScannerSettings={{
+            barcodeTypes: ['ean13', 'ean8', 'qr', 'code128', 'code39'],
+          }}
+          onBarcodeScanned={scanState === 'scanning' ? handleBarCodeScanned : undefined}
+        />
+      )}
 
-      {/* Overlay */}
       <View style={styles.overlay}>
-        {/* Top bar */}
-        <SafeAreaView>
-          <View style={styles.topBar}>
-            <TouchableOpacity
-              style={styles.topBarButton}
-              onPress={() => navigation.goBack()}
-              activeOpacity={0.7}
-            >
-              <Feather name="x" size={22} color={colors.white} />
-            </TouchableOpacity>
-            <Text style={styles.topBarTitle}>Scanner</Text>
-            <TouchableOpacity
-              style={styles.topBarButton}
+        {/* ---- Barre haute ---- */}
+        <View style={[styles.topBar, hasCamera && styles.mask, { paddingTop: insets.top + spacing.md }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Fermer le scanner"
+            style={styles.chromeButton}
+            onPress={() => navigation.goBack()}
+          >
+            <Feather name="x" size={20} color={colors.onDark} />
+          </Pressable>
+          <Text style={[text.label, styles.topBarTitle]}>Scanner</Text>
+          {hasCamera ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={torchOn ? 'Éteindre la lampe' : 'Allumer la lampe'}
+              style={[styles.chromeButton, torchOn && styles.chromeButtonActive]}
               onPress={() => setTorchOn(!torchOn)}
-              activeOpacity={0.7}
             >
-              <Feather name={torchOn ? 'zap' : 'zap-off'} size={20} color={colors.white} />
-            </TouchableOpacity>
-          </View>
-        </SafeAreaView>
+              <Feather name={torchOn ? 'zap' : 'zap-off'} size={18} color={torchOn ? colors.night : colors.onDark} />
+            </Pressable>
+          ) : (
+            <View style={styles.chromeSpacer} />
+          )}
+        </View>
 
-        {/* Scan area */}
-        <View style={styles.scanAreaContainer}>
-          <View style={styles.scanArea}>
-            {/* Corner markers */}
+        {/* ---- Cadre ---- */}
+        <View style={[styles.maskFill, hasCamera && styles.mask]} />
+        <View style={styles.frameRow}>
+          <View style={[styles.maskFill, hasCamera && styles.mask]} />
+          <View style={{ width: frameSize, height: frameSize }}>
             <View style={[styles.corner, styles.cornerTL]} />
             <View style={[styles.corner, styles.cornerTR]} />
             <View style={[styles.corner, styles.cornerBL]} />
             <View style={[styles.corner, styles.cornerBR]} />
 
-            {/* Animated scan line */}
-            {scanState === 'scanning' && (
-              <Animated.View
-                style={[
-                  styles.scanLine,
-                  { transform: [{ translateY: scanLineTranslateY }] },
-                ]}
-              />
+            {!hasCamera && (
+              <View style={styles.frameIdle}>
+                <Feather name="camera-off" size={26} color={colors.gold} />
+                <Text style={[text.label, styles.frameIdleText]}>Caméra inactive</Text>
+              </View>
+            )}
+
+            {hasCamera && scanState === 'scanning' && (
+              <Animated.View style={[styles.scanLine, { transform: [{ translateY: scanLineTranslateY }] }]} />
             )}
           </View>
-
-          <Text style={styles.scanHint}>
-            {scanState === 'scanning'
-              ? 'Placez le code-barres ou l\'etiquette dans le cadre'
-              : scanState === 'manual'
-              ? 'Recherche en cours...'
-              : ''}
-          </Text>
+          <View style={[styles.maskFill, hasCamera && styles.mask]} />
+        </View>
+        <View style={[styles.hintArea, hasCamera && styles.mask]}>
+          {scanState === 'manual' && <ActivityIndicator size="small" color={colors.gold} />}
+          <Text style={styles.hint}>{hint}</Text>
         </View>
 
-        {/* Bottom actions */}
-        <View style={styles.bottomBar}>
-          {scanState === 'scanning' && (
-            <View style={styles.bottomActions}>
-              <TouchableOpacity
-                style={styles.bottomActionButton}
-                onPress={handleManualEntry}
-                activeOpacity={0.7}
-              >
-                <View style={styles.bottomActionIcon}>
-                  <Feather name="edit-3" size={20} color={colors.white} />
-                </View>
-                <Text style={styles.bottomActionText}>Saisie manuelle</Text>
-              </TouchableOpacity>
+        {/* ---- Commandes ---- */}
+        {!showResult && (
+          <View
+            style={[
+              styles.controls,
+              hasCamera && styles.mask,
+              { paddingBottom: Math.max(insets.bottom, spacing.lg) + spacing.sm },
+            ]}
+          >
+            {scanState === 'scanning' && (
+              <>
+                <View style={styles.controlRow}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Saisie manuelle"
+                    style={styles.sideControl}
+                    onPress={handleManualEntry}
+                  >
+                    <View style={styles.chromeButton}>
+                      <Feather name="edit-3" size={18} color={colors.onDark} />
+                    </View>
+                    <Text style={[text.label, styles.controlLabel]}>Saisie</Text>
+                  </Pressable>
 
-              <TouchableOpacity
-                style={styles.bottomActionButton}
-                onPress={() => {
-                  // Demo: simulate a scan
-                  handleBarCodeScanned({ data: '3500610033407' });
-                }}
-                activeOpacity={0.7}
-              >
-                <View style={[styles.bottomActionIcon, { backgroundColor: colors.wine[700] }]}>
-                  <Feather name="search" size={20} color={colors.white} />
+                  <View style={styles.captureColumn}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Lancer un scan de démonstration"
+                      style={({ pressed }) => [styles.capture, pressed && styles.capturePressed]}
+                      onPress={() => {
+                        // Démo : simule la lecture d'un code-barres connu.
+                        handleBarCodeScanned({ data: '3500610033407' });
+                      }}
+                    >
+                      <View style={styles.captureInner} />
+                    </Pressable>
+                    <Text style={[text.label, styles.controlLabel]}>Scan démo</Text>
+                  </View>
+
+                  <View style={styles.sideSpacer} />
                 </View>
-                <Text style={styles.bottomActionText}>Demo scan</Text>
-              </TouchableOpacity>
+
+                {permission && !permission.granted && (
+                  <Button
+                    title="Autoriser la caméra"
+                    variant="wine"
+                    fullWidth
+                    onPress={requestPermission}
+                    icon={<Feather name="camera" size={16} color={colors.paper} />}
+                    style={styles.permissionButton}
+                  />
+                )}
+              </>
+            )}
+          </View>
+        )}
+
+        {/* ---- Feuille de résultat ---- */}
+        {showResult && scannedWine && (
+          <Animated.View
+            style={[
+              styles.sheet,
+              { paddingBottom: Math.max(insets.bottom, spacing.lg), transform: [{ translateY: resultSlideAnim }] },
+            ]}
+          >
+            <View style={styles.sheetHandle} />
+
+            <Text style={text.label}>
+              {scannedWine.appellation} · {regionLabel(scannedWine.region ?? '')}
+            </Text>
+            <Text style={styles.sheetName} numberOfLines={2}>
+              {scannedWine.name}
+            </Text>
+
+            <View style={styles.sheetEstimate}>
+              <View>
+                <Text style={text.label}>Estimation</Text>
+                <Text style={styles.sheetFigure}>{formatCurrency(scannedWine.unitValue ?? 0)}</Text>
+              </View>
+              <Text style={text.label}>Exemple illustratif</Text>
             </View>
-          )}
 
-          {/* Result card */}
-          {(scanState === 'found' || scanState === 'not_found') && scannedWine && (
-            <Animated.View
-              style={[
-                styles.resultCard,
-                { transform: [{ translateY: resultSlideAnim }] },
-              ]}
-            >
-              <View style={styles.resultHandle} />
+            <View style={styles.sheetScores}>
+              <ScoreBar score={scannedWine.confidenceScore ?? 0} label="Confiance" style={styles.sheetScore} />
+              <ScoreBar
+                score={scannedWine.liquidityScore ?? 0}
+                label="Liquidité"
+                color={colors.ink}
+                style={styles.sheetScore}
+              />
+            </View>
 
-              <View style={styles.resultHeader}>
-                <View style={styles.resultWineIcon}>
-                  <Feather name="circle" size={22} color={colors.wine[700]} />
-                </View>
-                <View style={styles.resultInfo}>
-                  <Text style={styles.resultName} numberOfLines={1}>
-                    {scannedWine.name}
-                  </Text>
-                  <Text style={styles.resultMeta}>
-                    {scannedWine.appellation} -- {scannedWine.vintage}
-                  </Text>
-                </View>
-                <Badge label={scannedWine.region ?? ''} variant="wine" />
-              </View>
-
-              <View style={styles.resultValues}>
-                <View style={styles.resultValueCol}>
-                  <Text style={styles.resultValueLabel}>Estimation</Text>
-                  <Text style={styles.resultValueAmount}>
-                    {formatCurrency(scannedWine.unitValue ?? 0)}
-                  </Text>
-                </View>
-                <View style={styles.resultValueCol}>
-                  <Text style={styles.resultValueLabel}>Confiance</Text>
-                  <Text style={styles.resultValueScore}>
-                    {scannedWine.confidenceScore}/100
-                  </Text>
-                </View>
-                <View style={styles.resultValueCol}>
-                  <Text style={styles.resultValueLabel}>Liquidite</Text>
-                  <Text style={styles.resultValueScore}>
-                    {scannedWine.liquidityScore}/100
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.resultActions}>
-                <Button
-                  title="Ajouter a ma cave"
-                  variant="wine"
-                  size="lg"
-                  fullWidth
-                  onPress={handleAddToCellar}
-                  icon={<Feather name="plus" size={18} color={colors.white} />}
-                />
-                <Button
-                  title="Scanner une autre"
-                  variant="ghost"
-                  size="md"
-                  fullWidth
-                  onPress={handleReset}
-                />
-              </View>
-            </Animated.View>
-          )}
-        </View>
+            <View style={styles.sheetActions}>
+              <Button
+                title="Ajouter à ma cave"
+                variant="wine"
+                fullWidth
+                onPress={handleAddToCellar}
+                icon={<Feather name="plus" size={16} color={colors.paper} />}
+              />
+              <Button title="Scanner une autre" variant="ghost" fullWidth onPress={handleReset} />
+            </View>
+          </Animated.View>
+        )}
       </View>
-    </View>
+    </Screen>
   );
 }
 
 export default ScannerScreen;
 
-const CORNER_SIZE = 24;
-const CORNER_WIDTH = 3;
+const CORNER_SIZE = 28;
+const CORNER_WIDTH = 2;
+const CAPTURE_SIZE = 72;
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.charcoal,
-  },
-
-  // Permission
-  permissionContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: spacing.xxl,
-    gap: spacing.base,
-  },
-  permissionIconContainer: {
-    width: 88,
-    height: 88,
-    borderRadius: radius.full,
-    backgroundColor: colors.wine[50],
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.md,
-  },
-  permissionTitle: {
-    fontFamily: typography.families.heading,
-    fontSize: typography.sizes.h1,
-    color: colors.text.primary,
-    textAlign: 'center',
-  },
-  permissionText: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.bodySm,
-    color: colors.text.tertiary,
-    textAlign: 'center',
-    lineHeight: typography.sizes.bodySm * typography.lineHeights.relaxed,
-  },
-  permissionActions: {
-    width: '100%',
-    gap: spacing.md,
-    marginTop: spacing.lg,
-  },
-
-  // Overlay
   overlay: {
-    ...StyleSheet.absoluteFillObject,
-    justifyContent: 'space-between',
+    flex: 1,
+  },
+  /** Voile sur l'image de la caméra, autour du cadre. */
+  mask: {
+    backgroundColor: tint(colors.night, 0.62),
+  },
+  maskFill: {
+    flex: 1,
   },
 
-  // Top bar
+  // Barre haute
   topBar: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingBottom: spacing.md,
   },
-  topBarButton: {
+  topBarTitle: {
+    color: colors.gold,
+  },
+  chromeButton: {
     width: 44,
     height: 44,
-    borderRadius: radius.full,
-    backgroundColor: 'rgba(0,0,0,0.35)',
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: tint(colors.paper, 0.28),
     alignItems: 'center',
     justifyContent: 'center',
   },
-  topBarTitle: {
-    fontFamily: typography.families.heading,
-    fontSize: typography.sizes.h3,
-    color: colors.white,
+  chromeButtonActive: {
+    backgroundColor: colors.gold,
+    borderColor: colors.gold,
+  },
+  chromeSpacer: {
+    width: 44,
+    height: 44,
   },
 
-  // Scan area
-  scanAreaContainer: {
-    alignItems: 'center',
-    gap: spacing.lg,
-  },
-  scanArea: {
-    width: SCAN_AREA_SIZE,
-    height: SCAN_AREA_SIZE,
-    position: 'relative',
+  // Cadre
+  frameRow: {
+    flexDirection: 'row',
   },
   corner: {
     position: 'absolute',
     width: CORNER_SIZE,
     height: CORNER_SIZE,
+    borderColor: colors.gold,
   },
   cornerTL: {
     top: 0,
     left: 0,
     borderTopWidth: CORNER_WIDTH,
     borderLeftWidth: CORNER_WIDTH,
-    borderTopColor: colors.wine[400],
-    borderLeftColor: colors.wine[400],
-    borderTopLeftRadius: radius.sm,
   },
   cornerTR: {
     top: 0,
     right: 0,
     borderTopWidth: CORNER_WIDTH,
     borderRightWidth: CORNER_WIDTH,
-    borderTopColor: colors.wine[400],
-    borderRightColor: colors.wine[400],
-    borderTopRightRadius: radius.sm,
   },
   cornerBL: {
     bottom: 0,
     left: 0,
     borderBottomWidth: CORNER_WIDTH,
     borderLeftWidth: CORNER_WIDTH,
-    borderBottomColor: colors.wine[400],
-    borderLeftColor: colors.wine[400],
-    borderBottomLeftRadius: radius.sm,
   },
   cornerBR: {
     bottom: 0,
     right: 0,
     borderBottomWidth: CORNER_WIDTH,
     borderRightWidth: CORNER_WIDTH,
-    borderBottomColor: colors.wine[400],
-    borderRightColor: colors.wine[400],
-    borderBottomRightRadius: radius.sm,
+  },
+  frameIdle: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.md,
+  },
+  frameIdleText: {
+    color: colors.onDarkMuted,
   },
   scanLine: {
     position: 'absolute',
-    left: spacing.sm,
-    right: spacing.sm,
-    height: 2,
-    backgroundColor: colors.wine[400],
-    borderRadius: radius.full,
+    left: spacing.md,
+    right: spacing.md,
+    top: 0,
+    height: 1,
+    backgroundColor: colors.gold,
   },
-  scanHint: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.bodySm,
-    color: 'rgba(255,255,255,0.8)',
-    textAlign: 'center',
-    paddingHorizontal: spacing.xxl,
-  },
-
-  // Bottom
-  bottomBar: {
-    paddingBottom: Platform.OS === 'ios' ? spacing.xxxl : spacing.xl,
-  },
-  bottomActions: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: spacing.xxl,
+  hintArea: {
+    flex: 1,
+    alignItems: 'center',
+    paddingTop: spacing.lg,
     paddingHorizontal: spacing.xl,
-  },
-  bottomActionButton: {
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  bottomActionIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: radius.full,
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bottomActionText: {
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.caption,
-    color: 'rgba(255,255,255,0.8)',
-  },
-
-  // Result card
-  resultCard: {
-    backgroundColor: colors.surface.primary,
-    borderTopLeftRadius: radius.xxl,
-    borderTopRightRadius: radius.xxl,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: Platform.OS === 'ios' ? spacing.xxxl : spacing.xl,
-    gap: spacing.base,
-    ...shadows.xl,
-  },
-  resultHandle: {
-    width: 36,
-    height: 4,
-    borderRadius: radius.full,
-    backgroundColor: colors.slate[300],
-    alignSelf: 'center',
-    marginBottom: spacing.xs,
-  },
-  resultHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: spacing.md,
   },
-  resultWineIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.md,
-    backgroundColor: colors.wine[50],
+  hint: {
+    fontFamily: typography.families.sans,
+    fontSize: 15,
+    lineHeight: 21,
+    color: colors.onDark,
+    textAlign: 'center',
+  },
+
+  // Commandes
+  controls: {
+    paddingHorizontal: spacing.lg,
+    minHeight: 120,
+  },
+  controlRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+  },
+  sideControl: {
+    width: 88,
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: (CAPTURE_SIZE - 44) / 2,
+  },
+  sideSpacer: {
+    width: 88,
+  },
+  captureColumn: {
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  controlLabel: {
+    color: colors.onDarkMuted,
+    textAlign: 'center',
+  },
+  capture: {
+    width: CAPTURE_SIZE,
+    height: CAPTURE_SIZE,
+    borderRadius: CAPTURE_SIZE / 2,
+    borderWidth: 2,
+    borderColor: colors.gold,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  resultInfo: {
-    flex: 1,
-    gap: spacing.xxs,
+  capturePressed: {
+    opacity: 0.7,
   },
-  resultName: {
-    fontFamily: typography.families.heading,
-    fontSize: typography.sizes.h4,
-    color: colors.text.primary,
+  captureInner: {
+    width: CAPTURE_SIZE - 14,
+    height: CAPTURE_SIZE - 14,
+    borderRadius: (CAPTURE_SIZE - 14) / 2,
+    backgroundColor: colors.paper,
   },
-  resultMeta: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.caption,
-    color: colors.text.tertiary,
+  permissionButton: {
+    marginTop: spacing.lg,
   },
-  resultValues: {
+
+  // Feuille de résultat
+  sheet: {
+    backgroundColor: colors.paper,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
+    ...shadows.floating,
+  },
+  sheetHandle: {
+    width: 36,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: colors.line,
+    alignSelf: 'center',
+    marginBottom: spacing.lg,
+  },
+  sheetName: {
+    ...text.title,
+    fontSize: 26,
+    lineHeight: 32,
+    marginTop: spacing.xs + 2,
+  },
+  sheetEstimate: {
     flexDirection: 'row',
+    alignItems: 'flex-end',
     justifyContent: 'space-between',
-    backgroundColor: colors.surface.tertiary,
-    borderRadius: radius.md,
-    padding: spacing.md,
+    marginTop: spacing.lg,
+    paddingTop: spacing.base,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
   },
-  resultValueCol: {
-    alignItems: 'center',
-    gap: spacing.xxs,
+  sheetFigure: {
+    ...text.hero,
+    fontSize: 44,
+    lineHeight: 50,
+    marginTop: 2,
   },
-  resultValueLabel: {
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.micro,
-    color: colors.text.tertiary,
-    textTransform: 'uppercase',
-    letterSpacing: typography.letterSpacing.wider,
+  sheetScores: {
+    flexDirection: 'row',
+    gap: spacing.xl,
+    marginTop: spacing.base,
   },
-  resultValueAmount: {
-    fontFamily: typography.families.display,
-    fontSize: typography.sizes.h3,
-    color: colors.wine[700],
+  sheetScore: {
+    flex: 1,
   },
-  resultValueScore: {
-    fontFamily: typography.families.heading,
-    fontSize: typography.sizes.h3,
-    color: colors.text.primary,
-  },
-  resultActions: {
-    gap: spacing.sm,
+  sheetActions: {
+    gap: spacing.xs,
+    marginTop: spacing.xl,
   },
 });

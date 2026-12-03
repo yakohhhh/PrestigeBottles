@@ -1,43 +1,21 @@
 import React from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  StyleSheet,
-  SafeAreaView,
-  TouchableOpacity,
-} from 'react-native';
+import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { colors, typography, spacing, radius, shadows } from '../../design-system/tokens';
-import { Card } from '../../components/ui/Card';
+import { colors, spacing, radius } from '../../design-system/tokens';
+import { text } from '../../design-system/helpers';
+import { Screen, ScreenHeader, SectionHeader, NavRow } from '../../components/ui/Layout';
+import { KPICard, KPIRow } from '../../components/ui/KPICard';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { ScoreBar } from '../../components/ui/ScoreBar';
-import { SectionHeader, Divider } from '../../components/ui/Layout';
 import { useAppStore } from '../../store';
 import { formatCurrency } from '../../utils/format';
 
-const SUCCESSION_FEATURES = [
-  {
-    icon: 'file-text' as const,
-    title: 'Rapport de succession certifie',
-    description: 'Document PDF a valeur probante pour le notaire, avec estimation de liquidation au jour J.',
-  },
-  {
-    icon: 'shield' as const,
-    title: 'Conformite fiscale',
-    description: 'Valorisation conforme aux referentiels de l\'administration fiscale pour le calcul des droits.',
-  },
-  {
-    icon: 'pie-chart' as const,
-    title: 'Repartition et lots',
-    description: 'Proposition de repartition equitable entre heritiers basee sur la valorisation individuelle.',
-  },
-  {
-    icon: 'clock' as const,
-    title: 'Historique de valorisation',
-    description: 'Evolution de la valeur du patrimoine vinicole sur les 5 dernieres annees.',
-  },
+const SUCCESSION_FEATURES: { icon: keyof typeof Feather.glyphMap; title: string; detail: string }[] = [
+  { icon: 'file-text', title: 'Rapport de succession', detail: 'Horodaté, sourcé' },
+  { icon: 'pie-chart', title: 'Répartition en lots', detail: 'Par héritier' },
+  { icon: 'clock', title: 'Historique de valorisation', detail: 'Mois par mois' },
+  { icon: 'shield', title: 'Score de confiance', detail: 'Par bouteille' },
 ];
 
 type NavProps = { navigation: { navigate: (screen: string, params?: Record<string, unknown>) => void; goBack: () => void } };
@@ -46,292 +24,164 @@ export function SuccessionScreen({ navigation }: NavProps) {
   const portfolio = useAppStore((s) => s.portfolio);
   const user = useAppStore((s) => s.user);
   const isPremium = user.plan === 'premium' || user.plan === 'professional';
+  const today = new Date().toLocaleDateString('fr-FR');
 
   return (
-    <SafeAreaView style={styles.container}>
+    <Screen>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Succession & Patrimoine</Text>
-          <Text style={styles.subtitle}>
-            Transmettez votre patrimoine vinicole en toute serenite
+        <ScreenHeader
+          eyebrow="Transmettre"
+          title="Succession"
+          onBack={() => navigation.goBack()}
+          style={styles.header}
+        />
+
+        {/* ---- Le patrimoine, dans le noir ---- */}
+        <View style={styles.panel}>
+          <View style={styles.panelTop}>
+            <Text style={[text.label, styles.gold]}>Patrimoine estimé</Text>
+            <Text style={[text.label, styles.muted]}>Exemple illustratif</Text>
+          </View>
+          <Text style={[text.hero, styles.panelFigure]} numberOfLines={1} adjustsFontSizeToFit>
+            {formatCurrency(portfolio.totalValue)}
           </Text>
+          <KPIRow onDark style={styles.panelFigures}>
+            <KPICard onDark label="Bouteilles" value={portfolio.bottleCount.toString()} />
+            <KPICard onDark label="Liquidité" value={`${portfolio.liquidityScore} /100`} />
+            <KPICard onDark label="Régions" value={portfolio.regionDistribution.length.toString()} />
+          </KPIRow>
+          <ScoreBar onDark score={portfolio.confidenceScore} label="Confiance" style={styles.panelScore} />
         </View>
 
         {!isPremium && (
-          <Card variant="wine" style={styles.upgradeCard}>
-            <View style={styles.upgradeIconRow}>
-              <View style={styles.upgradeIconContainer}>
-                <Feather name="star" size={20} color={colors.gold[600]} />
-              </View>
+          <View style={styles.upgrade}>
+            <View style={styles.upgradeHeader}>
+              <Text style={text.cardTitle}>Réservé à l’offre Premium</Text>
               <Badge label="Premium" variant="gold" />
             </View>
-            <Text style={styles.upgradeTitle}>Acces Premium requis</Text>
-            <Text style={styles.upgradeDescription}>
-              La generation de rapports de succession certifies est reservee aux abonnes Premium et Professional.
-            </Text>
             <Button
-              title="Passer a Premium -- 29 EUR/mois"
+              title="Passer à Premium · 29 € / mois"
               variant="wine"
               fullWidth
-              onPress={() => navigation.navigate('Profile')}
-              style={styles.upgradeButton}
+              onPress={() => navigation.navigate('ProfileTab')}
             />
-          </Card>
+          </View>
         )}
 
-        {/* Summary card */}
-        <Card variant="elevated" style={styles.summaryCard}>
-          <View style={styles.summaryRow}>
-            <View>
-              <Text style={styles.summaryLabel}>Patrimoine vinicole estime</Text>
-              <Text style={styles.summaryValue}>{formatCurrency(portfolio.totalValue)}</Text>
-            </View>
-            <View style={styles.summaryRight}>
-              <Text style={styles.summaryLabel}>Bouteilles</Text>
-              <Text style={styles.summaryCount}>{portfolio.bottleCount}</Text>
-            </View>
-          </View>
-          <Divider style={styles.summaryDivider} />
-          <View style={styles.scoreRow}>
-            <ScoreBar
-              score={portfolio.confidenceScore}
-              label="Score de confiance"
-              color={colors.wine[700]}
-              style={{ flex: 1 }}
-            />
-          </View>
-        </Card>
-
-        {/* Features */}
-        <SectionHeader
-          title="Services inclus"
-          subtitle="Outils pour la transmission patrimoniale"
-          style={styles.sectionHeader}
-        />
-
-        {SUCCESSION_FEATURES.map((feature, index) => (
-          <View key={index} style={styles.featureRow}>
-            <View style={styles.featureIconContainer}>
-              <Feather name={feature.icon} size={18} color={colors.wine[700]} />
-            </View>
-            <View style={styles.featureContent}>
-              <Text style={styles.featureTitle}>{feature.title}</Text>
-              <Text style={styles.featureDescription}>{feature.description}</Text>
-            </View>
-          </View>
-        ))}
-
-        {/* Action */}
         {isPremium && (
-          <View style={styles.actionSection}>
+          <View style={styles.action}>
             <Button
-              title="Generer le rapport de succession"
+              title="Générer le rapport"
               variant="wine"
-              size="lg"
               fullWidth
-              icon={<Feather name="file-text" size={18} color={colors.white} />}
+              icon={<Feather name="file-text" size={16} color={colors.paper} />}
             />
-            <Text style={styles.actionNote}>
-              Le rapport sera genere a partir des valorisations en vigueur au {new Date().toLocaleDateString('fr-FR')}.
-            </Text>
+            <Text style={[text.label, styles.centered]}>Valorisations au {today}</Text>
           </View>
         )}
 
-        {/* Contact */}
-        <Card variant="outlined" style={styles.contactCard}>
-          <View style={styles.contactRow}>
-            <Feather name="phone" size={18} color={colors.text.tertiary} />
-            <View style={styles.contactContent}>
-              <Text style={styles.contactTitle}>{"Besoin d'accompagnement ?"}</Text>
-              <Text style={styles.contactDescription}>
-                Notre equipe de conseillers patrimoniaux est a votre disposition pour vous accompagner dans vos demarches de succession.
+        <View style={styles.block}>
+          <SectionHeader title="Inclus" />
+          {SUCCESSION_FEATURES.map((feature, index) => (
+            <View key={feature.title} style={[styles.featureRow, index > 0 && styles.rowBorder]}>
+              <Feather name={feature.icon} size={16} color={colors.wine} />
+              <Text style={styles.featureTitle} numberOfLines={1}>
+                {feature.title}
               </Text>
+              <Text style={text.label}>{feature.detail}</Text>
             </View>
-          </View>
-          <TouchableOpacity style={styles.contactButton} activeOpacity={0.7}>
-            <Text style={styles.contactButtonText}>Prendre rendez-vous</Text>
-            <Feather name="arrow-right" size={14} color={colors.wine[700]} />
-          </TouchableOpacity>
-        </Card>
+          ))}
+        </View>
+
+        <View style={styles.block}>
+          <SectionHeader title="Être accompagné" />
+          <NavRow first icon="phone" label="Prendre rendez-vous" />
+        </View>
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 export default SuccessionScreen;
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.surface.secondary,
-  },
   content: {
-    paddingBottom: spacing.xxxl,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.huge,
   },
   header: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.base,
-    paddingBottom: spacing.md,
+    paddingHorizontal: 0,
   },
-  title: {
-    fontFamily: typography.families.heading,
-    fontSize: typography.sizes.h1,
-    color: colors.text.primary,
-  },
-  subtitle: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.bodySm,
-    color: colors.text.tertiary,
-    marginTop: spacing.xxs,
-  },
-  upgradeCard: {
-    marginHorizontal: spacing.lg,
-    marginBottom: spacing.base,
-  },
-  upgradeIconRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  upgradeIconContainer: {
-    width: 36,
-    height: 36,
+
+  panel: {
+    backgroundColor: colors.oxblood,
     borderRadius: radius.md,
-    backgroundColor: colors.gold[100],
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  upgradeTitle: {
-    fontFamily: typography.families.heading,
-    fontSize: typography.sizes.h3,
-    color: colors.text.primary,
-    marginBottom: spacing.xs,
-  },
-  upgradeDescription: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.bodySm,
-    color: colors.text.secondary,
-    lineHeight: typography.sizes.bodySm * typography.lineHeights.relaxed,
-    marginBottom: spacing.md,
-  },
-  upgradeButton: {
+    padding: spacing.lg,
     marginTop: spacing.xs,
   },
-  summaryCard: {
-    marginHorizontal: spacing.lg,
-    marginBottom: spacing.base,
-  },
-  summaryRow: {
+  panelTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
   },
-  summaryLabel: {
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.caption,
-    color: colors.text.tertiary,
-    textTransform: 'uppercase',
-    letterSpacing: typography.letterSpacing.wider,
-    marginBottom: spacing.xs,
+  gold: {
+    color: colors.gold,
   },
-  summaryValue: {
-    fontFamily: typography.families.display,
-    fontSize: typography.sizes.h1,
-    color: colors.text.primary,
+  muted: {
+    color: colors.onDarkMuted,
   },
-  summaryRight: {
-    alignItems: 'flex-end',
-  },
-  summaryCount: {
-    fontFamily: typography.families.display,
-    fontSize: typography.sizes.h2,
-    color: colors.wine[700],
-  },
-  summaryDivider: {
-    marginVertical: spacing.md,
-  },
-  scoreRow: {
-    flexDirection: 'row',
-  },
-  sectionHeader: {
-    paddingHorizontal: spacing.lg,
+  panelFigure: {
+    color: colors.onDark,
     marginTop: spacing.sm,
-    marginBottom: spacing.md,
+  },
+  panelFigures: {
+    marginTop: spacing.lg,
+    paddingTop: spacing.base,
+    borderTopWidth: 1,
+    borderTopColor: colors.lineDark,
+  },
+  panelScore: {
+    marginTop: spacing.lg,
+  },
+
+  upgrade: {
+    marginTop: spacing.lg,
+    padding: spacing.base,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: radius.md,
+    backgroundColor: colors.paperHi,
+    gap: spacing.base,
+  },
+  upgradeHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  action: {
+    marginTop: spacing.lg,
+    gap: spacing.md,
+  },
+  centered: {
+    textAlign: 'center',
+  },
+
+  block: {
+    marginTop: spacing.xxl,
+  },
+  rowBorder: {
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
   },
   featureRow: {
     flexDirection: 'row',
-    paddingHorizontal: spacing.lg,
-    marginBottom: spacing.base,
-    gap: spacing.md,
-  },
-  featureIconContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.md,
-    backgroundColor: colors.wine[50],
     alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: spacing.xxs,
-  },
-  featureContent: {
-    flex: 1,
-    gap: spacing.xxs,
+    gap: spacing.md,
+    minHeight: 52,
   },
   featureTitle: {
-    fontFamily: typography.families.heading,
-    fontSize: typography.sizes.body,
-    color: colors.text.primary,
-  },
-  featureDescription: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.bodySm,
-    color: colors.text.tertiary,
-    lineHeight: typography.sizes.bodySm * typography.lineHeights.relaxed,
-  },
-  actionSection: {
-    paddingHorizontal: spacing.lg,
-    marginTop: spacing.md,
-    marginBottom: spacing.lg,
-    gap: spacing.sm,
-  },
-  actionNote: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.caption,
-    color: colors.text.tertiary,
-    textAlign: 'center',
-  },
-  contactCard: {
-    marginHorizontal: spacing.lg,
-    gap: spacing.md,
-  },
-  contactRow: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
-  contactContent: {
+    ...text.body,
     flex: 1,
-    gap: spacing.xxs,
-  },
-  contactTitle: {
-    fontFamily: typography.families.heading,
-    fontSize: typography.sizes.body,
-    color: colors.text.primary,
-  },
-  contactDescription: {
-    fontFamily: typography.families.body,
-    fontSize: typography.sizes.bodySm,
-    color: colors.text.tertiary,
-    lineHeight: typography.sizes.bodySm * typography.lineHeights.relaxed,
-  },
-  contactButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  contactButtonText: {
-    fontFamily: typography.families.bodyMedium,
-    fontSize: typography.sizes.bodySm,
-    color: colors.wine[700],
+    fontSize: 15,
   },
 });
