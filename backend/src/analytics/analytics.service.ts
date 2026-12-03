@@ -27,20 +27,25 @@ export interface PositionAnalytics {
   basis: MarketValuationBasis;
   /** Score de confiance basé données (#70). */
   confidenceScore: number;
-  /** Rapprochement à confirmer (ou infirmé) par le membre : aucune cote attribuée (#254). */
+  /**
+   * Rapprochement à confirmer par le membre (`a-confirmer`) : aucune cote
+   * attribuée (#254). Un rapprochement infirmé n'attend plus de décision : la
+   * bouteille est sans cote, comptée avec les données insuffisantes.
+   */
   matchToConfirm: boolean;
 }
 
 export interface PortfolioCoverage {
   /** Bouteilles (quantités) disposant d'une cote issue de ventes comparables. */
   bottlesWithMarketValue: number;
-  /** Bouteilles sans cote : données insuffisantes (ou valorisation suspendue). */
+  /** Bouteilles sans cote : données insuffisantes (ou valorisation suspendue, ou rapprochement infirmé par le membre). */
   bottlesWithoutMarketValue: number;
   referencesWithMarketValue: number;
   referencesWithoutMarketValue: number;
   /**
-   * Bouteilles dont le rapprochement avec le référentiel est à confirmer (ou
-   * a été infirmé) : comptées à part, hors valeur de marché (#254).
+   * Bouteilles dont le rapprochement avec le référentiel est à confirmer :
+   * comptées à part, hors valeur de marché (#254). Un rapprochement infirmé
+   * n'est plus « à confirmer » : la bouteille compte parmi les sans cote.
    */
   bottlesToConfirm: number;
   referencesToConfirm: number;
@@ -136,7 +141,7 @@ export class AnalyticsService {
 
     const positions: PositionAnalytics[] = [];
     for (const bottle of bottles) {
-      const { valuation, attributable } = await assessBottle(this.marketValuation, this.sources, bottle);
+      const { valuation, attributable, matchStatus } = await assessBottle(this.marketValuation, this.sources, bottle);
       // Rapprochement à confirmer ou infirmé : ni cote, ni comparables, ni contrôle face à la cote d'un autre vin.
       const authenticity = checkAuthenticity(bottle, attributable ? valuation.estimatedMid : null);
       const suspect = authenticity.verdict === 'suspect';
@@ -167,7 +172,8 @@ export class AnalyticsService {
         latentGainPct: comparable ? round1(((marketValueEur - caveValueEur) / caveValueEur) * 100) : null,
         basis: attributable ? valuation.basis : 'donnees-insuffisantes',
         confidenceScore: suspect ? Math.min(confidence.score, 30) : confidence.score,
-        matchToConfirm: !attributable,
+        // Seul « à confirmer » attend le membre ; « infirmé » (#254) reste sans cote, sans être compté à confirmer.
+        matchToConfirm: matchStatus === 'a-confirmer',
       });
     }
 

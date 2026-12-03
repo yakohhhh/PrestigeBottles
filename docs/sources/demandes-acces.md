@@ -251,7 +251,7 @@ fiches (`backend/src/market-data/legalite/fiches.data.ts`).
 | --- | --- | --- |
 | Setdart | aviso legal | `à demander` : accord écrit avant tout usage |
 | iDealwine | CGU ES, version du 2026-11-16 | `refusé` sauf accord écrit (XVI bis.8) |
-| Catawiki | **non lu** : les conditions sont un fichier à télécharger depuis la [page d'aide](https://www.catawiki.com/es/help/terms/general-terms-of-use) | `à demander` : lecture par une personne |
+| Catawiki | **non lu** : les conditions sont un fichier à télécharger depuis la [page d'aide](https://www.catawiki.com/es/help/terms/general-terms-of-use) (URL de la fiche `catawiki`) | `à demander` : lecture par une personne |
 | Lavinia | aviso legal du 2023-12-31 et conditions du réseau Awin AG, série 2026 ; **conditions du programme non lues** (compte requis) | `refusé` sauf accord écrit (extraction et usage commercial interdits) ; être affilié ne suffit pas |
 | Decántalo | conditions d'utilisation et conditions du réseau Daisycon, version 15 ; **conditions de la campagne 18645 non lues** (compte requis) | `refusé` sauf accord écrit (usage personnel seulement) ; être affilié ne suffit pas |
 | Vinissimus | conditions, version 3.0 du 2026-09-22 | `refusé` sauf accord écrit (usage commercial interdit) |

@@ -755,14 +755,14 @@ export interface PositionAnalytics {
   latentGainPct: number | null;
   basis: MarketValuationBasis;
   confidenceScore: number;
-  /** Rapprochement à confirmer (ou infirmé) : aucune cote attribuée (#254). */
+  /** Rapprochement à confirmer : aucune cote attribuée (#254). Infirmé : sans cote, pas « à confirmer ». */
   matchToConfirm: boolean;
 }
 
 export interface PortfolioCoverage {
   /** Bouteilles (quantités) cotées sur des ventes comparables. */
   bottlesWithMarketValue: number;
-  /** Bouteilles sans cote : données insuffisantes. */
+  /** Bouteilles sans cote : données insuffisantes (ou valorisation suspendue, ou rapprochement infirmé). */
   bottlesWithoutMarketValue: number;
   referencesWithMarketValue: number;
   referencesWithoutMarketValue: number;

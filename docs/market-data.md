@@ -623,7 +623,9 @@ de marché, plus-value, top 5, rapport et seuil expert) qu'après « C'est bien 
 vin » sur sa fiche (`PUT /api/insights/bottles/:id/market-match`). La décision
 (`confirmer` / `infirmer`) est enregistrée dans `cellar_bottles.scan_decision`
 et `scan_wine_id` (identifiant du vin rapproché) ; les bouteilles à confirmer
-sont comptées à part (`coverage.bottlesToConfirm`). Règle unique :
+sont comptées à part (`coverage.bottlesToConfirm`). Une bouteille au
+rapprochement infirmé n'attend plus de décision : sans cote, elle compte parmi
+les bouteilles sans cote (`coverage.bottlesWithoutMarketValue`). Règle unique :
 `backend/src/market/match-status.ts`.
 
 La valorisation des caves (`MarketValuationService`) lit les mêmes ventes via
