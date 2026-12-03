@@ -549,7 +549,32 @@ Vega Sicilia, Pingus, Alión, Priorat, Rioja, Toro…), les autres régions ensu
    statut, ms : ni paramètre d'URL ni donnée personnelle). Le rapprochement au
    référentiel est **exact** (nom ou alias normalisé, `commun.mjs`) : un
    collecteur refuse plutôt que de deviner (pas de prix sans « vendu »
-   explicite, pas de ligne sans page publique lue). Sortie : `<id>-<n>.json`
+   explicite, pas de ligne sans page publique lue). Une clé du référentiel
+   qui ouvre un libellé plus long n'est retenue que si chaque mot en plus est
+   expliqué par ce vin (`motsExpliques` : mots génériques et mots vides,
+   sigles d'appellation « AC », « DO », « DOCa », producteur, appellation
+   — « St. » pour « Saint » —, classement, millésime, sa couleur, sa mention de
+   vieillissement) ; un qualificatif d'un autre vin (`QUALIFICATIFS` : blanc,
+   rosé, riserva, « Reserva Especial », « Gran Reserva » d'un vin sans cette
+   mention au référentiel, second vin…) ou un nom de cuvée inconnu fait
+   refuser le rapprochement. La veille du 2026-12-01 (PR #291) avait ainsi
+   rattaché 25 prix de Vinmonopolet au mauvais vin (« Ch. Latour à Pomerol »
+   → Château Latour, « Haut-Brion Blanc » et « Le Clarence » → Haut-Brion,
+   « Brunello di Montalcino Riserva » → le Brunello, « La Grande Dame Rosé »,
+   « Clos de l'Obac Miserere », « Hacienda Monasterio Reserva Especial »…) ;
+   ces cas réels sont des tests (`vinmonopolet.node-test.mjs`). Un produit
+   ainsi refusé va dans `<id>/hors-referentiel.json` avec
+   `rapprochement_refuse` (vin le plus proche et mots en plus), même hors
+   d'Espagne (Vinmonopolet, Munich Wine Company) : jamais vers un autre vin.
+   Munich Wine Company publie chaque lot en deux champs (producteur, vin) :
+   un lot rapproché sur son seul producteur n'est retenu que si ce vin
+   explique aussi chaque mot du champ « vin » (`rapprocherLot` :
+   « Ch. Haut-Brion » + « Blanc », « Ch. Mouton Rothschild » + « Aile
+   d'Argent », « Pingus » + « PSI » sont refusés ; « Ch. Lafite Rothschild »
+   + « Pauillac 1er Cru Classe » est retenu).
+   Un libellé courant qui désigne bien un vin (« Unico Gran Reserva » de Munich
+   Wine Company, « Penfolds Grange Bin 95 ») devient un alias du référentiel
+   après relecture. Sortie : `<id>-<n>.json`
    (400 lignes au plus par fichier, format de collecte), `<id>/README.md`,
    `<id>/hors-referentiel.json` (vins vus mais absents du référentiel, sans
    citation), `collecte.json` (résumé par source : lignes, hors référentiel,
@@ -559,7 +584,20 @@ Vega Sicilia, Pingus, Alión, Priorat, Rioja, Toro…), les autres régions ensu
    et les fiches de légalité, écarte les doublons du jeu existant (au plus
    12 lots par vente ; dans ce plafond, les vins espagnols du référentiel
    passent devant les autres : « Espagne d'abord ») et écrit, dans
-   `donnees/collectes/AAAA-MM/` (versionné) :
+   `donnees/collectes/AAAA-MM/` (versionné), les artefacts ci-dessous.
+   Doublons de monopole : un prix dont la fiche (lieu + numéro d'article,
+   `retailSheetKey`, même clé que `base-fiscale.spec.ts`) est déjà dans le jeu
+   n'est jamais une nouvelle ligne, quels que soient son `lot_number` (vide
+   dans les relevés d'avant la veille) et la forme de son URL : motif « déjà
+   dans le jeu » au même prix, « fiche de monopole déjà dans le jeu » si le prix
+   a changé (la ligne existante reste telle quelle ; 24 doublons dans la veille
+   du 2026-12-01). Taux de frais à valider : une ligne marquée `a_valider` par
+   son collecteur, ou dont la note dit `buyer_premium_basis: maximum_publie`
+   (Auctionet : taux maximal de la plateforme, pas celui de la maison), est
+   écartée avec le motif « taux de frais à valider » : la fiche de légalité
+   exige de valider ce taux avant d'intégrer ces lignes, et le pipeline
+   l'appliquerait au prix marteau comme un taux exact, sans le frais fixe de
+   8 € par lot. Le collecteur retire le drapeau quand le taux est validé.
    - `rapport.json` : volumes (lues, ajoutées, existantes, retirées pour
      légalité), ventes conclues et prix de détail **comptés à part**, motifs
      de rejet, `compteurs` (lignes lues et ajoutées vendues en Espagne `ES`
@@ -567,7 +605,12 @@ Vega Sicilia, Pingus, Alión, Priorat, Rioja, Toro…), les autres régions ensu
      couverture espagnole (cuvées et couples à 3 ventes
      distinctes sur 36 mois), état de la vérification ;
    - `rejets.json` : chaque ligne écartée ou retirée, avec son motif ;
-   - `echantillon.json` : 20 lignes tirées (graine fixe), sans citation ;
+   - `echantillon.json` : 20 lignes environ, tirées par source (hôte de la
+     page) et par nature avec une graine fixe, sans citation : le même
+     ensemble de lignes donne le même tirage, lu dans les fichiers bruts de la
+     collecte ou dans `collecte/retenues.json` (#291 : tiré par fichier, le
+     rejeu ne retrouvait que 9 des 23 lignes publiées et s'arrêtait en code 3
+     après une vérification parfaite) ;
    - `verification.json` : gabarit « à signer » (jamais remplacé une fois
      signé ; les verdicts, le vérificateur et la date d'un gabarit précédent
      sont repris). Un passage qui remplacerait une vérification signée par un
@@ -579,7 +622,12 @@ Vega Sicilia, Pingus, Alión, Priorat, Rioja, Toro…), les autres régions ensu
    - `durees.json` : durée de chaque étape de l'outil et, à compléter à la
      main, les minutes de vérification.
 3. **Artefacts versionnés** (`veille.mjs publier`) : `collecte.json`, par
-   source `README.md`, `hors-referentiel.json` et `requests.log`, et les
+   source `README.md`, `hors-referentiel.json` et `requests.log` (ignoré par
+   `.gitignore`, `*.log` : le workflow l'ajoute avec `git add -f` après
+   `veille.mjs journaux`, qui vérifie chaque ligne — date, hôte, chemin sans
+   paramètre, statut, ms — et n'y admet rien qui ressemble à un secret ; le
+   client n'envoie ni cookie ni identifiant, robots.txt et cadence restent
+   ainsi vérifiables), et les
    **lignes retenues sans citation** (`collecte/retenues.json`) pour que
    l'écriture rejoue exactement le même tri après la signature (vérifié :
    0 champ différent sur 1 088 lignes). La collecte brute avec `evidence` et
@@ -605,9 +653,19 @@ Vega Sicilia, Pingus, Alión, Priorat, Rioja, Toro…), les autres régions ensu
 6. **Écriture (job `ecrire`, automatique à la poussée d'une
    `verification.json`)** : si elle est signée (lue avec node), le workflow
    rejoue `mettre-a-jour.mjs --collecte donnees/collectes/AAAA-MM/collecte … --ecrire`
-   avec la date du jour pour les fiches de légalité, supprime l'`audit.json`
-   produit, lance `npm test -- faits-publics` et `npm run test:automation`,
-   commit « chore(données): jeu AAAA-MM écrit après vérification signée
+   avec la date du jour pour les fiches de légalité ; les verdicts
+   s'appliquent à l'échantillon publié (`echantillon.json`), jamais à un
+   nouveau tirage (`rapport.json`, `verification` : `tirage`,
+   `tirageIdentique`, `lignesAbsentes`). Il supprime l'`audit.json` produit,
+   régénère les blocs de la doc qui dépendent du jeu (couverture ; fausses
+   alertes et `docs/demo/cotes-retirees-194.md` par
+   `MAJ_RAPPORTS=1 npx vitest run backend/src/market/authenticity-corpus.spec.ts backend/src/market/cote-parity.spec.ts`),
+   lance `npm test -- faits-publics base-fiscale authenticity-corpus cote-parity`
+   et `npm run test:automation`, vérifie le backtest (`docs/demo/backtest-cotes.{md,json}` :
+   s'il ne correspond plus, faute des taux BCE des nouvelles ventes dans
+   l'instantané, le commentaire de la PR demande `npm run backtest:cotes -- --capturer`
+   puis `npm run backtest:cotes` sur la branche avant la fusion), commit
+   « chore(données): jeu AAAA-MM écrit après vérification signée
    (veille) », pousse et commente la PR. Non signée : commentaire
    « vérification non signée : rien d'écrit ». Un échec du tri (code 3 ou
    autre) est commenté et fait échouer le job.
@@ -638,7 +696,27 @@ Garde-fous de `mettre-a-jour.mjs` (#261) :
   2 mars, arrête le script (code 1).
 
 Les prix de monopoles relevés une fois sortent du contexte « prix de détail »
-après 90 jours : la veille mensuelle les relève de nouveau.
+après 90 jours. Une fiche déjà dans le jeu n'y entre pas une seconde fois
+(voir le tri, étape 2) : la veille mensuelle la relit, mais ni son prix ni sa
+date ne sont rafraîchis, et elle sort du contexte 90 jours après son premier
+relevé (les 24 fiches relues le 2026-12-01 datent du 2026-10-19 ou du
+2026-11-01). Remplacer la ligne existante par le relevé le plus récent, une
+ligne par fiche, reste à décider par les responsables des données (#187, #199).
+
+**2026-12, veille du 1er décembre (PR #291)** : relue avant signature, elle
+portait quatre défauts du pipeline, corrigés depuis (échantillon tiré par
+fichier, rapprochement qui avalait les qualificatifs, doublons de fiches de
+monopole, drapeau `a_valider` perdu au tri). Le commit du robot reprenant
+l'arbre de la branche par défaut, la collecte du mois est à **relancer**
+(workflow à la demande, mois `2026-12`) une fois ces corrections fusionnées :
+les lignes déjà publiées sur la branche portent les mauvais rattachements.
+Rejeu simulé hors du dépôt sur les lignes de la PR, collecteurs corrigés :
+27 produits refusés au rapprochement (les 25 mal rattachés, plus « Baron de
+Chirel Reserva » et « Penfolds Grange Bin 95 »), 8 lignes Auctionet hors
+référentiel (titre traduit « VALBUENA 5th YEAR »), 24 doublons de fiches
+écartés, 338 lignes ajoutées (jeu 1 190 → 1 528) ; échantillon de 21 lignes
+identique à la publication et au rejeu ; tests du jeu passés après
+régénération des blocs, backtest à régénérer (taux BCE du 2026-12-01).
 
 **2026-11** : `donnees/collectes/2026-11/` a été régénéré le 2026-11-12 par
 l'outil à partir du relevé du 2026-11-01 (#187 : 7 prix de monopoles, rejoués
@@ -722,6 +800,10 @@ du référentiel ; l'outil reprend le type, la référence et la licence.
   "notes": "Prix du lot 7 500 USD ÷ 6 ; frais inclus selon la page."
 }
 ```
+
+`a_valider` (facultatif, jamais écrit dans le jeu) : posé par un collecteur
+quand un élément du prix reste à valider (Auctionet : taux de frais maximal
+de la plateforme) ; le tri écarte la ligne (« taux de frais à valider »).
 
 `kind` : `enchere_frais_inclus` (la page dit que le prix inclut la commission
 acheteur, ou le montant est un marteau rond majoré du taux publié — à dire

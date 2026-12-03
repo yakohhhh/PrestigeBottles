@@ -49,6 +49,8 @@ const routes = (url) => {
   return undefined;
 };
 const ctx = (http, extra = {}) => ({ depuis: '2023-11-23', jusqu: '2026-11-23', referentiel: REFERENTIEL, http, log: () => {}, ...extra });
+/** Référentiel avec l'alias du titre traduit par la plateforme, tel qu'un relecteur l'ajouterait après validation. */
+const AVEC_ALIAS_VALIDE = REFERENTIEL.map((vin) => (vin.name === 'Vega Sicilia Valbuena 5º' ? { ...vin, aliases: [...vin.aliases, 'Vega Sicilia Valbuena 5th Year'] } : vin));
 
 test('source : fiche autorisée, maisons espagnoles, licence', () => {
   assert.equal(source.id, 'auctionet');
@@ -60,7 +62,7 @@ test('source : fiche autorisée, maisons espagnoles, licence', () => {
 
 test('collecte : archive par maison, page d’objet « sold » en EUR, taux maximal publié signalé (a_valider)', async () => {
   const http = fauxHttp(routes);
-  const r = await collecter(ctx(http));
+  const r = await collecter(ctx(http, { referentiel: AVEC_ALIAS_VALIDE }));
   assert.equal(http.appels[0], URL_FRAIS, 'la page des frais est relue à chaque passage');
   assert.equal(http.appels[1], urlListe(491, 1));
   assert.ok(!http.appels.some((u) => /5568097/.test(u)), 'objet en DKK : montant converti par la plateforme, page non lue');
@@ -104,6 +106,16 @@ test('collecte : archive par maison, page d’objet « sold » en EUR, taux maxi
   assert.ok(r.notes.some((n) => /taux maximal publié/.test(n)));
   assert.match(r.notes.at(-1), /"devise convertie par la plateforme \(DKK\)":1/);
   assert.match(r.notes.at(-1), /"hors fenêtre":1/);
+});
+
+test('titre traduit « VALBUENA 5th YEAR » : sans alias validé, jamais rattaché à Valbuena 5º (« 3rd YEAR » serait un autre vin)', async () => {
+  const r = await collecter(ctx(fauxHttp(routes)));
+  assert.equal(r.lignes.length, 0);
+  assert.deepEqual(r.horsReferentiel.map((h) => h.lot_number).sort(), ['4142007', '4142009', '4144511']);
+  const valbuena = r.horsReferentiel.find((h) => h.lot_number === '4144511');
+  assert.equal(valbuena.wine_name, 'VEGA-SICILIA VALBUENA 5th YEAR. 1977 vintage wine bottle.');
+  assert.equal(valbuena.producer, '');
+  assert.equal(valbuena.a_valider, true);
 });
 
 test('objet non vendu : pas de prix', async () => {

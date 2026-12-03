@@ -152,6 +152,15 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           test ! -e "${DOSSIER}/collecte/audit.json"
           git add -- "${DOSSIER}"
+          # Journaux des requêtes (robots.txt, cadence) : ignorés par .gitignore (*.log), ajoutés un à un
+          # après contrôle du format du client (date, hôte, chemin sans paramètre, statut, ms ; aucun secret).
+          if journaux="$(node scripts/faits-publics/veille.mjs journaux "${DOSSIER}")"; then
+            printf '%s\n' "${journaux}" | while IFS= read -r journal; do
+              if [ -n "${journal}" ]; then git add -f -- "${journal}"; fi
+            done
+          else
+            echo "::warning::requests.log non publiés (format inattendu) : journaux laissés hors du commit."
+          fi
           if git diff --cached --quiet "${PARENT}" -- "${DOSSIER}"; then
             echo "::notice::Aucun changement dans ${DOSSIER} par rapport à ${BRANCHE} : rien n'est poussé."
             exit 0
@@ -260,11 +269,27 @@ jobs:
             exit "${code}"
           fi
           cat "${RUNNER_TEMP}/ecriture.json"
+      - name: Blocs générés de la doc après écriture (fausses alertes, cotes retirées), puis vérifiés
+        if: steps.etat.outputs.statut == 'signé'
+        env:
+          MAJ_RAPPORTS: '1'
+        run: npx vitest run backend/src/market/authenticity-corpus.spec.ts backend/src/market/cote-parity.spec.ts
       - name: Tests du jeu et des automatisations
         if: steps.etat.outputs.statut == 'signé'
         run: |
-          npm test -- faits-publics
+          npm test -- faits-publics base-fiscale authenticity-corpus cote-parity
           npm run test:automation
+      - name: Backtest des cotes (rapport versionné ; taux BCE des nouvelles ventes à capturer à la main)
+        if: steps.etat.outputs.statut == 'signé'
+        id: backtest
+        run: |
+          if npx vitest run backend/src/market/backtest.spec.ts > "${RUNNER_TEMP}/backtest.log" 2>&1; then
+            echo "message=Backtest des cotes à jour." >> "${GITHUB_OUTPUT}"
+          else
+            tail -n 30 "${RUNNER_TEMP}/backtest.log"
+            echo "::warning::docs/demo/backtest-cotes.{md,json} ne correspond plus au jeu écrit (taux BCE des nouvelles ventes absents de l'instantané ?)."
+            echo "message=Backtest des cotes à régénérer sur cette branche avant fusion : npm run backtest:cotes -- --capturer, puis npm run backtest:cotes, et versionner docs/demo." >> "${GITHUB_OUTPUT}"
+          fi
       - name: Jeton de la GitHub App (valable 1 h, créé au dernier moment ; ses poussées déclenchent la CI)
         if: steps.etat.outputs.statut == 'signé' && env.APP_CONFIGUREE == 'true'
         id: app
@@ -286,11 +311,12 @@ jobs:
           DOSSIER: ${{ steps.etat.outputs.dossier }}
           MOIS: ${{ steps.etat.outputs.mois }}
           BRANCHE: ${{ github.ref_name }}
+          BACKTEST: ${{ steps.backtest.outputs.message }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           test ! -e "${DOSSIER}/collecte/audit.json"
-          git add -- backend/src/market-data/faits-publics.data.ts docs/donnees-faits-publics.md "${DOSSIER}"
+          git add -- backend/src/market-data/faits-publics.data.ts docs/donnees-faits-publics.md docs/demo/cotes-retirees-194.md "${DOSSIER}"
           if git diff --cached --quiet; then
             echo "::notice::Le jeu était déjà à jour : rien à pousser."
             resume="Vérification signée : le tri n'a rien changé, le jeu était déjà écrit."
@@ -300,5 +326,5 @@ jobs:
             resume="$(node -p 'const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); "Vérification signée : jeu " + (r.version) + " écrit (" + (r.ajoutees) + " ligne(s) ajoutée(s), " + (r.total) + " au total, " + (r.cotes) + " cote(s), " + (r.retireesLegalite) + " retirée(s) pour légalité ; échantillon " + (r.verification.confirmees) + "/" + (r.verification.echantillon) + " confirmé)."' "${DOSSIER}/rapport.json")"
           fi
           if [ -n "${PR}" ]; then
-            gh pr comment "${PR}" --repo "${GITHUB_REPOSITORY}" --body "${resume} Tests \`faits-publics\` et \`test:automation\` passés. Reste l'approbation d'un responsable des données (CODEOWNERS) puis la fusion."
+            gh pr comment "${PR}" --repo "${GITHUB_REPOSITORY}" --body "${resume} Tests du jeu (\`faits-publics\`, \`base-fiscale\`, \`authenticity-corpus\`, \`cote-parity\`) et \`test:automation\` passés. ${BACKTEST} Reste l'approbation d'un responsable des données (CODEOWNERS) puis la fusion."
           fi

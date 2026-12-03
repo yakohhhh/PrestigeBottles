@@ -17,8 +17,9 @@
  *   node scripts/faits-publics/veille.mjs releve-collecte <collecte.json>       # → date du relevé de la collecte (AAAA-MM-JJ)
  *   node scripts/faits-publics/veille.mjs relecteurs                            # → logins CODEOWNERS de /donnees/ (séparés par des virgules)
  *   node scripts/faits-publics/veille.mjs statut-verification <verification.json>  # → « signé » ou « à signer »
+ *   node scripts/faits-publics/veille.mjs journaux <dossier>                    # → chemins des requests.log publiables (format vérifié), un par ligne
  */
-import { copyFileSync, writeFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { fenetre } from './collecteurs/commun.mjs';
@@ -246,6 +247,37 @@ export function publierCollecte(collecteDir, dossier) {
   return copies.sort();
 }
 
+/**
+ * Ligne du journal du client HTTP (`collecteurs/http.mjs`, `consigner`) :
+ * horodatage ISO, hôte, chemin sans paramètre ni fragment, statut (ou
+ * « erreur »), durée en ms, séparés par des tabulations. Ni en-tête, ni cookie,
+ * ni paramètre d'URL (où vivraient les jetons) : publiable tel quel.
+ */
+const LIGNE_JOURNAL = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z\t[a-z0-9.-]+\t\/[^\s?#@]*\t(\d{3}|erreur)\t\d+(\.\d+)?$/;
+const SECRET = /token|secret|passw|sessionid|cookie|apikey|api_key|signature/i;
+
+/**
+ * Journaux `requests.log` d'un dossier de veille (`<source>/requests.log`),
+ * publiables : chaque ligne a le format du client et ne contient rien qui
+ * ressemble à un secret. Ignorés par `.gitignore` (`*.log`), le workflow les
+ * ajoute un à un (`git add -f`) après ce contrôle, pour que robots.txt et la
+ * cadence soient vérifiables. Une ligne non conforme arrête tout (rien n'est publié).
+ */
+export function journauxPubliables(dossier) {
+  const chemins = [];
+  if (!existsSync(dossier)) return chemins;
+  for (const entree of readdirSync(dossier, { withFileTypes: true }).filter((e) => e.isDirectory()).sort((a, b) => a.name.localeCompare(b.name))) {
+    const chemin = join(dossier, entree.name, 'requests.log');
+    if (!existsSync(chemin)) continue;
+    const lignes = readFileSync(chemin, 'utf8').split('\n').filter(Boolean);
+    lignes.forEach((ligne, i) => {
+      if (!LIGNE_JOURNAL.test(ligne) || SECRET.test(ligne)) throw new Error(`${entree.name}/requests.log, ligne ${i + 1} : format inattendu ou donnée sensible, journal non publié`);
+    });
+    chemins.push(chemin);
+  }
+  return chemins;
+}
+
 async function chargerReferentiel() {
   const emitWarning = process.emitWarning.bind(process);
   process.emitWarning = (warning, ...rest) => {
@@ -278,6 +310,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     },
     relecteurs: async () => relecteursCodeowners(readFileSync(CODEOWNERS, 'utf8')).join(','),
     'statut-verification': async () => (verificationSignee(readJson(rest[0])) ? 'signé' : 'à signer'),
+    journaux: async () => journauxPubliables(rest[0]).join('\n'),
   };
   const run = commandes[command];
   if (!run) {

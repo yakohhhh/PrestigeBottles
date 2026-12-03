@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { PHRASE_APPROBATION, brancheDuMois, compterVeille, corpsPr, dossierDuMois, moisDeBranche, moisDuReleve, publierCollecte, relecteursCodeowners, releveDuMois, titrePr } from './veille.mjs';
+import { PHRASE_APPROBATION, brancheDuMois, compterVeille, corpsPr, dossierDuMois, journauxPubliables, moisDeBranche, moisDuReleve, publierCollecte, relecteursCodeowners, releveDuMois, titrePr } from './veille.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const SCRIPT = join(root, 'scripts/faits-publics/veille.mjs');
@@ -211,6 +211,33 @@ test('publier : lignes retenues sans citation dans collecte/, README, hors réf�
   assert.throws(() => publierCollecte(collecteDir, dossier), /fichier de collecte inattendu/);
   writeFileSync(join(collecteDir, 'collecte.json'), JSON.stringify({ sources: { '../x': { fichiers: [] } } }));
   assert.throws(() => publierCollecte(collecteDir, dossier), /identifiant de source invalide/);
+});
+
+test('journaux requests.log : publiés seulement au format du client (date, hôte, chemin sans paramètre, statut, ms), jamais un secret', () => {
+  const dossier = mkdtempSync(join(tmpdir(), 'veille-journaux-'));
+  for (const id of ['auctionet', 'vinmonopolet', 'bonhams']) mkdirSync(join(dossier, id), { recursive: true });
+  // Lignes réelles du client (`consigner` de collecteurs/http.mjs) : paramètres d'URL retirés.
+  writeFileSync(join(dossier, 'auctionet', 'requests.log'), '2026-12-01T02:31:04.512Z\tauctionet.com\t/robots.txt\t200\t182\n2026-12-01T02:31:06.701Z\tauctionet.com\t/en/search/170-wine-port-spirits\t200\t911\n');
+  writeFileSync(join(dossier, 'vinmonopolet', 'requests.log'), '2026-12-01T02:40:00.000Z\twww.vinmonopolet.no\t/vmpws/v2/vmp/products/search\terreur\t30001\n');
+  assert.deepEqual(journauxPubliables(dossier), [join(dossier, 'auctionet', 'requests.log'), join(dossier, 'vinmonopolet', 'requests.log')]);
+  writeFileSync(join(dossier, 'bonhams', 'requests.log'), '2026-12-01T02:41:00.000Z\tbonhams.com\t/results/?sessionid=abc\t200\t12\n');
+  assert.throws(() => journauxPubliables(dossier), /bonhams\/requests\.log, ligne 1 : format inattendu/);
+  writeFileSync(join(dossier, 'bonhams', 'requests.log'), '2026-12-01T02:41:00.000Z\tbonhams.com\t/api/token/abc\t200\t12\n');
+  assert.throws(() => journauxPubliables(dossier), /donnée sensible/);
+  // Un paramètre d'URL, même anodin, n'est pas le format du client (qui n'écrit que le chemin).
+  writeFileSync(join(dossier, 'bonhams', 'requests.log'), '2026-12-01T02:41:00.000Z\tbonhams.com\t/results/?page=2\t200\t12\n');
+  assert.throws(() => journauxPubliables(dossier), /bonhams\/requests\.log, ligne 1 : format inattendu/);
+  assert.deepEqual(journauxPubliables(join(dossier, 'absent')), []);
+  // Commande du job collecter : code 1 sur un journal non conforme (avertissement, aucun journal publié),
+  // sinon un chemin par ligne, ajouté avec `git add -f` (requests.log est ignoré par .gitignore).
+  const cli = () => spawnSync(process.execPath, [SCRIPT, 'journaux', dossier], { encoding: 'utf8' });
+  assert.equal(cli().status, 1);
+  writeFileSync(join(dossier, 'bonhams', 'requests.log'), '2026-12-01T02:41:00.000Z\tbonhams.com\t/auctions/results/\t403\t12\n');
+  const publies = cli();
+  assert.equal(publies.status, 0, publies.stderr);
+  assert.deepEqual(publies.stdout.trim().split('\n'), ['auctionet', 'bonhams', 'vinmonopolet'].map((id) => join(dossier, id, 'requests.log')));
+  assert.match(workflow, /if journaux="\$\(node scripts\/faits-publics\/veille\.mjs journaux "\$\{DOSSIER\}"\)"; then/);
+  assert.match(workflow, /git add -f -- "\$\{journal\}"/);
 });
 
 test('le workflow collecte le 1er du mois et à la demande, et écrit sur poussée d’une vérification', () => {
