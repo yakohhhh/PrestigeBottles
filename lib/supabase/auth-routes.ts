@@ -72,6 +72,16 @@ export function sameOrigin(request: NextRequest): boolean {
     (!origin || origin === request.nextUrl.origin || origin === `${request.nextUrl.protocol}//${request.headers.get('host')}`);
 }
 
+/** Supprime les cookies de session Supabase (fragments compris) et du mode démo. */
+export function clearAuthCookies(request: NextRequest, response: NextResponse): void {
+  for (const cookie of request.cookies.getAll()) {
+    if (cookie.name === SUPABASE_COOKIE || cookie.name.startsWith(`${SUPABASE_COOKIE}.`) || cookie.name.startsWith(`${SUPABASE_COOKIE}-`)) {
+      response.cookies.set(cookie.name, '', { ...supabaseCookieOptions(), maxAge: 0 });
+    }
+  }
+  response.cookies.delete('pb_session');
+}
+
 export async function supabaseAuthRoute(request: NextRequest, operation: Operation): Promise<NextResponse> {
   if (!sameOrigin(request)) return NextResponse.json({ message: 'Origine non autorisée' }, { status: 403 });
   let finish = (response: NextResponse) => response;
@@ -88,12 +98,7 @@ export async function supabaseAuthRoute(request: NextRequest, operation: Operati
       route.discard();
       const response = NextResponse.json(error ? { ok: true, revoked: false } : { ok: true });
       if (error) console.warn('[auth] Supabase logout failed; local session cleared without revoking the refresh token.');
-      for (const cookie of request.cookies.getAll()) {
-        if (cookie.name === SUPABASE_COOKIE || cookie.name.startsWith(`${SUPABASE_COOKIE}.`) || cookie.name.startsWith(`${SUPABASE_COOKIE}-`)) {
-          response.cookies.set(cookie.name, '', { ...supabaseCookieOptions(), maxAge: 0 });
-        }
-      }
-      response.cookies.delete('pb_session');
+      clearAuthCookies(request, response);
       return finish(response);
     }
     const input = await readJsonBody(request);

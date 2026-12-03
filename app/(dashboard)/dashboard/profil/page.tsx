@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { IconUserCircle } from "@tabler/icons-react";
+import { AccountDataCard } from "@/components/account/account-data-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -164,6 +165,8 @@ export default function ProfilPage() {
             </form>
           </CardContent>
         </Card>
+
+        <AccountDataCard />
       </div>
     </div>
   );

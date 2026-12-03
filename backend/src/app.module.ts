@@ -5,6 +5,7 @@ import { ClientThrottlerGuard } from './common/client-throttler.guard';
 import { OcrModule } from './ocr/ocr.module';
 import { BottlesModule } from './bottles/bottles.module';
 import { HealthModule } from './health/health.module';
+import { AccountModule } from './account/account.module';
 import { AuthModule } from './auth/auth.module';
 import { AdminModule } from './admin/admin.module';
 import { MarketModule } from './market/market.module';
@@ -31,6 +32,7 @@ import { isFeatureEnabled } from './common/features';
     ProductsModule,
     HealthModule,
     AuthModule,
+    AccountModule,
     AdminModule,
     MarketModule,
     MarketDataModule,

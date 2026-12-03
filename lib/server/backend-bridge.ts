@@ -4,6 +4,7 @@ import { limitEmbeddedRequest } from './embedded-rate-limit';
 import { RegisterDto } from '@/backend/src/auth/dto/register.dto';
 import { LoginDto } from '@/backend/src/auth/dto/login.dto';
 import { ChangePasswordDto } from '@/backend/src/auth/dto/change-password.dto';
+import { DeleteAccountDto } from '@/backend/src/account/dto/delete-account.dto';
 /**
  * Pont serveur → backend pour les route handlers Next et les server
  * components : appels HTTP vers le backend NestJS (local ou BACKEND_INTERNAL_URL)
@@ -165,6 +166,23 @@ export async function bridgeChangePassword(
     await validateDto(ChangePasswordDto, { currentPassword, newPassword });
     const backend = await embedded();
     await backend.users.changePassword(user.id, currentPassword, newPassword);
+    return { status: 200, data: { ok: true } };
+  } catch (error) {
+    return mapError(error);
+  }
+}
+
+export async function bridgeDeleteAccount(token: string, password: string, clientIp: string): Promise<BridgeResult> {
+  if (!isEmbeddedBackend()) {
+    return httpRequest('/account/delete', { method: 'POST', body: { password }, token, clientIp });
+  }
+  try {
+    limitEmbeddedRequest(clientIp, 'account/delete');
+    const user = await verifySessionToken(token);
+    if (!user) return { status: 401, data: { statusCode: 401, message: 'Token invalide ou expiré' } };
+    await validateDto(DeleteAccountDto, { password });
+    const backend = await embedded();
+    await backend.account.deleteAccount(user, password);
     return { status: 200, data: { ok: true } };
   } catch (error) {
     return mapError(error);
