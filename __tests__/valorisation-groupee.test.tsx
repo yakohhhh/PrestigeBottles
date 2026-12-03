@@ -123,3 +123,44 @@ describe("page Valorisation — cave de 150 références (#257)", () => {
     expect(calls.length).toBeLessThan(15);
   });
 });
+
+describe("page Valorisation — rapprochements à confirmer et écartés (#254)", () => {
+  it("un rapprochement écarté par le membre est sans cote, jamais « à confirmer »", async () => {
+    const [valide, aConfirmer, ecarte] = bottles.slice(0, 3);
+    const match = { wineId: "vin-x", wineVintageId: "vin-x-2010", wineName: "Vin X", vintage: "2010", method: "trigram", confidence: 0.6 };
+    const retenu = (bottle: Bottle, status: "a-confirmer" | "infirme"): BottleInsight =>
+      ({
+        ...insightOf(bottle),
+        marketMatch: { ...match, status },
+        valuation: { ...insightOf(bottle).valuation, status: "rapprochement-a-confirmer", estimatedLow: null, estimatedMid: null, estimatedHigh: null },
+      }) as unknown as BottleInsight;
+    const cave = [valide, aConfirmer, ecarte];
+    const insights = [insightOf(valide), retenu(aConfirmer, "a-confirmer"), retenu(ecarte, "infirme")];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = new URL(String(input), "http://localhost");
+        const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+        const params = url.searchParams;
+        switch (url.pathname) {
+          case "/backend-api/bottles":
+            return json(page(cave, Number(params.get("page") ?? 1), Number(params.get("pageSize") ?? 20)));
+          case "/backend-api/insights/bottles":
+            return json(page(insights, Number(params.get("page") ?? 1), Number(params.get("pageSize") ?? 50)));
+          case "/backend-api/insights/valuations":
+            return json(Object.fromEntries((params.get("ids") ?? "").split(",").map((id) => [id, []])));
+          default:
+            return new Response(JSON.stringify({ message: "Not found" }), { status: 404 });
+        }
+      }),
+    );
+
+    const { default: ValorisationPage } = await import("@/app/(dashboard)/dashboard/valorisation/page");
+    render(<ValorisationPage />);
+
+    await waitFor(() => expect(screen.getByText(/1 référence valorisée sur 3/)).toBeInTheDocument());
+    expect(screen.getByText(/^1 référence à confirmer \(rapprochement incertain, à valider sur sa fiche\)/)).toBeInTheDocument();
+    expect(screen.getByText(/^1 référence sans cote \(rapprochement écarté sur sa fiche\), exclue du total\./)).toBeInTheDocument();
+    expect(screen.queryByText(/données insuffisantes/)).toBeNull();
+  });
+});

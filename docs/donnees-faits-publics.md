@@ -197,24 +197,30 @@ personnelles, réaffichage, décision, relecteur (et son type) et date de revue.
 Lectures du 2026-11-12 par un agent (texte des pages extrait puis recherché mot
 pour mot ; eAmbrosia et MAPA le 2026-11-23, #196 ; 30 sources de plus le
 2026-11-23 par l'agent de collecte, #264, voir « Sources évaluées le
-2026-11-23 ») ; **relecture humaine à faire** et décisions **à valider par un
-juriste**.
+2026-11-23 »). **Relecture humaine le 2026-11-27** (#263) : les 15 fiches
+alors `autorisé` ont été relues sur leurs pages sources (conditions,
+robots.txt, réserve TDM) par Paul Bast (`typeRelecteur: 'humain'`, `cgu.lu`
+et `revue` à cette date) ; Baghera/wines est passée `exclu` à cette
+occasion. Les autres fiches (`à demander`, `refusé`, `exclu`) restent relues
+par un agent seul (#69). Toutes les décisions restent **à valider par un
+juriste** (#207).
 
 **Fiches provisoires** (revue de #225). Une fiche relue par un agent seul
-(`typeRelecteur: 'agent'` : toutes les fiches au 2026-11-23) ne vaut pas
-12 mois : elle est **provisoire** et ne vaut que jusqu'au **2026-12-31**
-inclus (`FIN_PROVISOIRE`, `finDeValiditeFiche` dans `legalite.ts`).
-`verifierSource` la refuse ensuite (« fiche … provisoire (relue par un agent
-seul) ») dans l'outil (`mettre-a-jour.mjs`) comme à chaque synchronisation :
-le connecteur `faits-publics` contrôle chaque ligne à la date du jour, refuse
-celles dont la fiche n'est plus valide (`source_sans_fiche_valide`) et les
-retire du jeu déclaré, ce qui exclut leurs observations en base (« Lignes
-retirées du jeu »). Sans relecture humaine d'ici là, **toutes** les lignes
-sortent des cotes le 2027-01-01. Une fiche ne vaut 12 mois qu'une fois relue
-par une personne nommée dans `relecteur` (`typeRelecteur: 'humain'`, refusé par
-`problemesFiche` si le relecteur est un agent ou « à faire »), idéalement avec
-l'avis d'un juriste : relecture assignée dans #69 (registre des sources) et
-#207 (validation par un juriste).
+(`typeRelecteur: 'agent'`) ne vaut pas 12 mois : elle est **provisoire** et
+ne vaut que jusqu'au **2026-12-31** inclus (`FIN_PROVISOIRE`,
+`finDeValiditeFiche` dans `legalite.ts`). `verifierSource` la refuse ensuite
+(« fiche … provisoire (relue par un agent seul) ») dans l'outil
+(`mettre-a-jour.mjs`) comme à chaque synchronisation : le connecteur
+`faits-publics` contrôle chaque ligne à la date du jour, refuse celles dont la
+fiche n'est plus valide (`source_sans_fiche_valide`) et les retire du jeu
+déclaré, ce qui exclut leurs observations en base (« Lignes retirées du
+jeu »). Une fiche ne vaut 12 mois qu'une fois relue par une personne nommée
+dans `relecteur` (`typeRelecteur: 'humain'`, refusé par `problemesFiche` si le
+relecteur est un agent ou « à faire »), idéalement avec l'avis d'un juriste
+(#207). Depuis la relecture du 2026-11-27, **aucune fiche `autorisé` n'est
+provisoire** : elles valent jusqu'au 2027-11-26 inclus, et les lignes du jeu
+restent dans les cotes après le 2026-12-31. La règle vaut pour toute
+nouvelle fiche `autorisé` relue par un agent seul.
 
 Règle de décision (`legalite.ts`) : `autorisé` si les conditions ont été lues
 (ou leur absence constatée) sans clause interdisant la collecte automatisée,
@@ -261,13 +267,19 @@ cuvée espagnole n'en avait 3, avant comme après les retraits.
 ### Sources espagnoles
 
 Aucune source espagnole de ventes conclues n'est à la fois ouverte,
-autorisée et active : Subarna (`autorisé` le 2026-11-23) n'avait aucun lot de
-vin, et les résultats de Balclis passent par la plateforme Auctionet
-(`autorisé`, tableau suivant). Les demandes d'accès sont suivies dans #195
-(et #264 pour la collecte du 2026-11-23). Les douze dernières lignes du
-tableau viennent de cette collecte (lecture par l'agent de collecte,
-clauses de 15 mots au plus) ; les brouillons d'e-mail de Balclis, Subastas
-Segre et Todocoleccion sont dans [`sources/demandes-acces.md`](sources/demandes-acces.md).
+autorisée et active : Subarna (`autorisé` le 2026-11-23, relue le 2026-11-27)
+n'avait aucun lot de vin, et les résultats de Balclis passent par la
+plateforme Auctionet (`autorisé`, tableau suivant). Les demandes d'accès sont
+suivies dans #195 (et #264 pour la collecte du 2026-11-23). Le 2026-11-30,
+Paul Bast a envoyé par mail les demandes d'iDealwine (modèle 2), de Setdart
+(modèle 10), de Lavinia (modèle 11), de Decántalo (modèle 12) et de
+Vinissimus (modèle 13), et celle de Wine-Searcher (modèle 3) par formulaire :
+réponses attendues, relance le 2026-12-15 si besoin (registre de
+[`sources/demandes-acces.md`](sources/demandes-acces.md)). Les douze
+dernières lignes du tableau viennent de la collecte du 2026-11-23 (lecture
+par l'agent de collecte, clauses de 15 mots au plus) ; les brouillons
+d'e-mail de Balclis, Subastas Segre et Todocoleccion (modèles 4 à 6) sont
+dans le même fichier, pas encore envoyés.
 
 | Source | Ce qu'elle publie | Décision | Prochaine étape |
 | --- | --- | --- | --- |
@@ -282,9 +294,9 @@ Segre et Todocoleccion sont dans [`sources/demandes-acces.md`](sources/demandes-
 | Bodeboca | non vérifié | `à demander` : 403 | lecture dans un navigateur |
 | Uvinum | plus une source de vin | `exclu` | aucune |
 | INE | statistiques | `autorisé` : CC BY 4.0, source citée | contexte de marché seulement |
-| eAmbrosia (UE) | registre des AOP / IGP | `autorisé` : pas d'avis propre, son lien « Legal notice » mène à l'avis de la Commission (CC BY 4.0 ; décisions 2011/833/UE et C(2019) 1655, usage commercial compris), source citée | référentiel des DO (#196), relecture humaine (#69, #207) |
-| MAPA (Espagne) | liste des DOP / IGP de vins | `autorisé` : aviso legal, utilisation sans autorisation expresse en citant la source (Ley 37/2007, fins commerciales comprises) | terme traditionnel et communauté du référentiel des DO (#196), relecture humaine (#69, #207) |
-| Subarna (Barcelone) | enchères d'art et d'objets (états « vendido » avec prix), aucun lot de vin le 2026-11-23 | `autorisé` : conditions de vente sans clause sur l'usage du site (« más el 21% I.V.A. sobre la comisión de la sala »), robots.txt vide, pas de réserve TDM ; périmètre `faits-publics`, 0 ligne | surveiller l'apparition de ventes de vin ; relecture humaine (#69, #207) |
+| eAmbrosia (UE) | registre des AOP / IGP | `autorisé` : pas d'avis propre, son lien « Legal notice » mène à l'avis de la Commission (CC BY 4.0 ; décisions 2011/833/UE et C(2019) 1655, usage commercial compris), source citée | référentiel des DO (#196) ; relue le 2026-11-27 (#263), avis du juriste (#207) |
+| MAPA (Espagne) | liste des DOP / IGP de vins | `autorisé` : aviso legal, utilisation sans autorisation expresse en citant la source (Ley 37/2007, fins commerciales comprises) | terme traditionnel et communauté du référentiel des DO (#196) ; relue le 2026-11-27 (#263), avis du juriste (#207) |
+| Subarna (Barcelone) | enchères d'art et d'objets (états « vendido » avec prix), aucun lot de vin le 2026-11-23 | `autorisé` : conditions de vente sans clause sur l'usage du site (« más el 21% I.V.A. sobre la comisión de la sala »), robots.txt vide, pas de réserve TDM ; périmètre `faits-publics`, 0 ligne | surveiller l'apparition de ventes de vin ; relue le 2026-11-27 (#263), avis du juriste (#207) |
 | Balclis (Barcelone) | enchères ; résultats publiés sur Auctionet, pas sur le site propre | `à demander` : « uso, explotación, distribución y comercialización, requiere en todo caso de la autorización escrita previa » (aviso legal, même modèle que Setdart) | lire les résultats sur Auctionet ; autorisation écrite pour le site propre (#195, #264 ; brouillon) |
 | Subastas Segre (Madrid) | enchères d'art et bijoux (« Lotes vendidos »), aucun vin constaté | `à demander` : « queda prohibida la reproducción, retransmisión, copia, cesión o redifusión […] sin autorización previa » | vérifier qu'une vente de vin existe, puis autorisation écrite (#195, #264 ; brouillon) |
 | Todocoleccion | place de marché de collection, lots vendus avec prix ; vendeurs particuliers | `à demander` : « comunicación pública o transformación de la Plataforma […] sin nuestro expreso consentimiento por escrito » ; recherche interdite aux robots | accès aux ventes conclues de la catégorie vins (#195, #264 ; brouillon) |
@@ -307,11 +319,16 @@ Trente sites lus le 2026-11-23 par l'agent de collecte (#264 ; conditions,
 robots.txt et `tdmrep.json`, au plus une requête toutes les 2 s, User-Agent
 explicite), transcrits dans le groupe `SOURCES_COLLECTE_2026_11_23` de
 `fiches.data.ts` (les douze espagnols dans `SOURCES_ESPAGNOLES`, tableau
-ci-dessus). Fiches provisoires (agent seul, valables jusqu'au 2026-12-31),
-décisions à valider par un juriste. Quatre sources sont `autorisé` ; leurs
-lignes relevées (875 + 64 + 35, relevé du 2026-11-23) **ne sont pas encore
-dans le jeu** : elles y entreront par `mettre-a-jour.mjs` après contrôle
-manuel (5 lignes par vente) et validation du taux de frais d'Auctionet.
+ci-dessus). Fiches relues par un agent seul, sauf les quatre `autorisé` de
+cette lecture (Baghera/wines, Munich Wine Company, Auctionet, Subarna),
+relues par une personne le 2026-11-27 (#263) ; décisions à valider par un
+juriste. Baghera/wines est passée `exclu` à cette relecture (5 lignes fausses
+sur 7 à la vérification de la collecte) ; restent `autorisé` Munich Wine
+Company, Auctionet et Subarna (aucun lot de vin). Des lignes relevées le
+2026-11-23 (875 + 64 + 35), 12 de Munich Wine Company sont dans le jeu depuis
+l'écriture du 2026-11-24 (plafond de 12 lots par vente) ; celles de
+Baghera/wines ont été retirées, et les 35 d'Auctionet attendent la
+validation de son taux de frais.
 Brouillons d'e-mail des `à demander` les plus utiles (Dorotheum, Artcurial,
 Alko, et les trois espagnols) dans [`sources/demandes-acces.md`](sources/demandes-acces.md),
 pas encore envoyés au 2026-12-01 ; six autres demandes (iDealwine,
@@ -320,9 +337,9 @@ Wine-Searcher, Setdart, Lavinia, Decántalo, Vinissimus) sont parties le
 
 | Source | Ce qu'elle publie | Décision | Clause clé (langue d'origine) | Prochaine étape |
 | --- | --- | --- | --- | --- |
-| Baghera/wines (Genève) : bagherawines.com, bagherawines.auction | PDF publics « sale results » des ventes en salle (CHF frais inclus, marteau × 1,22) + xlsx du catalogue ; 875 lignes, 179 pages | `autorisé` | « Terms of use » sans clause de reproduction ni d'extraction (identification de l'éditeur seulement) ; robots.txt vide ; pas de réserve TDM | vérifier 5 lignes par vente, relecture humaine (#69, #207) |
-| Munich Wine Company : munichwinecompany.com, cms.munichwinecompany.eu | liste des lots de la dernière vente en ligne (prix marteau, frais 15 % + 5 €/lot, TVA 19 % sur les frais) ; 64 lignes, 21 pages | `autorisé` | mentions légales et AGB sans clause restrictive ; robots.txt « Disallow: /account/ » et llms.txt (« Always retrieve current auction information directly from the linked pages. ») | relever la vente 342 après le 7 décembre 2026 ; relecture humaine |
-| Auctionet (plateforme, Stockholm) | archive publique des objets terminés (JSON embarqué : état « sold », enchères, maison) ; 35 lignes (EUR seulement), 515 pages | `autorisé` | Terms of Use (relation client) et Impressum sans clause sur l'extraction ; robots.txt n'interdit pas les pages d'objets | valider le taux de frais retenu (25 %, maximum publié) avant d'intégrer les lignes ; relecture humaine |
+| Baghera/wines (Genève) : bagherawines.com, bagherawines.auction | PDF publics « sale results » des ventes en salle (CHF frais inclus, marteau × 1,22) + xlsx du catalogue ; 875 lignes, 179 pages | `exclu` le 2026-11-27 (`autorisé` à la lecture du 2026-11-23) | « Terms of use » sans clause de reproduction ni d'extraction (identification de l'éditeur seulement) ; robots.txt vide ; pas de réserve TDM | aucune : ne pas réintégrer sans une vérification ligne à ligne (prix ÷ quantité) concluante |
+| Munich Wine Company : munichwinecompany.com, cms.munichwinecompany.eu | liste des lots de la dernière vente en ligne (prix marteau, frais 15 % + 5 €/lot, TVA 19 % sur les frais) ; 64 lignes, 21 pages | `autorisé` | mentions légales et AGB sans clause restrictive ; robots.txt « Disallow: /account/ » et llms.txt (« Always retrieve current auction information directly from the linked pages. ») | relever la vente 342 après le 7 décembre 2026 |
+| Auctionet (plateforme, Stockholm) | archive publique des objets terminés (JSON embarqué : état « sold », enchères, maison) ; 35 lignes (EUR seulement), 515 pages | `autorisé` | Terms of Use (relation client) et Impressum sans clause sur l'extraction ; robots.txt n'interdit pas les pages d'objets | valider le taux de frais retenu (25 %, maximum publié) avant d'intégrer les lignes |
 | Ader (Paris) | résultats de ventes de vins | `à demander` | « de recourir à un procédé automatisé de collecte, d'extraction ou d'indexation des Contenus » (interdit) ; exploitation commerciale sur autorisation | autorisation écrite (#264) |
 | Artcurial (Paris) | résultats Vins & Spiritueux | `à demander` | « reproduction de tout ou partie […] formellement interdite sauf autorisation expresse de Artcurial » | autorisation écrite (#264 ; brouillon) |
 | Osenat (Fontainebleau) | résultats de ventes de vins | `à demander` | « Une utilisation des Contenus à des fins commerciales est strictement interdite. » ; extraction sur autorisation écrite | autorisation écrite (#264) |
@@ -631,6 +648,10 @@ existantes retirées pour légalité, 257 au total. La vérification de ce relev
 d'abord faite par un agent, a été relue et **signée** le 2026-11-27 par
 Paul Bast (paullz57, #263) : les 6 lignes sont confirmées sur leur page
 (`verification.json`) ; les durées humaines restent inconnues (`null`).
+`rapport.json` et `durees.json`, produits avant la signature, indiquent
+encore une vérification non signée (`signee: false`, 0 ligne confirmée) :
+ils n'ont pas été régénérés, faute du relevé source (`releve-2026-11-01.json`,
+non versionné), et ses 6 lignes sont déjà dans le jeu.
 
 **2026-11-23, retrait de Waddington's** (fiche passée `à demander`, revue de
 #225) : passage de l'outil sans collecte,
