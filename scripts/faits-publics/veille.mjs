@@ -22,6 +22,7 @@ import { copyFileSync, writeFileSync, existsSync, mkdirSync, readFileSync, rmSyn
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { fenetre } from './collecteurs/commun.mjs';
+import { estJour, jourValide } from './dates.mjs';
 import { verificationSignee } from './mettre-a-jour.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -42,7 +43,8 @@ export function moisDuReleve(input, now = new Date()) {
 export const brancheDuMois = (mois) => `donnees/veille-${moisDuReleve(mois)}`;
 export const dossierDuMois = (mois) => `donnees/collectes/${moisDuReleve(mois)}`;
 /** Date du relevé : dernier jour du mois, borné à aujourd'hui (même règle que la fenêtre des collecteurs). */
-export const releveDuMois = (mois, aujourdhui = new Date()) => fenetre(moisDuReleve(mois), aujourdhui).jusqu;
+export const releveDuMois = (mois, aujourdhui = new Date()) =>
+  fenetre(moisDuReleve(mois), typeof aujourdhui === 'string' ? jourValide(aujourdhui, 'releve : jour') : aujourdhui).jusqu;
 
 /** Mois d'une branche `donnees/veille-AAAA-MM` (ou `refs/heads/…`). */
 export function moisDeBranche(branche) {
@@ -271,7 +273,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     publier: async () => publierCollecte(resolve(rest[0]), resolve(rest[1])).join('\n'),
     'releve-collecte': async () => {
       const releve = readJson(rest[0]).releve;
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(releve ?? '')) throw new Error(`collecte.json sans date de relevé lisible : ${releve}`);
+      if (!estJour(releve)) throw new Error(`collecte.json sans date de relevé lisible (AAAA-MM-JJ qui existe) : ${releve}`);
       return releve;
     },
     relecteurs: async () => relecteursCodeowners(readFileSync(CODEOWNERS, 'utf8')).join(','),

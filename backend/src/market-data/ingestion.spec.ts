@@ -185,9 +185,31 @@ describe('ingestion des observations', () => {
       { sourceId: 'lwin', runId: null, now: NOW },
     );
     expect(report.fxRatesStored).toBe(1);
-    expect(report.reference).toMatchObject({ winesUpdated: 1, winesCreated: 1, producersCreated: 0 });
+    expect(report.reference).toMatchObject({ winesMatched: 1, winesUpdated: 1, winesCreated: 1, producersCreated: 0 });
+    // Rapport du référentiel dans le journal du passage (#264), sans double compte.
+    expect(report.steps.find((step) => step.name === 'rapprochement')?.details).toMatchObject({ fiches_referentiel: 3, vins_apparies: 1, vins_crees: 1, vins_completes: 1 });
     expect(report.reasons).toEqual({ producteur_inconnu: 1, vin_non_apparie: 1 });
     expect(store.wines.find((w) => w.wineId === margaux.wineId)!.lwin7).toBe('1012316');
     expect(store.criticScores.get(margaux.vintages[0].id)).toEqual({ score: 98.5, source: 'GlobalWineScore' });
+  });
+
+  it('référentiel et observations dans le même lot : chaque vin créé compté une seule fois (#264)', async () => {
+    const { store, service } = setup();
+    const report = await service.ingest(
+      {
+        itemsFetched: 2,
+        // Créé par le référentiel (producteur connu)…
+        wines: [{ name: 'Pavillon Rouge du Château Margaux', producer: { name: 'Château Margaux' }, wineType: 'vin_rouge', region: 'Bordeaux', country: 'FR' }],
+        createProducers: false,
+        // … puis un autre créé depuis une observation.
+        observations: [obs({ wineName: 'Pétrus', producer: 'Petrus', wineType: 'vin_rouge', region: 'Pomerol', price: 3500, line: 2 })],
+      },
+      { sourceId: 'import-manuel', runId: null, now: NOW, allowCreateWines: true },
+    );
+    expect(report.inserted).toBe(1);
+    expect(store.wines).toHaveLength(3);
+    expect(report.reference).toMatchObject({ winesCreated: 2 });
+    // 1 (référentiel) + 1 (observation) : jamais 3.
+    expect(report.steps.find((step) => step.name === 'rapprochement')?.details).toMatchObject({ fiches_referentiel: 1, vins_crees: 2, 'methode_cree-depuis-import': 1 });
   });
 });

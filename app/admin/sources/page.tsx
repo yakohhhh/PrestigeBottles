@@ -146,6 +146,14 @@ function PipelineSteps({ steps }: { steps: PipelineStepSummary[] }) {
               {formatNumber(step.inCount)} → {formatNumber(step.outCount)}
             </span>
             {rejected > 0 && <span className="text-red-600"> (−{formatNumber(rejected)})</span>}
+            {step.details?.fiches_referentiel ? (
+              // Connecteur de référentiel (LWIN, #264) : vins appariés au référentiel, créés, complétés.
+              <span>
+                {" "}
+                · {formatNumber(step.details.vins_apparies ?? 0)} vin(s) apparié(s), {formatNumber(step.details.vins_crees ?? 0)} créé(s),{" "}
+                {formatNumber(step.details.vins_completes ?? 0)} complété(s)
+              </span>
+            ) : null}
             <span className="text-slate/80"> · {formatMs(step.durationMs)}</span>
           </li>
         );

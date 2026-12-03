@@ -181,6 +181,8 @@ export class MarketIngestionService {
     });
     const ensureVintage = (wineId: string, vintage: string) => this.store.ensureVintage(wineId, vintage);
 
+    // Vins créés / complétés déjà comptés par le référentiel : jamais comptés deux fois plus bas.
+    let referenceCounted = { created: 0, updated: 0 };
     if (output.producers?.length || output.wines?.length) {
       await journal.time('rapprochement', async () => {
         const create = output.createProducers ?? true;
@@ -196,6 +198,12 @@ export class MarketIngestionService {
       }
       journal.count('rapprochement', records, Math.max(0, records - skipped));
       journal.detail('rapprochement', 'fiches_referentiel', records);
+      // Rapport du connecteur de référentiel (LWIN, #264) : vins appariés, créés, complétés.
+      journal.detail('rapprochement', 'vins_apparies', writer.report.winesMatched);
+      journal.detail('rapprochement', 'vins_crees', writer.report.winesCreated);
+      journal.detail('rapprochement', 'vins_completes', writer.report.winesUpdated);
+      journal.detail('rapprochement', 'producteurs_crees', writer.report.producersCreated);
+      referenceCounted = { created: writer.report.winesCreated, updated: writer.report.winesUpdated };
     }
     // Produits à code-barres : les refus sont comptés sur les observations
     // qui les portent (motif précis plutôt que « vin_non_apparie »).
@@ -299,8 +307,8 @@ export class MarketIngestionService {
       return kept;
     });
     journal.count('rapprochement', matchIn, items.length);
-    journal.detail('rapprochement', 'vins_crees', writer.report.winesCreated);
-    journal.detail('rapprochement', 'vins_completes', writer.report.winesUpdated);
+    journal.detail('rapprochement', 'vins_crees', writer.report.winesCreated - referenceCounted.created);
+    journal.detail('rapprochement', 'vins_completes', writer.report.winesUpdated - referenceCounted.updated);
 
     // ── 5. Dédoublonnage ─────────────────────────────────────────────────────
     const { list, stored } = await journal.time('dedoublonnage', async () => {

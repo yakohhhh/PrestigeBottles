@@ -7,7 +7,7 @@
  *   npm run export:cotes                                   # JSON sur la sortie standard
  *   node scripts/export-cotes.mjs --sortie cotes.json      # JSON dans un fichier
  *   node scripts/export-cotes.mjs --csv <dossier>          # cotes-ventes.csv et prix-detail.csv
- *   node scripts/export-cotes.mjs --date AAAA-MM-JJ        # date de calcul (défaut : version du jeu)
+ *   node scripts/export-cotes.mjs --date AAAA-MM-JJ        # date de calcul (défaut : version du jeu ; date qui existe, sinon code 1)
  *   node scripts/export-cotes.mjs --jeu <module.ts>        # autre module de données (tests)
  *
  * Une cote = un couple vin × millésime avec au moins 3 ventes conclues dans les
@@ -21,6 +21,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { jourValide } from './faits-publics/dates.mjs';
 import { FORMAT_ML, quotedVintages } from './faits-publics/regles.mjs';
 import { nombreVentesDistinctes, ventesRecentes } from './faits-publics/ventes-distinctes.mjs';
 
@@ -134,7 +135,8 @@ function args(argv) {
     if (['--sortie', '--csv', '--date', '--jeu'].includes(argv[i])) out[argv[i].slice(2)] = argv[++i];
     else throw new Error(`Argument inconnu : ${argv[i]}`);
   }
-  if (out.date && !/^\d{4}-\d{2}-\d{2}$/.test(out.date)) throw new Error('--date attend AAAA-MM-JJ');
+  // Date réelle exigée (#261) : « 2026-02-30 » était lu comme le 2 mars, en silence.
+  if ('date' in out) jourValide(out.date, '--date');
   return out;
 }
 

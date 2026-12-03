@@ -1,6 +1,6 @@
 # Synthèse des entretiens
 
-> Générée par `npm run entretiens:synthese` le 2026-10-19. Ne pas modifier à la main : corriger les fiches puis relancer.
+> Générée par `npm run entretiens:synthese` à partir des fiches (aucun entretien réalisé). Ne pas modifier à la main : corriger les fiches puis relancer.
 
 - Fiches : **11** ; entretiens réalisés : **0**
 - Statuts : a-contacter 11

@@ -331,7 +331,9 @@ Baghera/wines ont été retirées, et les 35 d'Auctionet attendent la
 validation de son taux de frais.
 Brouillons d'e-mail des `à demander` les plus utiles (Dorotheum, Artcurial,
 Alko, et les trois espagnols) dans [`sources/demandes-acces.md`](sources/demandes-acces.md),
-rien n'a été envoyé.
+pas encore envoyés au 2026-12-01 ; six autres demandes (iDealwine,
+Wine-Searcher, Setdart, Lavinia, Decántalo, Vinissimus) sont parties le
+2026-11-30 et sont suivies dans son registre.
 
 | Source | Ce qu'elle publie | Décision | Clause clé (langue d'origine) | Prochaine étape |
 | --- | --- | --- | --- | --- |
@@ -567,7 +569,13 @@ Vega Sicilia, Pingus, Alión, Priorat, Rioja, Toro…), les autres régions ensu
    - `rejets.json` : chaque ligne écartée ou retirée, avec son motif ;
    - `echantillon.json` : 20 lignes tirées (graine fixe), sans citation ;
    - `verification.json` : gabarit « à signer » (jamais remplacé une fois
-     signé ; les verdicts d'un gabarit précédent sont repris) ;
+     signé ; les verdicts, le vérificateur et la date d'un gabarit précédent
+     sont repris). Un passage qui remplacerait une vérification signée par un
+     autre contenu, ferait disparaître une ligne déjà renseignée (verdict ou
+     note) ou effacerait une signature saisie mais non valide (par exemple
+     statut « signé » daté du 2026-11-31) s'arrête (code 4) **avant**
+     d'écrire quoi que ce soit dans le dossier (#261) ; un gabarit sans aucune
+     saisie est régénéré ;
    - `durees.json` : durée de chaque étape de l'outil et, à compléter à la
      main, les minutes de vérification.
 3. **Artefacts versionnés** (`veille.mjs publier`) : `collecte.json`, par
@@ -615,6 +623,19 @@ Vega Sicilia, Pingus, Alión, Priorat, Rioja, Toro…), les autres régions ensu
 (`collecter.mjs` vers un dossier temporaire, puis `mettre-a-jour.mjs`), par
 exemple pour rejouer une source (`--sources bonhams`) ou tester un collecteur
 sur ses fixtures (`npm run test:automation`).
+
+Garde-fous de `mettre-a-jour.mjs` (#261) :
+
+- lancé sans `--collecte` ni `--sortie` (simple bilan du jeu), il écrit dans un
+  dossier temporaire neuf dont il affiche le chemin, jamais dans
+  `donnees/collectes/` ; avec `--collecte` seul, dans `donnees/collectes/AAAA-MM/`
+  (mois de `--version`) ;
+- `--ecrire` sans `--collecte` (retrait de légalité) exige `--sortie` : les
+  artefacts d'une écriture se versionnent ;
+- `--version` et `--jour` (comme `--jour` de `collecter.mjs`, `--date`
+  d'`export-cotes.mjs` et la date de `veille.mjs releve`) doivent être des
+  jours AAAA-MM-JJ qui existent : « 2026-02-30 », lu jusque-là comme le
+  2 mars, arrête le script (code 1).
 
 Les prix de monopoles relevés une fois sortent du contexte « prix de détail »
 après 90 jours : la veille mensuelle les relève de nouveau.
@@ -755,7 +776,9 @@ Retrait sur demande d'un ayant droit :
 
 1. Supprimer les lignes concernées de `faits-publics.data.ts` (filtrer par
    `venue` ou par domaine d'`url`), ou passer la fiche du site à
-   `à demander` / `refusé` et relancer `mettre-a-jour.mjs --ecrire`.
+   `à demander` / `refusé` et relancer
+   `mettre-a-jour.mjs --sortie donnees/collectes/AAAA-MM/retrait-<source> --ecrire`
+   (`--sortie` exigé sans `--collecte`, #261).
 2. Après déploiement, lancer la synchronisation de la source
    (`POST /api/market/sync` avec `{ "sourceId": "faits-publics" }`) ou
    attendre la synchronisation quotidienne : les observations retirées sont

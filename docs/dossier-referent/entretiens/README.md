@@ -22,4 +22,6 @@ Le script régénère [synthese.md](synthese.md) :
 - seuils cités ;
 - verdict selon la règle (au moins 3 faits concordants venant d'au moins 2 profils, faits contraires listés).
 
+La date affichée est celle du dernier entretien réalisé (champ `date` des fiches au statut `realise`), jamais celle du passage : relancer le script sur des fiches inchangées redonne le même fichier, octet pour octet.
+
 Le résultat est à faire relire par une personne qui n'a pas mené les entretiens concernés.

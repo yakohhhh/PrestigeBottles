@@ -113,8 +113,11 @@ l'application les afficher.
 
 Brouillons rédigés par l'agent de collecte pour les sources passées « à demander »
 dans le registre de légalité (`backend/src/market-data/legalite/fiches.data.ts`,
-fiches du 2026-11-23). **Rien n'a été envoyé** : à relire et à envoyer par le
-lead, après remplacement de la signature. Les clauses visées sont citées dans la
+fiches du 2026-11-23). **Les modèles 4 à 9 ne sont pas encore envoyés**
+(registre au 2026-12-01) : à relire et à envoyer par le lead, après
+remplacement de la signature. Six autres demandes de #264 (iDealwine,
+Wine-Searcher, Setdart, Lavinia, Decántalo, Vinissimus, voir #195) sont parties
+le 2026-11-30 et sont suivies dans le registre en bas de page. Les clauses visées sont citées dans la
 fiche de chaque source ; les autres « à demander » de la collecte (Ader, Osenat,
 Interencheres, Tajan : modèle français d'Artcurial ; Koller, Wine Owners :
 modèle anglais de Dorotheum ; Vínbúðin / ÁTVR : modèle anglais d'Alko ; Abalarte,
@@ -376,6 +379,13 @@ réponse. Une absence de réponse **n'est pas un accord** ; relancez une fois ap
 15 jours et notez la date. Archivez l'accord dans l'espace privé de l'équipe,
 hors du dépôt : seule sa référence figure ici. Une personne nommée met ensuite
 la fiche à jour **avant** toute collecte.
+
+**Suivi de #264** (au moins 5 demandes envoyées et suivies) : atteint, 6
+demandes envoyées le 2026-11-30 par Paul Bast (iDealwine, Wine-Searcher,
+Setdart, Lavinia, Decántalo, Vinissimus), toutes en attente de réponse, relance
+prévue le 2026-12-15. Restent à envoyer : Liv-ex, Interencheres / Drouot, les
+modèles 4 à 9 et les autres « à demander » de la collecte (dernière ligne du
+tableau).
 
 | Fournisseur | Envoyé le | Par | Réponse | Périmètre accordé | Référence de l'accord (champ `license`) |
 | --- | --- | --- | --- | --- | --- |
