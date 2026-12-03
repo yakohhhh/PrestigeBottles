@@ -37,7 +37,8 @@ external_ref `maison:date:lot:slug-vin:millesime:format`). `horsReferentiel` : m
 ## Client `http` (runner)
 
 ```js
-http.get(url, { accept })          // → { status, texte, url, enTetes } ; respecte robots.txt (refuse si interdit),
+http.get(url, { accept })          // → { status, texte, url, enTetes } ; respecte robots.txt (refuse si interdit,
+                                   //   ou hors créneau `Visit-time` : `ErreurHorsCreneau`, à ne pas intercepter, source ignorée),
                                    //   cadence ≥ 2 s par hôte, UA « PrestigeBottles-veille/1.0 (+https://github.com/yakohhhh/PrestigeBottles) »,
                                    //   2 nouvelles tentatives sur 429/5xx, aucun cookie, aucune connexion, jamais plus que ctx.maxRequetes.
 http.json(url)                     // → objet (Accept: application/json)
