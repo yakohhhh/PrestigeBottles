@@ -211,3 +211,5 @@ liquidité, écart marché/valeur en cave. Chaque action (`boire`/`garder`/
 | GET | `/api/market/*` | public / admin | données de marché, voir [market-data.md](market-data.md) |
 | PATCH | `/api/auth/profile` | JWT | mise à jour du profil (#25) |
 | POST | `/api/auth/change-password` | JWT | changement de mot de passe (#25) |
+| GET | `/api/account/export` | JWT | export des données du compte (#262) |
+| POST | `/api/account/delete` | JWT + mot de passe | suppression définitive du compte (#262) |
