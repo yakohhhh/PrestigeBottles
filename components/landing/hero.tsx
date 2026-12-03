@@ -111,7 +111,7 @@ export function Hero() {
       >
         <div className="grid items-end gap-8 lg:grid-cols-12 lg:gap-6">
           <h1 className="display text-[clamp(3.4rem,10.4vw,10.5rem)] leading-[0.88] lg:col-span-8">
-            <MaskedLine delay={0.15}>Combien vaut</MaskedLine>
+            <MaskedLine delay={0.15}>Combien vaut</MaskedLine>{" "}
             <MaskedLine delay={0.27}>
               <em className="text-gold">votre cave ?</em>
             </MaskedLine>

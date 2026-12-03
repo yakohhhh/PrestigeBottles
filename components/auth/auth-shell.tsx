@@ -86,7 +86,8 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           </Link>
         </div>
 
-        <div className="flex flex-1 items-center justify-center px-5 py-10 sm:px-10 lg:py-12">
+        {/* Sous lg, la marge basse laisse le bouton d'envoi passer au-dessus du bandeau cookies. */}
+        <div className="flex flex-1 items-center justify-center px-5 pb-56 pt-10 sm:px-10 lg:py-12">
           {children}
         </div>
       </main>

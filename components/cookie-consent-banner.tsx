@@ -34,7 +34,7 @@ export function CookieConsentBanner() {
     <section
       role="region"
       aria-label="Consentement aux cookies"
-      className="fixed inset-x-0 bottom-0 z-[9998] border-t border-line bg-paper-hi px-5 py-4 text-ink sm:inset-x-auto sm:bottom-4 sm:right-4 sm:max-w-md sm:rounded-md sm:border sm:p-5 sm:shadow-[0_16px_40px_-16px_rgb(0_0_0/0.35)]"
+      className="fixed inset-x-0 bottom-0 z-[9998] border-t border-line bg-paper-hi px-5 py-4 text-ink sm:inset-x-auto sm:bottom-4 sm:left-4 sm:max-w-md sm:rounded-md sm:border sm:p-5 sm:shadow-[0_16px_40px_-16px_rgb(0_0_0/0.35)]"
     >
       <p className="text-sm leading-relaxed text-ink">
         <strong className="font-semibold">Cookies :</strong> nous utilisons des cookies essentiels au

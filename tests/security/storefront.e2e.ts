@@ -115,7 +115,7 @@ test("storefront pages render under the enforced CSP without client errors", asy
   const errors = watchClientErrors(page);
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Votre cave a vin est un");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Combien vaut votre cave ?");
   await expect(page.getByRole("button", { name: "Ouvrir le panier, vide" })).toBeVisible();
   // La vidéo du hero n'est branchée qu'après le chargement de la page.
   await expect(page.locator("video")).toHaveAttribute("src", "/bg-vineyard.mp4", { timeout: 15_000 });
