@@ -263,6 +263,8 @@ export interface MarketIndexSeries {
 export interface SourceAttribution {
   /** Texte affiché tel quel. */
   text: string;
+  /** Même mention en espagnol, pour le parcours pilote (#203). */
+  textEs?: string;
   /** Page de la source. */
   url: string;
   /** Texte de la licence. */
@@ -276,6 +278,7 @@ export interface SourceAttribution {
  */
 export const LWIN_ATTRIBUTION: SourceAttribution = {
   text: 'Identifiants LWIN et données descriptives : base LWIN de Liv-ex Ltd (liv-ex.com/lwin), licence CC BY 4.0 ; données adaptées par Prestige Bottles',
+  textEs: 'Identificadores LWIN y datos descriptivos: base LWIN de Liv-ex Ltd (liv-ex.com/lwin), licencia CC BY 4.0; datos adaptados por Prestige Bottles',
   url: 'https://www.liv-ex.com/lwin/',
   licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
 };
@@ -630,6 +633,6 @@ export interface WineProfile {
   /** Pourquoi la fenêtre est absente ou incomplète (non millésimé, indisponible…). */
   drinkWindowNote: string | null;
   quota: { monthlyLimit: number | null; monthlyRemaining: number | null } | null;
-  attribution: { label: 'Données grapeminds'; url: 'https://grapeminds.eu' };
+  attribution: { label: 'Données grapeminds' | 'Datos de grapeminds'; url: 'https://grapeminds.eu' };
   fetchedAt: string;
 }

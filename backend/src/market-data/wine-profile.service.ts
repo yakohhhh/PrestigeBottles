@@ -8,17 +8,26 @@ import {
   type GrapemindsWine,
 } from './connectors/grapeminds';
 import { pickGrapemindsMatch } from './connectors/grapeminds-match';
+import { lang, say } from '../common/lang';
 
-const ATTRIBUTION = { label: 'Données grapeminds', url: 'https://grapeminds.eu' } as const;
+const attribution = () => ({ label: lang() === 'es' ? ('Datos de grapeminds' as const) : ('Données grapeminds' as const), url: 'https://grapeminds.eu' as const });
 const FLAVOR_KEYS: (keyof WineFlavorProfile)[] = ['sweetness', 'acidity', 'tannins', 'alcohol', 'body', 'finish'];
 
-const STATUS_MESSAGES: Record<Exclude<WineProfileStatus, 'ok'>, string> = {
-  'non-configure': "La fiche du vin n'est pas activée sur ce serveur (clé grapeminds absente).",
-  introuvable: "Aucun vin correspondant n'a été trouvé chez grapeminds.",
-  'quota-epuise': 'Le quota mensuel de consultations grapeminds est atteint : la fiche reviendra le mois prochain.',
-  'non-autorise': 'La clé grapeminds a été refusée : un administrateur doit la vérifier.',
-  indisponible: 'grapeminds est momentanément indisponible : réessayez plus tard.',
-};
+// Fonction et non constante : la langue est celle de la requête en cours.
+function statusMessage(status: Exclude<WineProfileStatus, 'ok'>): string {
+  switch (status) {
+    case 'non-configure':
+      return say("La fiche du vin n'est pas activée sur ce serveur (clé grapeminds absente).", 'La ficha del vino no está activada en este servidor (falta la clave de grapeminds).');
+    case 'introuvable':
+      return say("Aucun vin correspondant n'a été trouvé chez grapeminds.", 'No se ha encontrado ningún vino correspondiente en grapeminds.');
+    case 'quota-epuise':
+      return say('Le quota mensuel de consultations grapeminds est atteint : la fiche reviendra le mois prochain.', 'Se ha alcanzado la cuota mensual de consultas de grapeminds: la ficha volverá el mes que viene.');
+    case 'non-autorise':
+      return say('La clé grapeminds a été refusée : un administrateur doit la vérifier.', 'La clave de grapeminds ha sido rechazada: un administrador debe revisarla.');
+    case 'indisponible':
+      return say('grapeminds est momentanément indisponible : réessayez plus tard.', 'grapeminds no está disponible en este momento: inténtalo más tarde.');
+  }
+}
 
 /** Textes grapeminds : chaîne, objet `{ text, language }` ou tableau de ces objets (langue demandée préférée). */
 function textsOf(value: GrapemindsText | GrapemindsText[] | undefined, lang: string): string[] {
@@ -86,8 +95,11 @@ export class WineProfileService {
           ...this.empty('introuvable'),
           message:
             candidates.length > 0
-              ? "Aucun résultat grapeminds ne correspond assez sûrement à cette bouteille : choisissez le bon vin parmi les candidats."
-              : STATUS_MESSAGES.introuvable,
+              ? say(
+                  'Aucun résultat grapeminds ne correspond assez sûrement à cette bouteille : choisissez le bon vin parmi les candidats.',
+                  'Ningún resultado de grapeminds coincide con suficiente seguridad con esta botella: elige el vino correcto entre los candidatos.',
+                )
+              : statusMessage('introuvable'),
           candidates,
         };
       }
@@ -107,7 +119,10 @@ export class WineProfileService {
       status: 'ok',
       message:
         confidence === 'incertain'
-          ? 'Rapprochement à confirmer : ce vin n\'est peut-être pas celui de votre bouteille (cuvée, couleur ou mention différente possible).'
+          ? say(
+              'Rapprochement à confirmer : ce vin n\'est peut-être pas celui de votre bouteille (cuvée, couleur ou mention différente possible).',
+              'Correspondencia por confirmar: puede que este vino no sea el de tu botella (cuvée, color o mención distinta posible).',
+            )
           : null,
       match: {
         id: data.id,
@@ -131,7 +146,7 @@ export class WineProfileService {
       drinkWindow,
       drinkWindowNote,
       quota: this.client.quota(),
-      attribution: ATTRIBUTION,
+      attribution: attribution(),
       fetchedAt: this.now().toISOString(),
     };
   }
@@ -142,18 +157,21 @@ export class WineProfileService {
     if (year === null) {
       return {
         drinkWindow: null,
-        drinkWindowNote: "Vin non millésimé : grapeminds compte sa fenêtre en années après le millésime, elle ne s'applique pas ici.",
+        drinkWindowNote: say(
+          "Vin non millésimé : grapeminds compte sa fenêtre en années après le millésime, elle ne s'applique pas ici.",
+          'Vino sin añada: grapeminds cuenta su ventana en años después de la añada, no se aplica aquí.',
+        ),
       };
     }
     const period = await this.client.drinkingPeriod(wineId, lang);
     if (period.status === 'introuvable' && period.generating) {
       return {
         drinkWindow: { fromYear: null, toYear: null, statement: null, generating: true },
-        drinkWindowNote: 'Fenêtre de dégustation en cours de génération par grapeminds : réessayez dans 30 s.',
+        drinkWindowNote: say('Fenêtre de dégustation en cours de génération par grapeminds : réessayez dans 30 s.', 'grapeminds está generando la ventana de consumo: vuelve a intentarlo en 30 s.'),
       };
     }
     if (period.status !== 'ok' || !period.data) {
-      return { drinkWindow: null, drinkWindowNote: period.status === 'introuvable' ? 'Aucune fenêtre de dégustation publiée pour ce vin.' : STATUS_MESSAGES[period.status === 'ok' ? 'introuvable' : period.status] };
+      return { drinkWindow: null, drinkWindowNote: period.status === 'introuvable' ? say('Aucune fenêtre de dégustation publiée pour ce vin.', 'No hay ninguna ventana de consumo publicada para este vino.') : statusMessage(period.status === 'ok' ? 'introuvable' : period.status) };
     }
     const from = typeof period.data.from === 'number' && Number.isFinite(period.data.from) ? year + Math.round(period.data.from) : null;
     const to = typeof period.data.to === 'number' && Number.isFinite(period.data.to) ? year + Math.round(period.data.to) : null;
@@ -167,7 +185,7 @@ export class WineProfileService {
     return {
       source: 'grapeminds',
       status,
-      message: status === 'quota-epuise' || status === 'non-configure' || !message ? STATUS_MESSAGES[status] : `${STATUS_MESSAGES[status]} (${message})`,
+      message: status === 'quota-epuise' || status === 'non-configure' || !message ? statusMessage(status) : `${statusMessage(status)} (${message})`,
       match: null,
       candidates: [],
       grapes: [],
@@ -179,7 +197,7 @@ export class WineProfileService {
       drinkWindow: null,
       drinkWindowNote: null,
       quota: this.client.quota(),
-      attribution: ATTRIBUTION,
+      attribution: attribution(),
       fetchedAt: this.now().toISOString(),
     };
   }

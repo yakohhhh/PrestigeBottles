@@ -1,6 +1,7 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { BottleCondition } from '../shared/types';
 import { ConditionImpact, conditionImpact } from './condition-factors';
+import { lang } from '../common/lang';
 import {
   computeCote,
   RECENCY_HALF_LIFE_DAYS,
@@ -139,7 +140,7 @@ export function valuationFromComparables(collected: ComparableSale[], options: {
     byId.set(id, sale);
     return lotFromComparable(sale, id);
   });
-  const cote = computeCote(lots, { asOf: options.asOf });
+  const cote = computeCote(lots, { asOf: options.asOf, lang: lang() });
   const used: UsedComparable[] = cote.comparables.map((c) => {
     const sale = byId.get(c.id)!;
     return {

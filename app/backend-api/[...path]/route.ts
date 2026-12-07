@@ -5,15 +5,19 @@ import { isEmbeddedBackend } from '@/lib/server/embedded-mode';
 import { proxyClientHeaders } from '@/backend/src/common/proxy-client-ip';
 import { readBoundedBody } from '@/lib/server/validation';
 import { requestAccessToken } from '@/lib/supabase/server';
+import { LANG_HEADER, withLang } from '@/backend/src/common/lang';
+import { LOCALE_COOKIE, resolveLocale } from '@/i18n/locale';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 type Context = { params: Promise<{ path: string[] }> };
 async function handle(request: NextRequest, context: Context) {
+  // Textes générés par le serveur dans la langue de l'interface (#203).
+  const locale = resolveLocale(request.cookies.get(LOCALE_COOKIE)?.value, request.headers.get('accept-language'));
   if (isEmbeddedBackend()) {
     const embedded = await import('@/app/api/embedded/[...path]/route');
-    return embedded.GET(request, context);
+    return withLang(locale, () => embedded.GET(request, context));
   }
   const { path } = await context.params;
   // `new URL` résoudrait `api/../metrics` en `/metrics` : seules les routes /api/* sont relayées.
@@ -32,6 +36,7 @@ async function handle(request: NextRequest, context: Context) {
   if (token) headers.set('authorization', `Bearer ${token}`);
   // Jeton tiré des cookies : le backend ne doit pas le renvoyer au navigateur.
   if (token && !clientAuthorization) headers.set('x-pb-session-source', 'cookie');
+  headers.set(LANG_HEADER, locale);
   // The upstream only needs the access token, never the browser's refresh token.
   headers.delete('cookie');
   try {
