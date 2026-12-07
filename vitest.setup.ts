@@ -2,6 +2,26 @@ import "reflect-metadata" // requis par class-validator/class-transformer (tests
 // Entrée vitest dédiée : enregistre les matchers ET augmente les types
 // d'Assertion de vitest (requis depuis vitest 5).
 import "@testing-library/jest-dom/vitest"
+import { vi } from "vitest"
+
+// Composants traduits (#203) rendus en français sans provider : les tests
+// existants gardent leurs textes. Un traducteur stable par espace de noms, comme
+// next-intl, pour ne pas relancer les effets qui en dépendent.
+vi.mock("next-intl", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("next-intl")>()
+  const { default: messages } = await import("./messages/fr.json")
+  const translators = new Map<string, unknown>()
+  return {
+    ...actual,
+    useLocale: () => "fr",
+    useMessages: () => messages,
+    useTranslations: (namespace?: string) => {
+      const key = namespace ?? ""
+      if (!translators.has(key)) translators.set(key, actual.createTranslator({ locale: "fr", messages, namespace: namespace as never }))
+      return translators.get(key)
+    },
+  }
+})
 
 function makeMemoryStorage(): Storage {
   const store = new Map<string, string>()
