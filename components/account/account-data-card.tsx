@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -10,12 +11,12 @@ import { Label } from "@/components/ui/label";
 import { exportAccountData } from "@/lib/api";
 import { notifyAuthChange } from "@/lib/auth/auth-events";
 
-function downloadJson(data: unknown) {
+function downloadJson(data: unknown, fileName: string) {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `mes-donnees-prestige-bottles-${new Date().toISOString().slice(0, 10)}.json`;
+  link.download = `${fileName}-${new Date().toISOString().slice(0, 10)}.json`;
   document.body.appendChild(link);
   link.click();
   link.remove();
@@ -24,6 +25,7 @@ function downloadJson(data: unknown) {
 
 /** Export et suppression des données personnelles (RGPD / LOPDGDD, #262). */
 export function AccountDataCard() {
+  const t = useTranslations("account.data");
   const router = useRouter();
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -36,9 +38,9 @@ export function AccountDataCard() {
     setExporting(true);
     setExportError(null);
     try {
-      downloadJson(await exportAccountData());
+      downloadJson(await exportAccountData(), t("fileName"));
     } catch {
-      setExportError("L'export a échoué. Veuillez réessayer dans une minute.");
+      setExportError(t("exportFailed"));
     } finally {
       setExporting(false);
     }
@@ -64,18 +66,18 @@ export function AccountDataCard() {
       });
       if (!response.ok) {
         setDeleteError(
-          response.status === 401 ? "Mot de passe incorrect, ou session expirée."
-            : response.status === 429 ? "Trop de tentatives. Veuillez patienter une minute."
-              : "La suppression n'a pas pu être confirmée. Veuillez réessayer plus tard.",
+          response.status === 401 ? t("wrongPassword")
+            : response.status === 429 ? t("tooMany")
+              : t("deleteFailed"),
         );
         return;
       }
-      toast.success("Votre compte et vos données ont été supprimés.");
+      toast.success(t("deleted"));
       notifyAuthChange();
       router.push("/login");
       router.refresh();
     } catch {
-      setDeleteError("Impossible de contacter le serveur. Réessayez plus tard.");
+      setDeleteError(t("network"));
     } finally {
       setDeleting(false);
     }
@@ -88,45 +90,38 @@ export function AccountDataCard() {
     >
       <div>
         <p className="label font-mono text-muted-foreground">03</p>
-        <h2 id="account-data-title" className="mt-2 text-[15px] font-semibold text-ink">Mes données</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Une copie, ou la suppression du compte.</p>
+        <h2 id="account-data-title" className="mt-2 text-[15px] font-semibold text-ink">{t("title")}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{t("note")}</p>
       </div>
       <div className="flex flex-col">
         <div className="flex flex-col gap-3 pb-6">
-          <p className="label font-mono text-muted-foreground">Export · JSON</p>
-          <p className="text-sm text-ink">
-            Compte, bouteilles et décisions de scan, historique des cotes, rapports, panier et annonces.
-          </p>
+          <p className="label font-mono text-muted-foreground">{t("exportEyebrow")}</p>
+          <p className="text-sm text-ink">{t("exportContent")}</p>
           {exportError && (
             <p role="alert" className="text-sm text-destructive">{exportError}</p>
           )}
           <Button type="button" variant="outline" className="self-start" disabled={exporting} onClick={handleExport}>
-            {exporting ? "Export en cours…" : "Exporter mes données"}
+            {exporting ? t("exporting") : t("export")}
           </Button>
         </div>
 
         <div className="flex flex-col gap-3 border-t border-line pt-6">
-          <p className="label font-mono text-status-sell">Zone sensible</p>
-          <p className="text-sm text-ink">
-            La suppression est immédiate et définitive, sans délai de rétractation.
-          </p>
+          <p className="label font-mono text-status-sell">{t("dangerZone")}</p>
+          <p className="text-sm text-ink">{t("deleteWarning")}</p>
           <Button type="button" variant="destructive" className="self-start" onClick={() => handleOpenChange(true)}>
-            Supprimer mon compte
+            {t("delete")}
           </Button>
         </div>
 
         <Dialog open={open} onOpenChange={handleOpenChange}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Supprimer définitivement mon compte ?</DialogTitle>
-              <DialogDescription>
-                Votre compte, votre cave, vos rapports et vos autres données seront effacés tout de suite, sans retour
-                possible. Pensez à exporter vos données avant.
-              </DialogDescription>
+              <DialogTitle>{t("confirmTitle")}</DialogTitle>
+              <DialogDescription>{t("confirmDescription")}</DialogDescription>
             </DialogHeader>
             <form onSubmit={handleDelete} className="flex flex-col gap-4">
               <div className="flex flex-col gap-2">
-                <Label htmlFor="delete-password">Mot de passe actuel</Label>
+                <Label htmlFor="delete-password">{t("passwordLabel")}</Label>
                 <Input
                   id="delete-password"
                   type="password"
@@ -138,7 +133,7 @@ export function AccountDataCard() {
                   aria-describedby="delete-password-help"
                 />
                 <p id="delete-password-help" className="text-xs leading-relaxed text-muted-foreground">
-                  Pas de mot de passe (connexion Google) ? Déconnectez-vous, puis créez-en un avec « Mot de passe oublié ».
+                  {t("passwordHelp")}
                 </p>
               </div>
               {deleteError && (
@@ -146,10 +141,10 @@ export function AccountDataCard() {
               )}
               <div className="flex flex-wrap justify-end gap-2">
                 <Button type="button" variant="outline" disabled={deleting} onClick={() => handleOpenChange(false)}>
-                  Annuler
+                  {t("cancel")}
                 </Button>
                 <Button type="submit" variant="destructive" disabled={deleting || !password}>
-                  {deleting ? "Suppression…" : "Supprimer définitivement"}
+                  {deleting ? t("deleting") : t("confirmDelete")}
                 </Button>
               </div>
             </form>

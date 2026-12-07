@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { MIN_PASSWORD_LENGTH } from "@/lib/validations/auth";
 import { AccountDataCard } from "@/components/account/account-data-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +16,8 @@ interface SessionUser {
 }
 
 export default function ProfilPage() {
+  const t = useTranslations("account");
+  const tAuth = useTranslations("auth.errors");
   const [user, setUser] = useState<SessionUser | null>(null);
   const [name, setName] = useState("");
   const [nameStatus, setNameStatus] = useState<string | null>(null);
@@ -47,20 +51,20 @@ export default function ProfilPage() {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const message = Array.isArray(data.message) ? data.message[0] : data.message;
-      setNameError(message ?? "Impossible de mettre à jour le profil.");
+      // Messages du serveur en français : l'interface garde les siens (#203).
+      setNameError(res.status === 429 ? tAuth("tooManyRequests") : t("profile.nameFailed"));
       return;
     }
     setUser(data.user);
-    setNameStatus("Profil mis à jour.");
+    setNameStatus(t("profile.nameSaved"));
   }
 
   async function handlePasswordSubmit(event: React.FormEvent) {
     event.preventDefault();
     setPasswordStatus(null);
     setPasswordError(null);
-    if (newPassword.length < 8) {
-      setPasswordError("Le nouveau mot de passe doit contenir au moins 8 caractères.");
+    if (newPassword.length < MIN_PASSWORD_LENGTH) {
+      setPasswordError(t("profile.passwordTooShort", { min: MIN_PASSWORD_LENGTH }));
       return;
     }
     const res = await fetch("/api/auth/password", {
@@ -70,13 +74,18 @@ export default function ProfilPage() {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const message = Array.isArray(data.message) ? data.message[0] : data.message;
-      setPasswordError(message ?? "Impossible de changer le mot de passe.");
+      setPasswordError(
+        res.status === 401 ? t("profile.wrongPassword")
+          : res.status === 429 ? tAuth("tooManyAttempts")
+            : data.code === "weak_password" ? tAuth("weakPassword")
+              : data.code === "same_password" ? tAuth("samePassword")
+                : t("profile.passwordFailed"),
+      );
       return;
     }
     setCurrentPassword("");
     setNewPassword("");
-    setPasswordStatus("Mot de passe modifié.");
+    setPasswordStatus(t("profile.passwordSaved"));
   }
 
   const statusClass = "text-sm text-status-good";
@@ -85,24 +94,24 @@ export default function ProfilPage() {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col p-2 md:p-4">
       <header className="pb-8">
-        <p className="label font-mono text-wine">Compte</p>
+        <p className="label font-mono text-wine">{t("eyebrow")}</p>
         <h1 className="display mt-3 font-display text-4xl text-ink sm:text-5xl">
-          Mon <span className="italic">profil</span>
+          {t.rich("profile.title", { em: (chunks) => <span className="italic">{chunks}</span> })}
         </h1>
         <p className="label mt-4 font-mono text-muted-foreground">
-          {user ? `${user.email} · rôle ${user.role}` : "Chargement…"}
+          {user ? t("profile.identity", { email: user.email, role: t(`profile.role.${user.role}`) }) : t("loading")}
         </p>
       </header>
 
       <section className={sectionClass} aria-labelledby="profil-informations">
         <div>
           <p className="label font-mono text-muted-foreground">01</p>
-          <h2 id="profil-informations" className="mt-2 text-[15px] font-semibold text-ink">Informations</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Nom affiché dans l&apos;application.</p>
+          <h2 id="profil-informations" className="mt-2 text-[15px] font-semibold text-ink">{t("profile.infoTitle")}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{t("profile.infoNote")}</p>
         </div>
         <form onSubmit={handleNameSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
-            <Label htmlFor="name">Nom</Label>
+            <Label htmlFor="name">{t("profile.nameLabel")}</Label>
             <Input
               id="name"
               required
@@ -117,7 +126,7 @@ export default function ProfilPage() {
             <p role="status" className={statusClass}>{nameStatus}</p>
           )}
           <Button type="submit" variant="wine" className="self-start">
-            Enregistrer
+            {t("profile.save")}
           </Button>
         </form>
       </section>
@@ -125,12 +134,12 @@ export default function ProfilPage() {
       <section className={sectionClass} aria-labelledby="profil-mot-de-passe">
         <div>
           <p className="label font-mono text-muted-foreground">02</p>
-          <h2 id="profil-mot-de-passe" className="mt-2 text-[15px] font-semibold text-ink">Mot de passe</h2>
-          <p className="mt-1 text-sm text-muted-foreground">8 caractères minimum.</p>
+          <h2 id="profil-mot-de-passe" className="mt-2 text-[15px] font-semibold text-ink">{t("profile.passwordTitle")}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{t("profile.passwordNote", { min: MIN_PASSWORD_LENGTH })}</p>
         </div>
         <form onSubmit={handlePasswordSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
-            <Label htmlFor="current-password">Mot de passe actuel</Label>
+            <Label htmlFor="current-password">{t("profile.currentPassword")}</Label>
             <Input
               id="current-password"
               type="password"
@@ -141,13 +150,13 @@ export default function ProfilPage() {
             />
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="new-password">Nouveau mot de passe</Label>
+            <Label htmlFor="new-password">{t("profile.newPassword")}</Label>
             <Input
               id="new-password"
               type="password"
               autoComplete="new-password"
               required
-              minLength={8}
+              minLength={MIN_PASSWORD_LENGTH}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
             />
@@ -159,7 +168,7 @@ export default function ProfilPage() {
             <p role="status" className={statusClass}>{passwordStatus}</p>
           )}
           <Button type="submit" variant="wine" className="self-start">
-            Changer le mot de passe
+            {t("profile.changePassword")}
           </Button>
         </form>
       </section>

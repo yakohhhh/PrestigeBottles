@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import {
   ArrowDownRight,
@@ -36,18 +37,7 @@ import { useAlerts, useCellar, useLiveQuery, usePortfolioAnalytics } from "@/lib
 import type { AlertSeverity, Bottle, CellarAlert } from "@/lib/api";
 import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
 import { ChartPlaceholder, DataNotice, EmptyState } from "@/components/dashboard/template-state";
-import {
-  PLACEHOLDER,
-  regionColor,
-  formatDate,
-  formatEur,
-  formatEurCompact,
-  formatNumber,
-  formatPct,
-  formatRelativeTime,
-  formatScore,
-  regionLabel,
-} from "@/components/dashboard/format";
+import { PLACEHOLDER, regionColor, useFormat } from "@/components/dashboard/format";
 import {
   aggregateByRegion,
   cellarTotals,
@@ -87,9 +77,10 @@ function initials(user: SessionUser): string {
 
 /** Score 0-100 ; 0 ou absent = inconnu, affiché « — » (jamais une barre vide trompeuse). */
 function ScoreBar({ score, label }: { score: number | null | undefined; label: string }) {
+  const t = useTranslations("overview");
   if (typeof score !== "number" || !Number.isFinite(score) || score <= 0) {
     return (
-      <span className="font-mono text-xs text-slate" aria-label={`${label} : non renseigné`}>
+      <span className="font-mono text-xs text-slate" aria-label={t("scoreUnknown", { label })}>
         {PLACEHOLDER}
       </span>
     );
@@ -122,6 +113,7 @@ function HistoryTooltip({
   active?: boolean;
   payload?: Array<{ value: number; payload: { date: string } }>;
 }) {
+  const { formatDate, formatEur } = useFormat();
   if (active && payload && payload.length) {
     return (
       <div className="rounded-md border border-line bg-card px-3 py-2.5 shadow-[0_18px_40px_-12px_rgb(23_18_15/0.22)]">
@@ -196,6 +188,7 @@ function KpiTile({ label, value, hint, busy = false }: KpiTileProps) {
 
 /** Variation : sa couleur sur une teinte à 10 % d'elle-même. */
 function TrendPill({ value }: { value: number | null }) {
+  const { formatPct } = useFormat();
   const positive = value !== null && value > 0;
   const negative = value !== null && value < 0;
   const Icon = negative ? ArrowDownRight : ArrowUpRight;
@@ -222,11 +215,11 @@ function TrendPill({ value }: { value: number | null }) {
 
 const SEVERITY_ORDER: Record<AlertSeverity, number> = { critique: 0, attention: 1, opportunite: 2, info: 3 };
 
-const SEVERITY_STYLES: Record<AlertSeverity, { label: string; icon: string; badge: string }> = {
-  critique: { label: "Critique", icon: "text-status-sell", badge: "bg-status-sell/10 text-status-sell" },
-  attention: { label: "Attention", icon: "text-status-amber", badge: "bg-status-amber/10 text-status-amber" },
-  opportunite: { label: "Opportunité", icon: "text-status-good", badge: "bg-status-good/10 text-status-good" },
-  info: { label: "Info", icon: "text-slate", badge: "bg-status-stable/10 text-slate" },
+const SEVERITY_STYLES: Record<AlertSeverity, { icon: string; badge: string }> = {
+  critique: { icon: "text-status-sell", badge: "bg-status-sell/10 text-status-sell" },
+  attention: { icon: "text-status-amber", badge: "bg-status-amber/10 text-status-amber" },
+  opportunite: { icon: "text-status-good", badge: "bg-status-good/10 text-status-good" },
+  info: { icon: "text-slate", badge: "bg-status-stable/10 text-slate" },
 };
 
 type ActivityItem =
@@ -237,9 +230,9 @@ const RECENT_ADDITIONS = 5;
 const MAX_ALERTS_IN_FEED = 6;
 
 const TIME_RANGES = [
-  { key: "6m", label: "6 mois", months: 6 },
-  { key: "1a", label: "1 an", months: 12 },
-  { key: "5a", label: "5 ans", months: 60 },
+  { key: "6m", months: 6 },
+  { key: "1a", months: 12 },
+  { key: "5a", months: 60 },
 ] as const;
 
 type TimeRange = (typeof TIME_RANGES)[number]["key"];
@@ -249,6 +242,8 @@ type TimeRange = (typeof TIME_RANGES)[number]["key"];
 /* ------------------------------------------------------------------ */
 
 export default function Dashboard() {
+  const t = useTranslations("overview");
+  const { formatDate, formatEur, formatEurCompact, formatNumber, formatPct, formatRelativeTime, formatScore, regionLabel, intl } = useFormat();
   const router = useRouter();
   const now = useNow();
   const [timeRange, setTimeRange] = useState<TimeRange>("1a");
@@ -285,7 +280,7 @@ export default function Dashboard() {
           value: Math.round(region.pct * 10) / 10,
           color: regionColor(region.region),
         })),
-    [regions],
+    [regions, regionLabel],
   );
 
   const alertsData = alerts.data;
@@ -315,7 +310,7 @@ export default function Dashboard() {
     () => filterHistoryByMonths(history.points, months, referenceTime),
     [history.points, months, referenceTime],
   );
-  const tickFormatter = useMemo(() => historyTickFormatter(chartData), [chartData]);
+  const tickFormatter = useMemo(() => historyTickFormatter(chartData, intl), [chartData, intl]);
 
   const portfolio = hasBottles ? analytics.data : undefined;
   const roi = portfolio?.roi;
@@ -325,31 +320,29 @@ export default function Dashboard() {
   const marketValueHints: string[] = [];
   if (hasBottles && totals) {
     marketValueHints.push(
-      totals.value > 0 ? `Valeur déclarée : ${formatEur(totals.value)}` : "Valeur déclarée non renseignée",
+      totals.value > 0 ? t("declaredValue", { value: formatEur(totals.value) }) : t("declaredValueMissing"),
     );
   }
   if (coverage && coverage.bottlesWithoutMarketValue > 0) {
-    const n = coverage.bottlesWithoutMarketValue;
-    marketValueHints.push(`${formatNumber(n)} bouteille${n > 1 ? "s" : ""} sans cote (données insuffisantes)`);
+    marketValueHints.push(t("withoutQuote", { count: coverage.bottlesWithoutMarketValue }));
   }
   if (coverage && coverage.bottlesToConfirm > 0) {
     // Rapprochement incertain (#254) : hors valeur de marché tant que le membre ne l'a pas confirmé.
-    const n = coverage.bottlesToConfirm;
-    marketValueHints.push(`${formatNumber(n)} bouteille${n > 1 ? "s" : ""} à confirmer (hors valeur de marché)`);
+    marketValueHints.push(t("toConfirm", { count: coverage.bottlesToConfirm }));
   }
   const confidenceHint = !portfolio
     ? undefined
     : portfolio.coverage.referencesWithMarketValue === 0
-      ? "Aucune vente comparable : confiance faible"
-      : "Fondée sur les ventes comparables";
+      ? t("confidenceNone")
+      : t("confidenceBased");
   const withoutLiquidity = portfolio?.liquidity.referencesWithoutLiquidity ?? 0;
   const liquidityHint = !portfolio
     ? undefined
     : liquidityScore === null
-      ? "Non renseignée (aucune donnée de liquidité)"
+      ? t("liquidityMissing")
       : withoutLiquidity > 0
-        ? `Hors ${withoutLiquidity} référence${withoutLiquidity > 1 ? "s" : ""} non renseignée${withoutLiquidity > 1 ? "s" : ""}`
-        : "Moyenne pondérée par la valeur";
+        ? t("liquidityExcluding", { count: withoutLiquidity })
+        : t("liquidityWeighted");
   const user = session.data;
 
   function handleSearch(event: React.FormEvent<HTMLFormElement>) {
@@ -367,8 +360,8 @@ export default function Dashboard() {
           value: roi.latentGainPct,
           label:
             coverage && (coverage.bottlesWithoutMarketValue > 0 || coverage.bottlesToConfirm > 0)
-              ? "plus-value latente (bouteilles cotées)"
-              : "plus-value latente",
+              ? t("latentGainQuoted")
+              : t("latentGain"),
         }
       : undefined;
   const axisTick = { fontSize: 11, fill: "var(--muted-foreground)", fontFamily: "var(--font-mono)" };
@@ -379,7 +372,7 @@ export default function Dashboard() {
       <header className="flex items-center justify-between gap-2 sm:gap-4">
         <form role="search" onSubmit={handleSearch} className="relative min-w-0 flex-1 sm:w-80 sm:flex-none">
           <label htmlFor="dashboard-search" className="sr-only">
-            Rechercher une bouteille dans ma cave
+            {t("searchLabel")}
           </label>
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate" aria-hidden="true" />
           <Input
@@ -388,7 +381,7 @@ export default function Dashboard() {
             name="q"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Rechercher dans ma cave…"
+            placeholder={t("searchPlaceholder")}
             className="pl-10"
           />
         </form>
@@ -399,7 +392,7 @@ export default function Dashboard() {
           <Button asChild variant="ghost" size="icon" className="relative">
             <a
               href="#activite"
-              aria-label={alertCount === 0 ? "Aucune alerte" : `${alertCount} alerte${alertCount > 1 ? "s" : ""}`}
+              aria-label={alertCount === 0 ? t("alertsNone") : t("alertsCount", { count: alertCount })}
             >
               <Bell className="h-[18px] w-[18px] text-ink" strokeWidth={1.5} aria-hidden="true" />
               {alertCount > 0 && (
@@ -416,13 +409,13 @@ export default function Dashboard() {
           <Button asChild variant="outline" className="px-3 sm:px-4">
             <Link href="/dashboard/reports">
               <FileDown className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-              <span className="sr-only sm:not-sr-only">Exporter PDF</span>
+              <span className="sr-only sm:not-sr-only">{t("exportPdf")}</span>
             </Link>
           </Button>
 
           {user ? (
             <Button asChild variant="ghost" className="hidden items-center gap-2 px-2 sm:flex">
-              <Link href="/dashboard/profil" aria-label={`Mon profil : ${user.name || user.email}`}>
+              <Link href="/dashboard/profil" aria-label={t("myProfile", { name: user.name || user.email })}>
                 <Avatar className="h-8 w-8">
                   <AvatarFallback className="bg-ink text-xs font-medium text-paper-hi">{initials(user)}</AvatarFallback>
                 </Avatar>
@@ -432,7 +425,7 @@ export default function Dashboard() {
           ) : (
             !session.loading && (
               <Button asChild variant="ghost" className="hidden sm:flex">
-                <Link href="/login">Se connecter</Link>
+                <Link href="/login">{t("signIn")}</Link>
               </Button>
             )
           )}
@@ -443,10 +436,10 @@ export default function Dashboard() {
         {/* ── Titre + chiffre clé ──────────────────────────────────── */}
         <section className="grid grid-cols-1 gap-x-12 gap-y-10 border-b border-line pb-10 lg:grid-cols-12 md:pb-12">
           <div className="lg:col-span-7" aria-busy={analyticsBusy}>
-            <p className="label text-slate">Vue d&apos;ensemble</p>
-            <h1 className="display mt-3 text-[clamp(2rem,1.4rem+1.6vw,3rem)] text-ink">Tableau de bord</h1>
+            <p className="label text-slate">{t("eyebrow")}</p>
+            <h1 className="display mt-3 text-[clamp(2rem,1.4rem+1.6vw,3rem)] text-ink">{t("title")}</h1>
 
-            <p className="label mt-10 text-slate md:mt-14">Valeur de marché estimée</p>
+            <p className="label mt-10 text-slate md:mt-14">{t("marketValue")}</p>
             <p
               className={cn(
                 "figure mt-3 text-[clamp(3.25rem,1.6rem+6.4vw,7.25rem)] font-normal text-ink",
@@ -474,22 +467,22 @@ export default function Dashboard() {
 
           <div className="flex flex-col justify-end divide-y divide-line sm:grid sm:grid-cols-3 sm:gap-x-8 sm:divide-y-0 lg:col-span-5 lg:flex lg:flex-col lg:gap-0 lg:divide-y lg:border-l lg:border-line lg:pl-12 [&>div]:lg:py-6">
             <KpiTile
-              label="Bouteilles"
+              label={t("bottles")}
               value={hasBottles && totals ? formatNumber(totals.bottles) : PLACEHOLDER}
               hint={
                 hasBottles && totals
-                  ? `${formatNumber(totals.references)} référence${totals.references > 1 ? "s" : ""}`
+                  ? t("references", { count: totals.references })
                   : undefined
               }
               busy={loadingCellar}
             />
             <KpiTile
-              label="Confiance des cotes"
+              label={t("confidence")}
               value={portfolio ? formatScore(portfolio.confidence.averageScore) : PLACEHOLDER}
               hint={confidenceHint}
               busy={analyticsBusy}
             />
-            <KpiTile label="Liquidité" value={formatScore(liquidityScore)} hint={liquidityHint} busy={analyticsBusy} />
+            <KpiTile label={t("liquidity")} value={formatScore(liquidityScore)} hint={liquidityHint} busy={analyticsBusy} />
           </div>
         </section>
 
@@ -499,9 +492,9 @@ export default function Dashboard() {
           <Card className="gap-0 py-0">
             <EmptyState
               icon={Wine}
-              title="Votre cave est vide"
-              description="Scannez ou saisissez vos premières bouteilles : valeur, scores et historique s'affichent ici."
-              action={{ label: "Ajouter une bouteille", href: "/dashboard/cave" }}
+              title={t("emptyTitle")}
+              description={t("emptyDescription")}
+              action={{ label: t("addBottle"), href: "/dashboard/cave" }}
               compact
             />
           </Card>
@@ -510,8 +503,8 @@ export default function Dashboard() {
         {hasBottles && analytics.error && (
           <DataNotice
             kind="error"
-            title="Analyse de marché indisponible"
-            description="La valeur de marché et la plus-value latente ne peuvent pas être calculées pour le moment."
+            title={t("analyticsErrorTitle")}
+            description={t("analyticsErrorDescription")}
             onRetry={() => void analytics.refresh()}
           />
         )}
@@ -519,18 +512,18 @@ export default function Dashboard() {
         {/* ── Courbe de valorisation ───────────────────────────────── */}
         <Card className="gap-0 p-5 md:p-7">
           <PanelHeader
-            title="Évolution de la valorisation"
+            title={t("historyTitle")}
             note={
               <>
-                Cotes de marché · quantités actuelles
+                {t("historyNote")}
                 {history.totalCount > history.includedCount &&
-                  ` · ${history.includedCount} références les plus valorisées sur ${history.totalCount}`}
+                  t("historyNoteTop", { included: history.includedCount, total: history.totalCount })}
               </>
             }
-            noteTitle="Somme des cotes de marché enregistrées (ventes comparables), aux quantités actuelles"
+            noteTitle={t("historyNoteTitle")}
           >
-            <div className="flex rounded-md border border-line p-0.5" role="group" aria-label="Période affichée">
-              {TIME_RANGES.map(({ key, label }) => (
+            <div className="flex rounded-md border border-line p-0.5" role="group" aria-label={t("period")}>
+              {TIME_RANGES.map(({ key }) => (
                 <button
                   key={key}
                   type="button"
@@ -541,7 +534,7 @@ export default function Dashboard() {
                     timeRange === key ? "bg-wine text-paper-hi" : "text-slate hover:text-ink",
                   )}
                 >
-                  {label}
+                  {t(`range.${key}`)}
                 </button>
               ))}
             </div>
@@ -550,33 +543,33 @@ export default function Dashboard() {
           {history.error && history.points.length === 0 ? (
             <ChartPlaceholder
               height={300}
-              title="Historique indisponible"
-              description="Les versions de valorisation n'ont pas pu être chargées."
-              action={{ label: "Réessayer", onClick: () => void history.refresh() }}
+              title={t("historyErrorTitle")}
+              description={t("historyErrorDescription")}
+              action={{ label: t("retry"), onClick: () => void history.refresh() }}
             />
           ) : isEmpty ? (
             <ChartPlaceholder
               height={300}
-              title="Aucune bouteille à valoriser"
-              description="La courbe se construit à partir des cotes de vos bouteilles."
-              action={{ label: "Ajouter une bouteille", href: "/dashboard/cave" }}
+              title={t("historyEmptyTitle")}
+              description={t("historyEmptyDescription")}
+              action={{ label: t("addBottle"), href: "/dashboard/cave" }}
             />
           ) : loadingCellar || history.loading ? (
-            <ChartPlaceholder height={300} title="Chargement de l'historique…" />
+            <ChartPlaceholder height={300} title={t("historyLoading")} />
           ) : history.points.length < 2 ? (
             <ChartPlaceholder
               height={300}
-              title="Historique en cours de constitution"
-              description="La courbe apparaît dès que deux dates de cote sont disponibles."
+              title={t("historyBuildingTitle")}
+              description={t("historyBuildingDescription")}
             />
           ) : chartData.length < 2 ? (
             <ChartPlaceholder
               height={300}
-              title="Pas assez de points sur cette période"
-              description={`Votre historique débute le ${formatDate(history.points[0].date)}. Choisissez une période plus longue.`}
+              title={t("historyTooShortTitle")}
+              description={t("historyTooShortDescription", { date: formatDate(history.points[0].date) })}
             />
           ) : (
-            <div role="img" aria-label={`Évolution de la valeur de la cave du ${formatDate(chartData[0].date)} au ${formatDate(chartData[chartData.length - 1].date)} : de ${formatEur(chartData[0].value)} à ${formatEur(chartData[chartData.length - 1].value)}`}>
+            <div role="img" aria-label={t("historyChartLabel", { from: formatDate(chartData[0].date), to: formatDate(chartData[chartData.length - 1].date), fromValue: formatEur(chartData[0].value), toValue: formatEur(chartData[chartData.length - 1].value) })}>
               <ResponsiveContainer width="100%" height={300}>
                 <AreaChart data={chartData} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
                   <defs>
@@ -623,11 +616,11 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <Card className="gap-0 p-5 md:p-7 lg:col-span-5 lg:self-start">
             <PanelHeader
-              title="Répartition du portefeuille"
+              title={t("breakdownTitle")}
               note={
                 <>
-                  Par région ·{" "}
-                  {totals && totals.value > 0 ? "part de la valeur déclarée" : "part du nombre de bouteilles"}
+                  {t("breakdownByRegion")}{" "}
+                  {totals && totals.value > 0 ? t("breakdownShareValue") : t("breakdownShareCount")}
                 </>
               }
             />
@@ -636,7 +629,7 @@ export default function Dashboard() {
                 <div
                   className="w-full max-w-[200px] shrink-0"
                   role="img"
-                  aria-label={`Répartition par région : ${pieData.map((d) => `${d.name} ${formatPct(d.value, { signed: false })}`).join(", ")}`}
+                  aria-label={t("breakdownChartLabel", { items: pieData.map((d) => `${d.name} ${formatPct(d.value, { signed: false })}`).join(", ") })}
                 >
                   <ResponsiveContainer width="100%" height={200}>
                     <PieChart>
@@ -656,7 +649,7 @@ export default function Dashboard() {
                         ))}
                       </Pie>
                       <Tooltip
-                        formatter={(value) => [formatPct(Number(value), { signed: false }), "Part"]}
+                        formatter={(value) => [formatPct(Number(value), { signed: false }), t("share")]}
                         contentStyle={{
                           borderRadius: "6px",
                           border: "1px solid var(--border)",
@@ -682,22 +675,22 @@ export default function Dashboard() {
             ) : (
               <ChartPlaceholder
                 height={220}
-                title={loadingCellar ? "Chargement…" : "Aucune répartition à afficher"}
-                description={loadingCellar ? undefined : "Visible dès l'ajout de bouteilles."}
+                title={loadingCellar ? t("loading") : t("breakdownEmptyTitle")}
+                description={loadingCellar ? undefined : t("breakdownEmptyDescription")}
               />
             )}
           </Card>
 
           <Card id="activite" className="scroll-mt-6 gap-0 p-5 md:p-7 lg:col-span-7">
-            <PanelHeader title="Activité récente" note="Alertes · derniers ajouts">
+            <PanelHeader title={t("activityTitle")} note={t("activityNote")}>
               <RealtimeIndicator status={alerts.status} updatedAt={alerts.updatedAt} />
             </PanelHeader>
 
             {alerts.error && (
               <DataNotice
                 kind="error"
-                title="Alertes indisponibles"
-                description="Les alertes de votre cave n'ont pas pu être chargées."
+                title={t("alertsErrorTitle")}
+                description={t("alertsErrorDescription")}
                 onRetry={() => void alerts.refresh()}
                 className="mb-3"
               />
@@ -726,9 +719,9 @@ export default function Dashboard() {
                             <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-slate">{item.alert.message}</p>
                           </div>
                           <div className="flex shrink-0 flex-col items-end gap-1.5">
-                            <Badge className={cn("border-transparent", style.badge)}>{style.label}</Badge>
+                            <Badge className={cn("border-transparent", style.badge)}>{t(`severity.${item.alert.severity}`)}</Badge>
                             {item.time !== null && (
-                              <p className="label text-slate">Analyse {formatRelativeTime(item.time, now)}</p>
+                              <p className="label text-slate">{t("analysis", { time: formatRelativeTime(item.time, now) })}</p>
                             )}
                           </div>
                         </Link>
@@ -747,11 +740,11 @@ export default function Dashboard() {
                             {item.bottle.nom} {item.bottle.millesime}
                           </p>
                           <p className="mt-0.5 text-[13px] leading-snug text-slate">
-                            Ajoutée à la cave · {item.bottle.quantite} bouteille{item.bottle.quantite > 1 ? "s" : ""}
+                            {t("added", { count: item.bottle.quantite })}
                           </p>
                         </div>
                         <div className="flex shrink-0 flex-col items-end gap-1.5">
-                          <p className="text-sm font-medium tabular-nums text-ink" title="Valeur déclarée par bouteille">
+                          <p className="text-sm font-medium tabular-nums text-ink" title={t("declaredUnitValue")}>
                             {item.bottle.valeurUnitaire > 0 ? formatEur(item.bottle.valeurUnitaire) : PLACEHOLDER}
                           </p>
                           {item.time !== null && <p className="label text-slate">{formatRelativeTime(item.time, now)}</p>}
@@ -764,8 +757,8 @@ export default function Dashboard() {
             ) : (
               <EmptyState
                 icon={Sparkles}
-                title={loadingCellar || alerts.loading ? "Chargement de l'activité…" : "Aucune activité pour le moment"}
-                description={loadingCellar || alerts.loading ? undefined : "Alertes et ajouts récents s'affichent ici."}
+                title={loadingCellar || alerts.loading ? t("activityLoading") : t("activityEmptyTitle")}
+                description={loadingCellar || alerts.loading ? undefined : t("activityEmptyDescription")}
                 compact
               />
             )}
@@ -776,16 +769,16 @@ export default function Dashboard() {
         <Card className="gap-0 overflow-hidden p-0">
           <div className="px-5 pt-5 md:px-7 md:pt-7">
             <PanelHeader
-              title="Top 5 bouteilles par valeur déclarée"
-              note="Valeur unitaire déclarée"
-              noteTitle="Classement par valeur unitaire déclarée (prix d'achat ou estimation personnelle)"
+              title={t("topTitle")}
+              note={t("topNote")}
+              noteTitle={t("topNoteTitle")}
             >
               {hasBottles && (
                 <Link
                   href="/dashboard/cave"
                   className="label inline-flex items-center gap-1.5 text-wine underline-offset-4 hover:underline"
                 >
-                  Voir toute la cave
+                  {t("seeCellar")}
                   <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               )}
@@ -795,29 +788,29 @@ export default function Dashboard() {
           {topBottles.length > 0 ? (
             <div className="relative overflow-x-auto">
               <table className="w-full">
-                <caption className="sr-only">Les cinq bouteilles de votre cave à la plus forte valeur unitaire déclarée</caption>
+                <caption className="sr-only">{t("topCaption")}</caption>
                 <thead>
                   <tr className="border-y border-line bg-paper/60 text-slate [&>th]:h-10 [&>th]:px-3 [&>th]:font-normal [&>th:first-child]:pl-5 md:[&>th:first-child]:pl-7 [&>th:last-child]:pr-5 md:[&>th:last-child]:pr-7">
                     <th scope="col" className="label text-left">
-                      Vin
+                      {t("colWine")}
                     </th>
                     <th scope="col" className="label hidden text-left sm:table-cell">
-                      Appellation
+                      {t("colAppellation")}
                     </th>
                     <th scope="col" className="label hidden text-right sm:table-cell">
-                      Millésime
+                      {t("colVintage")}
                     </th>
                     <th scope="col" className="label text-right">
-                      Valeur déclarée
+                      {t("colDeclaredValue")}
                     </th>
                     <th scope="col" className="label hidden text-right md:table-cell">
-                      Confiance
+                      {t("colConfidence")}
                     </th>
                     <th scope="col" className="label hidden text-right md:table-cell">
-                      Liquidité
+                      {t("colLiquidity")}
                     </th>
                     <th scope="col" className="label text-right">
-                      Détail
+                      {t("colDetail")}
                     </th>
                   </tr>
                 </thead>
@@ -846,14 +839,14 @@ export default function Dashboard() {
                         </span>
                       </td>
                       <td className="hidden text-right md:table-cell">
-                        <ScoreBar score={bottle.confiance} label={`Confiance ${bottle.nom}`} />
+                        <ScoreBar score={bottle.confiance} label={t("confidenceOf", { name: bottle.nom })} />
                       </td>
                       <td className="hidden text-right md:table-cell">
-                        <ScoreBar score={bottle.liquidite} label={`Liquidité ${bottle.nom}`} />
+                        <ScoreBar score={bottle.liquidite} label={t("liquidityOf", { name: bottle.nom })} />
                       </td>
                       <td className="text-right">
                         <Button asChild variant="ghost" size="icon" className="-mr-2 h-9 w-9 text-wine hover:bg-wine/10">
-                          <Link href={`/dashboard/bottle/${bottle.id}`} aria-label={`Voir le détail de ${bottle.nom} ${bottle.millesime}`}>
+                          <Link href={`/dashboard/bottle/${bottle.id}`} aria-label={t("detailOf", { name: `${bottle.nom} ${bottle.millesime}` })}>
                             <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                           </Link>
                         </Button>
@@ -867,8 +860,8 @@ export default function Dashboard() {
             <div className="border-t border-line">
               <EmptyState
                 icon={Wine}
-                title={loadingCellar ? "Chargement de la cave…" : "Aucune bouteille en cave"}
-                description={loadingCellar ? undefined : "Vos bouteilles les mieux valorisées s'affichent ici."}
+                title={loadingCellar ? t("cellarLoading") : t("cellarEmptyTitle")}
+                description={loadingCellar ? undefined : t("cellarEmptyDescription")}
                 compact
               />
             </div>
@@ -877,14 +870,14 @@ export default function Dashboard() {
 
         {/* ── Notes de bas de page ─────────────────────────────────── */}
         <ul className="label flex flex-col gap-x-6 gap-y-2 text-slate sm:flex-row sm:flex-wrap sm:items-center">
-          <li>Cotes fondées sur des ventes conclues quand elles existent</li>
+          <li>{t("footQuotes")}</li>
           <li aria-hidden="true" className="hidden h-3 w-px bg-line sm:block" />
           <li>
-            Données actualisées automatiquement
+            {t("footAuto")}
             {cellar.updatedAt ? ` · ${formatRelativeTime(cellar.updatedAt, now)}` : ""}
           </li>
           <li aria-hidden="true" className="hidden h-3 w-px bg-line sm:block" />
-          <li>Conforme RGPD</li>
+          <li>{t("footGdpr")}</li>
         </ul>
       </main>
     </div>

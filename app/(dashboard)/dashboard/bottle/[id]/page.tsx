@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   ArrowDownRight,
   ArrowLeft,
@@ -36,17 +37,8 @@ import { SourceAttribution } from "@/components/source-attribution";
 import { RetailBenchmarks } from "@/components/dashboard/retail-benchmarks";
 import { MarketMatchNotice, marketMatchView, type MarketMatchDecision } from "@/components/dashboard/market-match-notice";
 import { EditBottleDialog } from "@/components/dashboard/edit-bottle-dialog";
-import {
-  OBSERVATION_KIND_LABELS,
-  PLACEHOLDER,
-  formatDate,
-  formatEur,
-  formatEurCompact,
-  formatNumber,
-  formatPct,
-  formatScore,
-  regionLabel,
-} from "@/components/dashboard/format";
+import { useFormatLabel } from "@/components/dashboard/bottle-fields";
+import { PLACEHOLDER, useFormat } from "@/components/dashboard/format";
 import {
   useBottle,
   useBottleInsight,
@@ -72,23 +64,18 @@ function isNotFound(error: Error | null): boolean {
   return error instanceof ApiError && error.status === 404;
 }
 
-function liquidityLevel(score: number | null | undefined): { label: string; className: string; description: string } {
-  if (typeof score !== "number" || !Number.isFinite(score)) {
-    return { label: PLACEHOLDER, className: "text-slate", description: "Score de liquidité indisponible." };
-  }
-  if (score >= 75) {
-    return { label: "Élevée", className: "text-status-good", description: "Revente généralement rapide sur le marché secondaire." };
-  }
-  if (score >= 50) {
-    return { label: "Moyenne", className: "text-gold-ink", description: "Revente possible dans un délai de quelques semaines à quelques mois." };
-  }
-  return { label: "Faible", className: "text-status-sell", description: "Peu de transactions observées : revente plus lente." };
+/** Niveau de liquidité : clé de l'espace `bottle.liquidity` (#203), `null` si inconnu. */
+function liquidityLevel(score: number | null | undefined): { key: "high" | "medium" | "low" | null; className: string } {
+  if (typeof score !== "number" || !Number.isFinite(score)) return { key: null, className: "text-slate" };
+  if (score >= 75) return { key: "high", className: "text-status-good" };
+  if (score >= 50) return { key: "medium", className: "text-gold-ink" };
+  return { key: "low", className: "text-status-sell" };
 }
 
-const CONFIDENCE_LEVELS: Record<BottleInsight["confidence"]["level"], { label: string; ring: string; bar: string }> = {
-  eleve: { label: "Élevée", ring: "border-status-good", bar: "bg-status-good" },
-  moyen: { label: "Moyenne", ring: "border-gold", bar: "bg-gold" },
-  faible: { label: "Faible", ring: "border-status-sell", bar: "bg-status-sell" },
+const CONFIDENCE_LEVELS: Record<BottleInsight["confidence"]["level"], { ring: string; bar: string }> = {
+  eleve: { ring: "border-status-good", bar: "bg-status-good" },
+  moyen: { ring: "border-gold", bar: "bg-gold" },
+  faible: { ring: "border-status-sell", bar: "bg-status-sell" },
 };
 
 const thClass = "label h-10 px-3 font-normal text-slate first:pl-5 last:pr-5 md:first:pl-7 md:last:pr-7";
@@ -137,6 +124,7 @@ function PriceTooltip({
   payload?: Array<{ value: number }>;
   label?: string;
 }) {
+  const { formatDate, formatEur } = useFormat();
   if (!active || !payload || payload.length === 0) return null;
   return (
     <div className="rounded-md border border-line bg-card px-3 py-2.5 shadow-[0_18px_40px_-12px_rgb(23_18_15/0.22)]">
@@ -147,12 +135,14 @@ function PriceTooltip({
 }
 
 function PriceChart({ points, label }: { points: PricePoint[]; label: string }) {
+  const t = useTranslations("bottle");
+  const { formatDate, formatEur, formatEurCompact } = useFormat();
   const first = points[0];
   const last = points[points.length - 1];
   return (
     <figure>
       <figcaption className="sr-only">
-        {label} : {formatEur(first.price)} au {formatDate(first.date)}, {formatEur(last.price)} au {formatDate(last.date)}.
+        {t("chartSummary", { label, firstPrice: formatEur(first.price), firstDate: formatDate(first.date), lastPrice: formatEur(last.price), lastDate: formatDate(last.date) })}
       </figcaption>
       <div aria-hidden="true">
         <ResponsiveContainer width="100%" height={260}>
@@ -208,18 +198,21 @@ function ObservationsTable({
   observations: MarketObservation[];
   priceLabel: string;
 }) {
+  const t = useTranslations("bottle.obs");
+  const { formatDate, formatEur, observationKind, intl } = useFormat();
+  const formatLabel = useFormatLabel();
   return (
     <div className="relative overflow-x-auto">
       <table className="w-full min-w-[680px]">
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr className="border-y border-line bg-paper/60">
-            <th scope="col" className={cn(thClass, "text-left")}>Date</th>
-            <th scope="col" className={cn(thClass, "text-left")}>Maison / source</th>
-            <th scope="col" className={cn(thClass, "text-left")}>Nature</th>
+            <th scope="col" className={cn(thClass, "text-left")}>{t("date")}</th>
+            <th scope="col" className={cn(thClass, "text-left")}>{t("venue")}</th>
+            <th scope="col" className={cn(thClass, "text-left")}>{t("kind")}</th>
             <th scope="col" className={cn(thClass, "text-right")}>{priceLabel}</th>
-            <th scope="col" className={cn(thClass, "text-left")}>Format / lot</th>
-            <th scope="col" className={cn(thClass, "text-right")}>Lien</th>
+            <th scope="col" className={cn(thClass, "text-left")}>{t("format")}</th>
+            <th scope="col" className={cn(thClass, "text-right")}>{t("link")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line/70">
@@ -239,28 +232,28 @@ function ObservationsTable({
                 )}
               </th>
               <td className={cn(tdClass, "text-[13px] text-slate")}>
-                {OBSERVATION_KIND_LABELS[observation.kind] ?? observation.kind}
+                {observationKind(observation.kind)}
                 {observation.includesBuyerPremium === true && observation.kind === "enchere_marteau" && (
-                  <span className="block text-xs">frais inclus</span>
+                  <span className="block text-xs">{t("premiumIncluded")}</span>
                 )}
               </td>
               <td className={cn(tdClass, "whitespace-nowrap text-right")}>
                 <span className="block text-sm font-semibold tabular-nums text-ink">
                   {formatEur(observation.priceEur75cl)}
-                  <span className="text-xs font-normal text-slate"> / 75 cl</span>
+                  <span className="text-xs font-normal text-slate">{t("per75cl")}</span>
                 </span>
                 {observation.priceEur !== observation.priceEur75cl && (
                   <span className="mt-0.5 block text-xs tabular-nums text-slate">
-                    {formatEur(observation.priceEur)} au total
+                    {t("total", { price: formatEur(observation.priceEur) })}
                     {observation.currency !== "EUR"
-                      ? ` (${observation.price.toLocaleString("fr-FR")} ${observation.currency})`
+                      ? ` (${observation.price.toLocaleString(intl)} ${observation.currency})`
                       : ""}
                   </span>
                 )}
               </td>
               <td className={cn(tdClass, "whitespace-nowrap text-[13px] text-slate")}>
-                {observation.lotQuantity > 1 ? `${observation.format} × ${observation.lotQuantity}` : observation.format}
-                {observation.lotNumber && <span className="block text-xs">Lot {observation.lotNumber}</span>}
+                {observation.lotQuantity > 1 ? `${formatLabel(observation.format)} × ${observation.lotQuantity}` : formatLabel(observation.format)}
+                {observation.lotNumber && <span className="block text-xs">{t("lot", { number: observation.lotNumber })}</span>}
               </td>
               <td className={cn(tdClass, "text-right text-[13px]")}>
                 {observation.url ? (
@@ -270,11 +263,11 @@ function ObservationsTable({
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-wine underline-offset-4 hover:underline"
                   >
-                    Voir
+                    {t("view")}
                     <ExternalLink className="h-3 w-3" aria-hidden="true" />
                     <span className="sr-only">
                       {" "}
-                      {observation.venue ?? observation.sourceName} du {formatDate(observation.observedAt)} (nouvel onglet)
+                      {t("viewLabel", { venue: observation.venue ?? observation.sourceName, date: formatDate(observation.observedAt) })}
                     </span>
                   </a>
                 ) : (
@@ -291,16 +284,10 @@ function ObservationsTable({
 
 // ─── Recherche de ventes et de prix pour la bouteille ───────────────────────
 
-const ESTIMATE_BASIS: Record<ExplainableEstimate["basis"], { label: string; className: string }> = {
-  "ventes-conclues": { label: "Cote · ventes conclues", className: "border-transparent bg-status-good/10 text-status-good" },
-  "prix-de-detail": { label: "Prix de détail · pas une valeur de revente", className: "border-transparent bg-gold/10 text-gold-ink" },
-  "donnees-insuffisantes": { label: "Données insuffisantes", className: "border-transparent bg-status-stable/10 text-slate" },
-};
-
-const ESTIMATE_LEVEL: Record<ExplainableEstimate["confidence"]["level"], string> = {
-  faible: "faible",
-  moyen: "moyenne",
-  eleve: "élevée",
+const ESTIMATE_BASIS: Record<ExplainableEstimate["basis"], string> = {
+  "ventes-conclues": "border-transparent bg-status-good/10 text-status-good",
+  "prix-de-detail": "border-transparent bg-gold/10 text-gold-ink",
+  "donnees-insuffisantes": "border-transparent bg-status-stable/10 text-slate",
 };
 
 /**
@@ -308,12 +295,14 @@ const ESTIMATE_LEVEL: Record<ExplainableEstimate["confidence"]["level"], string>
  * base, fourchette, observations, sources, fraîcheur, confiance et calcul pas à pas.
  */
 function ExplainableEstimateCard({ estimate }: { estimate: ExplainableEstimate }) {
-  const basis = ESTIMATE_BASIS[estimate.basis] ?? ESTIMATE_BASIS["donnees-insuffisantes"];
+  const t = useTranslations("bottle");
+  const { formatDate, formatEur, formatNumber } = useFormat();
+  const basis = estimate.basis in ESTIMATE_BASIS ? estimate.basis : "donnees-insuffisantes";
   const hasRange = estimate.mid !== null;
   return (
     <Card className="gap-0 p-5 md:p-7">
-      <SectionHeader title="Estimation explicable" note="Base, fourchette, calcul">
-        <Badge className={basis.className}>{basis.label}</Badge>
+      <SectionHeader title={t("estimate.title")} note={t("estimate.note")}>
+        <Badge className={ESTIMATE_BASIS[basis]}>{t(`basis.${basis}`)}</Badge>
       </SectionHeader>
 
       <p className="mb-5 text-[22px] font-semibold leading-tight tracking-[-0.02em] tabular-nums text-ink">
@@ -321,31 +310,31 @@ function ExplainableEstimateCard({ estimate }: { estimate: ExplainableEstimate }
           ? `${formatEur(estimate.low, { precise: true })} – ${formatEur(estimate.mid, { precise: true })} – ${formatEur(estimate.high, { precise: true })}`
           : PLACEHOLDER}
         <span className="label mt-2 block font-normal text-slate">
-          {hasRange ? "P25 – médiane – P75, € TTC pour 75 cl" : "aucun chiffre publié"}
+          {hasRange ? t("estimate.rangeNote") : t("estimate.noFigure")}
         </span>
       </p>
 
       <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line/70 py-4 text-sm md:grid-cols-4 [&_dd]:mt-1 [&_dd]:tabular-nums [&_dt]:text-[13px]">
         <div>
-          <dt className="text-slate">Observations</dt>
+          <dt className="text-slate">{t("estimate.observations")}</dt>
           <dd className="font-medium text-ink">{formatNumber(estimate.observationsCount)}</dd>
         </div>
         <div>
-          <dt className="text-slate">Sources · lieux</dt>
+          <dt className="text-slate">{t("estimate.sources")}</dt>
           <dd className="font-medium text-ink">
             {formatNumber(estimate.sourcesCount)} · {formatNumber(estimate.venuesCount)}
           </dd>
         </div>
         <div>
-          <dt className="text-slate">Mis à jour le</dt>
+          <dt className="text-slate">{t("estimate.updated")}</dt>
           <dd className="font-medium text-ink">
             {estimate.updatedAt ? <time dateTime={estimate.updatedAt}>{formatDate(estimate.updatedAt)}</time> : PLACEHOLDER}
           </dd>
         </div>
         <div>
-          <dt className="text-slate">Confiance</dt>
+          <dt className="text-slate">{t("estimate.confidence")}</dt>
           <dd className="font-medium text-ink">
-            {estimate.confidence.score}/100 · {ESTIMATE_LEVEL[estimate.confidence.level] ?? estimate.confidence.level}
+            {estimate.confidence.score}/100 · {t.has(`level.${estimate.confidence.level}`) ? t(`level.${estimate.confidence.level}`) : estimate.confidence.level}
           </dd>
         </div>
       </dl>
@@ -361,7 +350,7 @@ function ExplainableEstimateCard({ estimate }: { estimate: ExplainableEstimate }
       )}
 
       <details className="mt-5 border-t border-line pt-4">
-        <summary className="label cursor-pointer text-ink transition-colors hover:text-wine">Comment ce chiffre est calculé</summary>
+        <summary className="label cursor-pointer text-ink transition-colors hover:text-wine">{t("estimate.howComputed")}</summary>
         <ol className="mt-3 list-decimal space-y-1 pl-4 text-[13px] leading-relaxed text-slate">
           {estimate.explanation.map((line, index) => (
             <li key={index}>{line}</li>
@@ -372,11 +361,11 @@ function ExplainableEstimateCard({ estimate }: { estimate: ExplainableEstimate }
   );
 }
 
-const LOOKUP_STATUS: Record<string, { label: string; className: string }> = {
-  consultee: { label: "Consultée", className: "border-transparent bg-status-good/10 text-status-good" },
-  "non-configuree": { label: "Non configurée", className: "border-transparent bg-status-stable/10 text-slate" },
-  indisponible: { label: "Indisponible", className: "border-transparent bg-status-sell/10 text-status-sell" },
-};
+const LOOKUP_STATUS = {
+  consultee: "border-transparent bg-status-good/10 text-status-good",
+  "non-configuree": "border-transparent bg-status-stable/10 text-slate",
+  indisponible: "border-transparent bg-status-sell/10 text-status-sell",
+} as const;
 
 /**
  * Interroge à la demande toutes les sources pour CETTE bouteille (référentiel
@@ -384,6 +373,9 @@ const LOOKUP_STATUS: Record<string, { label: string; className: string }> = {
  * consulté et pourquoi aucune vente n'apparaît : jamais de prix inventé.
  */
 function BottleLookupCard({ bottle, wineVintageId }: { bottle: Bottle; wineVintageId: string | null | undefined }) {
+  const t = useTranslations("bottle.lookup");
+  const tStatus = useTranslations("bottle.lookupStatus");
+  const { formatDate, formatEur, formatNumber, sourceName } = useFormat();
   // Appels sortants (Open Prices) : pas de rechargement au focus, toutes les 10 min au plus.
   // Le millésime retenu par le moteur est transmis (null : aucun vin sûr) : même vin que
   // la cote, sans second rapprochement par nom. Absent (moteur injoignable) : par nom.
@@ -408,14 +400,14 @@ function BottleLookupCard({ bottle, wineVintageId }: { bottle: Bottle; wineVinta
   return (
     <Card className="gap-0 p-5 md:p-7" aria-busy={loading}>
       <SectionHeader
-        title="Recherche de ventes et de prix"
+        title={t("title")}
         note={
           <>
-            Toutes les sources connectées
-            {bottle.barcode ? ` · code-barres ${bottle.barcode}` : ""}
+            {t("note")}
+            {bottle.barcode ? t("barcode", { barcode: bottle.barcode }) : ""}
           </>
         }
-        noteTitle={`Toutes les sources connectées sont interrogées pour « ${bottle.nom} ${bottle.millesime} »`}
+        noteTitle={t("noteTitle", { name: `${bottle.nom} ${bottle.millesime}` })}
       >
         <button
           type="button"
@@ -424,14 +416,14 @@ function BottleLookupCard({ bottle, wineVintageId }: { bottle: Bottle; wineVinta
           className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line px-3 text-[13px] font-medium text-ink transition-colors duration-300 hover:border-ink disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine"
         >
           <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} aria-hidden="true" />
-          {loading ? "Recherche…" : "Relancer la recherche"}
+          {loading ? t("searching") : t("rerun")}
         </button>
       </SectionHeader>
 
       {error && <DataNotice kind="error" description={error} onRetry={() => void run()} />}
 
       {!result && !error && (
-        <EmptyState compact icon={Search} title="Recherche en cours dans les sources…" />
+        <EmptyState compact icon={Search} title={t("inProgress")} />
       )}
 
       {result && (
@@ -449,16 +441,16 @@ function BottleLookupCard({ bottle, wineVintageId }: { bottle: Bottle; wineVinta
           {result.shelfPrices.length > 0 && (
             <div>
               <h4 className="label mb-2.5 text-slate">
-                Prix relevés en magasin pour ce code-barres
+                {t("shelfPrices")}
               </h4>
               <ul className="divide-y divide-line/70 rounded-md border border-line">
                 {result.shelfPrices.map((price) => (
                   <li key={price.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm">
                     <span className="text-ink">
-                      {[price.venue, price.city].filter(Boolean).join(", ") || "Magasin non précisé"}
+                      {[price.venue, price.city].filter(Boolean).join(", ") || t("unknownStore")}
                       <span className="ml-2 text-xs text-slate">
                         <time dateTime={price.date}>{formatDate(price.date)}</time>
-                        {price.discounted ? " · prix remisé" : ""}
+                        {price.discounted ? t("discounted") : ""}
                       </span>
                     </span>
                     <span className="flex items-center gap-3">
@@ -471,8 +463,8 @@ function BottleLookupCard({ bottle, wineVintageId }: { bottle: Bottle; wineVinta
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 text-xs text-wine hover:underline"
                       >
-                        Source <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                        <span className="sr-only">(nouvel onglet)</span>
+                        {t("source")} <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        <span className="sr-only">{t("newTab")}</span>
                       </a>
                     </span>
                   </li>
@@ -482,15 +474,15 @@ function BottleLookupCard({ bottle, wineVintageId }: { bottle: Bottle; wineVinta
           )}
 
           <div>
-            <h4 className="label mb-2.5 text-slate">Sources consultées</h4>
+            <h4 className="label mb-2.5 text-slate">{t("consulted")}</h4>
             <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
               {result.sources.map((source) => {
-                const status = LOOKUP_STATUS[source.status] ?? LOOKUP_STATUS.consultee;
+                const status = source.status in LOOKUP_STATUS ? (source.status as keyof typeof LOOKUP_STATUS) : "consultee";
                 return (
                   <li key={source.id} className="rounded-md border border-line px-4 py-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-medium text-ink">{source.name}</span>
-                      <Badge className={cn("shrink-0", status.className)}>{status.label}</Badge>
+                      <span className="text-sm font-medium text-ink">{sourceName(source)}</span>
+                      <Badge className={cn("shrink-0", LOOKUP_STATUS[status])}>{tStatus(status)}</Badge>
                     </div>
                     <p className="mt-1 text-[13px] text-slate">{source.note}</p>
                   </li>
@@ -507,6 +499,8 @@ function BottleLookupCard({ bottle, wineVintageId }: { bottle: Bottle; wineVinta
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 export default function BottleDetailPage() {
+  const t = useTranslations("bottle");
+  const { formatDate, formatEur, formatNumber, formatPct, formatScore, regionLabel, locale } = useFormat();
   const params = useParams<{ id: string }>();
   const id = typeof params?.id === "string" ? params.id : undefined;
 
@@ -542,7 +536,7 @@ export default function BottleDetailPage() {
       void insightQuery.refresh();
       void historyQuery.refresh();
     } catch (error) {
-      setDecisionError(error instanceof Error ? error.message : "Décision non enregistrée");
+      setDecisionError(error instanceof Error ? error.message : t("decisionFailed"));
     } finally {
       setDeciding(false);
     }
@@ -560,17 +554,17 @@ export default function BottleDetailPage() {
       .map((point) => ({ date: point.asOf, price: point.mid as number }))
       .sort((a, b) => a.date.localeCompare(b.date));
     if (marketPoints.length >= 2) {
-      return { points: marketPoints, label: "Cote de marché (ventes comparables, 75 cl)" };
+      return { points: marketPoints, label: t("chartMarket") };
     }
     // Historique des cotes de la bouteille : masqué tant que le rapprochement est à confirmer.
     const bottlePoints: PricePoint[] = (matchPending ? [] : (historyQuery.data ?? []))
       .map((version) => ({ date: version.recordedAt, price: version.estimatedMid }))
       .sort((a, b) => a.date.localeCompare(b.date));
     if (bottlePoints.length >= 2) {
-      return { points: bottlePoints, label: "Historique de valorisation de votre bouteille" };
+      return { points: bottlePoints, label: t("chartBottle") };
     }
     return null;
-  }, [market, historyQuery.data, matchPending]);
+  }, [market, historyQuery.data, matchPending, t]);
 
   // ─── États globaux ───────────────────────────────────────────────────────
 
@@ -580,7 +574,7 @@ export default function BottleDetailPage() {
       className="label inline-flex h-10 items-center gap-2 text-slate transition-colors duration-300 hover:text-wine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine"
     >
       <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-      Retour à ma cave
+      {t("back")}
     </Link>
   );
 
@@ -592,9 +586,9 @@ export default function BottleDetailPage() {
           <Card className="gap-0 p-6">
             <EmptyState
               icon={Wine}
-              title="Bouteille introuvable"
-              description="Cette bouteille n'existe pas ou ne fait plus partie de votre cave."
-              action={{ label: "Retour à ma cave", href: "/dashboard/cave" }}
+              title={t("notFoundTitle")}
+              description={t("notFoundDescription")}
+              action={{ label: t("back"), href: "/dashboard/cave" }}
             />
           </Card>
           <AlcoholLegalNotice />
@@ -630,18 +624,17 @@ export default function BottleDetailPage() {
   const noMarketDescription = !bottle
     ? undefined
     : matchPending
-      ? "Rapprochement à confirmer : les ventes de la référence proposée ne sont affichées qu'après votre confirmation."
+      ? t("noMarketPending")
       : !wineVintageId
-        ? "Cette bouteille n'est pas encore rapprochée d'une référence du marché : aucune vente comparable n'a été trouvée pour ce vin et ce millésime."
-        : "Aucune vente conclue n'a encore été relevée pour cette référence.";
+        ? t("noMarketUnmatched")
+        : t("noMarketNoSales");
 
   const indicator = wineVintageId ? marketQuery : bottleQuery;
 
-  const sectionCount = (count: number, singular: string) =>
+  const sectionCount = (count: number, kind: "sale" | "offer" | "listing") =>
     count > 0 ? (
       <span className="label inline-flex h-6 items-center rounded-full bg-paper-deep px-2.5 text-ink">
-        {count} {singular}
-        {count > 1 ? "s" : ""}
+        {t(`count.${kind}`, { count })}
       </span>
     ) : null;
 
@@ -658,7 +651,7 @@ export default function BottleDetailPage() {
               className="inline-flex h-10 items-center gap-2 rounded-md border border-line px-4 text-[13px] font-medium text-ink transition-colors duration-300 hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine"
             >
               <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-              Modifier la bouteille
+              {t("edit")}
             </button>
           )}
         </div>
@@ -683,10 +676,10 @@ export default function BottleDetailPage() {
         <section className="grid grid-cols-1 gap-x-12 gap-y-10 rounded-md bg-night px-6 py-8 text-paper md:px-10 md:py-11 lg:grid-cols-12">
           <div className="flex flex-col lg:col-span-7" aria-busy={bottleQuery.loading}>
             <p className="label text-gold">
-              {bottle ? regionLabel(bottle.region) : "Fiche bouteille"}
+              {bottle ? regionLabel(bottle.region) : t("sheet")}
             </p>
             <h1 className="display mt-4 text-[clamp(2.125rem,1.3rem+2.6vw,3.75rem)] text-paper">
-              {bottle?.nom ?? (bottleQuery.loading ? "Chargement…" : PLACEHOLDER)}
+              {bottle?.nom ?? (bottleQuery.loading ? t("loading") : PLACEHOLDER)}
             </h1>
             {bottle && (
               <p className="mt-3 font-display text-[clamp(1.25rem,1rem+0.8vw,1.75rem)] italic leading-none text-paper/70">
@@ -709,7 +702,7 @@ export default function BottleDetailPage() {
                           wine?.producerName,
                           bottle.appellation || wine?.appellationName,
                           regionLabel(bottle.region),
-                          `Millésime ${bottle.millesime}`,
+                          t("vintage", { vintage: bottle.millesime }),
                         ].filter(Boolean),
                       ),
                     ].join(" · ")
@@ -717,13 +710,13 @@ export default function BottleDetailPage() {
               </p>
               {bottle && (
                 <p className="label mt-2.5 leading-relaxed text-paper/50">
-                  {bottle.quantite} bouteille{bottle.quantite > 1 ? "s" : ""} en cave
+                  {t("inCellar", { count: bottle.quantite })}
                   {" · "}
                   {bottle.valeurUnitaire > 0
-                    ? `Valeur déclarée ${formatEur(bottle.valeurUnitaire)} / bouteille`
-                    : "Valeur déclarée non renseignée"}
+                    ? t("declaredValue", { value: formatEur(bottle.valeurUnitaire) })
+                    : t("declaredValueMissing")}
                   {wine && (wine.drinkFrom || wine.drinkTo)
-                    ? ` · À boire ${wine.drinkFrom ?? "?"}–${wine.drinkTo ?? "?"}`
+                    ? t("drinkWindow", { from: wine.drinkFrom ?? "?", to: wine.drinkTo ?? "?" })
                     : ""}
                 </p>
               )}
@@ -734,7 +727,7 @@ export default function BottleDetailPage() {
             className="flex flex-col justify-end border-t border-sidebar-border pt-8 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-12 lg:pt-0"
             aria-busy={insightQuery.loading}
           >
-            <p className="label text-paper/50">Cote de marché (75 cl)</p>
+            <p className="label text-paper/50">{t("marketQuote")}</p>
             <p className="figure mt-3 text-[clamp(3.25rem,2rem+4.4vw,5.75rem)] font-normal text-paper">
               {formatEur(estimateMid)}
             </p>
@@ -753,21 +746,21 @@ export default function BottleDetailPage() {
                   ))}
                 {formatPct(trend)}
               </span>
-              <span className="label text-paper/50">12 mois</span>
+              <span className="label text-paper/50">{t("months12")}</span>
               {valuation?.asOf && !insufficient && (
-                <span className="label text-paper/50">· Au {formatDate(valuation.asOf)}</span>
+                <span className="label text-paper/50">{t("asOf", { date: formatDate(valuation.asOf) })}</span>
               )}
             </div>
           </div>
         </section>
 
         {/* Licence CC BY 4.0 : mention obligatoire dès qu'une donnée LWIN est montrée (#274) */}
-        {wine?.lwin7 && <SourceAttribution attribution={LWIN_ATTRIBUTION} />}
+        {wine?.lwin7 && <SourceAttribution attribution={LWIN_ATTRIBUTION} lang={locale} />}
 
         {insightQuery.error && !insight && (
           <DataNotice
             kind="error"
-            title="Estimation indisponible"
+            title={t("estimateUnavailable")}
             description={insightQuery.error.message}
             onRetry={() => void insightQuery.refresh()}
           />
@@ -780,14 +773,11 @@ export default function BottleDetailPage() {
             deciding={deciding}
           />
         )}
-        {decisionError && <DataNotice kind="error" title="Décision non enregistrée" description={decisionError} />}
+        {decisionError && <DataNotice kind="error" title={t("decisionFailed")} description={decisionError} />}
         {insufficient && (
           <DataNotice
             kind="insufficient"
-            description={
-              insufficientReason ||
-              "Aucune vente conclue récente ne permet d'établir une cote fiable pour cette référence. Nous ne publions pas d'estimation sans comparables."
-            }
+            description={insufficientReason || undefined}
           />
         )}
 
@@ -797,7 +787,7 @@ export default function BottleDetailPage() {
           aria-busy={insightQuery.loading}
         >
           <div className="p-5 md:p-6">
-            <p className="label text-slate">Fourchette estimée</p>
+            <p className="label text-slate">{t("range")}</p>
             <p className="mt-3 flex flex-wrap items-baseline gap-x-2 text-[24px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-ink">
               {estimateLow === null && estimateHigh === null ? (
                 <span>{PLACEHOLDER}</span>
@@ -805,41 +795,41 @@ export default function BottleDetailPage() {
                 <>
                   <span>{formatEur(estimateLow)}</span>
                   <span className="text-base font-normal text-slate" aria-hidden="true">–</span>
-                  <span className="sr-only">à</span>
+                  <span className="sr-only">{t("to")}</span>
                   <span>{formatEur(estimateHigh)}</span>
                 </>
               )}
             </p>
             <p className="mt-2.5 text-[13px] text-slate">
               {comparablesCount > 0
-                ? `Basé sur ${formatNumber(comparablesCount)} vente${comparablesCount > 1 ? "s" : ""} comparable${comparablesCount > 1 ? "s" : ""}`
-                : "Aucune vente comparable"}
+                ? t("basedOn", { count: comparablesCount })
+                : t("noComparable")}
             </p>
           </div>
           <div className="p-5 md:p-6">
-            <p className="label text-slate">Indice de liquidité</p>
+            <p className="label text-slate">{t("liquidityIndex")}</p>
             <p className="mt-3 flex items-baseline gap-2.5">
-              <span className={cn("text-[24px] font-semibold leading-none tracking-[-0.03em]", liquidity.className)}>{liquidity.label}</span>
+              <span className={cn("text-[24px] font-semibold leading-none tracking-[-0.03em]", liquidity.className)}>{liquidity.key ? t(`liquidity.${liquidity.key}`) : PLACEHOLDER}</span>
               {liquidityScore !== null && (
                 <span className="font-mono text-xs tabular-nums text-slate">{formatScore(liquidityScore)}</span>
               )}
             </p>
-            <p className="mt-2.5 text-[13px] text-slate">{liquidity.description}</p>
+            <p className="mt-2.5 text-[13px] text-slate">{t(liquidity.key ? `liquidity.${liquidity.key}Description` : "liquidity.unavailable")}</p>
           </div>
           <div className="p-5 md:p-6">
-            <p className="label text-slate">Score de confiance</p>
+            <p className="label text-slate">{t("confidenceScore")}</p>
             <p className="mt-3 flex items-baseline gap-2.5">
               <span className="text-[24px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-ink">
                 {confidence ? Math.round(confidence.score) : PLACEHOLDER}
               </span>
               <span className="font-mono text-xs text-slate">
-                sur 100{confidenceLevel ? ` · confiance ${confidenceLevel.label.toLowerCase()}` : ""}
+                {t("outOf100")}{confidence ? t("confidenceLevel", { level: t(`level.${confidence.level}`) }) : ""}
               </span>
             </p>
             <div
               className="mt-4 h-1 w-full overflow-hidden rounded-full bg-paper-deep"
               role="progressbar"
-              aria-label="Score de confiance"
+              aria-label={t("confidenceScore")}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={confidence ? Math.round(confidence.score) : undefined}
@@ -855,19 +845,19 @@ export default function BottleDetailPage() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Évolution du prix */}
           <Card className="gap-0 p-5 md:p-7 lg:col-span-8">
-            <SectionHeader title="Évolution du prix" note={pricePoints?.label} />
+            <SectionHeader title={t("priceTitle")} note={pricePoints?.label} />
             {pricePoints ? (
               <PriceChart points={pricePoints.points} label={pricePoints.label} />
             ) : (
               <ChartPlaceholder
                 height={260}
                 title={
-                  marketLoading || historyQuery.loading ? "Chargement de l'historique…" : "Historique en cours de constitution"
+                  marketLoading || historyQuery.loading ? t("historyLoading") : t("historyBuilding")
                 }
                 description={
                   marketLoading || historyQuery.loading
                     ? undefined
-                    : "La courbe s'affiche dès que deux cotes successives sont disponibles."
+                    : t("historyBuildingDescription")
                 }
               />
             )}
@@ -875,22 +865,22 @@ export default function BottleDetailPage() {
 
           {/* Ce qui fonde la confiance */}
           <Card className="gap-0 p-5 md:p-7 lg:col-span-4">
-            <SectionHeader title="Score de confiance" note="Ce qui le fonde" />
+            <SectionHeader title={t("confidenceScore")} note={t("confidenceBasis")} />
             <dl className="divide-y divide-line/70 border-y border-line/70 text-sm">
               <div className="flex items-baseline justify-between gap-3 py-3">
-                <dt className="text-slate">Ventes comparables</dt>
+                <dt className="text-slate">{t("comparableSales")}</dt>
                 <dd className="font-medium tabular-nums text-ink">{formatNumber(comparablesCount)}</dd>
               </div>
               <div className="flex items-baseline justify-between gap-3 py-3">
-                <dt className="text-slate">Sources de données</dt>
+                <dt className="text-slate">{t("dataSources")}</dt>
                 <dd className="font-medium tabular-nums text-ink">
                   {valuationSources.length > 0
-                    ? `${valuationSources.length} source${valuationSources.length > 1 ? "s" : ""}`
+                    ? t("sourcesCount", { count: valuationSources.length })
                     : PLACEHOLDER}
                 </dd>
               </div>
               <div className="flex items-baseline justify-between gap-3 py-3">
-                <dt className="text-slate">Score</dt>
+                <dt className="text-slate">{t("score")}</dt>
                 <dd className="font-medium tabular-nums text-ink">{formatScore(confidence?.score)}</dd>
               </div>
             </dl>
@@ -907,10 +897,10 @@ export default function BottleDetailPage() {
 
             <p className="label mt-5 leading-relaxed text-slate">
               {valuationSources.length > 0
-                ? `Sources : ${valuationSources.join(", ")}`
+                ? t("sourcesList", { sources: valuationSources.join(", ") })
                 : insightQuery.loading
-                  ? "Chargement des sources…"
-                  : "Aucune source de marché pour cette estimation."}
+                  ? t("sourcesLoading")
+                  : t("noSources")}
             </p>
           </Card>
         </div>
@@ -924,6 +914,7 @@ export default function BottleDetailPage() {
             key={`fiche:${bottle.id}`}
             bottle={bottle}
             genericWindow={insight?.recommendation.drinkWindow ?? null}
+            lang={locale}
           />
         )}
 
@@ -937,15 +928,15 @@ export default function BottleDetailPage() {
         <Card className="gap-0 overflow-hidden p-0">
           <div className="px-5 pt-5 md:px-7 md:pt-7">
             <SectionHeader
-              title="Historique des ventes aux enchères"
-              note="Ventes conclues · prix ramenés à 75 cl"
-              noteTitle="Ventes conclues (enchères, bourses, plateformes), prix ramenés à 75 cl"
+              title={t("salesTitle")}
+              note={t("salesNote")}
+              noteTitle={t("salesNoteTitle")}
             >
-              {sectionCount(sales.length, "vente")}
+              {sectionCount(sales.length, "sale")}
             </SectionHeader>
           </div>
           {sales.length > 0 ? (
-            <ObservationsTable caption="Ventes conclues pour cette référence" observations={sales} priceLabel="Prix réalisé" />
+            <ObservationsTable caption={t("salesCaption")} observations={sales} priceLabel={t("salesPrice")} />
           ) : (
             <div className="border-t border-line">
               <EmptyState
@@ -953,8 +944,8 @@ export default function BottleDetailPage() {
                 icon={Gavel}
                 title={
                   marketLoading || matching || bottleQuery.loading
-                    ? "Chargement des ventes…"
-                    : "Aucune vente comparable : données insuffisantes"
+                    ? t("salesLoading")
+                    : t("salesEmpty")
                 }
                 description={marketLoading || matching || bottleQuery.loading ? undefined : noMarketDescription}
               />
@@ -966,25 +957,25 @@ export default function BottleDetailPage() {
         <Card className="gap-0 overflow-hidden p-0">
           <div className="px-5 pt-5 md:px-7 md:pt-7">
             <SectionHeader
-              title="Offres et prix marchands"
-              note="Un contexte, pas des ventes conclues"
-              noteTitle="Prix affichés par des cavistes et offres de bourse : un contexte, pas des ventes conclues"
+              title={t("offersTitle")}
+              note={t("offersNote")}
+              noteTitle={t("offersNoteTitle")}
             >
-              {sectionCount(offers.length, "offre")}
+              {sectionCount(offers.length, "offer")}
             </SectionHeader>
           </div>
           {offers.length > 0 ? (
-            <ObservationsTable caption="Offres et prix marchands pour cette référence" observations={offers} priceLabel="Prix affiché" />
+            <ObservationsTable caption={t("offersCaption")} observations={offers} priceLabel={t("offersPrice")} />
           ) : (
             <div className="border-t border-line">
               <EmptyState
                 compact
                 icon={Store}
-                title={marketLoading || matching ? "Chargement des offres…" : "Aucune offre relevée"}
+                title={marketLoading || matching ? t("offersLoading") : t("offersEmpty")}
                 description={
                   marketLoading || matching
                     ? undefined
-                    : "Aucun prix marchand ni offre de bourse n'a été relevé pour cette référence."
+                    : t("offersEmptyDescription")
                 }
               />
             </div>
@@ -994,20 +985,20 @@ export default function BottleDetailPage() {
         {/* Annonces en cours */}
         <Card className="gap-0 overflow-hidden p-0">
           <div className="px-5 pt-5 md:px-7 md:pt-7">
-            <SectionHeader title="Annonces en cours" note="Relevées sur d'autres plateformes">
-              {sectionCount(listings.length, "annonce")}
+            <SectionHeader title={t("listingsTitle")} note={t("listingsNote")}>
+              {sectionCount(listings.length, "listing")}
             </SectionHeader>
           </div>
           {listings.length > 0 ? (
-            <ObservationsTable caption="Annonces en cours pour cette référence" observations={listings} priceLabel="Prix demandé" />
+            <ObservationsTable caption={t("listingsCaption")} observations={listings} priceLabel={t("listingsPrice")} />
           ) : (
             <div className="border-t border-line">
               <EmptyState
                 compact
                 icon={ShoppingBag}
-                title={marketLoading || matching ? "Chargement des annonces…" : "Aucune annonce en cours"}
+                title={marketLoading || matching ? t("listingsLoading") : t("listingsEmpty")}
                 description={
-                  marketLoading || matching ? undefined : "Aucune annonce active n'a été relevée pour cette référence."
+                  marketLoading || matching ? undefined : t("listingsEmptyDescription")
                 }
               />
             </div>

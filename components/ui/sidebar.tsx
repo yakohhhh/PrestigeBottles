@@ -5,6 +5,7 @@ import Link, { LinkProps } from "next/link";
 import React, { useState, createContext, useContext, useEffect } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Menu, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 // Même contexte que `usePathname()` ; lu directement pour rester `null` hors routeur (tests, Storybook).
 import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 
@@ -109,6 +110,7 @@ export const MobileSidebar = ({
   ...props
 }: React.ComponentProps<"div">) => {
   const { open, setOpen } = useSidebar();
+  const t = useTranslations("nav");
   const reduceMotion = useReducedMotion();
   const pathname = useContext(PathnameContext);
 
@@ -139,7 +141,7 @@ export const MobileSidebar = ({
         </Link>
         <button
           type="button"
-          aria-label={open ? "Fermer le menu" : "Ouvrir le menu"}
+          aria-label={open ? t("closeMenu") : t("openMenu")}
           aria-expanded={open}
           onClick={() => setOpen(!open)}
           className="-mr-2 flex h-10 w-10 items-center justify-center rounded-md text-paper/80 transition-colors hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
@@ -160,7 +162,7 @@ export const MobileSidebar = ({
             >
               <button
                 type="button"
-                aria-label="Fermer le menu"
+                aria-label={t("closeMenu")}
                 onClick={() => setOpen(false)}
                 className="absolute right-3 top-2 z-50 flex h-10 w-10 items-center justify-center rounded-md text-paper/80 transition-colors hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
               >

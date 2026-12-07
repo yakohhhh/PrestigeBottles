@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { Sidebar, SidebarBody, SidebarLink, useSidebar } from "@/components/ui/sidebar";
 import {
   IconArrowUpRight,
@@ -20,18 +21,21 @@ import Link from "next/link";
 import { toast } from 'sonner';
 import { notifyAuthChange } from "@/lib/auth/auth-events";
 import { isFeatureEnabled } from "@/lib/features";
+import { LocaleSwitcher } from "@/components/locale-switcher";
 
 export function SidebarLayout({ children }: { children: React.ReactNode }) {
+  const t = useTranslations("nav");
+  const locale = useLocale();
   const links = [
     {
-      label: "Vue d'ensemble",
+      label: t("overview"),
       href: "/dashboard",
       icon: (
         <IconBrandTabler stroke={1.5} />
       ),
     },
     {
-      label: "Ma cave",
+      label: t("cellar"),
       href: "/dashboard/cave",
       alsoActiveFor: ["/dashboard/bottle/"],
       icon: (
@@ -39,35 +43,35 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
       ),
     },
     {
-      label: "Valorisation",
+      label: t("valuation"),
       href: "/dashboard/valorisation",
       icon: (
         <IconChartBar stroke={1.5} />
       ),
     },
     {
-      label: "Liquidité",
+      label: t("liquidity"),
       href: "/dashboard/liquidite",
       icon: (
         <IconDroplet stroke={1.5} />
       ),
     },
     {
-      label: "Données marché",
+      label: t("market"),
       href: "/dashboard/marche",
       icon: (
         <IconWorldSearch stroke={1.5} />
       ),
     },
     {
-      label: "Recommandations",
+      label: t("recommendations"),
       href: "/dashboard/recommandations",
       icon: (
         <IconBulb stroke={1.5} />
       ),
     },
     {
-      label: "Rapports",
+      label: t("reports"),
       href: "/dashboard/reports",
       icon: (
         <IconFileText stroke={1.5} />
@@ -75,21 +79,21 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
     },
     // Module gelé (#210) : entrée masquée quand il est désactivé.
     ...(isFeatureEnabled("marketplace") ? [{
-      label: "Marketplace",
+      label: t("marketplace"),
       href: "/dashboard/marketplace",
       icon: (
         <IconShoppingCart stroke={1.5} />
       ),
     }] : []),
     {
-      label: "Profil",
+      label: t("profile"),
       href: "/dashboard/profil",
       icon: (
         <IconUserCircle stroke={1.5} />
       ),
     },
     {
-      label: "Paramètres",
+      label: t("settings"),
       href: "/dashboard/settings",
       icon: (
         <IconSettings stroke={1.5} />
@@ -100,17 +104,17 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
   const primary = links.slice(0, -2);
   const account = links.slice(-2);
   return (
-    <div className="flex h-dvh w-full flex-col overflow-hidden bg-paper text-ink md:flex-row">
+    <div lang={locale} className="flex h-dvh w-full flex-col overflow-hidden bg-paper text-ink md:flex-row">
       <Sidebar open={open} setOpen={setOpen}>
         <SidebarBody className="justify-between gap-8">
           <div className="flex flex-1 flex-col overflow-y-auto overflow-x-hidden">
             <Logo />
-            <nav aria-label="Espace client" className="mt-9 flex flex-col gap-0.5">
-              <p className="label mb-2 px-3 text-paper/40">Cave</p>
+            <nav aria-label={t("area")} className="mt-9 flex flex-col gap-0.5">
+              <p className="label mb-2 px-3 text-paper/40">{t("sectionCellar")}</p>
               {primary.map((link) => (
                 <SidebarLink key={link.href} link={link} />
               ))}
-              <p className="label mb-2 mt-7 px-3 text-paper/40">Compte</p>
+              <p className="label mb-2 mt-7 px-3 text-paper/40">{t("sectionAccount")}</p>
               {account.map((link) => (
                 <SidebarLink key={link.href} link={link} />
               ))}
@@ -119,12 +123,13 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
           <div className="flex flex-col gap-0.5 border-t border-sidebar-border pt-3">
             <SidebarLink
               link={{
-                label: "Retour au site",
+                label: t("backToSite"),
                 href: "/",
                 icon: <IconArrowUpRight stroke={1.5} />,
               }}
             />
             <LogoutButton />
+            <LocaleSwitcher tone="dark" className="px-1.5 pt-2" />
           </div>
         </SidebarBody>
       </Sidebar>
@@ -140,6 +145,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
 export const LogoutButton = () => {
   // Reste lié au contexte : le bouton n'a de sens que dans une barre latérale.
   useSidebar();
+  const t = useTranslations("nav");
   const router = useRouter();
   const [pending, setPending] = useState(false);
 
@@ -152,20 +158,20 @@ export const LogoutButton = () => {
       router.push("/login");
       router.refresh();
     } catch {
-      toast.error('La déconnexion a échoué. Veuillez réessayer.');
+      toast.error(t('logoutFailed'));
     } finally { setPending(false); }
   };
 
   return (
     <button
       type="button"
-      aria-label="Se déconnecter"
+      aria-label={t("logoutLabel")}
       disabled={pending}
       onClick={handleLogout}
       className="group/sidebar flex h-10 cursor-pointer items-center justify-start gap-3 rounded-md px-3 text-sm text-paper/60 transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-sidebar-accent/60 hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold disabled:opacity-50"
     >
       <IconLogout className="h-[18px] w-[18px] shrink-0" stroke={1.5} />
-      <span>Déconnexion</span>
+      <span>{t("logout")}</span>
     </button>
   );
 };

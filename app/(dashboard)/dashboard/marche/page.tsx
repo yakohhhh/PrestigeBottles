@@ -12,6 +12,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -20,17 +21,9 @@ import { Input } from "@/components/ui/input";
 import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
 import { ChartPlaceholder, DataNotice, EmptyState } from "@/components/dashboard/template-state";
 import { SourceAttribution } from "@/components/source-attribution";
-import {
-  PLACEHOLDER,
-  formatDate,
-  formatDateTime,
-  formatEur,
-  formatNumber,
-  formatPct,
-  formatRelativeTime,
-  formatScore,
-  regionLabel,
-} from "@/components/dashboard/format";
+import { useFormatLabel } from "@/components/dashboard/bottle-fields";
+import { PLACEHOLDER, useFormat } from "@/components/dashboard/format";
+import { COUNTRY_LABELS, REGIONS } from "@/backend/src/shared/regions";
 import { useAuctions, useMarketOverview, useMarketWines } from "@/lib/realtime";
 import type {
   AuctionResult,
@@ -43,38 +36,25 @@ import type {
 
 // ─── Constantes d'affichage (libellés, pas de données) ───────────────────────
 
-const REGION_TABS: { key: string; label: string }[] = [
-  { key: "all", label: "Toutes" },
-  { key: "Bordeaux", label: "Bordeaux" },
-  { key: "Bourgogne", label: "Bourgogne" },
-  { key: "Champagne", label: "Champagne" },
-];
+const REGION_TABS = ["all", "Bordeaux", "Bourgogne", "Champagne"];
 
 /** Gabarit des cartes d'indice tant qu'aucune série n'est publiée. */
-const INDEX_TEMPLATE_LABELS = ["Indice Bordeaux", "Indice Bourgogne", "Indice Champagne", "Indice global"];
+const INDEX_TEMPLATE_REGIONS = ["Bordeaux", "Bourgogne", "Champagne"];
+
+/** Codes d'indice régionaux (`PB-BORDEAUX`…) : le libellé suit la langue de l'interface (#203). */
+const INDEX_REGIONS = new Map<string, string>(REGIONS.map((region) => [`PB-${region.toUpperCase()}`, region]));
 
 const AUCTIONS_PAGE_SIZE = 20;
 
-const SOURCE_KIND_LABELS: Record<string, string> = {
-  maison_encheres: "Maison de ventes",
-  bourse: "Bourse",
-  agregateur_prix: "Agrégateur de prix",
-  marketplace: "Marketplace",
-  referentiel: "Référentiel",
-  notes_critiques: "Notes de critiques",
-  change: "Taux de change",
-  interne: "Interne",
+const SYNC_STATUS_CLASS: Record<SyncStatus, string> = {
+  succes: "bg-status-good/10 text-status-good",
+  partiel: "bg-status-amber/10 text-status-amber",
+  echec: "bg-status-sell/10 text-status-sell",
+  en_cours: "bg-wine/10 text-wine",
+  ignore: "bg-status-stable/10 text-status-stable",
 };
 
-const SYNC_STATUS: Record<SyncStatus, { label: string; className: string }> = {
-  succes: { label: "Synchronisée", className: "bg-status-good/10 text-status-good" },
-  partiel: { label: "Partielle", className: "bg-status-amber/10 text-status-amber" },
-  echec: { label: "En échec", className: "bg-status-sell/10 text-status-sell" },
-  en_cours: { label: "En cours", className: "bg-wine/10 text-wine" },
-  ignore: { label: "Ignorée", className: "bg-status-stable/10 text-status-stable" },
-};
-
-const premiumFeatures = ["Historique complet", "Alertes de prix", "Export des données", "API"];
+const PREMIUM_FEATURES = ["history", "alerts", "export", "api"] as const;
 
 // ─── Utilitaires ─────────────────────────────────────────────────────────────
 
@@ -98,15 +78,9 @@ function useDebouncedValue<T>(value: T, delayMs = 300): T {
   return debounced;
 }
 
-/** « Indice indisponible : 2 vins cotés, 3 requis » (#252). */
-function unavailableIndexMessage(index: MarketIndexUnavailable): string {
-  const rated = `${formatNumber(index.constituents)} vin${index.constituents > 1 ? "s" : ""} coté${index.constituents > 1 ? "s" : ""}`;
-  return `Indice indisponible : ${rated}, ${formatNumber(index.required)} requis`;
-}
-
-function formatIndexValue(value: number | null | undefined): string {
+function formatIndexValue(value: number | null | undefined, intl: string): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return PLACEHOLDER;
-  return value.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return value.toLocaleString(intl, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
 function trendClass(value: number | null | undefined): string {
@@ -116,6 +90,7 @@ function trendClass(value: number | null | undefined): string {
 
 /** Pastille de variation : couleur d'état sur sa teinte à 10 %. */
 function DeltaPill({ value, className }: { value: number | null | undefined; className?: string }) {
+  const { formatPct } = useFormat();
   const known = typeof value === "number" && Number.isFinite(value);
   const Icon = !known || value === 0 ? null : value > 0 ? ArrowUpRight : ArrowDownRight;
   return (
@@ -181,26 +156,30 @@ function IndexTooltip({
   payload?: Array<{ value: number; payload?: { constituents?: number } }>;
   label?: string;
 }) {
+  const t = useTranslations("market");
+  const { formatDate, formatNumber, intl } = useFormat();
   if (!active || !payload || payload.length === 0) return null;
   const constituents = payload[0].payload?.constituents;
   return (
     <div className="rounded-md border border-line bg-card px-3 py-2 shadow-[0_12px_26px_-12px_rgba(16,12,11,0.45)]">
       <p className="label text-slate">{formatDate(label)}</p>
-      <p className="mt-1 text-sm font-semibold tabular-nums text-ink">{formatIndexValue(payload[0].value)} pts</p>
+      <p className="mt-1 text-sm font-semibold tabular-nums text-ink">{t("points", { value: formatIndexValue(payload[0].value, intl) })}</p>
       {typeof constituents === "number" && (
-        <p className="mt-0.5 text-xs text-slate">{formatNumber(constituents)} références</p>
+        <p className="mt-0.5 text-xs text-slate">{t("references", { count: constituents })}</p>
       )}
     </div>
   );
 }
 
-function IndexChart({ index }: { index: MarketIndexSeries | null }) {
+function IndexChart({ index, label }: { index: MarketIndexSeries | null; label: string }) {
+  const t = useTranslations("market");
+  const { formatDate, intl } = useFormat();
   if (!index || index.points.length < 2) {
     return (
       <ChartPlaceholder
         height={260}
-        title="Historique de l'indice en cours de constitution"
-        description="Deux relevés au moins sont nécessaires. Un point s'ajoute à chaque synchronisation."
+        title={t("chartBuildingTitle")}
+        description={t("chartBuildingDescription")}
       />
     );
   }
@@ -209,8 +188,13 @@ function IndexChart({ index }: { index: MarketIndexSeries | null }) {
   return (
     <figure>
       <figcaption className="sr-only">
-        Évolution de {index.label} du {formatDate(first.date)} au {formatDate(last.date)} : de{" "}
-        {formatIndexValue(first.value)} à {formatIndexValue(last.value)} points.
+        {t("chartLabel", {
+          label,
+          from: formatDate(first.date),
+          to: formatDate(last.date),
+          fromValue: formatIndexValue(first.value, intl),
+          toValue: formatIndexValue(last.value, intl),
+        })}
       </figcaption>
       <div aria-hidden="true">
         <ResponsiveContainer width="100%" height={260}>
@@ -237,7 +221,7 @@ function IndexChart({ index }: { index: MarketIndexSeries | null }) {
               tickLine={false}
               width={44}
               domain={["auto", "auto"]}
-              tickFormatter={(value: number) => value.toLocaleString("fr-FR", { maximumFractionDigits: 0 })}
+              tickFormatter={(value: number) => value.toLocaleString(intl, { maximumFractionDigits: 0 })}
             />
             <Tooltip content={<IndexTooltip />} cursor={{ stroke: "var(--foreground)", strokeOpacity: 0.4 }} />
             <Area
@@ -259,6 +243,10 @@ function IndexChart({ index }: { index: MarketIndexSeries | null }) {
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 export default function MarchePage() {
+  const t = useTranslations("market");
+  const { formatDateTime, formatEur, formatNumber, formatPct, formatRelativeTime, formatScore, formatDate, regionLabel, sourceName, intl, locale } =
+    useFormat();
+  const formatLabel = useFormatLabel();
   const now = useNow();
   const overview = useMarketOverview();
   const data = overview.data;
@@ -292,7 +280,7 @@ export default function MarchePage() {
   const selectedIndex = indices.find((index) => index.code === selectedIndexCode) ?? indices[0] ?? null;
 
   const sources = useMemo(() => data?.sources ?? [], [data]);
-  const sourceNames = useMemo(() => new Map(sources.map((source) => [source.id, source.name])), [sources]);
+  const sourceNames = useMemo(() => new Map(sources.map((source) => [source.id, sourceName(source)])), [sources, sourceName]);
   const activeSources = sources.filter((source) => source.configured && source.enabled).length;
 
   const latestAuctions = (data?.latestAuctions ?? []).slice(0, 6);
@@ -306,6 +294,16 @@ export default function MarchePage() {
   const auctionsTotalPages = auctions.data?.totalPages ?? 1;
   const wineItems = wines.data?.items ?? [];
 
+  const indexLabel = (index: { code: string; label: string }) => {
+    if (index.code === "PB-ALL") return t("indexAll");
+    if (index.code === "PB-ES") return COUNTRY_LABELS.ES[locale];
+    const region = INDEX_REGIONS.get(index.code);
+    return region ? regionLabel(region) : index.label;
+  };
+  /** « Indice indisponible : 2 vins cotés, 3 requis » (#252). */
+  const unavailableMessage = (index: MarketIndexUnavailable) =>
+    t("unavailableIndex", { rated: index.constituents, required: formatNumber(index.required) });
+
   const selectRegion = (key: string) => {
     setRegion(key);
     setAuctionsPage(1);
@@ -314,7 +312,7 @@ export default function MarchePage() {
   const indicesSection = (
     <section aria-labelledby="indices-title">
       <h3 id="indices-title" className="sr-only">
-        Indices de marché
+        {t("indicesTitle")}
       </h3>
       {indices.length > 0 ? (
         <Card className={PANEL}>
@@ -335,21 +333,21 @@ export default function MarchePage() {
                     )}
                   >
                     {selected && <span className="absolute inset-y-0 left-0 w-0.5 bg-wine" aria-hidden="true" />}
-                    <span className="label block text-slate">{index.label}</span>
+                    <span className="label block text-slate">{indexLabel(index)}</span>
                     <span className="mt-2 flex items-baseline justify-between gap-3">
                       <span>
                         <span className="text-xl font-semibold tabular-nums tracking-tight text-ink">
-                          {formatIndexValue(index.latest)}
+                          {formatIndexValue(index.latest, intl)}
                         </span>
-                        {index.latest !== null && <span className="label ml-1.5 text-slate">pts</span>}
+                        {index.latest !== null && <span className="label ml-1.5 text-slate">{t("pts")}</span>}
                       </span>
                       <span className="flex items-center gap-2">
                         <DeltaPill value={index.change30dPct} />
-                        <span className="label text-slate">30 jours</span>
+                        <span className="label text-slate">{t("days30")}</span>
                       </span>
                     </span>
                     <span className="label mt-2 block text-slate">
-                      12 mois :{" "}
+                      {t("months12")}{" "}
                       <span className={cn("tabular-nums", trendClass(index.change12mPct))}>
                         {formatPct(index.change12mPct)}
                       </span>
@@ -362,55 +360,54 @@ export default function MarchePage() {
             <div className="px-5 py-6 sm:px-6">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <p className="label text-slate">{selectedIndex ? selectedIndex.label : "Évolution des indices"}</p>
+                  <p className="label text-slate">{selectedIndex ? indexLabel(selectedIndex) : t("indicesTrend")}</p>
                   <p className="mt-3 flex items-baseline gap-2">
                     <span className="figure text-[clamp(3rem,6vw,4.5rem)] text-ink">
-                      {formatIndexValue(selectedIndex?.latest)}
+                      {formatIndexValue(selectedIndex?.latest, intl)}
                     </span>
-                    <span className="label text-slate">pts</span>
+                    <span className="label text-slate">{t("pts")}</span>
                   </p>
                 </div>
                 {selectedIndex && (
-                  <p className="label text-slate">{formatNumber(selectedIndex.points.length)} relevé(s)</p>
+                  <p className="label text-slate">{t("readings", { count: selectedIndex.points.length })}</p>
                 )}
               </div>
               <div className="mt-5">
-                <IndexChart index={selectedIndex} />
+                <IndexChart index={selectedIndex} label={selectedIndex ? indexLabel(selectedIndex) : ""} />
               </div>
             </div>
           </div>
           {unavailable.length > 0 && (
             <p className="border-t border-line px-5 py-3 text-xs text-slate sm:px-6">
-              {unavailable.map((index) => `${index.label} : ${unavailableIndexMessage(index)}`).join(" · ")}
+              {unavailable
+                .map((index) => t("unavailableLine", { label: indexLabel(index), message: unavailableMessage(index) }))
+                .join(" · ")}
             </p>
           )}
         </Card>
       ) : (
         <Card className={PANEL}>
-          <PanelHeader
-            title="Indices de marché"
-            subtitle="Calculés à partir des ventes conclues des références suivies"
-          />
+          <PanelHeader title={t("indicesTitle")} subtitle={t("indicesSubtitle")} />
           <div className="grid grid-cols-1 divide-y divide-line sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4 sm:[&>*:nth-child(n+3)]:border-t sm:[&>*:nth-child(n+3)]:border-line lg:[&>*:nth-child(n+3)]:border-t-0 sm:[&>*:nth-child(3)]:border-l-0 lg:[&>*:nth-child(3)]:border-l">
             {unavailable.length > 0
               ? unavailable.slice(0, 4).map((index) => (
                   <div key={index.code} className="px-5 py-5 sm:px-6">
-                    <p className="label text-slate">{index.label}</p>
+                    <p className="label text-slate">{indexLabel(index)}</p>
                     <p className="mt-3 text-2xl font-semibold text-slate/50">{PLACEHOLDER}</p>
-                    <p className="mt-2 text-xs text-slate">{unavailableIndexMessage(index)}</p>
+                    <p className="mt-2 text-xs text-slate">{unavailableMessage(index)}</p>
                   </div>
                 ))
-              : INDEX_TEMPLATE_LABELS.map((label) => (
+              : [...INDEX_TEMPLATE_REGIONS.map((region) => t("indexOf", { region: regionLabel(region) })), t("indexGlobal")].map((label) => (
                   <div key={label} className="px-5 py-5 sm:px-6" aria-busy={overview.loading}>
                     <p className="label text-slate">{label}</p>
                     <p className="mt-3 flex items-baseline justify-between gap-3">
                       <span className="text-2xl font-semibold text-slate/50">{PLACEHOLDER}</span>
                       <span className="label text-slate">
-                        <span className="mr-2 text-slate/60">{PLACEHOLDER}</span>30 jours
+                        <span className="mr-2 text-slate/60">{PLACEHOLDER}</span>{t("days30")}
                       </span>
                     </p>
                     <p className="mt-2 text-xs text-slate">
-                      {overview.loading ? "Chargement…" : "En attente de données"}
+                      {overview.loading ? t("loading") : t("awaitingData")}
                     </p>
                   </div>
                 ))}
@@ -427,15 +424,15 @@ export default function MarchePage() {
           {/* En-tête */}
           <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="label text-gold-ink">Marché secondaire · références ≥ 50 €</p>
-              <h2 className="display mt-3 text-4xl text-ink sm:text-5xl">Données de marché</h2>
-              <p className="mt-3 text-sm text-slate">Indices, cotes et ventes conclues des vins et champagnes.</p>
+              <p className="label text-gold-ink">{t("eyebrow")}</p>
+              <h2 className="display mt-3 text-4xl text-ink sm:text-5xl">{t("title")}</h2>
+              <p className="mt-3 text-sm text-slate">{t("intro")}</p>
             </div>
             <div className="flex flex-col gap-2 sm:items-end">
               <RealtimeIndicator status={overview.status} updatedAt={overview.updatedAt} />
               {data && (
                 <p className="label text-slate">
-                  Données au <time dateTime={data.asOf}>{formatDateTime(data.asOf)}</time>
+                  {t("asOf")} <time dateTime={data.asOf}>{formatDateTime(data.asOf)}</time>
                 </p>
               )}
             </div>
@@ -449,16 +446,17 @@ export default function MarchePage() {
           {inMemory && (
             <DataNotice
               kind="database"
-              title="Données en mémoire (Supabase non configuré) : perdues au redémarrage"
-              description="Prix publics collectés par le serveur (Open Prices, taux BCE) : configurez Supabase pour les conserver."
+              title={t("inMemoryTitle")}
+              description={t("inMemoryDescription")}
             />
           )}
           {awaitingSync && (
             <DataNotice
               kind="sync"
-              description={`Aucune observation de marché n'a encore été importée (${formatNumber(
-                data?.totals.sourcesConfigured,
-              )} source(s) configurée(s) sur ${formatNumber(data?.totals.sourcesTotal)}). Les indices, cotes et ventes apparaîtront dès la première synchronisation.`}
+              description={t("awaitingSync", {
+                configured: data?.totals.sourcesConfigured ?? 0,
+                total: formatNumber(data?.totals.sourcesTotal),
+              })}
             />
           )}
 
@@ -470,11 +468,11 @@ export default function MarchePage() {
 
           {/* Mouvements récents */}
           <Card className={PANEL}>
-            <PanelHeader title="Mouvements récents" subtitle="Ventes conclues · variations de cote sur 12 mois" />
+            <PanelHeader title={t("moversTitle")} subtitle={t("moversSubtitle")} />
 
             <div className="grid grid-cols-1 divide-y divide-line lg:grid-cols-2 lg:divide-x lg:divide-y-0">
               <div>
-                <h4 className="label border-b border-line px-5 py-3 text-slate sm:px-6">Dernières ventes</h4>
+                <h4 className="label border-b border-line px-5 py-3 text-slate sm:px-6">{t("latestSales")}</h4>
                 {latestAuctions.length > 0 ? (
                   <ul className="divide-y divide-line">
                     {latestAuctions.map((result) => (
@@ -485,8 +483,8 @@ export default function MarchePage() {
                           </p>
                           <p className="mt-0.5 truncate text-xs text-slate">
                             {formatEur(result.priceEur)}
-                            {result.includesBuyerPremium ? " frais inclus" : ""} · {venueOf(result)} ·{" "}
-                            {lotLabel(result.format, result.lotQuantity)}
+                            {result.includesBuyerPremium ? ` ${t("premiumIncluded")}` : ""} · {venueOf(result)} ·{" "}
+                            {lotLabel(formatLabel(result.format), result.lotQuantity)}
                           </p>
                         </div>
                         <time
@@ -503,20 +501,20 @@ export default function MarchePage() {
                   <EmptyState
                     compact
                     icon={Gavel}
-                    title={overview.loading ? "Chargement des ventes…" : "Aucune vente récente"}
+                    title={overview.loading ? t("salesLoading") : t("salesEmptyTitle")}
                     description={
                       overview.loading
                         ? undefined
                         : notConfigured
-                          ? "Configurez Supabase pour afficher les ventes conclues."
-                          : "En attente de la première synchronisation des sources."
+                          ? t("salesNotConfigured")
+                          : t("awaitingFirstSync")
                     }
                   />
                 )}
               </div>
 
               <div>
-                <h4 className="label border-b border-line px-5 py-3 text-slate sm:px-6">Variations sur 12 mois</h4>
+                <h4 className="label border-b border-line px-5 py-3 text-slate sm:px-6">{t("changes12m")}</h4>
                 {moversUp.length + moversDown.length > 0 ? (
                   <ul className="divide-y divide-line">
                     {[
@@ -531,7 +529,7 @@ export default function MarchePage() {
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-medium text-ink">{wineTitle(wine)}</p>
                             <p className="mt-0.5 truncate text-xs text-slate">
-                              Cote {formatEur(wine.estimateMid)} · {regionLabel(wine.region)}
+                              {t("quote", { value: formatEur(wine.estimateMid) })} · {regionLabel(wine.region)}
                             </p>
                           </div>
                           <div className="flex shrink-0 flex-col items-end gap-1">
@@ -547,7 +545,7 @@ export default function MarchePage() {
                               ) : (
                                 <ArrowDownRight className="h-3 w-3" aria-hidden="true" />
                               )}
-                              <span className="sr-only">{up ? "Hausse de " : "Baisse de "}</span>
+                              <span className="sr-only">{t(up ? "rise" : "fall")} </span>
                               {formatPct(wine.trend12mPct)}
                             </span>
                             {wine.computedAt && (
@@ -568,12 +566,8 @@ export default function MarchePage() {
                   <EmptyState
                     compact
                     icon={BarChart3}
-                    title={overview.loading ? "Chargement des variations…" : "Aucune variation calculée"}
-                    description={
-                      overview.loading
-                        ? undefined
-                        : "Une variation sur 12 mois exige des ventes comparables sur deux périodes au moins."
-                    }
+                    title={overview.loading ? t("changesLoading") : t("changesEmptyTitle")}
+                    description={overview.loading ? undefined : t("changesEmptyDescription")}
                   />
                 )}
               </div>
@@ -583,12 +577,12 @@ export default function MarchePage() {
           {/* Cotes : recherche dans le référentiel */}
           <Card className={PANEL}>
             <PanelHeader
-              title="Cotes et prix relevés"
-              subtitle={<>Pour 75 cl{wines.data ? ` · ${formatNumber(wines.data.total)} référence(s)` : ""}</>}
+              title={t("winesTitle")}
+              subtitle={<>{t("per75cl")}{wines.data ? ` · ${t("references", { count: wines.data.total })}` : ""}</>}
             >
               <div className="relative">
                 <label htmlFor="market-search" className="sr-only">
-                  Rechercher un vin dans les cotes
+                  {t("searchLabel")}
                 </label>
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate" aria-hidden="true" />
                 <Input
@@ -596,7 +590,7 @@ export default function MarchePage() {
                   type="search"
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
-                  placeholder="Rechercher un vin, un domaine…"
+                  placeholder={t("searchPlaceholder")}
                   className="w-full pl-10 sm:w-72"
                 />
               </div>
@@ -610,19 +604,19 @@ export default function MarchePage() {
 
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1040px]">
-                <caption className="sr-only">Cotes des références suivies</caption>
+                <caption className="sr-only">{t("winesCaption")}</caption>
                 <thead>
                   <tr className="border-b border-line">
-                    <th scope="col" className={cn(thClass, "text-left")}>Vin</th>
-                    <th scope="col" className={cn(thClass, "text-left")}>Millésime</th>
-                    <th scope="col" className={cn(thClass, "text-left")}>Région</th>
-                    <th scope="col" className={cn(thClass, "text-right")}>Cote (ventes)</th>
-                    <th scope="col" className={cn(thClass, "text-right")}>Prix relevés</th>
-                    <th scope="col" className={cn(thClass, "text-right")}>Dernière vente</th>
-                    <th scope="col" className={cn(thClass, "text-right")}>Tendance 12 mois</th>
-                    <th scope="col" className={cn(thClass, "text-right")}>Liquidité</th>
-                    <th scope="col" className={cn(thClass, "text-right")}>Comparables</th>
-                    <th scope="col" className={cn(thClass, "text-left")}>Base</th>
+                    <th scope="col" className={cn(thClass, "text-left")}>{t("col.wine")}</th>
+                    <th scope="col" className={cn(thClass, "text-left")}>{t("col.vintage")}</th>
+                    <th scope="col" className={cn(thClass, "text-left")}>{t("col.region")}</th>
+                    <th scope="col" className={cn(thClass, "text-right")}>{t("col.quote")}</th>
+                    <th scope="col" className={cn(thClass, "text-right")}>{t("col.observedPrices")}</th>
+                    <th scope="col" className={cn(thClass, "text-right")}>{t("col.lastSale")}</th>
+                    <th scope="col" className={cn(thClass, "text-right")}>{t("col.trend12m")}</th>
+                    <th scope="col" className={cn(thClass, "text-right")}>{t("col.liquidity")}</th>
+                    <th scope="col" className={cn(thClass, "text-right")}>{t("col.comparables")}</th>
+                    <th scope="col" className={cn(thClass, "text-left")}>{t("col.basis")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line" aria-busy={wines.loading}>
@@ -667,13 +661,13 @@ export default function MarchePage() {
                           <Badge
                             variant="stable"
                             className="rounded-full"
-                            title="Moins de 3 ventes conclues comparables : aucune cote publiée. Les prix relevés ne sont pas des ventes."
+                            title={t("insufficientHint")}
                           >
-                            Données insuffisantes
+                            {t("insufficient")}
                           </Badge>
                         ) : (
                           <Badge variant="outline" className="rounded-full border-transparent bg-status-good/10 text-status-good">
-                            Ventes comparables
+                            {t("comparableSales")}
                           </Badge>
                         )}
                       </td>
@@ -687,19 +681,19 @@ export default function MarchePage() {
                           icon={Search}
                           title={
                             wines.loading
-                              ? "Chargement des cotes…"
+                              ? t("winesLoading")
                               : search
-                                ? `Aucune référence ne correspond à « ${search} »`
-                                : "Aucune cote publiée"
+                                ? t("winesNoMatch", { search })
+                                : t("winesEmptyTitle")
                           }
                           description={
                             wines.loading
                               ? undefined
                               : notConfigured
-                                ? "Configurez Supabase pour activer le référentiel et les cotes."
+                                ? t("winesNotConfigured")
                                 : search
-                                  ? "Vérifiez l'orthographe ou élargissez la recherche. Seules les références ≥ 50 € sont listées."
-                                  : "En attente de la première synchronisation des sources."
+                                  ? t("winesNoMatchDescription")
+                                  : t("awaitingFirstSync")
                           }
                         />
                       </td>
@@ -709,7 +703,7 @@ export default function MarchePage() {
               </table>
             </div>
             <p className="border-t border-line px-5 py-3 text-xs text-slate sm:px-6">
-              La cote vient des seules ventes conclues. Les prix relevés chez les marchands et en magasin sont un repère.
+              {t("winesFootnote")}
             </p>
           </Card>
 
@@ -718,15 +712,15 @@ export default function MarchePage() {
           {/* Ventes aux enchères */}
           <Card className={PANEL}>
             <PanelHeader
-              title="Ventes aux enchères récentes"
-              subtitle={<>Adjudications{auctions.data ? ` · ${formatNumber(auctions.data.total)} résultat(s)` : ""}</>}
+              title={t("auctionsTitle")}
+              subtitle={<>{t("auctionsSubtitle")}{auctions.data ? ` · ${t("results", { count: auctions.data.total })}` : ""}</>}
             >
               <div
                 role="group"
-                aria-label="Filtrer par région"
+                aria-label={t("filterRegion")}
                 className="inline-flex max-w-full overflow-x-auto rounded-md border border-line p-0.5"
               >
-                {REGION_TABS.map(({ key, label }) => (
+                {REGION_TABS.map((key) => (
                   <button
                     key={key}
                     type="button"
@@ -737,7 +731,7 @@ export default function MarchePage() {
                       region === key ? "bg-ink text-paper-hi" : "text-slate hover:text-ink",
                     )}
                   >
-                    {label}
+                    {key === "all" ? t("allRegions") : regionLabel(key)}
                   </button>
                 ))}
               </div>
@@ -751,15 +745,15 @@ export default function MarchePage() {
 
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px]">
-                <caption className="sr-only">Résultats des ventes aux enchères</caption>
+                <caption className="sr-only">{t("auctionsCaption")}</caption>
                 <thead>
                   <tr className="border-b border-line">
-                    <th scope="col" className={cn(thClass, "text-left")}>Date</th>
-                    <th scope="col" className={cn(thClass, "text-left")}>Maison / source</th>
-                    <th scope="col" className={cn(thClass, "text-left")}>Vin</th>
-                    <th scope="col" className={cn(thClass, "text-left")}>Millésime</th>
-                    <th scope="col" className={cn(thClass, "text-right")}>Prix réalisé</th>
-                    <th scope="col" className={cn(thClass, "text-left")}>Format / lot</th>
+                    <th scope="col" className={cn(thClass, "text-left")}>{t("col.date")}</th>
+                    <th scope="col" className={cn(thClass, "text-left")}>{t("col.venue")}</th>
+                    <th scope="col" className={cn(thClass, "text-left")}>{t("col.wine")}</th>
+                    <th scope="col" className={cn(thClass, "text-left")}>{t("col.vintage")}</th>
+                    <th scope="col" className={cn(thClass, "text-right")}>{t("col.realizedPrice")}</th>
+                    <th scope="col" className={cn(thClass, "text-left")}>{t("col.formatLot")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line" aria-busy={auctions.loading}>
@@ -782,7 +776,7 @@ export default function MarchePage() {
                           >
                             {result.wineName}
                             <ExternalLink className="h-3 w-3 text-slate" aria-hidden="true" />
-                            <span className="sr-only">(nouvel onglet)</span>
+                            <span className="sr-only">{t("newTab")}</span>
                           </a>
                         ) : (
                           <span className="text-sm font-medium text-ink">{result.wineName}</span>
@@ -793,9 +787,9 @@ export default function MarchePage() {
                         <span className="block text-sm font-semibold tabular-nums text-ink">{formatEur(result.priceEur)}</span>
                         <span className="mt-0.5 block text-xs tabular-nums text-slate">
                           {result.includesBuyerPremium === true
-                            ? "frais inclus"
+                            ? t("premiumIncluded")
                             : result.includesBuyerPremium === false
-                              ? "prix marteau"
+                              ? t("hammerPrice")
                               : ""}
                           {result.lotQuantity > 1 || result.priceEur75cl !== result.priceEur
                             ? `${result.includesBuyerPremium === null ? "" : " · "}${formatEur(result.priceEur75cl)} / 75 cl`
@@ -803,8 +797,8 @@ export default function MarchePage() {
                         </span>
                       </td>
                       <td className={cn(tdClass, "whitespace-nowrap text-sm text-slate")}>
-                        {lotLabel(result.format, result.lotQuantity)}
-                        {result.lotNumber && <span className="mt-0.5 block text-xs">Lot {result.lotNumber}</span>}
+                        {lotLabel(formatLabel(result.format), result.lotQuantity)}
+                        {result.lotNumber && <span className="mt-0.5 block text-xs">{t("lot", { number: result.lotNumber })}</span>}
                       </td>
                     </tr>
                   ))}
@@ -814,15 +808,15 @@ export default function MarchePage() {
                         <EmptyState
                           compact
                           icon={Gavel}
-                          title={auctions.loading ? "Chargement des adjudications…" : "Aucune adjudication enregistrée"}
+                          title={auctions.loading ? t("auctionsLoading") : t("auctionsEmptyTitle")}
                           description={
                             auctions.loading
                               ? undefined
                               : notConfigured
-                                ? "Configurez Supabase pour afficher les résultats d'enchères."
+                                ? t("auctionsNotConfigured")
                                 : region !== "all"
-                                  ? `Aucune vente aux enchères en ${regionLabel(region)} pour le moment.`
-                                  : "En attente de la première synchronisation des sources."
+                                  ? t("auctionsNoneInRegion", { region: regionLabel(region) })
+                                  : t("awaitingFirstSync")
                           }
                         />
                       </td>
@@ -834,7 +828,7 @@ export default function MarchePage() {
 
             {auctionsTotalPages > 1 && (
               <nav
-                aria-label="Pagination des ventes aux enchères"
+                aria-label={t("auctionsPagination")}
                 className="flex items-center justify-between border-t border-line px-5 py-3 sm:px-6"
               >
                 <Button
@@ -844,10 +838,10 @@ export default function MarchePage() {
                   onClick={() => setAuctionsPage((page) => Math.max(1, page - 1))}
                   disabled={auctionsPage <= 1}
                 >
-                  Précédent
+                  {t("previous")}
                 </Button>
                 <span className="label tabular-nums text-slate">
-                  Page {auctionsPage} sur {auctionsTotalPages}
+                  {t("pageOf", { page: auctionsPage, total: auctionsTotalPages })}
                 </span>
                 <Button
                   type="button"
@@ -856,7 +850,7 @@ export default function MarchePage() {
                   onClick={() => setAuctionsPage((page) => Math.min(auctionsTotalPages, page + 1))}
                   disabled={auctionsPage >= auctionsTotalPages}
                 >
-                  Suivant
+                  {t("next")}
                 </Button>
               </nav>
             )}
@@ -864,7 +858,7 @@ export default function MarchePage() {
 
           {/* Sources de données */}
           <Card className={PANEL}>
-            <PanelHeader title="Sources de données" subtitle="Seules les sources configurées et actives sont synchronisées">
+            <PanelHeader title={t("sourcesTitle")} subtitle={t("sourcesSubtitle")}>
               <span
                 className={cn(
                   PILL,
@@ -873,7 +867,7 @@ export default function MarchePage() {
                 )}
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
-                {data ? `${activeSources} source${activeSources > 1 ? "s" : ""} active${activeSources > 1 ? "s" : ""}` : PLACEHOLDER}
+                {data ? t("activeSources", { count: activeSources }) : PLACEHOLDER}
               </span>
             </PanelHeader>
 
@@ -889,13 +883,13 @@ export default function MarchePage() {
               <EmptyState
                 compact
                 icon={Globe}
-                title={overview.loading ? "Chargement des sources…" : "Aucune source déclarée"}
+                title={overview.loading ? t("sourcesLoading") : t("sourcesEmptyTitle")}
                 description={
                   overview.loading
                     ? undefined
                     : notConfigured
-                      ? "Configurez Supabase pour suivre l'état des sources de données."
-                      : "Les sources apparaissent ici dès qu'elles sont déclarées côté serveur."
+                      ? t("sourcesNotConfigured")
+                      : t("sourcesEmptyDescription")
                 }
               />
             )}
@@ -905,28 +899,28 @@ export default function MarchePage() {
           <section className="rounded-md bg-night px-5 py-8 text-paper sm:px-10 sm:py-10">
             <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
               <div className="lg:max-w-xl">
-                <p className="label text-gold">Accès Premium</p>
+                <p className="label text-gold">{t("premium.eyebrow")}</p>
                 <h3 className="display mt-4 text-3xl sm:text-4xl">
-                  L&apos;accès complet <em>aux données de marché.</em>
+                  {t.rich("premium.title", { em: (chunks) => <em>{chunks}</em> })}
                 </h3>
                 <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
-                  {premiumFeatures.map((feature) => (
+                  {PREMIUM_FEATURES.map((feature) => (
                     <li key={feature} className="label flex items-center gap-2 text-paper/75">
                       <span className="h-px w-3 bg-gold" aria-hidden="true" />
-                      {feature}
+                      {t(`premium.features.${feature}`)}
                     </li>
                   ))}
                 </ul>
               </div>
               <div className="flex flex-col gap-4 lg:items-end">
                 <p className="flex items-baseline gap-2">
-                  <span className="label text-paper/60">À partir de</span>
+                  <span className="label text-paper/60">{t("premium.from")}</span>
                   <span className="figure text-5xl text-paper">29</span>
-                  <span className="label text-paper/60">&euro;/mois</span>
+                  <span className="label text-paper/60">{t("premium.perMonth")}</span>
                 </p>
                 <Button asChild variant="wine" className="h-11 px-6">
                   <Link href="/dashboard/settings">
-                    Passer au plan Premium
+                    {t("premium.cta")}
                     <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
                   </Link>
                 </Button>
@@ -940,17 +934,18 @@ export default function MarchePage() {
 }
 
 // Ce que représente chaque prix : seule une vente conclue fonde une cote.
-const PRICE_KIND_LABELS: Record<string, { label: string; realized: boolean }> = {
-  enchere_marteau: { label: "Adjudication (hors frais)", realized: true },
-  enchere_frais_inclus: { label: "Adjudication (frais inclus)", realized: true },
-  transaction_bourse: { label: "Transaction de bourse", realized: true },
-  vente_marketplace: { label: "Vente sur plateforme", realized: true },
-  vente_plateforme: { label: "Vente Prestige Bottles", realized: true },
-  offre_bourse: { label: "Offre de bourse", realized: false },
-  demande_bourse: { label: "Demande de bourse", realized: false },
-  prix_marchand: { label: "Prix relevé en magasin", realized: false },
-  annonce_marketplace: { label: "Annonce en ligne", realized: false },
-};
+const PRICE_KIND_REALIZED = {
+  enchere_marteau: true,
+  enchere_frais_inclus: true,
+  transaction_bourse: true,
+  vente_marketplace: true,
+  vente_plateforme: true,
+  offre_bourse: false,
+  demande_bourse: false,
+  prix_marchand: false,
+  annonce_marketplace: false,
+} as const;
+type PriceKind = keyof typeof PRICE_KIND_REALIZED;
 
 function LatestPrices({
   prices,
@@ -961,21 +956,27 @@ function LatestPrices({
   loading: boolean;
   venueOf: (result: Pick<AuctionResult, "venue" | "sourceId">) => string;
 }) {
+  const t = useTranslations("market");
+  const { formatDate, formatEur, formatNumber, regionLabel } = useFormat();
   return (
     <Card className={PANEL}>
-      <PanelHeader title="Derniers prix observés" subtitle="Chaque prix est daté et sourcé · pour 75 cl" />
+      <PanelHeader title={t("latestPricesTitle")} subtitle={t("latestPricesSubtitle")} />
       {prices.length === 0 ? (
         <EmptyState
           compact
           icon={Calendar}
-          title={loading ? "Chargement des prix…" : "Aucun prix observé pour l'instant"}
-          description={loading ? undefined : "Les prix apparaîtront dès la première synchronisation des sources."}
+          title={loading ? t("pricesLoading") : t("pricesEmptyTitle")}
+          description={loading ? undefined : t("pricesEmptyDescription")}
         />
       ) : (
         <div className="overflow-hidden">
         <ul className="-mb-px -mr-px grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3" aria-busy={loading}>
           {prices.map((price) => {
-            const kind = PRICE_KIND_LABELS[price.kind] ?? { label: price.kind, realized: false };
+            const known = price.kind in PRICE_KIND_REALIZED;
+            const kind = {
+              label: known ? t(`priceKind.${price.kind as PriceKind}`) : price.kind,
+              realized: known && PRICE_KIND_REALIZED[price.kind as PriceKind],
+            };
             return (
               <li key={price.id} className="border-b border-r border-line px-5 py-4 sm:px-6">
                 <div className="flex items-start justify-between gap-3">
@@ -1015,8 +1016,8 @@ function LatestPrices({
                       rel="noopener noreferrer"
                       className="ml-auto inline-flex items-center gap-1 font-medium text-wine underline-offset-2 hover:underline"
                     >
-                      Source <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                      <span className="sr-only">(nouvel onglet)</span>
+                      {t("source")} <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      <span className="sr-only">{t("newTab")}</span>
                     </a>
                   )}
                 </div>
@@ -1027,52 +1028,56 @@ function LatestPrices({
         </div>
       )}
       <p className="border-t border-line px-5 py-3 text-xs text-slate sm:px-6">
-        Les prix relevés en magasin et les annonces servent de repère : ils ne comptent pas comme des ventes.
+        {t("pricesFootnote")}
       </p>
     </Card>
   );
 }
 
 function SourceCard({ source, now }: { source: MarketSourceStatus; now: number }) {
+  const t = useTranslations("market");
+  const { formatDateTime, formatNumber, formatRelativeTime, sourceKind, sourceName, locale } = useFormat();
   const active = source.configured && source.enabled;
-  const status = source.lastStatus ? SYNC_STATUS[source.lastStatus] : null;
+  const status = source.lastStatus;
   return (
     <li className="border-b border-r border-line px-5 py-4 sm:px-6">
       <div className="mb-3 flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h4 className="truncate text-sm font-medium text-ink">{source.name}</h4>
-          <span className="label mt-1 block text-slate">{SOURCE_KIND_LABELS[source.kind] ?? source.kind}</span>
+          <h4 className="truncate text-sm font-medium text-ink">{sourceName(source)}</h4>
+          <span className="label mt-1 block text-slate">{sourceKind(source.kind)}</span>
         </div>
         <span
           className={cn(PILL, active ? "bg-status-good/10 text-status-good" : "bg-status-stable/10 text-status-stable")}
         >
-          {active ? "Connectée" : !source.configured ? "Non configurée" : "Désactivée"}
+          {active ? t("connected") : !source.configured ? t("notConfigured") : t("disabled")}
         </span>
       </div>
       <dl className="space-y-1.5 text-xs">
         <div className="flex items-center justify-between gap-2">
-          <dt className="text-slate">Observations</dt>
+          <dt className="text-slate">{t("observations")}</dt>
           <dd className="font-semibold tabular-nums text-ink">{formatNumber(source.observationsCount)}</dd>
         </div>
         <div className="flex items-center justify-between gap-2">
-          <dt className="text-slate">Dernière synchronisation</dt>
+          <dt className="text-slate">{t("lastSync")}</dt>
           <dd className="tabular-nums text-ink">
             {source.lastSyncAt ? (
               <time dateTime={source.lastSyncAt} title={formatDateTime(source.lastSyncAt)}>
                 {formatRelativeTime(source.lastSyncAt, now)}
               </time>
             ) : (
-              "Jamais"
+              t("never")
             )}
           </dd>
         </div>
         <div className="flex items-center justify-between gap-2">
-          <dt className="text-slate">Statut</dt>
-          <dd>{status ? <span className={cn(PILL, status.className)}>{status.label}</span> : PLACEHOLDER}</dd>
+          <dt className="text-slate">{t("status")}</dt>
+          <dd>
+            {status ? <span className={cn(PILL, SYNC_STATUS_CLASS[status])}>{t(`syncStatus.${status}`)}</span> : PLACEHOLDER}
+          </dd>
         </div>
       </dl>
       {source.attribution && (
-        <SourceAttribution attribution={source.attribution} className="mt-3 border-t border-line pt-3" />
+        <SourceAttribution attribution={source.attribution} lang={locale} className="mt-3 border-t border-line pt-3" />
       )}
     </li>
   );

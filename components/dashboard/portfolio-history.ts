@@ -96,7 +96,7 @@ export function filterHistoryByMonths(
 }
 
 /** Étiquette d'axe : « 12 mars » sur moins d'un an, « mars 25 » au-delà. */
-export function historyTickFormatter(points: PortfolioHistoryPoint[]) {
+export function historyTickFormatter(points: PortfolioHistoryPoint[], intlLocale = "fr-FR") {
   const first = points[0] ? Date.parse(points[0].date) : NaN;
   const last = points.length > 0 ? Date.parse(points[points.length - 1].date) : NaN;
   const longSpan = Number.isFinite(first) && Number.isFinite(last) && last - first > 365 * 86_400_000;
@@ -104,7 +104,7 @@ export function historyTickFormatter(points: PortfolioHistoryPoint[]) {
     const parsed = new Date(date);
     if (Number.isNaN(parsed.getTime())) return date;
     return parsed.toLocaleDateString(
-      "fr-FR",
+      intlLocale,
       longSpan ? { month: "short", year: "2-digit", timeZone: "UTC" } : { day: "numeric", month: "short", timeZone: "UTC" },
     );
   };
