@@ -200,7 +200,9 @@
       "signIn": "Iniciar sesión",
       "nameLabel": "Nombre",
       "namePlaceholder": "Lucía García",
-      "acceptTerms": "Acepto las condiciones de uso y la política de privacidad.",
+      "acceptTerms": "Acepto los <terms>términos de uso</terms> y la <privacy>política de privacidad</privacy>.",
+    "basicInfoTitle": "Protección de datos",
+    "basicInfo": "<b>Responsable:</b> Prestige Bottles (titular pendiente de designación). <b>Finalidad:</b> crear tu cuenta y valorar tu bodega. <b>Derechos:</b> acceso, rectificación, supresión y los demás derechos del RGPD, en Perfil › Mis datos o escribiéndonos. <privacy>Más información</privacy>",
       "marketing": "Acepto recibir correos promocionales (opcional).",
       "submit": "Crear mi cuenta",
       "pending": "Creando la cuenta…",
@@ -841,7 +843,8 @@
     "logoutLabel": "Cerrar sesión",
     "logoutFailed": "No se ha podido cerrar la sesión. Vuelve a intentarlo.",
     "openMenu": "Abrir el menú",
-    "closeMenu": "Cerrar el menú"
+    "closeMenu": "Cerrar el menú",
+    "legal": "Información legal"
   },
   "notice": {
     "databaseTitle": "Configura Supabase para activar los datos de mercado",

@@ -29,6 +29,8 @@ import { PasswordInput } from "@/components/auth/password-input";
 import { PasswordStrength } from "@/components/auth/password-strength";
 import { SubmitButton } from "@/components/auth/submit-button";
 
+const legalLink = "text-wine underline underline-offset-2";
+
 export function RegisterForm({ callbackUrl, googleEnabled = false }: { callbackUrl: string; googleEnabled?: boolean }) {
   const router = useRouter();
   const t = useTranslations("auth");
@@ -218,7 +220,11 @@ export function RegisterForm({ callbackUrl, googleEnabled = false }: { callbackU
                       />
                     </FormControl>
                     <FormLabel className="text-sm font-normal leading-snug text-muted-foreground">
-                      {t("register.acceptTerms")}
+                      {/* Ouverts dans un onglet : le formulaire garde sa saisie (#37). */}
+                      {t.rich("register.acceptTerms", {
+                        terms: (chunks) => <Link href="/terminos-de-uso" target="_blank" className={legalLink}>{chunks}</Link>,
+                        privacy: (chunks) => <Link href="/privacidad" target="_blank" className={legalLink}>{chunks}</Link>,
+                      })}
                     </FormLabel>
                   </div>
                   <FormMessage />
@@ -271,6 +277,17 @@ export function RegisterForm({ callbackUrl, googleEnabled = false }: { callbackU
                 </FormItem>
               )}
             />
+
+            {/* Información básica, première couche de l'information RGPD (LOPDGDD art. 11, #37). */}
+            <section aria-labelledby="register-basic-info" className="rounded-md border border-border px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+              <h2 id="register-basic-info" className="mb-1 font-medium text-foreground">{t("register.basicInfoTitle")}</h2>
+              <p>
+                {t.rich("register.basicInfo", {
+                  b: (chunks) => <strong className="font-medium text-foreground">{chunks}</strong>,
+                  privacy: (chunks) => <Link href="/privacidad" target="_blank" className={legalLink}>{chunks}</Link>,
+                })}
+              </p>
+            </section>
 
             <SubmitButton isPending={isPending} pendingLabel={t("register.pending")}>
               {t("register.submit")}
