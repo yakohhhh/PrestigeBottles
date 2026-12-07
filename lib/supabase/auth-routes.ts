@@ -16,6 +16,7 @@ import { limitEmbeddedRequest } from '@/lib/server/embedded-rate-limit';
 import { sharedLoginLockout } from '@/backend/src/auth/login-lockout';
 import { getTrustedClientIp } from '@/lib/auth/client-ip';
 import { RESET_PASSWORD_PATH, safeCallbackUrl } from '@/lib/safe-callback-url';
+import { isLocale, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, resolveLocale } from '@/i18n/locale';
 
 type Operation = 'login' | 'register' | 'logout' | 'profile' | 'password' | 'google' | 'forgot-password' | 'reset-password';
 
@@ -38,6 +39,11 @@ export function routeSupabase(request: NextRequest) {
   /** Oublie les cookies posés par le SDK pendant la requête (déconnexion). */
   const discard = () => pending.clear();
   return { client, finish, discard };
+}
+
+/** Langue de la requête (#203), enregistrée dans `user_metadata.locale` pour les e-mails. */
+export function requestLocale(request: NextRequest) {
+  return resolveLocale(request.cookies.get(LOCALE_COOKIE)?.value, request.headers.get('accept-language'));
 }
 
 /** Durée pendant laquelle une session ouverte par un lien de réinitialisation peut changer le mot de passe. */
@@ -121,7 +127,11 @@ export async function supabaseAuthRoute(request: NextRequest, operation: Operati
         if (error?.code === 'invalid_credentials') attempt.fail();
         assertSupabaseSuccess(error);
         attempt.succeed();
-        return finish(NextResponse.json({ user: supabaseUser(data.user!) }));
+        const response = NextResponse.json({ user: supabaseUser(data.user!) });
+        // Le compte garde la langue choisie (#203), d'un navigateur à l'autre.
+        const locale = data.user?.user_metadata?.locale;
+        if (isLocale(locale)) response.cookies.set(LOCALE_COOKIE, locale, { path: '/', maxAge: LOCALE_COOKIE_MAX_AGE, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' });
+        return finish(response);
       } finally {
         attempt.end();
       }
@@ -155,7 +165,7 @@ export async function supabaseAuthRoute(request: NextRequest, operation: Operati
       callback.searchParams.set('next', safeCallbackUrl(typeof callbackUrl === 'string' ? callbackUrl : undefined));
       const { data, error } = await client.auth.signUp({
         email: body.email.trim().toLowerCase(), password: body.password,
-        options: { data: { name: body.name.trim(), ...registrationConsent(body) }, emailRedirectTo: callback.toString() },
+        options: { data: { name: body.name.trim(), locale: requestLocale(request), ...registrationConsent(body) }, emailRedirectTo: callback.toString() },
       });
       assertSupabaseSuccess(error);
       // Supabase deliberately gives the same response for an existing confirmed account.

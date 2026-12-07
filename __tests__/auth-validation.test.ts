@@ -5,6 +5,8 @@ import {
   forgotPasswordSchema,
   MIN_PASSWORD_LENGTH,
 } from "@/lib/validations/auth"
+import fr from "@/messages/fr.json"
+import es from "@/messages/es.json"
 
 /**
  * Messages d'erreur indexés par champ.
@@ -13,14 +15,14 @@ import {
  * min(1) et sur email()). zodResolver, lui, ne garde que la PREMIÈRE de chaque
  * champ — c'est donc celle-là, et elle seule, que l'utilisateur voit. Ce helper
  * reproduit ce choix pour que les tests portent sur le message réellement
- * affiché.
+ * affiché, dans sa version française (les schémas portent des clés, #203).
  */
 function errorsOf(result: { success: boolean; error?: { issues: Array<{ path: PropertyKey[]; message: string }> } }) {
   if (result.success || !result.error) return {}
   const errors: Record<string, string> = {}
   for (const issue of result.error.issues) {
     const field = String(issue.path[0])
-    if (!(field in errors)) errors[field] = issue.message
+    if (!(field in errors)) errors[field] = fr.validation[issue.message as keyof typeof fr.validation] ?? issue.message
   }
   return errors
 }
@@ -93,6 +95,8 @@ describe("registerSchema", () => {
     })
     expect(result.success).toBe(false)
     expect(errorsOf(result).password).toContain(String(MIN_PASSWORD_LENGTH))
+    // Le seuil est écrit en toutes lettres dans les deux catalogues.
+    expect(es.validation.passwordTooShort).toContain(String(MIN_PASSWORD_LENGTH))
   })
 
   it(`accepts a password of exactly ${MIN_PASSWORD_LENGTH} characters`, () => {

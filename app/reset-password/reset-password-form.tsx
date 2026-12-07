@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -26,6 +27,7 @@ async function requestNewLink() {
 }
 
 export function ResetPasswordForm({ available = false }: { available?: boolean }) {
+  const t = useTranslations("auth");
   const [formError, setFormError] = useState<string | null>(null);
   const [expired, setExpired] = useState(false);
   const [done, setDone] = useState(false);
@@ -51,45 +53,45 @@ export function ResetPasswordForm({ available = false }: { available?: boolean }
       }
       const payload = await response.json().catch(() => null);
       if (response.status === 429) {
-        setFormError("Trop de tentatives. Veuillez patienter avant de réessayer.");
+        setFormError(t("errors.tooManyAttempts"));
       } else if (response.status === 401 || response.status === 403) {
         setExpired(true);
-        setFormError("Ce lien n'est plus valable. Demandez un nouveau lien de réinitialisation.");
-      } else if (response.status === 400 && typeof payload?.message === "string") {
-        setFormError(payload.message);
+        setFormError(t("reset.expired"));
+      } else if (response.status === 400) {
+        setFormError(t(payload?.code === "weak_password" ? "errors.weakPassword" : payload?.code === "same_password" ? "errors.samePassword" : "register.checkInput"));
       } else {
-        setFormError("La réinitialisation est temporairement indisponible. Réessayez plus tard.");
+        setFormError(t("reset.unavailable"));
       }
     } catch {
-      setFormError("Impossible de contacter le serveur. Réessayez plus tard.");
+      setFormError(t("errors.network"));
     }
   }
 
   return (
     <AuthCard
-      eyebrow="Réinitialisation"
-      title="Nouveau mot de passe"
-      description={available ? "Choisissez le mot de passe de votre compte." : "La réinitialisation par e-mail n'est pas encore disponible."}
+      eyebrow={t("reset.eyebrow")}
+      title={t("reset.title")}
+      description={available ? t("reset.description") : t("reset.notAvailable")}
       footer={
         // Sans réinitialisation par e-mail (mode démo), ce bouton ne ferait que déconnecter.
         available && !done ? (
           <button type="button" onClick={requestNewLink} className={linkClass}>
-            Demander un nouveau lien
+            {t("reset.requestNewLink")}
           </button>
         ) : undefined
       }
     >
       {done ? (
         <p role="status" className="rounded-md border border-status-good/30 bg-status-good/10 p-4 text-sm leading-relaxed text-foreground">
-          Votre mot de passe a été modifié.{" "}
-          <Link href="/dashboard" className={linkClass}>Accéder à mon espace</Link>
+          {t("reset.done")}{" "}
+          <Link href="/dashboard" className={linkClass}>{t("reset.goToDashboard")}</Link>
         </p>
       ) : available ? (
         <div className="space-y-4">
           {formError ? <FormAlert>{formError}</FormAlert> : null}
           {expired ? (
             <button type="button" onClick={requestNewLink} className={linkClass}>
-              Recevoir un nouveau lien
+              {t("reset.receiveNewLink")}
             </button>
           ) : null}
           <Form {...form}>
@@ -99,12 +101,12 @@ export function ResetPasswordForm({ available = false }: { available?: boolean }
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Nouveau mot de passe</FormLabel>
+                    <FormLabel>{t("reset.newPasswordLabel")}</FormLabel>
                     <FormControl>
                       <PasswordInput {...field} autoComplete="new-password" />
                     </FormControl>
                     <PasswordStrength value={passwordValue} />
-                    <FormDescription>8 caractères minimum.</FormDescription>
+                    <FormDescription>{t("passwordHint")}</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -114,7 +116,7 @@ export function ResetPasswordForm({ available = false }: { available?: boolean }
                 name="confirmPassword"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Confirmer le mot de passe</FormLabel>
+                    <FormLabel>{t("confirmPasswordLabel")}</FormLabel>
                     <FormControl>
                       <PasswordInput {...field} autoComplete="new-password" />
                     </FormControl>
@@ -122,15 +124,15 @@ export function ResetPasswordForm({ available = false }: { available?: boolean }
                   </FormItem>
                 )}
               />
-              <SubmitButton isPending={form.formState.isSubmitting} pendingLabel="Enregistrement…">
-                Enregistrer le mot de passe
+              <SubmitButton isPending={form.formState.isSubmitting} pendingLabel={t("reset.pending")}>
+                {t("reset.submit")}
               </SubmitButton>
             </form>
           </Form>
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
-          Si vous êtes connecté, vous pouvez changer votre mot de passe depuis votre profil.
+          {t("reset.useProfile")}
         </p>
       )}
     </AuthCard>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 
@@ -30,7 +31,8 @@ function GoogleLogo() {
   );
 }
 
-export function GoogleButton({ label = "Continuer avec Google", enabled = false, callbackUrl = '/dashboard' }: { label?: string; enabled?: boolean; callbackUrl?: string }) {
+export function GoogleButton({ label, enabled = false, callbackUrl = '/dashboard' }: { label?: string; enabled?: boolean; callbackUrl?: string }) {
+  const t = useTranslations("auth.google");
   const descriptionId = useId();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +45,7 @@ export function GoogleButton({ label = "Continuer avec Google", enabled = false,
       if (!response.ok || typeof result.url !== 'string') throw new Error('OAuth unavailable');
       window.location.assign(result.url);
     } catch {
-      setError('La connexion Google est indisponible. Veuillez réessayer plus tard.');
+      setError(t('unavailable'));
       setPending(false);
     }
   }
@@ -51,10 +53,10 @@ export function GoogleButton({ label = "Continuer avec Google", enabled = false,
     <div className="space-y-2">
       <Button type="button" variant="outline" className="w-full gap-2" disabled={!enabled || pending} onClick={signIn} aria-describedby={!enabled ? descriptionId : undefined}>
         <GoogleLogo />
-        {pending ? 'Redirection vers Google…' : label}
+        {pending ? t('redirecting') : label ?? t('continue')}
       </Button>
       {!enabled && <p id={descriptionId} className="text-center text-xs text-muted-foreground">
-        La connexion avec Google n&apos;est pas encore disponible.
+        {t('notYet')}
       </p>}
       {error && <p role="alert" className="text-center text-xs text-destructive">{error}</p>}
     </div>
