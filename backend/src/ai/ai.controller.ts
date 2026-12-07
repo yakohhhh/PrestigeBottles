@@ -7,6 +7,7 @@ import { NlQueryDto } from './dto/nl-query.dto';
 import { NlQueryService } from './nl-query.service';
 import { SuccessionNarrativeService } from './succession-narrative.service';
 import { TrackEvent } from '../metrics/track-event.decorator';
+import { limitShared } from '../common/shared-rate-limit';
 
 @Controller('api/ai')
 @UseGuards(JwtAuthGuard)
@@ -25,6 +26,7 @@ export class AiController {
   async query(@Body() dto: NlQueryDto, @Req() req: AuthenticatedRequest) {
     // Module gelé (#210) ; le récit de succession relève de #189.
     if (!isFeatureEnabled('aiQuery')) throw new NotFoundException('Cannot POST /api/ai/query');
+    await limitShared('ai/query', req.user.id);
     return this.nlQueryService.execute(dto.question, req.user.id);
   }
 
