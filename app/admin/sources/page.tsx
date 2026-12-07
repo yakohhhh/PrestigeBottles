@@ -26,6 +26,8 @@ import {
   type SyncRunSummary,
   type SyncStatus,
 } from "@/lib/api";
+import { MAX_JSON_BODY_BYTES } from "@/backend/src/common/upload.constants";
+import { isImportableSource, MANUAL_IMPORT_SOURCE_ID } from "@/backend/src/market-data/contract";
 
 // ─── Libellés ────────────────────────────────────────────────────────────────
 
@@ -63,7 +65,6 @@ const SYNC_STATUS: Record<SyncStatus, { label: string; className: string }> = {
  */
 const ON_DEMAND_SOURCES = new Set(["open-food-facts", "grapeminds"]);
 
-const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
 const MAX_ERROR_ROWS = 200;
 const TEMPLATE_PATH = "docs/templates/market-observations.csv";
 
@@ -101,7 +102,8 @@ function inferFormat(fileName: string): "csv" | "json" | null {
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} o`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Ko`;
-  return `${(bytes / (1024 * 1024)).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Mo`;
+  // Arrondi au-dessus : un fichier juste au-delà de la limite ne s'affiche pas « 1 Mo ».
+  return `${(Math.ceil(bytes / (1024 * 1024) * 10) / 10).toLocaleString("fr-FR")} Mo`;
 }
 
 function runCounts(run: Pick<SyncRunSummary, "itemsInserted" | "itemsUpdated" | "itemsRejected">): string {
@@ -620,10 +622,14 @@ function ImportCard({
   onImported: () => void;
 }) {
   const formId = useId();
-  const importSources = useMemo(() => {
-    const byImport = sources.filter((source) => source.access === "import");
-    return byImport.length > 0 ? byImport : sources;
-  }, [sources]);
+  // Même règle que le serveur (#259) ; l'import au format modèle en tête, choisi par défaut.
+  const importSources = useMemo(
+    () =>
+      sources
+        .filter(isImportableSource)
+        .sort((a, b) => Number(b.id === MANUAL_IMPORT_SOURCE_ID) - Number(a.id === MANUAL_IMPORT_SOURCE_ID)),
+    [sources],
+  );
 
   const [selectedSource, setSelectedSource] = useState("");
   const sourceId = importSources.some((source) => source.id === selectedSource)
@@ -649,9 +655,9 @@ function ImportCard({
       setFileError("Format non pris en charge : choisissez un fichier .csv ou .json.");
       return;
     }
-    if (next.size > MAX_IMPORT_BYTES) {
+    if (next.size > MAX_JSON_BODY_BYTES) {
       setFile(null);
-      setFileError(`Fichier trop volumineux (${formatBytes(next.size)}) : 5 Mo maximum.`);
+      setFileError(`Fichier trop volumineux (${formatBytes(next.size)}) : ${formatBytes(MAX_JSON_BODY_BYTES)} maximum.`);
       return;
     }
     setFile(next);
@@ -667,8 +673,17 @@ function ImportCard({
     setSubmitError(null);
     setResult(null);
     try {
-      const content = await file.text();
-      const imported = await importMarketData({ sourceId, format, content });
+      const request = { sourceId, format, content: await file.text() };
+      // Le serveur borne le corps JSON entier : l'échappement des guillemets et retours à la ligne s'ajoute au fichier.
+      const bodyBytes = new TextEncoder().encode(JSON.stringify(request)).length;
+      if (bodyBytes > MAX_JSON_BODY_BYTES) {
+        setFile(null);
+        setFileError(
+          `Fichier trop volumineux une fois envoyé (${formatBytes(bodyBytes)}) : ${formatBytes(MAX_JSON_BODY_BYTES)} maximum. Découpez-le en plusieurs fichiers.`,
+        );
+        return;
+      }
+      const imported = await importMarketData(request);
       setResult(imported);
       const description = runCounts(imported);
       if (imported.status === "echec") toast.error("Import en échec", { description: imported.error ?? description });
@@ -695,7 +710,8 @@ function ImportCard({
       </div>
       <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
         Fichier CSV avec les en-têtes du gabarit <code className="font-mono text-wine">{TEMPLATE_PATH}</code> (dans la
-        documentation du dépôt), ou tableau JSON de lignes au même format. 5 Mo maximum. Colonnes obligatoires :{" "}
+        documentation du dépôt), ou tableau JSON de lignes au même format. {formatBytes(MAX_JSON_BODY_BYTES)} maximum.
+        Colonnes obligatoires :{" "}
         <code className="font-mono">wine_name</code>, <code className="font-mono">vintage</code>,{" "}
         <code className="font-mono">kind</code>, <code className="font-mono">price</code>,{" "}
         <code className="font-mono">observed_at</code> et <code className="font-mono">license</code> (référence du droit
@@ -791,7 +807,7 @@ function ImportCard({
                     {shownErrors.map((error, index) => (
                       <tr key={`${error.line}-${index}`}>
                         <th scope="row" className="px-4 py-3 text-right text-sm font-normal tabular-nums text-ink">
-                          {error.line}
+                          {error.line > 0 ? error.line : PLACEHOLDER}
                         </th>
                         <td className="px-4 py-3 text-sm text-status-sell">{error.reason}</td>
                       </tr>
