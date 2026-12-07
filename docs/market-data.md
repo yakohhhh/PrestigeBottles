@@ -142,8 +142,8 @@ Il est défini une seule fois, `LWIN_ATTRIBUTION` dans
 composant `components/source-attribution.tsx`, avec un lien vers la page LWIN
 et vers le texte de la licence, sur : la page Marché (`/dashboard/marche`,
 carte de la source dans le bloc « Sources de données »), la fiche bouteille
-quand le vin rapproché porte un `lwin7`, les mentions légales
-(`/mentions-legales`, section « Sources de données ») et l'administration des
+quand le vin rapproché porte un `lwin7`, l'aviso legal
+(`/aviso-legal`, section « Fuentes de datos » / « Sources de données ») et l'administration des
 sources. Il n'existe pas de page publique des sources. **Ne pas renseigner
 `LWIN_CSV_URL` en production avant la mise en ligne de ces mentions.**
 Un champ absent y vaut la chaîne `NA` : le connecteur la traite comme vide

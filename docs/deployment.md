@@ -22,6 +22,9 @@ L'API `/api/embedded/*` est désactivée quand un backend externe est configuré
   `https://prestigebottles.example`), utilisée pour les URL canoniques, le
   sitemap et `robots.txt`. Sur Vercel, l'URL de production fournie par la
   plateforme est utilisée si cette variable est absente.
+- `NEXT_PUBLIC_CONTACT_EMAIL` : adresse de contact publiée sur les pages légales
+  et `/contact` (#37). Sans elle, ces pages annoncent une adresse « en attente de
+  publication ». Lue au build : redéployer après l'avoir changée.
 - `AUTH_SECRET` : secret aléatoire partagé entre Next et Nest (32 octets minimum,
   par exemple `openssl rand -hex 32`). Obligatoire en production, jamais public.
 - `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` : même projet
