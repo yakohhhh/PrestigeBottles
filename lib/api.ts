@@ -9,7 +9,7 @@ import { notifyDataChanged } from './realtime/invalidation';
 import type {
   BottleMarketLookup,
   BottleMarketLookupRequest,
-  AuctionResult,
+  AuctionsPage,
   ImportRequest,
   ImportResult,
   ListAuctionsParams,
@@ -28,6 +28,7 @@ import type {
 
 export type {
   AuctionResult,
+  AuctionsPage,
   BottleMarketLookup,
   BottleMarketLookupRequest,
   ExplainableEstimate,
@@ -921,7 +922,7 @@ export function fetchMarketWine(wineVintageId: string): Promise<MarketWineDetail
   return requestJson(`/market/wines/${encodeURIComponent(wineVintageId)}`);
 }
 
-export function fetchAuctions(params: ListAuctionsParams = {}): Promise<Paginated<AuctionResult>> {
+export function fetchAuctions(params: ListAuctionsParams = {}): Promise<AuctionsPage> {
   return requestJson(`/market/auctions${queryString(params)}`);
 }
 

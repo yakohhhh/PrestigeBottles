@@ -5,7 +5,7 @@ import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import type {
   BottleMarketLookup,
-  AuctionResult,
+  AuctionsPage,
   BarcodeLookupResult,
   ImportResult,
   MarketOverview,
@@ -50,7 +50,7 @@ export class MarketController {
   }
 
   @Get('auctions')
-  auctions(@Query() query: ListAuctionsQueryDto): Promise<Paginated<AuctionResult>> {
+  auctions(@Query() query: ListAuctionsQueryDto): Promise<AuctionsPage> {
     return this.services.query.auctions(query);
   }
 
