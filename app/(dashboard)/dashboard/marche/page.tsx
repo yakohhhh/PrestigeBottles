@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, Calendar, ExternalLink, Gavel, Globe, Search } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowDownRight, ArrowUpRight, BarChart3, Calendar, ExternalLink, Gavel, Globe, Search } from "lucide-react";
 import {
   Area,
   AreaChart,
@@ -23,7 +22,13 @@ import { ChartPlaceholder, DataNotice, EmptyState } from "@/components/dashboard
 import { SourceAttribution } from "@/components/source-attribution";
 import { useFormatLabel } from "@/components/dashboard/bottle-fields";
 import { PLACEHOLDER, useFormat } from "@/components/dashboard/format";
-import { COUNTRY_LABELS, REGIONS } from "@/backend/src/shared/regions";
+import {
+  COUNTRY_LABELS,
+  REGION_COUNTRIES,
+  REGIONS,
+  regionsOfCountry,
+  type RegionCountry,
+} from "@/backend/src/shared/regions";
 import { useAuctions, useMarketOverview, useMarketWines } from "@/lib/realtime";
 import type {
   AuctionResult,
@@ -36,7 +41,13 @@ import type {
 
 // ─── Constantes d'affichage (libellés, pas de données) ───────────────────────
 
-const REGION_TABS = ["all", "Bordeaux", "Bourgogne", "Champagne"];
+/**
+ * Filtre des enchères « pays, puis région » tiré de la taxonomie
+ * (`shared/regions.ts`, #260) : `country` seul = toutes ses régions ;
+ * `region` seul = une région (dont `Autre`, sans pays).
+ */
+type AuctionFilter = { country: RegionCountry | null; region: string | null };
+const ALL_AUCTIONS: AuctionFilter = { country: null, region: null };
 
 /** Gabarit des cartes d'indice tant qu'aucune série n'est publiée. */
 const INDEX_TEMPLATE_REGIONS = ["Bordeaux", "Bourgogne", "Champagne"];
@@ -45,6 +56,7 @@ const INDEX_TEMPLATE_REGIONS = ["Bordeaux", "Bourgogne", "Champagne"];
 const INDEX_REGIONS = new Map<string, string>(REGIONS.map((region) => [`PB-${region.toUpperCase()}`, region]));
 
 const AUCTIONS_PAGE_SIZE = 20;
+const WINES_PAGE_SIZE = 20;
 
 const SYNC_STATUS_CLASS: Record<SyncStatus, string> = {
   succes: "bg-status-good/10 text-status-good",
@@ -53,8 +65,6 @@ const SYNC_STATUS_CLASS: Record<SyncStatus, string> = {
   en_cours: "bg-wine/10 text-wine",
   ignore: "bg-status-stable/10 text-status-stable",
 };
-
-const PREMIUM_FEATURES = ["history", "alerts", "export", "api"] as const;
 
 // ─── Utilitaires ─────────────────────────────────────────────────────────────
 
@@ -111,8 +121,15 @@ function DeltaPill({ value, className }: { value: number | null | undefined; cla
   );
 }
 
-function lotLabel(format: string, lotQuantity: number): string {
-  return lotQuantity > 1 ? `${format} × ${lotQuantity}` : format;
+/** « Impériale (6 L) × 2 » : libellé du format déjà traduit (`useFormatLabel`), suivi de la quantité du lot. */
+function lotLabel(formatLabel: string, lotQuantity: number): string {
+  return lotQuantity > 1 ? `${formatLabel} × ${lotQuantity}` : formatLabel;
+}
+
+/** Ramène le haut d'un tableau à l'écran après un changement de page. */
+function scrollToTop(element: HTMLElement | null) {
+  const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  element?.scrollIntoView?.({ block: "start", behavior: reduce ? "auto" : "smooth" });
 }
 
 function wineTitle(wine: Pick<MarketWine, "wineName" | "vintage">): string {
@@ -141,6 +158,155 @@ function PanelHeader({
         {subtitle && <p className="label mt-1 text-slate">{subtitle}</p>}
       </div>
       {children && <div className="shrink-0">{children}</div>}
+    </div>
+  );
+}
+
+/** Précédent / Suivant, avec la position dans la liste (« 21–40 sur 152 »). */
+function Pagination({
+  label,
+  page,
+  totalPages,
+  total,
+  pageSize,
+  onPage,
+}: {
+  label: string;
+  page: number;
+  totalPages: number;
+  total: number;
+  pageSize: number;
+  onPage: (page: number) => void;
+}) {
+  const t = useTranslations("market");
+  const { formatNumber } = useFormat();
+  if (totalPages <= 1) return null;
+  const first = (page - 1) * pageSize + 1;
+  const last = Math.min(total, page * pageSize);
+  return (
+    <nav aria-label={label} className="flex items-center justify-between gap-3 border-t border-line px-5 py-3 sm:px-6">
+      <Button type="button" variant="outline" size="sm" onClick={() => onPage(Math.max(1, page - 1))} disabled={page <= 1}>
+        {t("previous")}
+      </Button>
+      <span className="label text-center tabular-nums text-slate">
+        {t("pageRange", { first: formatNumber(first), last: formatNumber(last), total: formatNumber(total) })}
+        <span className="hidden sm:inline">
+          {" "}
+          · {t("pageOf", { page: formatNumber(page), total: formatNumber(totalPages) })}
+        </span>
+      </span>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => onPage(Math.min(totalPages, page + 1))}
+        disabled={page >= totalPages}
+      >
+        {t("next")}
+      </Button>
+    </nav>
+  );
+}
+
+/** Puce de filtre avec son compteur (masqué tant que le décompte est inconnu). */
+function CountChip({
+  active,
+  count,
+  label,
+  onClick,
+}: {
+  active: boolean;
+  count: number | null;
+  label: string;
+  onClick: () => void;
+}) {
+  const t = useTranslations("market.auctionFilter");
+  const { formatNumber } = useFormat();
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      aria-label={count === null ? label : t("chip", { label, count })}
+      onClick={onClick}
+      className={cn(
+        "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine",
+        active
+          ? "border-wine bg-wine text-paper-hi"
+          : count === 0
+            ? "border-line text-slate/70 hover:border-ink hover:text-ink"
+            : "border-line text-slate hover:border-ink hover:text-ink",
+      )}
+    >
+      {label}
+      {count !== null && (
+        <span aria-hidden="true" className={cn("tabular-nums", active ? "text-paper-hi/75" : "text-slate/80")}>
+          {formatNumber(count)}
+        </span>
+      )}
+    </button>
+  );
+}
+
+/** Onglets des enchères : pays, puis régions du pays choisi, chacun avec son compteur. */
+function AuctionRegionFilter({
+  filter,
+  counts,
+  onChange,
+}: {
+  filter: AuctionFilter;
+  counts: Record<string, number> | null;
+  onChange: (filter: AuctionFilter) => void;
+}) {
+  const t = useTranslations("market.auctionFilter");
+  const { regionLabel, locale } = useFormat();
+  const countOf = (regions: readonly string[]): number | null =>
+    counts ? regions.reduce((sum, region) => sum + (counts[region] ?? 0), 0) : null;
+  const total = counts ? Object.values(counts).reduce((sum, value) => sum + value, 0) : null;
+  const activeCountry = filter.country;
+  const others = countOf(["Autre"]);
+  return (
+    <div className="flex flex-col gap-2.5 border-b border-line px-5 py-3 sm:px-6">
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("byCountry")}>
+        <span className="label mr-2 text-slate">{t("country")}</span>
+        <CountChip active={!filter.country && !filter.region} count={total} label={t("all")} onClick={() => onChange(ALL_AUCTIONS)} />
+        {REGION_COUNTRIES.map((country) => (
+          <CountChip
+            key={country}
+            active={activeCountry === country}
+            count={countOf(regionsOfCountry(country))}
+            label={COUNTRY_LABELS[country][locale]}
+            onClick={() => onChange({ country, region: null })}
+          />
+        ))}
+        {(others === null || others > 0) && (
+          <CountChip
+            active={filter.region === "Autre"}
+            count={others}
+            label={regionLabel("Autre")}
+            onClick={() => onChange({ country: null, region: "Autre" })}
+          />
+        )}
+      </div>
+      {activeCountry && (
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("byRegion")}>
+          <span className="label mr-2 text-slate">{t("region")}</span>
+          <CountChip
+            active={!filter.region}
+            count={countOf(regionsOfCountry(activeCountry))}
+            label={t("all")}
+            onClick={() => onChange({ country: activeCountry, region: null })}
+          />
+          {regionsOfCountry(activeCountry).map((region) => (
+            <CountChip
+              key={region}
+              active={filter.region === region}
+              count={counts ? counts[region] ?? 0 : null}
+              label={regionLabel(region)}
+              onClick={() => onChange({ country: activeCountry, region })}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -252,22 +418,35 @@ export default function MarchePage() {
   const data = overview.data;
 
   const [selectedIndexCode, setSelectedIndexCode] = useState<string | null>(null);
-  const [region, setRegion] = useState("all");
+  const [auctionFilter, setAuctionFilter] = useState<AuctionFilter>(ALL_AUCTIONS);
   const [auctionsPage, setAuctionsPage] = useState(1);
+  const winesRef = useRef<HTMLDivElement>(null);
+  const auctionsRef = useRef<HTMLDivElement>(null);
   const [searchInput, setSearchInput] = useState("");
   const search = useDebouncedValue(searchInput.trim());
+  // Page des cotes rattachée à sa recherche : une nouvelle recherche repart de la page 1.
+  const [winesPaging, setWinesPaging] = useState({ search: "", page: 1 });
+  const winesPage = winesPaging.search === search ? winesPaging.page : 1;
 
   const auctionsParams = useMemo(
     () => ({
       page: auctionsPage,
       pageSize: AUCTIONS_PAGE_SIZE,
-      ...(region === "all" ? {} : { region }),
+      ...(auctionFilter.region
+        ? { region: auctionFilter.region }
+        : auctionFilter.country
+          ? { country: auctionFilter.country }
+          : {}),
     }),
-    [auctionsPage, region],
+    [auctionsPage, auctionFilter],
   );
   const auctions = useAuctions(auctionsParams);
 
-  const winesParams = useMemo(() => ({ pageSize: 10, ...(search ? { search } : {}) }), [search]);
+  // Avec une recherche, le serveur classe par pertinence (nom exact ou alias d'abord).
+  const winesParams = useMemo(
+    () => ({ page: winesPage, pageSize: WINES_PAGE_SIZE, ...(search ? { search } : {}) }),
+    [search, winesPage],
+  );
   const wines = useMarketWines(winesParams);
 
   // Sans Supabase, le serveur peut collecter les sources publiques en mémoire.
@@ -291,8 +470,12 @@ export default function MarchePage() {
     result.venue ?? sourceNames.get(result.sourceId) ?? result.sourceId;
 
   const auctionItems = auctions.data?.items ?? [];
-  const auctionsTotalPages = auctions.data?.totalPages ?? 1;
   const wineItems = wines.data?.items ?? [];
+  const filterLabel = auctionFilter.region
+    ? regionLabel(auctionFilter.region)
+    : auctionFilter.country
+      ? COUNTRY_LABELS[auctionFilter.country][locale]
+      : null;
 
   const indexLabel = (index: { code: string; label: string }) => {
     if (index.code === "PB-ALL") return t("indexAll");
@@ -304,8 +487,8 @@ export default function MarchePage() {
   const unavailableMessage = (index: MarketIndexUnavailable) =>
     t("unavailableIndex", { rated: index.constituents, required: formatNumber(index.required) });
 
-  const selectRegion = (key: string) => {
-    setRegion(key);
+  const selectAuctionFilter = (filter: AuctionFilter) => {
+    setAuctionFilter(filter);
     setAuctionsPage(1);
   };
 
@@ -575,10 +758,16 @@ export default function MarchePage() {
           </Card>
 
           {/* Cotes : recherche dans le référentiel */}
-          <Card className={PANEL}>
+          <Card ref={winesRef} className={cn(PANEL, "scroll-mt-4")}>
             <PanelHeader
               title={t("winesTitle")}
-              subtitle={<>{t("per75cl")}{wines.data ? ` · ${t("references", { count: wines.data.total })}` : ""}</>}
+              subtitle={
+                <>
+                  {t("per75cl")}
+                  {wines.data ? ` · ${t("references", { count: wines.data.total })}` : ""}
+                  {search && wines.data && wines.data.total > 0 ? ` · ${t("byRelevance")}` : ""}
+                </>
+              }
             >
               <div className="relative">
                 <label htmlFor="market-search" className="sr-only">
@@ -590,11 +779,15 @@ export default function MarchePage() {
                   type="search"
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
+                  aria-describedby="market-search-hint"
                   placeholder={t("searchPlaceholder")}
                   className="w-full pl-10 sm:w-72"
                 />
               </div>
             </PanelHeader>
+            <p id="market-search-hint" className="sr-only">
+              {t("searchHint")}
+            </p>
 
             {wines.error && !wines.data && (
               <div className="border-b border-line p-5 sm:p-6">
@@ -603,7 +796,8 @@ export default function MarchePage() {
             )}
 
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[1040px]">
+              {/* Largeur minimale seulement avec des lignes : pas de barre de défilement sous un message vide. */}
+              <table className={cn("w-full", wineItems.length > 0 && "min-w-[1040px]")}>
                 <caption className="sr-only">{t("winesCaption")}</caption>
                 <thead>
                   <tr className="border-b border-line">
@@ -702,6 +896,19 @@ export default function MarchePage() {
                 </tbody>
               </table>
             </div>
+            {wines.data && (
+              <Pagination
+                label={t("winesPagination")}
+                page={wines.data.page}
+                totalPages={wines.data.totalPages}
+                total={wines.data.total}
+                pageSize={wines.data.pageSize}
+                onPage={(page) => {
+                  setWinesPaging({ search, page });
+                  scrollToTop(winesRef.current);
+                }}
+              />
+            )}
             <p className="border-t border-line px-5 py-3 text-xs text-slate sm:px-6">
               {t("winesFootnote")}
             </p>
@@ -710,32 +917,22 @@ export default function MarchePage() {
           {indices.length === 0 && indicesSection}
 
           {/* Ventes aux enchères */}
-          <Card className={PANEL}>
+          <Card ref={auctionsRef} className={cn(PANEL, "scroll-mt-4")}>
             <PanelHeader
               title={t("auctionsTitle")}
-              subtitle={<>{t("auctionsSubtitle")}{auctions.data ? ` · ${t("results", { count: auctions.data.total })}` : ""}</>}
-            >
-              <div
-                role="group"
-                aria-label={t("filterRegion")}
-                className="inline-flex max-w-full overflow-x-auto rounded-md border border-line p-0.5"
-              >
-                {REGION_TABS.map((key) => (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-pressed={region === key}
-                    onClick={() => selectRegion(key)}
-                    className={cn(
-                      "label h-8 rounded-[4px] px-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine",
-                      region === key ? "bg-ink text-paper-hi" : "text-slate hover:text-ink",
-                    )}
-                  >
-                    {key === "all" ? t("allRegions") : regionLabel(key)}
-                  </button>
-                ))}
-              </div>
-            </PanelHeader>
+              subtitle={
+                <>
+                  {t("auctionsSubtitle")}
+                  {filterLabel ? ` · ${filterLabel}` : ""}
+                  {auctions.data ? ` · ${t("results", { count: auctions.data.total })}` : ""}
+                </>
+              }
+            />
+            <AuctionRegionFilter
+              filter={auctionFilter}
+              counts={auctions.data?.regionCounts ?? null}
+              onChange={selectAuctionFilter}
+            />
 
             {auctions.error && !auctions.data && (
               <div className="border-b border-line p-5 sm:p-6">
@@ -744,7 +941,7 @@ export default function MarchePage() {
             )}
 
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px]">
+              <table className={cn("w-full", auctionItems.length > 0 && "min-w-[760px]")}>
                 <caption className="sr-only">{t("auctionsCaption")}</caption>
                 <thead>
                   <tr className="border-b border-line">
@@ -814,8 +1011,8 @@ export default function MarchePage() {
                               ? undefined
                               : notConfigured
                                 ? t("auctionsNotConfigured")
-                                : region !== "all"
-                                  ? t("auctionsNoneInRegion", { region: regionLabel(region) })
+                                : filterLabel
+                                  ? t("auctionsNoneFor", { filter: filterLabel })
                                   : t("awaitingFirstSync")
                           }
                         />
@@ -826,33 +1023,18 @@ export default function MarchePage() {
               </table>
             </div>
 
-            {auctionsTotalPages > 1 && (
-              <nav
-                aria-label={t("auctionsPagination")}
-                className="flex items-center justify-between border-t border-line px-5 py-3 sm:px-6"
-              >
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setAuctionsPage((page) => Math.max(1, page - 1))}
-                  disabled={auctionsPage <= 1}
-                >
-                  {t("previous")}
-                </Button>
-                <span className="label tabular-nums text-slate">
-                  {t("pageOf", { page: auctionsPage, total: auctionsTotalPages })}
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setAuctionsPage((page) => Math.min(auctionsTotalPages, page + 1))}
-                  disabled={auctionsPage >= auctionsTotalPages}
-                >
-                  {t("next")}
-                </Button>
-              </nav>
+            {auctions.data && (
+              <Pagination
+                label={t("auctionsPagination")}
+                page={auctions.data.page}
+                totalPages={auctions.data.totalPages}
+                total={auctions.data.total}
+                pageSize={auctions.data.pageSize}
+                onPage={(page) => {
+                  setAuctionsPage(page);
+                  scrollToTop(auctionsRef.current);
+                }}
+              />
             )}
           </Card>
 
@@ -895,38 +1077,6 @@ export default function MarchePage() {
             )}
           </Card>
 
-          {/* Offre Premium */}
-          <section className="rounded-md bg-night px-5 py-8 text-paper sm:px-10 sm:py-10">
-            <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-              <div className="lg:max-w-xl">
-                <p className="label text-gold">{t("premium.eyebrow")}</p>
-                <h3 className="display mt-4 text-3xl sm:text-4xl">
-                  {t.rich("premium.title", { em: (chunks) => <em>{chunks}</em> })}
-                </h3>
-                <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
-                  {PREMIUM_FEATURES.map((feature) => (
-                    <li key={feature} className="label flex items-center gap-2 text-paper/75">
-                      <span className="h-px w-3 bg-gold" aria-hidden="true" />
-                      {t(`premium.features.${feature}`)}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="flex flex-col gap-4 lg:items-end">
-                <p className="flex items-baseline gap-2">
-                  <span className="label text-paper/60">{t("premium.from")}</span>
-                  <span className="figure text-5xl text-paper">29</span>
-                  <span className="label text-paper/60">{t("premium.perMonth")}</span>
-                </p>
-                <Button asChild variant="wine" className="h-11 px-6">
-                  <Link href="/dashboard/settings">
-                    {t("premium.cta")}
-                    <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
-                  </Link>
-                </Button>
-              </div>
-            </div>
-          </section>
         </div>
       </main>
     </div>
@@ -1043,11 +1193,11 @@ function SourceCard({ source, now }: { source: MarketSourceStatus; now: number }
     <li className="border-b border-r border-line px-5 py-4 sm:px-6">
       <div className="mb-3 flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h4 className="truncate text-sm font-medium text-ink">{sourceName(source)}</h4>
+          <h4 className="break-words text-sm font-medium text-ink">{sourceName(source)}</h4>
           <span className="label mt-1 block text-slate">{sourceKind(source.kind)}</span>
         </div>
         <span
-          className={cn(PILL, active ? "bg-status-good/10 text-status-good" : "bg-status-stable/10 text-status-stable")}
+          className={cn(PILL, "shrink-0", active ? "bg-status-good/10 text-status-good" : "bg-status-stable/10 text-status-stable")}
         >
           {active ? t("connected") : !source.configured ? t("notConfigured") : t("disabled")}
         </span>

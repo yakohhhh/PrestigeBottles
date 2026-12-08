@@ -3,6 +3,7 @@ import { IsBoolean, IsIn, IsInt, IsISO8601, IsOptional, IsString, Length, Matche
 import type { ListAuctionsParams, ListMarketWinesParams, WineTypeCode } from '../contract';
 import { WINE_TYPE_CODES } from '../normalize';
 import { WINE_REGIONS, type WineRegionCode } from '../types';
+import { REGION_COUNTRIES, type RegionCountry } from '../../shared/regions';
 
 /** `?eligibleOnly=false` : `@Type(() => Boolean)` convertirait "false" en `true`. */
 const toBoolean = ({ value }: { value: unknown }) => (value === 'true' ? true : value === 'false' ? false : value);
@@ -78,6 +79,11 @@ export class ListAuctionsQueryDto implements ListAuctionsParams {
   @IsOptional()
   @IsIn(WINE_REGIONS)
   region?: WineRegionCode;
+
+  /** Toutes les régions d'un pays ; ignoré si `region` est fourni. */
+  @IsOptional()
+  @IsIn(REGION_COUNTRIES)
+  country?: RegionCountry;
 
   @IsOptional()
   @IsIn(WINE_TYPE_CODES)
