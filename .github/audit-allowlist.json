@@ -190,6 +190,36 @@
       "expires": "2027-01-31",
       "ticket": "#300",
       "reason": "Aucune version 7.x corrigée : ces avis (publiés le 2026-12-01) visent tar jusqu'à 8.0.1 et ne sont corrigés qu'en 8.0.2, alors que @expo/cli 54 exige tar ^7.5.2 (tar est déjà en 7.5.24, dernière version 7.x, encore vulnérable). Côté mobile, tar n'est installé que par l'outillage Expo (@expo/cli), qui extrait des modèles de projet téléchargés depuis npm : il n'est pas embarqué dans l'application exportée et ne traite aucune archive fournie par un utilisateur. Retirer ces entrées dès qu'une version de @expo/cli accepte tar 8.0.2 ou plus, ou à la montée d'Expo (#300)."
+    },
+    {
+      "id": "GHSA-9239-v992-p74f",
+      "package": "tar",
+      "scopes": [
+        "mobile"
+      ],
+      "expires": "2027-01-31",
+      "ticket": "#300",
+      "reason": "Aucune version 7.x corrigée : ces avis (publiés le 2026-12-01) visent tar jusqu'à 8.0.1 et ne sont corrigés qu'en 8.0.2, alors que @expo/cli 54 exige tar ^7.5.2 (tar est déjà en 7.5.24, dernière version 7.x, encore vulnérable). Côté mobile, tar n'est installé que par l'outillage Expo (@expo/cli), qui extrait des modèles de projet téléchargés depuis npm : il n'est pas embarqué dans l'application exportée et ne traite aucune archive fournie par un utilisateur. Retirer ces entrées dès qu'une version de @expo/cli accepte tar 8.0.2 ou plus, ou à la montée d'Expo (#300)."
+    },
+    {
+      "id": "GHSA-5qxq-cgm8-6j7r",
+      "package": "tar",
+      "scopes": [
+        "mobile"
+      ],
+      "expires": "2027-01-31",
+      "ticket": "#300",
+      "reason": "Aucune version 7.x corrigée : ces avis (publiés le 2026-12-01) visent tar jusqu'à 8.0.1 et ne sont corrigés qu'en 8.0.2, alors que @expo/cli 54 exige tar ^7.5.2 (tar est déjà en 7.5.24, dernière version 7.x, encore vulnérable). Côté mobile, tar n'est installé que par l'outillage Expo (@expo/cli), qui extrait des modèles de projet téléchargés depuis npm : il n'est pas embarqué dans l'application exportée et ne traite aucune archive fournie par un utilisateur. Retirer ces entrées dès qu'une version de @expo/cli accepte tar 8.0.2 ou plus, ou à la montée d'Expo (#300)."
+    },
+    {
+      "id": "GHSA-343g-5v7x-x325",
+      "package": "tar",
+      "scopes": [
+        "mobile"
+      ],
+      "expires": "2027-01-31",
+      "ticket": "#300",
+      "reason": "Aucune version 7.x corrigée : ces avis (publiés le 2026-12-01) visent tar jusqu'à 8.0.1 et ne sont corrigés qu'en 8.0.2, alors que @expo/cli 54 exige tar ^7.5.2 (tar est déjà en 7.5.24, dernière version 7.x, encore vulnérable). Côté mobile, tar n'est installé que par l'outillage Expo (@expo/cli), qui extrait des modèles de projet téléchargés depuis npm : il n'est pas embarqué dans l'application exportée et ne traite aucune archive fournie par un utilisateur. Retirer ces entrées dès qu'une version de @expo/cli accepte tar 8.0.2 ou plus, ou à la montée d'Expo (#300)."
     }
   ]
 }
