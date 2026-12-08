@@ -18,6 +18,16 @@ function submit({ declare = true } = {}) {
   if (declare) fireEvent.click(screen.getByRole("checkbox", { name: "Declaro ser mayor de 18 años." }));
   fireEvent.click(screen.getByRole("button", { name: "Créer mon compte" }));
 }
+describe("registration legal information (#37)", () => {
+  it("links the terms and the privacy policy, and gives the basic data protection notice before submitting", () => {
+    render(<RegisterForm callbackUrl="/dashboard" />);
+    expect(screen.getByRole("link", { name: "conditions d'utilisation" })).toHaveAttribute("href", "/terminos-de-uso");
+    expect(screen.getByRole("link", { name: "politique de confidentialité" })).toHaveAttribute("href", "/privacidad");
+    const notice = screen.getByRole("region", { name: "Protection des données" });
+    expect(notice).toHaveTextContent(/Responsable :.*Finalité :.*Droits :/);
+    expect(screen.getByRole("link", { name: "En savoir plus" })).toHaveAttribute("href", "/privacidad");
+  });
+});
 describe("registration API integration", () => {
   it("creates the account once and uses the session returned by the API", async () => {
     fetchMock.mockResolvedValue(Response.json({ user: { name: 'Gabin' } }, { status: 201 }));

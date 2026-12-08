@@ -186,7 +186,9 @@
       "signIn": "Se connecter",
       "nameLabel": "Nom",
       "namePlaceholder": "Jean Dupont",
-      "acceptTerms": "J'accepte les conditions d'utilisation et la politique de confidentialité.",
+      "acceptTerms": "J'accepte les <terms>conditions d'utilisation</terms> et la <privacy>politique de confidentialité</privacy>.",
+    "basicInfoTitle": "Protection des données",
+    "basicInfo": "<b>Responsable :</b> Prestige Bottles (titulaire en attente de désignation). <b>Finalité :</b> créer votre compte et estimer votre cave. <b>Droits :</b> accès, rectification, effacement et autres droits du RGPD, dans Profil › Mes données ou en nous écrivant. <privacy>En savoir plus</privacy>",
       "marketing": "J'accepte de recevoir des e-mails promotionnels (facultatif).",
       "submit": "Créer mon compte",
       "pending": "Création du compte en cours…",
@@ -824,7 +826,8 @@
     "logoutLabel": "Se déconnecter",
     "logoutFailed": "La déconnexion a échoué. Veuillez réessayer.",
     "openMenu": "Ouvrir le menu",
-    "closeMenu": "Fermer le menu"
+    "closeMenu": "Fermer le menu",
+    "legal": "Informations légales"
   },
   "notice": {
     "databaseTitle": "Configurez Supabase pour activer les données de marché",

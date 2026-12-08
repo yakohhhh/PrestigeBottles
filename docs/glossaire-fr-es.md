@@ -9,7 +9,9 @@ Les textes vivent dans `messages/fr.json` et `messages/es.json` (next-intl). Les
 phrases calculées par le serveur (raisons, alertes, décisions de scan) passent
 par `say(fr, es)` dans `backend/src/common/lang.ts`. Les e-mails sont dans
 `supabase/templates/`. Le test `__tests__/i18n-messages.test.ts` vérifie que les
-deux catalogues ont les mêmes clés et les mêmes arguments ICU.
+deux catalogues ont les mêmes clés et les mêmes arguments ICU. Les pages légales
+(#37) gardent leurs deux versions côte à côte dans `components/legal/`, plus
+lisibles pour une relecture juridique que des clés de catalogue.
 
 ## Conventions
 

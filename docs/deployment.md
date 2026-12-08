@@ -22,6 +22,12 @@ L'API `/api/embedded/*` est désactivée quand un backend externe est configuré
   `https://prestigebottles.example`), utilisée pour les URL canoniques, le
   sitemap et `robots.txt`. Sur Vercel, l'URL de production fournie par la
   plateforme est utilisée si cette variable est absente.
+- `NEXT_PUBLIC_CONTACT_EMAIL` : adresse de contact publiée sur les pages légales
+  et `/contact` (#37). **Obligatoire avant l'ouverture du pilote** : la LSSI
+  (art. 10.1 a), le RGPD (exercice des droits) et le DSA (point de contact)
+  l'exigent. Une adresse d'équipe suffit, jamais une adresse personnelle : elle
+  est publique. Sans elle, ces pages annoncent une adresse « en attente de
+  publication ». Lue au build : redéployer après l'avoir changée.
 - `AUTH_SECRET` : secret aléatoire partagé entre Next et Nest (32 octets minimum,
   par exemple `openssl rand -hex 32`). Obligatoire en production, jamais public.
 - `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` : même projet
@@ -79,7 +85,8 @@ contenir `dub1`.
    `SUPABASE_SECRET_KEY`, `AUTH_SECRET`, `NEXT_PUBLIC_SITE_URL`, `CRON_SECRET`,
    `TESSDATA_PATH=https://tessdata.projectnaptha.com/4.0.0`, celle-ci en
    Production et en Preview : sans elle, l'OCR est indisponible et tous les
-   scans s'abstiennent, voir plus haut), plus les clés facultatives des sources
+   scans s'abstiennent, voir plus haut), `NEXT_PUBLIC_CONTACT_EMAIL` avant
+   l'ouverture du pilote (voir plus haut), plus les clés facultatives des sources
    (`GRAPEMINDS_API_KEY`…). Côté GitHub,
    définir la variable de dépôt `PRODUCTION_URL` (domaine public de production,
    voir [CI/CD](ci-cd.md)).
