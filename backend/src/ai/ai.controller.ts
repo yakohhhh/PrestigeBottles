@@ -24,7 +24,7 @@ export class AiController {
   @HttpCode(200)
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   async query(@Body() dto: NlQueryDto, @Req() req: AuthenticatedRequest) {
-    // Module gelé (#210) ; le récit de succession relève de #189.
+    // Module gelé (#210).
     if (!isFeatureEnabled('aiQuery')) throw new NotFoundException('Cannot POST /api/ai/query');
     await limitShared('ai/query', req.user.id);
     return this.nlQueryService.execute(dto.question, req.user.id);
@@ -34,6 +34,8 @@ export class AiController {
   @Get('reports/:id/succession-narrative')
   @TrackEvent('ai', 'succession_narrative')
   async getSuccessionNarrative(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    // Gelé avec les rapports (#189).
+    if (!isFeatureEnabled('reports')) throw new NotFoundException(`Cannot GET /api/ai/reports/${id}/succession-narrative`);
     const report = await this.reportsService.getReport(id, req.user);
     return this.narrativeService.generate(report);
   }

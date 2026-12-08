@@ -2,16 +2,13 @@
 
 import React, { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, User, FileText, Check, Mail, Eye, Layers, Receipt } from "lucide-react";
+import { ArrowLeft, User, Check, Mail, Eye, Layers, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { useAccessibility } from "@/context/accessibility-context";
 import type { FontSize } from "@/context/accessibility-context";
-import type { ReportStatus } from "@/lib/api";
-import { useReports } from "@/lib/realtime";
 import { DataNotice, EmptyState } from "@/components/dashboard/template-state";
-import { formatDate, formatEur, PLACEHOLDER } from "@/components/dashboard/format";
+import { PLACEHOLDER } from "@/components/dashboard/format";
 
 interface SessionUser {
   id: string;
@@ -37,26 +34,15 @@ const plans = [
     id: "premium",
     name: "Premium",
     price: "29 €/mois",
-    features: ["Historique des prix", "Indice de liquidité", "1 rapport PDF/mois", "Support prioritaire"],
+    features: ["Historique des prix", "Indice de liquidité", "Support prioritaire"],
   },
   {
     id: "pro",
     name: "Professionnel",
     price: "89 €/mois",
-    features: ["Rapports illimités", "Marketplace", "API & export", "Multi-utilisateurs"],
+    features: ["Marketplace", "API & export", "Multi-utilisateurs"],
   },
 ];
-
-const REPORT_STATUS: Record<ReportStatus, { label: string; className: string }> = {
-  auto: { label: "Automatique", className: "bg-status-stable/10 text-status-stable" },
-  "en-attente-expert": { label: "En attente d'expert", className: "bg-status-amber/10 text-status-amber" },
-  "certifie-expert": { label: "Certifié expert", className: "bg-status-good/10 text-status-good" },
-  "rejete-expert": { label: "Rejeté", className: "bg-status-sell/10 text-status-sell" },
-};
-
-function reportReference(id: string) {
-  return `PB-${id.slice(0, 8).toUpperCase()}`;
-}
 
 function ReadOnlyField({ id, label, value, icon: Icon }: { id: string; label: string; value: string; icon?: React.ComponentType<{ className?: string }> }) {
   return (
@@ -118,7 +104,6 @@ const choiceOff = "border-line hover:border-ink";
 export default function SettingsPage() {
   const { mode, setMode, fontSize, setFontSize } = useAccessibility();
   const [session, setSession] = useState<SessionState>({ status: "loading" });
-  const reports = useReports();
 
   useEffect(() => {
     let cancelled = false;
@@ -144,11 +129,6 @@ export default function SettingsPage() {
   const user = session.status === "ready" ? session.user : null;
   const sessionValue = (value: string | undefined) =>
     session.status === "loading" ? "Chargement…" : value || PLACEHOLDER;
-
-  const recentReports = (reports.data ?? [])
-    .slice()
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-    .slice(0, 5);
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -226,57 +206,8 @@ export default function SettingsPage() {
             </div>
           </Section>
 
-          {/* Report history */}
-          <Section
-            index="03"
-            title="Historique des rapports générés"
-            action={
-              <Link href="/dashboard/reports" className={quietLink}>
-                Voir tous les rapports
-              </Link>
-            }
-          >
-            {reports.error && <DataNotice kind="error" onRetry={() => void reports.refresh()} className="mb-4" />}
-
-            {reports.loading && !reports.data ? (
-              <p className="label py-6 font-mono text-muted-foreground">Chargement des rapports…</p>
-            ) : recentReports.length === 0 ? (
-              !reports.error && (
-                <div className="rounded-md border border-line bg-card">
-                  <EmptyState
-                    compact
-                    icon={FileText}
-                    title="Aucun rapport généré"
-                    description="Générez un rapport de valorisation depuis la page Rapports."
-                    action={{ label: "Générer un rapport", href: "/dashboard/reports" }}
-                  />
-                </div>
-              )
-            ) : (
-              <ul className="divide-y divide-line overflow-hidden rounded-md border border-line bg-card">
-                {recentReports.map((report) => {
-                  const statusInfo = REPORT_STATUS[report.status];
-                  return (
-                    <li key={report.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
-                      <div className="min-w-0">
-                        <p className="font-mono text-[13px] font-medium text-ink">{reportReference(report.id)}</p>
-                        <p className="label mt-1 font-mono text-muted-foreground">{formatDate(report.createdAt)}</p>
-                      </div>
-                      <div className="flex items-center gap-4">
-                        <span className="text-sm tabular-nums text-ink">{formatEur(report.totalMarketValue)}</span>
-                        <Badge variant="outline" className={cn("rounded-full border-transparent text-xs", statusInfo.className)}>
-                          {statusInfo.label}
-                        </Badge>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </Section>
-
           {/* Billing */}
-          <Section index="04" title="Facturation">
+          <Section index="03" title="Facturation">
             <div className="rounded-md border border-line bg-card">
               <EmptyState
                 compact
@@ -288,7 +219,7 @@ export default function SettingsPage() {
           </Section>
 
           {/* Accessibility */}
-          <Section index="05" title="Accessibilité" note="Textes plus grands, contraste élevé, navigation simplifiée.">
+          <Section index="04" title="Accessibilité" note="Textes plus grands, contraste élevé, navigation simplifiée.">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {/* Version normale */}
               <button

@@ -65,8 +65,9 @@ lot de 12 bouteilles adjugé 12 000 €, indiquer `price=1000`, `lot_quantity=12
 
 ## Refus
 
-Chaque ligne refusée est renvoyée avec son numéro (1 = première ligne de
-données) et son motif : champ invalide, `spiritueux`, `prix_inferieur_seuil`
+Chaque ligne refusée est renvoyée avec son numéro et son motif. En CSV, c'est
+la ligne du fichier, en-tête et commentaires compris (en-tête = ligne 1, comme
+dans un tableur) ; en JSON, le rang de l'élément (1 = premier). Motifs : champ invalide, `spiritueux`, `prix_inferieur_seuil`
 (moins de 50 € pour l'équivalent 75 cl), `vin_non_apparie` (vin absent du
 référentiel et non créable), `taux_change_indisponible`.
 

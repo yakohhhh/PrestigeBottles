@@ -1,7 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import {
   REALIZED_KINDS,
-  type AuctionResult,
+  type AuctionsPage,
   type ListAuctionsParams,
   type ListMarketWinesParams,
   type MarketOverview,
@@ -15,6 +15,7 @@ import {
 } from './contract';
 import {
   buildIndexSeries,
+  countryRegions,
   explainableEstimateOf,
   mapAuction,
   mapMarketWine,
@@ -28,6 +29,7 @@ import {
 } from './market-query.service';
 import type { MemoryMarketStore, MemoryObservation, MemoryWine } from './memory-store';
 import { normalizeWineName } from './normalize';
+import { orderByRelevance, rankSearchHits } from './search-relevance';
 import { SOURCE_REGISTRY, sourceDefinition, sourceName } from './registry';
 import { summaryIsEligible } from './summary';
 
@@ -205,10 +207,14 @@ export class MemoryMarketQueries implements MarketQueries {
     const pageSize = params.pageSize ?? 20;
     let rows = this.marketWineRows();
     const search = params.search ? normalizeWineName(params.search) : '';
+    let rankedWineIds: string[] | null = null;
     if (search) {
-      // Même recherche tolérante que `search_wines` (trigrammes).
-      const ids = new Set((await this.store.searchWines(search, 100)).map((hit) => hit.wineId));
-      if (ids.size === 0) return paginate([], 0, pageNumber, pageSize);
+      // Même recherche tolérante que `search_wines` (trigrammes), même classement.
+      const hits = await this.store.searchWines(search, 100);
+      if (hits.length === 0) return paginate([], 0, pageNumber, pageSize);
+      const aliases = new Map(this.store.wines.map((wine) => [wine.wineId, wine.aliases]));
+      rankedWineIds = rankSearchHits(search, hits.map((hit) => ({ ...hit, aliases: aliases.get(hit.wineId) ?? [] })));
+      const ids = new Set(rankedWineIds);
       rows = rows.filter((row) => ids.has(String(row.wine_id)));
     }
     if (params.eligibleOnly !== false) rows = rows.filter((row) => row.is_eligible === true);
@@ -218,6 +224,7 @@ export class MemoryMarketQueries implements MarketQueries {
     const column = WINE_SORT_COLUMNS[params.sortBy ?? 'estimateMid'];
     const ascending = (params.sortOrder ?? (params.sortBy === 'wineName' ? 'asc' : 'desc')) === 'asc';
     rows.sort((a, b) => compareValues(a[column], b[column], ascending) || String(a.wine_vintage_id).localeCompare(String(b.wine_vintage_id)));
+    if (rankedWineIds && !params.sortBy) rows = orderByRelevance(rows, rankedWineIds, (row) => String(row.wine_id));
     const from = (pageNumber - 1) * pageSize;
     return paginate(rows.slice(from, from + pageSize).map(mapMarketWine), rows.length, pageNumber, pageSize);
   }
@@ -255,16 +262,23 @@ export class MemoryMarketQueries implements MarketQueries {
     };
   }
 
-  async auctions(params: ListAuctionsParams = {}): Promise<Paginated<AuctionResult>> {
+  async auctions(params: ListAuctionsParams = {}): Promise<AuctionsPage> {
     const pageNumber = params.page ?? 1;
     const pageSize = params.pageSize ?? 20;
-    let rows = this.auctionRows();
+    const all = this.auctionRows();
+    const regionCounts: Record<string, number> = {};
+    for (const row of all) regionCounts[String(row.region)] = (regionCounts[String(row.region)] ?? 0) + 1;
+    let rows = all;
     if (params.region) rows = rows.filter((row) => row.region === params.region);
+    else if (params.country) {
+      const regions = new Set<string>(countryRegions(params.country));
+      rows = rows.filter((row) => regions.has(String(row.region)));
+    }
     if (params.wineType) rows = rows.filter((row) => row.wine_type === params.wineType);
     if (params.sourceId) rows = rows.filter((row) => row.source_id === params.sourceId);
     if (params.from) rows = rows.filter((row) => String(row.observed_at) >= params.from!);
     const from = (pageNumber - 1) * pageSize;
-    return paginate(rows.slice(from, from + pageSize).map(mapAuction), rows.length, pageNumber, pageSize);
+    return { ...paginate(rows.slice(from, from + pageSize).map(mapAuction), rows.length, pageNumber, pageSize), regionCounts };
   }
 
   async syncRuns(params: { sourceId?: string; limit?: number } = {}): Promise<SyncRunSummary[]> {

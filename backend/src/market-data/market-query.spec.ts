@@ -96,6 +96,67 @@ describe('MarketQueryService avec Supabase', () => {
     expect(calls.some((c) => c.method === 'eq' && c.args[0] === 'is_eligible')).toBe(false);
   });
 
+  it('classe une recherche par pertinence, puis découpe la page (#260)', async () => {
+    const row = (wineId: string, name: string, vintage: string, mid: string) => ({ ...WINE_ROW, wine_vintage_id: `${wineId}-${vintage}`, wine_id: wineId, wine_name: name, vintage, estimate_mid: mid });
+    // market_wines renvoie l'ordre de la cote (décroissante) : Latour et Yquem avant Margaux.
+    const { client, calls } = fakeClient(
+      {
+        market_wines: {
+          data: [row('latour', 'Château Latour', '2010', '1500'), row('yquem', "Château d'Yquem", '2001', '1100'), row('margaux', 'Château Margaux', '2015', '920'), row('margaux', 'Château Margaux', '2005', '700'), row('pavillon', 'Pavillon Rouge du Château Margaux', '2015', '250')],
+          count: 5,
+        },
+        wines: { data: [{ id: 'margaux', metadata: { aliases: ['Margaux'] } }] },
+      },
+      {
+        search_wines: [
+          { wine_id: 'latour', wine_name: 'Château Latour', similarity: 0.52 },
+          { wine_id: 'yquem', wine_name: "Château d'Yquem", similarity: 0.41 },
+          { wine_id: 'pavillon', wine_name: 'Pavillon Rouge du Château Margaux', similarity: 0.45 },
+          { wine_id: 'margaux', wine_name: 'Château Margaux', similarity: 0.5 },
+        ],
+      },
+    );
+    const service = new MarketQueryService(() => client, () => true);
+    const first = await service.listWines({ search: 'chateau margaux', pageSize: 2 });
+    expect(first.items.map((w) => `${w.wineName} ${w.vintage}`)).toEqual(['Château Margaux 2015', 'Château Margaux 2005']);
+    expect(first).toMatchObject({ total: 5, page: 1, pageSize: 2, totalPages: 3 });
+    const methods = calls.map((c) => [c.table, c.method, ...c.args]);
+    expect(methods).toContainEqual(['wines', 'in', 'id', ['latour', 'yquem', 'pavillon', 'margaux']]);
+    // Tout le résultat de la recherche est lu pour être classé, pas seulement la page.
+    expect(methods).toContainEqual(['market_wines', 'range', 0, 999]);
+    const second = await service.listWines({ search: 'chateau margaux', pageSize: 2, page: 2 });
+    expect(second.items.map((w) => w.wineName)).toEqual(['Pavillon Rouge du Château Margaux', 'Château Latour']);
+    // Un tri explicite l'emporte sur la pertinence et reste paginé côté base.
+    calls.length = 0;
+    const sorted = await service.listWines({ search: 'chateau margaux', sortBy: 'estimateMid', pageSize: 2, page: 2 });
+    expect(sorted.items[0].wineName).toBe('Château Latour');
+    expect(calls.map((c) => [c.method, ...c.args])).toContainEqual(['range', 2, 3]);
+  });
+
+  it('enchères : filtre par pays (toutes ses régions) et compteurs par région (#260)', async () => {
+    const { client, calls } = fakeClient(
+      { auction_results: { data: [], count: 0 } },
+      { auction_region_counts: [{ region: 'Rioja', auctions: '7' }, { region: 'Rhone', auctions: 20 }] },
+    );
+    const page = await new MarketQueryService(() => client, () => true).auctions({ country: 'ES' });
+    expect(page.regionCounts).toEqual({ Rioja: 7, Rhone: 20 });
+    const regionFilter = calls.find((c) => c.table === 'auction_results' && c.method === 'in');
+    expect(regionFilter?.args[0]).toBe('region');
+    expect(regionFilter?.args[1]).toEqual(expect.arrayContaining(['Rioja', 'RiberaDelDuero', 'Priorat', 'Jerez', 'EspagneAutre']));
+    expect(regionFilter?.args[1]).not.toContain('Bordeaux');
+    // Une région précise l'emporte sur le pays.
+    calls.length = 0;
+    await new MarketQueryService(() => client, () => true).auctions({ country: 'FR', region: 'Rhone' });
+    expect(calls.map((c) => [c.method, ...c.args])).toContainEqual(['eq', 'region', 'Rhone']);
+    expect(calls.some((c) => c.table === 'auction_results' && c.method === 'in')).toBe(false);
+  });
+
+  it('enchères : sans la fonction SQL des compteurs (migration absente), la liste reste servie', async () => {
+    const { client } = fakeClient({ auction_results: { data: [], count: 0 } });
+    const broken = { ...client, rpc: async () => ({ data: null, error: { message: 'Could not find the function public.auction_region_counts' } }) } as unknown as SupabaseClient;
+    expect(await new MarketQueryService(() => broken, () => true).auctions()).toMatchObject({ items: [], total: 0, regionCounts: null });
+  });
+
   it('calcule « configured » depuis l\'environnement, jamais depuis la base', () => {
     const status = mapSourceRow({ id: 'liv-ex', name: 'Liv-ex', kind: 'bourse', access: 'cle_api', required_env: ['PB_TEST_ABSENT_VAR'], enabled: true, observations_count: '12' });
     expect(status).toMatchObject({ configured: false, observationsCount: 12, requiredEnv: ['PB_TEST_ABSENT_VAR'] });

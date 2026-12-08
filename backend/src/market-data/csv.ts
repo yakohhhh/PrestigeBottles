@@ -5,7 +5,11 @@
  */
 export interface CsvTable {
   headers: string[];
-  /** Lignes de données avec leur numéro (1 = première ligne de données). */
+  /**
+   * Lignes de données avec leur numéro dans le fichier, en-tête et commentaires compris
+   * (1 = première ligne) : celui du tableur, et de l'éditeur tant qu'aucun champ ne
+   * contient de retour à la ligne (#259).
+   */
   rows: { line: number; values: Record<string, string> }[];
 }
 
@@ -90,8 +94,7 @@ export function parseCsv(text: string): CsvTable {
 
   let headers: string[] = [];
   const rows: CsvTable['rows'] = [];
-  let dataLine = 0;
-  for (const record of records) {
+  for (const [recordIndex, record] of records.entries()) {
     const isBlank = record.every((value) => value.trim() === '');
     const isComment = record[0]?.trimStart().startsWith('#');
     if (isBlank || isComment) continue;
@@ -99,12 +102,11 @@ export function parseCsv(text: string): CsvTable {
       headers = record.map(normalizeHeader);
       continue;
     }
-    dataLine += 1;
     const values: Record<string, string> = {};
     headers.forEach((header, index) => {
       if (header) values[header] = (record[index] ?? '').trim();
     });
-    rows.push({ line: dataLine, values });
+    rows.push({ line: recordIndex + 1, values });
   }
   return { headers, rows };
 }

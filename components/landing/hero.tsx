@@ -149,7 +149,7 @@ export function Hero() {
         >
           <li>Vins &amp; champagnes de prestige</li>
           <li className="hidden sm:block">Fourchette · confiance · liquidité</li>
-          <li className="hidden md:block">Rapport pour succession &amp; assurance</li>
+          <li className="hidden md:block">Ventes conclues, sources citées</li>
           <li className="flex items-center gap-3">
             Défiler
             <span aria-hidden className="relative h-px w-10 overflow-hidden bg-white/25">
