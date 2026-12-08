@@ -1,5 +1,6 @@
 import os from "node:os";
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
 import { securityHeaders } from "./lib/security-headers";
 
 function getAllowedDevOrigins() {
@@ -48,4 +49,5 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["tesseract.js", "sharp", "heic-decode", "libheif-js", "@nestjs/mapped-types", "class-transformer", "class-validator"],
 };
 
-export default nextConfig;
+// Langue sans routage par URL (#203) : voir i18n/request.ts.
+export default createNextIntlPlugin("./i18n/request.ts")(nextConfig);

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -26,13 +27,11 @@ import { PasswordInput } from "@/components/auth/password-input";
 import { SubmitButton } from "@/components/auth/submit-button";
 
 // Codes publics contrôlés par notre callback ; aucun message brut du fournisseur.
-function oauthErrorMessage(code: string | undefined): string | null {
+function oauthErrorKey(code: string | undefined) {
   if (!code) return null;
-  if (code === 'confirmation_failed') return "Le lien a expiré, a déjà été utilisé ou a été ouvert dans un autre navigateur. Réessayez depuis le navigateur utilisé pour vous inscrire.";
-  if (code === "OAuthAccountNotLinked") {
-    return "Un compte existe déjà avec cette adresse email. Connectez-vous avec votre mot de passe.";
-  }
-  return "La connexion a échoué. Veuillez réessayer.";
+  if (code === "confirmation_failed") return "confirmationFailed" as const;
+  if (code === "OAuthAccountNotLinked") return "accountNotLinked" as const;
+  return "failed" as const;
 }
 
 export function LoginForm({
@@ -45,9 +44,9 @@ export function LoginForm({
   googleEnabled?: boolean;
 }) {
   const router = useRouter();
-  const [formError, setFormError] = useState<string | null>(
-    oauthErrorMessage(oauthError),
-  );
+  const t = useTranslations("auth");
+  const oauthKey = oauthErrorKey(oauthError);
+  const [formError, setFormError] = useState<string | null>(oauthKey && t(`login.${oauthKey}`));
 
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -70,15 +69,15 @@ export function LoginForm({
       });
       if (!response.ok) {
         if (response.status === 401) {
-          setFormError("Email ou mot de passe incorrect.");
+          setFormError(t("login.invalidCredentials"));
           form.setValue("password", "");
           form.setFocus("password");
         } else if (response.status === 403) {
-          setFormError("Confirmez votre adresse email avec le lien reçu avant de vous connecter.");
+          setFormError(t("login.unconfirmed"));
         } else if (response.status === 429) {
-          setFormError("Trop de tentatives. Veuillez patienter avant de réessayer.");
+          setFormError(t("errors.tooManyAttempts"));
         } else {
-          setFormError("Le service est temporairement indisponible. Veuillez réessayer plus tard.");
+          setFormError(t("errors.unavailable"));
         }
         return;
       }
@@ -87,23 +86,23 @@ export function LoginForm({
       router.push(safeCallbackUrl(callbackUrl));
       router.refresh();
     } catch {
-      setFormError("Impossible de contacter le serveur. Réessayez plus tard.");
+      setFormError(t("errors.network"));
     }
   }
 
   return (
     <AuthCard
-      eyebrow="Espace membre"
-      title="Connexion"
-      description="Accédez à la valorisation de votre cave."
+      eyebrow={t("login.eyebrow")}
+      title={t("login.title")}
+      description={t("login.description")}
       footer={
         <>
-          Pas encore de compte&nbsp;?{" "}
+          {t("login.noAccount")}{" "}
           <Link
             href="/register"
             className="font-medium text-wine underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
-            Créer un compte
+            {t("login.createAccount")}
           </Link>
         </>
       }
@@ -113,7 +112,7 @@ export function LoginForm({
 
         <div className="flex items-center gap-3" aria-hidden="true">
           <Separator className="flex-1" />
-          <span className="label font-mono text-muted-foreground">ou</span>
+          <span className="label font-mono text-muted-foreground">{t("or")}</span>
           <Separator className="flex-1" />
         </div>
 
@@ -126,7 +125,7 @@ export function LoginForm({
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Adresse email</FormLabel>
+                  <FormLabel>{t("emailLabel")}</FormLabel>
                   <FormControl>
                     <Input
                       {...field}
@@ -134,7 +133,7 @@ export function LoginForm({
                       inputMode="email"
                       autoComplete="email"
                       autoFocus
-                      placeholder="vous@exemple.fr"
+                      placeholder={t("emailPlaceholder")}
                     />
                   </FormControl>
                   <FormMessage />
@@ -148,12 +147,12 @@ export function LoginForm({
               render={({ field }) => (
                 <FormItem>
                   <div className="flex items-center justify-between">
-                    <FormLabel>Mot de passe</FormLabel>
+                    <FormLabel>{t("passwordLabel")}</FormLabel>
                     <Link
                       href="/forgot-password"
                       className="rounded text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                     >
-                      Mot de passe oublié&nbsp;?
+                      {t("login.forgot")}
                     </Link>
                   </div>
                   <FormControl>
@@ -164,8 +163,8 @@ export function LoginForm({
               )}
             />
 
-            <SubmitButton isPending={isPending} pendingLabel="Connexion en cours…">
-              Se connecter
+            <SubmitButton isPending={isPending} pendingLabel={t("login.pending")}>
+              {t("login.submit")}
             </SubmitButton>
           </form>
         </Form>

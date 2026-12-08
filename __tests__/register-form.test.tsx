@@ -48,7 +48,7 @@ describe("registration API integration", () => {
     expect(push).not.toHaveBeenCalled();
   });
   it("shows the server's reason when the password is rejected", async () => {
-    fetchMock.mockResolvedValue(Response.json({ statusCode: 400, message: "Mot de passe trop faible : choisissez un mot de passe plus long et moins courant." }, { status: 400 }));
+    fetchMock.mockResolvedValue(Response.json({ statusCode: 400, code: "weak_password", message: "Mot de passe trop faible : choisissez un mot de passe plus long et moins courant." }, { status: 400 }));
     render(<RegisterForm callbackUrl="/dashboard" />); submit();
     expect(await screen.findByRole("alert")).toHaveTextContent(/mot de passe trop faible/i);
     expect(push).not.toHaveBeenCalled();

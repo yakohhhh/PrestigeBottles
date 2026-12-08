@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -14,14 +15,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 
-const backToLogin = (
-  <Link href="/login" className="inline-flex items-center gap-1.5 rounded font-medium text-wine underline-offset-4 hover:underline focus-visible:outline-2">
-    <ArrowLeft className="size-3.5" aria-hidden="true" />
-    Retour à la connexion
-  </Link>
-);
-
 export function ForgotPasswordForm({ available = false, linkInvalid = false }: { available?: boolean; linkInvalid?: boolean }) {
+  const t = useTranslations("auth");
+  const backToLogin = (
+    <Link href="/login" className="inline-flex items-center gap-1.5 rounded font-medium text-wine underline-offset-4 hover:underline focus-visible:outline-2">
+      <ArrowLeft className="size-3.5" aria-hidden="true" />
+      {t("forgot.backToLogin")}
+    </Link>
+  );
   const [formError, setFormError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const form = useForm<ForgotPasswordValues>({
@@ -33,17 +34,17 @@ export function ForgotPasswordForm({ available = false, linkInvalid = false }: {
   if (!available) {
     return (
       <AuthCard
-        eyebrow="Réinitialisation"
-        title="Mot de passe oublié"
-        description="La réinitialisation par e-mail n'est pas encore disponible."
+        eyebrow={t("forgot.eyebrow")}
+        title={t("forgot.title")}
+        description={t("forgot.notAvailable")}
         footer={backToLogin}
       >
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            Si vous êtes déjà connecté, vous pouvez changer votre mot de passe depuis votre profil.
+            {t("forgot.useProfile")}
           </p>
           <Button type="button" variant="wine" className="w-full" disabled>
-            Envoyer un lien de réinitialisation
+            {t("forgot.submit")}
           </Button>
         </div>
       </AuthCard>
@@ -62,34 +63,31 @@ export function ForgotPasswordForm({ available = false, linkInvalid = false }: {
         setSent(true);
         form.reset();
       } else if (response.status === 429) {
-        setFormError("Trop de demandes. Veuillez patienter avant de réessayer.");
+        setFormError(t("errors.tooManyRequests"));
       } else {
-        setFormError("La réinitialisation est temporairement indisponible. Réessayez plus tard.");
+        setFormError(t("forgot.unavailable"));
       }
     } catch {
-      setFormError("Impossible de contacter le serveur. Réessayez plus tard.");
+      setFormError(t("errors.network"));
     }
   }
 
   return (
     <AuthCard
-      eyebrow="Réinitialisation"
-      title="Mot de passe oublié"
-      description="Recevez un lien pour choisir un nouveau mot de passe."
+      eyebrow={t("forgot.eyebrow")}
+      title={t("forgot.title")}
+      description={t("forgot.description")}
       footer={backToLogin}
     >
       <div className="space-y-4">
         {formError ? <FormAlert>{formError}</FormAlert> : null}
         {linkInvalid && !sent && !formError ? (
-          <FormAlert>
-            Ce lien de réinitialisation n&apos;est plus valable : il a expiré, a déjà servi ou a été ouvert dans un autre
-            navigateur. Demandez-en un nouveau depuis le navigateur dans lequel vous ouvrirez l&apos;e-mail.
-          </FormAlert>
+          <FormAlert>{t("forgot.linkInvalid")}</FormAlert>
         ) : null}
         {sent ? (
           // Même message que le compte existe ou non : aucune information sur les comptes.
           <p role="status" className="rounded-md border border-status-good/30 bg-status-good/10 p-4 text-sm leading-relaxed text-foreground">
-            Si un compte existe pour cette adresse, un e-mail de réinitialisation vient d&apos;être envoyé. Ouvrez le lien dans ce même navigateur ; il expire rapidement.
+            {t("forgot.sent")}
           </p>
         ) : null}
         <Form {...form}>
@@ -99,16 +97,16 @@ export function ForgotPasswordForm({ available = false, linkInvalid = false }: {
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Adresse email</FormLabel>
+                  <FormLabel>{t("emailLabel")}</FormLabel>
                   <FormControl>
-                    <Input {...field} type="email" inputMode="email" autoComplete="email" placeholder="vous@exemple.fr" />
+                    <Input {...field} type="email" inputMode="email" autoComplete="email" placeholder={t("emailPlaceholder")} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <SubmitButton isPending={form.formState.isSubmitting} pendingLabel="Envoi en cours…">
-              Envoyer un lien de réinitialisation
+            <SubmitButton isPending={form.formState.isSubmitting} pendingLabel={t("forgot.pending")}>
+              {t("forgot.submit")}
             </SubmitButton>
           </form>
         </Form>

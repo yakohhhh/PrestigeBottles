@@ -243,7 +243,7 @@ describe("ScanBottleDialog — valeur déclarée et cote de marché", () => {
   it("enregistre la valeur déclarée saisie, et des scores inconnus (0)", async () => {
     const { createBottle, onBottleAdded } = await openWithScan();
     fireEvent.change(screen.getByLabelText(/Prix d'achat \/ valeur déclarée/), { target: { value: "25,50" } });
-    fireEvent.click(screen.getByRole("button", { name: /Ajouter a ma cave/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Ajouter à ma cave/ }));
 
     await waitFor(() => expect(onBottleAdded).toHaveBeenCalled());
     expect(createBottle).toHaveBeenCalledWith(
@@ -260,7 +260,7 @@ describe("ScanBottleDialog — valeur déclarée et cote de marché", () => {
 
   it("sans saisie, la valeur déclarée vaut 0 (non renseignée) — jamais une cote", async () => {
     const { createBottle } = await openWithScan();
-    fireEvent.click(screen.getByRole("button", { name: /Ajouter a ma cave/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Ajouter à ma cave/ }));
     await waitFor(() => expect(createBottle).toHaveBeenCalled());
     expect(createBottle.mock.calls[0][0].valeurUnitaire).toBe(0);
   });
@@ -268,7 +268,7 @@ describe("ScanBottleDialog — valeur déclarée et cote de marché", () => {
   it("refuse un montant invalide", async () => {
     await openWithScan();
     fireEvent.change(screen.getByLabelText(/Prix d'achat \/ valeur déclarée/), { target: { value: "-3" } });
-    expect(screen.getByRole("button", { name: /Ajouter a ma cave/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Ajouter à ma cave/ })).toBeDisabled();
   });
 });
 

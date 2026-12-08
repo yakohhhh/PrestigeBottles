@@ -1,3 +1,5 @@
+import { say } from '../common/lang';
+
 export type ConfidenceLevel = 'eleve' | 'moyen' | 'faible';
 
 export interface ConfidenceInput {
@@ -38,43 +40,43 @@ export function computeConfidence(input: ConfidenceInput): ConfidenceResult {
   const { comparablesCount } = input;
   if (comparablesCount === 0) {
     score += 10;
-    reasons.push('Aucune vente comparable conclue : données insuffisantes, aucune cote estimée');
+    reasons.push(say('Aucune vente comparable conclue : données insuffisantes, aucune cote estimée', 'Ninguna venta comparable cerrada: datos insuficientes, sin cotización estimada'));
   } else if (comparablesCount < 3) {
     score += 25;
-    reasons.push(`Seulement ${comparablesCount} vente(s) comparable(s) : données insuffisantes, aucune cote estimée`);
+    reasons.push(say(`Seulement ${comparablesCount} vente(s) comparable(s) : données insuffisantes, aucune cote estimée`, `Solo ${comparablesCount} venta(s) comparable(s): datos insuficientes, sin cotización estimada`));
   } else if (comparablesCount < 5) {
     score += 40;
-    reasons.push(`${comparablesCount} comparables retenus`);
+    reasons.push(say(`${comparablesCount} comparables retenus`, `${comparablesCount} ventas comparables seleccionadas`));
   } else if (comparablesCount < 8) {
     score += 50;
-    reasons.push(`${comparablesCount} comparables retenus : bon échantillon`);
+    reasons.push(say(`${comparablesCount} comparables retenus : bon échantillon`, `${comparablesCount} ventas comparables seleccionadas: buena muestra`));
   } else {
     score += 55;
-    reasons.push(`${comparablesCount} comparables retenus : échantillon solide`);
+    reasons.push(say(`${comparablesCount} comparables retenus : échantillon solide`, `${comparablesCount} ventas comparables seleccionadas: muestra sólida`));
   }
 
   // 2. Concordance inter-sources.
   if (input.sourcesCount >= 2) {
     const bonus = Math.min(15, (input.sourcesCount - 1) * 5);
     score += bonus;
-    reasons.push(`${input.sourcesCount} sources indépendantes concordantes`);
+    reasons.push(say(`${input.sourcesCount} sources indépendantes concordantes`, `${input.sourcesCount} fuentes independientes concordantes`));
   } else if (comparablesCount > 0) {
-    reasons.push('Une seule source de marché : pas de recoupement');
+    reasons.push(say('Une seule source de marché : pas de recoupement', 'Una sola fuente de mercado: sin contraste'));
   }
 
   // 3. Fraîcheur des données.
   if (input.medianAgeDays !== null) {
     if (input.medianAgeDays <= 60) {
       score += 10;
-      reasons.push('Comparables récents (moins de 2 mois)');
+      reasons.push(say('Comparables récents (moins de 2 mois)', 'Ventas comparables recientes (menos de 2 meses)'));
     } else if (input.medianAgeDays <= 180) {
       score += 6;
-      reasons.push('Comparables de moins de 6 mois');
+      reasons.push(say('Comparables de moins de 6 mois', 'Ventas comparables de menos de 6 meses'));
     } else if (input.medianAgeDays <= 365) {
       score += 3;
-      reasons.push('Comparables de moins d\'un an');
+      reasons.push(say('Comparables de moins d\'un an', 'Ventas comparables de menos de un año'));
     } else {
-      reasons.push('Comparables anciens (plus d\'un an)');
+      reasons.push(say('Comparables anciens (plus d\'un an)', 'Ventas comparables antiguas (más de un año)'));
     }
   }
 
@@ -82,16 +84,16 @@ export function computeConfidence(input: ConfidenceInput): ConfidenceResult {
   if (input.dispersionRatio !== null) {
     if (input.dispersionRatio <= 0.05) {
       score += 12;
-      reasons.push('Prix très homogènes entre les ventes');
+      reasons.push(say('Prix très homogènes entre les ventes', 'Precios muy homogéneos entre las ventas'));
     } else if (input.dispersionRatio <= 0.15) {
       score += 8;
-      reasons.push('Prix homogènes entre les ventes');
+      reasons.push(say('Prix homogènes entre les ventes', 'Precios homogéneos entre las ventas'));
     } else if (input.dispersionRatio <= 0.3) {
       score += 4;
-      reasons.push('Dispersion de prix modérée');
+      reasons.push(say('Dispersion de prix modérée', 'Dispersión de precios moderada'));
     } else {
       score -= 5;
-      reasons.push('Prix très dispersés entre les ventes : fourchette élargie');
+      reasons.push(say('Prix très dispersés entre les ventes : fourchette élargie', 'Precios muy dispersos entre las ventas: horquilla ampliada'));
     }
   }
 
@@ -99,22 +101,22 @@ export function computeConfidence(input: ConfidenceInput): ConfidenceResult {
   if (input.ocrConfidence !== undefined && input.ocrConfidence > 0) {
     const bonus = Math.round((Math.max(0, Math.min(100, input.ocrConfidence)) / 100) * 8);
     score += bonus;
-    reasons.push(`Lecture d'étiquette : confiance OCR ${Math.round(input.ocrConfidence)}%`);
+    reasons.push(say(`Lecture d'étiquette : confiance OCR ${Math.round(input.ocrConfidence)}%`, `Lectura de etiqueta: confianza OCR ${Math.round(input.ocrConfidence)}%`));
   }
 
   // 6. État/provenance renseignés (#71).
   if (input.hasCondition) {
     score += 5;
-    reasons.push('État et provenance renseignés');
+    reasons.push(say('État et provenance renseignés', 'Estado y procedencia indicados'));
   } else {
-    reasons.push('État/provenance non renseignés');
+    reasons.push(say('État/provenance non renseignés', 'Estado/procedencia sin indicar'));
   }
 
   // 7. Signaux d'incohérence (#73).
   if (input.authenticityRiskScore !== undefined && input.authenticityRiskScore > 0) {
     const penalty = Math.round(input.authenticityRiskScore * 0.5);
     score -= penalty;
-    reasons.push(`Signaux d'incohérence détectés : -${penalty} points`);
+    reasons.push(say(`Signaux d'incohérence détectés : -${penalty} points`, `Señales de incoherencia detectadas: -${penalty} puntos`));
   }
 
   const finalScore = Math.max(0, Math.min(100, Math.round(score)));

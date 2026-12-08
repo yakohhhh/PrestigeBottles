@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { LocaleSwitcher } from "@/components/locale-switcher";
 
 // Coque partagée des écrans de compte (connexion, inscription, mot de passe).
 // À gauche la cave (`night`) : la marque, une phrase, trois faits du produit.
 // À droite la feuille (`paper`) : le formulaire, seul.
 
-const FACTS = ["Fourchette de prix", "Score de confiance", "Score de liquidité"] as const;
+const FACTS = ["factRange", "factConfidence", "factLiquidity"] as const;
 
 // Silhouette de bouteille au trait : un filet d'or, rien d'autre.
 function BottleOutline({ className }: { className?: string }) {
@@ -33,8 +35,10 @@ function Wordmark({ className }: { className?: string }) {
 }
 
 export function AuthShell({ children }: { children: React.ReactNode }) {
+  const t = useTranslations("auth.shell");
+  const locale = useLocale();
   return (
-    <div className="grid min-h-svh bg-paper lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+    <div lang={locale} className="grid min-h-svh bg-paper lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       {/* Décoratif : tout ce qu'il dit est redit par le formulaire. */}
       <aside className="relative hidden overflow-hidden bg-night text-paper lg:block" aria-hidden="true">
         <BottleOutline className="absolute -bottom-16 right-[5%] h-[86%] w-auto text-gold/40" />
@@ -44,11 +48,11 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           <Wordmark className="font-display text-xl tracking-tight text-paper" />
 
           <div>
-            <p className="label font-mono mb-6 text-gold">Combien vaut votre cave ?</p>
+            <p className="label font-mono mb-6 text-gold">{t("tagline")}</p>
             <p className="display font-display text-[clamp(3.5rem,6vw,5.75rem)] text-paper">
-              Votre cave,
+              {t("headline")}
               <br />
-              <span className="italic">en clair.</span>
+              <span className="italic">{t("headlineEmphasis")}</span>
             </p>
           </div>
 
@@ -56,7 +60,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
             {FACTS.map((fact, index) => (
               <li key={fact} className="label font-mono text-paper/70">
                 <span className="mb-2 block text-gold">{String(index + 1).padStart(2, "0")}</span>
-                {fact}
+                {t(fact)}
               </li>
             ))}
           </ul>
@@ -67,23 +71,27 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         {/* Sous lg, la cave se réduit à un bandeau. */}
         <div className="flex items-center justify-between bg-night px-5 py-4 text-paper lg:hidden">
           <Wordmark className="font-display text-lg tracking-tight" />
-          <Link
-            href="/"
-            className="label font-mono inline-flex items-center gap-1.5 rounded-sm text-paper/70 transition-colors hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-          >
-            <ArrowLeft className="size-3.5" aria-hidden="true" />
-            Accueil
-          </Link>
+          <div className="flex items-center gap-3">
+            <LocaleSwitcher tone="dark" />
+            <Link
+              href="/"
+              className="label font-mono inline-flex items-center gap-1.5 rounded-sm text-paper/70 transition-colors hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            >
+              <ArrowLeft className="size-3.5" aria-hidden="true" />
+              {t("home")}
+            </Link>
+          </div>
         </div>
 
-        <div className="hidden px-10 pt-8 lg:block xl:px-16">
+        <div className="hidden items-center justify-between px-10 pt-8 lg:flex xl:px-16">
           <Link
             href="/"
             className="label font-mono inline-flex items-center gap-1.5 rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <ArrowLeft className="size-3.5" aria-hidden="true" />
-            Retour à l&apos;accueil
+            {t("backHome")}
           </Link>
+          <LocaleSwitcher />
         </div>
 
         {/* Sous lg, la marge basse laisse le bouton d'envoi passer au-dessus du bandeau cookies. */}

@@ -1,4 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import { say } from '../common/lang';
 import { BottlesService } from '../bottles/bottles.service';
 import { checkAuthenticity } from '../market/authenticity';
 import { computeDrinkWindow } from '../market/drink-window';
@@ -80,8 +81,11 @@ export class AlertsService {
           bottleId: bottle.id,
           nom: bottle.nom,
           millesime: bottle.millesime,
-          message: `${label} : ${authenticity.flags[0]?.message ?? 'incohérences détectées'}`,
-          suggestedAction: 'Faire vérifier la bouteille avant toute vente',
+          message: say(
+            `${label} : ${authenticity.flags[0]?.message ?? 'incohérences détectées'}`,
+            `${label}: ${authenticity.flags[0]?.message ?? 'incoherencias detectadas'}`,
+          ),
+          suggestedAction: say('Faire vérifier la bouteille avant toute vente', 'Hacer verificar la botella antes de cualquier venta'),
         });
       }
 
@@ -93,8 +97,11 @@ export class AlertsService {
           bottleId: bottle.id,
           nom: bottle.nom,
           millesime: bottle.millesime,
-          message: `${label} est à son apogée selon la fenêtre indicative ${window.from}–${window.to} (estimée d'après la région et le millésime)`,
-          suggestedAction: 'À déguster dans les meilleures conditions, ou à vendre au pic',
+          message: say(
+            `${label} est à son apogée selon la fenêtre indicative ${window.from}–${window.to} (estimée d'après la région et le millésime)`,
+            `${label} está en su apogeo según la ventana orientativa ${window.from}–${window.to} (estimada según la región y la añada)`,
+          ),
+          suggestedAction: say('À déguster dans les meilleures conditions, ou à vendre au pic', 'Para disfrutar en las mejores condiciones, o para vender en su punto álgido'),
         });
       } else if (window?.status === 'depassee') {
         items.push({
@@ -104,8 +111,11 @@ export class AlertsService {
           bottleId: bottle.id,
           nom: bottle.nom,
           millesime: bottle.millesime,
-          message: `${label} a dépassé sa fenêtre de dégustation indicative (${window.from}–${window.to}, estimée d'après la région et le millésime)`,
-          suggestedAction: 'Boire rapidement ou vendre tant que le marché est preneur',
+          message: say(
+            `${label} a dépassé sa fenêtre de dégustation indicative (${window.from}–${window.to}, estimée d'après la région et le millésime)`,
+            `${label} ha superado su ventana de consumo orientativa (${window.from}–${window.to}, estimada según la región y la añada)`,
+          ),
+          suggestedAction: say('Boire rapidement ou vendre tant que le marché est preneur', 'Beber pronto o vender mientras el mercado lo demande'),
         });
       }
 
@@ -128,8 +138,11 @@ export class AlertsService {
           bottleId: bottle.id,
           nom: bottle.nom,
           millesime: bottle.millesime,
-          message: `${label} : cote de marché ${valuation.estimatedMid} € (${sales} ventes comparables), +${gainPct}% vs valeur déclarée`,
-          suggestedAction: 'Envisager une mise en vente sur la marketplace',
+          message: say(
+            `${label} : cote de marché ${valuation.estimatedMid} € (${sales} ventes comparables), +${gainPct}% vs valeur déclarée`,
+            `${label}: cotización de mercado ${valuation.estimatedMid} € (${sales} ventas comparables), +${gainPct}% frente al valor declarado`,
+          ),
+          suggestedAction: say('Envisager une mise en vente sur la marketplace', 'Plantearse ponerla a la venta en el marketplace'),
         });
       }
 
@@ -141,8 +154,10 @@ export class AlertsService {
           bottleId: bottle.id,
           nom: bottle.nom,
           millesime: bottle.millesime,
-          message: `${label} : tendance 12 mois en baisse (${bottle.tendance12m}%)`,
-          suggestedAction: bottle.liquidite >= 70 ? 'Vendre tant que la liquidité est bonne' : 'Surveiller le marché',
+          message: say(`${label} : tendance 12 mois en baisse (${bottle.tendance12m}%)`, `${label}: tendencia a 12 meses a la baja (${bottle.tendance12m}%)`),
+          suggestedAction: bottle.liquidite >= 70
+            ? say('Vendre tant que la liquidité est bonne', 'Vender mientras la liquidez sea buena')
+            : say('Surveiller le marché', 'Vigilar el mercado'),
         });
       }
     }

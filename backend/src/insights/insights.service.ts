@@ -1,5 +1,6 @@
 import { ConflictException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { BottlesService } from '../bottles/bottles.service';
+import { say } from '../common/lang';
 import { Bottle } from '../shared/types';
 import { AuthenticityResult, checkAuthenticity } from '../market/authenticity';
 import { ConfidenceResult, computeConfidence } from '../market/confidence';
@@ -259,8 +260,10 @@ export class InsightsService {
           estimatedLow: null,
           estimatedMid: null,
           estimatedHigh: null,
-          statusReason:
+          statusReason: say(
             'Incohérences critiques détectées : valorisation suspendue en attente de vérification',
+            'Incoherencias críticas detectadas: valoración suspendida a la espera de verificación',
+          ),
         }
       : marketValuation.estimatedMid !== null
         ? { ...marketValuation, status: 'valide' }
@@ -286,7 +289,7 @@ export class InsightsService {
       confidence = {
         score: Math.min(confidence.score, 30),
         level: 'faible',
-        reasons: [...confidence.reasons, 'Valorisation suspendue : confiance plafonnée'],
+        reasons: [...confidence.reasons, say('Valorisation suspendue : confiance plafonnée', 'Valoración suspendida: confianza limitada')],
       };
     }
 
@@ -311,8 +314,14 @@ export class InsightsService {
       estimatedMid: null,
       estimatedHigh: null,
       statusReason: rejected
-        ? 'Vous avez indiqué que le vin proposé n\'est pas celui de cette bouteille : aucune cote ne lui est attribuée'
-        : 'Rapprochement à confirmer : la cote du vin proposé n\'est attribuée à la bouteille qu\'après votre confirmation',
+        ? say(
+            'Vous avez indiqué que le vin proposé n\'est pas celui de cette bouteille : aucune cote ne lui est attribuée',
+            'Has indicado que el vino propuesto no es el de esta botella: no se le atribuye ninguna cotización',
+          )
+        : say(
+            'Rapprochement à confirmer : la cote du vin proposé n\'est attribuée à la bouteille qu\'après votre confirmation',
+            'Correspondencia por confirmar: la cotización del vino propuesto solo se atribuye a la botella tras tu confirmación',
+          ),
     };
     const authenticity = checkAuthenticity(bottle, null);
     const confidence = computeConfidence({

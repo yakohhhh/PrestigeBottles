@@ -7,16 +7,25 @@ import type { SourceAttribution as SourceAttributionData } from "@/lib/api";
  * (LWIN, CC BY 4.0 : #274), affichée là où ses données sont montrées. Le
  * texte vient du registre des sources ; il n'est jamais réécrit ici.
  */
+// Langue passée par l'écran (#203), pas lue du cookie : les pages restées en français l'affichent en français.
+const LABELS = {
+  fr: { source: "Source", licence: "Licence", newTab: "(nouvel onglet)" },
+  es: { source: "Fuente", licence: "Licencia", newTab: "(nueva pestaña)" },
+} as const;
+
 export function SourceAttribution({
   attribution,
   className,
+  lang = "fr",
 }: {
   attribution: SourceAttributionData;
   className?: string;
+  lang?: keyof typeof LABELS;
 }) {
+  const labels = LABELS[lang];
   return (
-    <p className={cn("text-xs leading-relaxed text-slate", className)}>
-      {attribution.text}
+    <p lang={lang} className={cn("text-xs leading-relaxed text-slate", className)}>
+      {lang === "es" && attribution.textEs ? attribution.textEs : attribution.text}
       <span aria-hidden="true"> · </span>
       <span className="inline-flex flex-wrap gap-x-3">
         <a
@@ -25,9 +34,9 @@ export function SourceAttribution({
           rel="noopener noreferrer"
           className="inline-flex min-h-6 items-center gap-1 font-medium text-wine underline-offset-2 hover:underline"
         >
-          Source
+          {labels.source}
           <ExternalLink className="h-3 w-3" aria-hidden="true" />
-          <span className="sr-only">(nouvel onglet)</span>
+          <span className="sr-only">{labels.newTab}</span>
         </a>
         <a
           href={attribution.licenseUrl}
@@ -35,9 +44,9 @@ export function SourceAttribution({
           rel="noopener noreferrer license"
           className="inline-flex min-h-6 items-center gap-1 font-medium text-wine underline-offset-2 hover:underline"
         >
-          Licence
+          {labels.licence}
           <ExternalLink className="h-3 w-3" aria-hidden="true" />
-          <span className="sr-only">(nouvel onglet)</span>
+          <span className="sr-only">{labels.newTab}</span>
         </a>
       </span>
     </p>

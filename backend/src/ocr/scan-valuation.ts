@@ -1,4 +1,5 @@
 import { MarketValuation } from '../market/market-valuation.service';
+import { say } from '../common/lang';
 import { BOTTLE_FORMATS } from '../market/market-source.interface';
 import { ScanFormat, ScanValuation } from '../shared/types';
 
@@ -36,7 +37,10 @@ export function toScanValuation(market: MarketValuation, scanFormat?: Pick<ScanF
       estimatedLow: null,
       estimatedMid: null,
       estimatedHigh: null,
-      insufficientReason: `Contenance de ${scanFormat.volumeMl / 10} cl non standard : aucune cote n'est estimée pour ce format.`,
+      insufficientReason: say(
+        `Contenance de ${scanFormat.volumeMl / 10} cl non standard : aucune cote n'est estimée pour ce format.`,
+        `Capacidad de ${scanFormat.volumeMl / 10} cl no estándar: no se estima ninguna cotización para este formato.`,
+      ),
       formatAssumed: false,
     };
   }

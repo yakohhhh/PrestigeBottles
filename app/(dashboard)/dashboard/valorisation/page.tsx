@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { ArrowLeft, ArrowDownRight, ArrowUpRight, Database, Wine } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -11,17 +12,7 @@ import { type MarketSourceStatus } from "@/lib/api";
 import { useCellar, useCellarInsights, useMarketOverview, useMarketSources } from "@/lib/realtime";
 import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
 import { ChartPlaceholder, DataNotice, EmptyState } from "@/components/dashboard/template-state";
-import {
-  PLACEHOLDER,
-  formatDate,
-  formatDateTime,
-  formatEur,
-  formatEurCompact,
-  formatNumber,
-  formatPct,
-  formatRelativeTime,
-  regionLabel,
-} from "@/components/dashboard/format";
+import { PLACEHOLDER, useFormat } from "@/components/dashboard/format";
 import {
   aggregateByRegion,
   filterHistoryByMonths,
@@ -34,55 +25,17 @@ import {
 /* ─── Constantes ─── */
 
 const TIME_RANGES = [
-  { key: "6m", label: "6 mois", months: 6 },
-  { key: "1a", label: "1 an", months: 12 },
-  { key: "2a", label: "2 ans", months: 24 },
-  { key: "5a", label: "5 ans", months: 60 },
+  { key: "6m", months: 6 },
+  { key: "1a", months: 12 },
+  { key: "2a", months: 24 },
+  { key: "5a", months: 60 },
 ] as const;
 
 type TimeRange = (typeof TIME_RANGES)[number]["key"];
 
 /* ─── Méthode (explication statique du calcul) ─── */
 
-const methodologySteps = [
-  {
-    title: "Collecte",
-    description:
-      "Ventes conclues (enchères, bourses, plateformes) et prix marchands des sources ci-dessous, convertis en euros et ramenés au format 75 cl.",
-  },
-  {
-    title: "Identification",
-    description:
-      "Rapprochement par domaine, appellation, millésime et format : seuls les comparables pertinents sont retenus.",
-  },
-  {
-    title: "Calcul",
-    description:
-      "Médiane pondérée par la récence (demi-vie de 12 mois) et le format ; la fourchette correspond aux quartiles pondérés. Sans comparable, aucune cote n’est publiée.",
-  },
-  {
-    title: "Scores",
-    description: "Score de confiance (fiabilité de l’estimation) et score de liquidité (facilité de revente).",
-  },
-  {
-    title: "Rapport",
-    description:
-      "Rapport de valorisation horodaté ; au-delà d’un seuil de valeur, revue et signature d’un expert.",
-  },
-];
-
-/* ─── Libellés des sources ─── */
-
-const SOURCE_KIND_LABELS: Record<string, string> = {
-  maison_encheres: "Enchères",
-  bourse: "Bourse",
-  agregateur_prix: "Agrégateur de prix",
-  marketplace: "Marketplace",
-  referentiel: "Référentiel",
-  notes_critiques: "Notes de critiques",
-  change: "Taux de change",
-  interne: "Interne",
-};
+const methodologySteps = ["collect", "identify", "compute", "scores", "report"] as const;
 
 function sourceInitials(name: string): string {
   const words = name.replace(/[’']/g, "").split(/[\s-]+/).filter(Boolean);
@@ -90,12 +43,12 @@ function sourceInitials(name: string): string {
   return name.slice(0, 2);
 }
 
-function sourceState(source: MarketSourceStatus): { label: string; className: string } {
-  if (!source.configured) return { label: "Non configurée", className: "bg-status-stable/10 text-status-stable" };
-  if (!source.enabled) return { label: "Désactivée", className: "bg-status-stable/10 text-status-stable" };
-  if (source.lastStatus === "echec") return { label: "Échec", className: "bg-status-sell/10 text-status-sell" };
-  if (source.lastStatus === "partiel") return { label: "Partielle", className: "bg-status-amber/10 text-status-amber" };
-  return { label: "Configurée", className: "bg-status-good/10 text-status-good" };
+function sourceState(source: MarketSourceStatus) {
+  if (!source.configured) return { key: "notConfigured", className: "bg-status-stable/10 text-status-stable" } as const;
+  if (!source.enabled) return { key: "disabled", className: "bg-status-stable/10 text-status-stable" } as const;
+  if (source.lastStatus === "echec") return { key: "failed", className: "bg-status-sell/10 text-status-sell" } as const;
+  if (source.lastStatus === "partiel") return { key: "partial", className: "bg-status-amber/10 text-status-amber" } as const;
+  return { key: "configured", className: "bg-status-good/10 text-status-good" } as const;
 }
 
 /* ─── Gabarits locaux ─── */
@@ -142,6 +95,7 @@ function ChartTooltip({
   active?: boolean;
   payload?: Array<{ value: number; payload: { date: string } }>;
 }) {
+  const { formatDate, formatEur } = useFormat();
   if (active && payload && payload.length) {
     return (
       <div className="rounded-md border border-line bg-card px-3 py-2 shadow-[0_12px_26px_-12px_rgba(16,12,11,0.45)]">
@@ -164,6 +118,10 @@ interface RegionRow {
 /* ─── Main page component ─── */
 
 export default function ValorisationPage() {
+  const t = useTranslations("valuation");
+  const tLabels = useTranslations("labels");
+  const { formatDate, formatDateTime, formatEur, formatEurCompact, formatNumber, formatPct, formatRelativeTime, regionLabel, sourceKind, sourceName, intl } =
+    useFormat();
   const [timeRange, setTimeRange] = useState<TimeRange>("1a");
   const now = useNow();
 
@@ -249,7 +207,7 @@ export default function ValorisationPage() {
     () => filterHistoryByMonths(history.points, months, referenceTime),
     [history.points, months, referenceTime],
   );
-  const tickFormatter = useMemo(() => historyTickFormatter(chartData), [chartData]);
+  const tickFormatter = useMemo(() => historyTickFormatter(chartData, intl), [chartData, intl]);
 
   /* Répartition par région (valeur en cave). */
   const regionData = useMemo<RegionRow[]>(
@@ -261,7 +219,7 @@ export default function ValorisationPage() {
         pourcentage: region.pct,
         bouteilles: region.bottles,
       })),
-    [bottles],
+    [bottles, regionLabel],
   );
 
   /* Sources et totaux de marché. */
@@ -301,13 +259,13 @@ export default function ValorisationPage() {
               className="label inline-flex items-center gap-2 text-slate transition-colors hover:text-wine"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              Retour au tableau de bord
+              {t("back")}
             </Link>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p className="label text-gold-ink">Analyse · cave</p>
-                <h2 className="display mt-3 text-4xl text-ink sm:text-5xl">Valorisation</h2>
-                <p className="mt-3 text-sm text-slate">Estimation fondée sur des ventes conclues.</p>
+                <p className="label text-gold-ink">{t("eyebrow")}</p>
+                <h2 className="display mt-3 text-4xl text-ink sm:text-5xl">{t("title")}</h2>
+                <p className="mt-3 text-sm text-slate">{t("subtitle")}</p>
               </div>
               <RealtimeIndicator status={insights.status} updatedAt={insights.updatedAt ?? cellar.updatedAt} />
             </div>
@@ -319,9 +277,9 @@ export default function ValorisationPage() {
             <Card className={PANEL}>
               <EmptyState
                 icon={Wine}
-                title="Votre cave est vide"
-                description="La valorisation se calcule à partir de vos bouteilles."
-                action={{ label: "Ajouter une bouteille", href: "/dashboard/cave" }}
+                title={t("emptyTitle")}
+                description={t("emptyDescription")}
+                action={{ label: t("addBottle"), href: "/dashboard/cave" }}
                 compact
               />
             </Card>
@@ -331,7 +289,7 @@ export default function ValorisationPage() {
           <Card className={PANEL} aria-busy={loadingCellar || insights.loading}>
             <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
               <div className="px-5 py-7 sm:px-8 sm:py-9">
-                <p className="label text-slate">Valeur de marché estimée (bouteilles cotées)</p>
+                <p className="label text-slate">{t("marketValue")}</p>
                 <p className="figure mt-4 text-[clamp(3rem,8vw,5.75rem)] text-ink">
                   {hasValuation ? formatEur(summary.mid) : PLACEHOLDER}
                 </p>
@@ -350,21 +308,21 @@ export default function ValorisationPage() {
                       )}
                       {formatPct(changePct)}
                     </span>
-                    <span className="label text-slate">depuis le {formatDate(history.points[0].date)}</span>
+                    <span className="label text-slate">{t("since", { date: formatDate(history.points[0].date) })}</span>
                   </div>
                 )}
                 {hasBottles && summary && summary.valid === 0 && (
                   <DataNotice
                     kind="insufficient"
                     className="mt-5"
-                    description="Aucune référence n'a encore de cote fondée sur des ventes comparables. Le total s'affichera dès la première cote."
+                    description={t("noQuote")}
                   />
                 )}
                 {hasBottles && insights.error && (
                   <DataNotice
                     kind="error"
                     className="mt-5"
-                    title="Valorisations indisponibles"
+                    title={t("insightsError")}
                     onRetry={() => void insights.refresh()}
                   />
                 )}
@@ -372,7 +330,7 @@ export default function ValorisationPage() {
 
               {/* Fourchette */}
               <div className="flex flex-col justify-center border-t border-line px-5 py-7 sm:px-8 lg:border-l lg:border-t-0">
-                <p className="label text-slate">Fourchette</p>
+                <p className="label text-slate">{t("range")}</p>
                 <div className="relative mt-7 h-px bg-input" aria-hidden="true">
                   <span className="absolute -top-1.5 left-0 h-3 w-px bg-ink" />
                   <span className="absolute -top-1.5 right-0 h-3 w-px bg-ink" />
@@ -385,19 +343,19 @@ export default function ValorisationPage() {
                 </div>
                 <dl className="mt-5 grid grid-cols-3 gap-3">
                   <div>
-                    <dt className="label text-slate">Basse</dt>
+                    <dt className="label text-slate">{t("low")}</dt>
                     <dd className="mt-1.5 text-base font-semibold tabular-nums text-ink sm:text-lg">
                       {hasValuation ? formatEur(summary.low) : PLACEHOLDER}
                     </dd>
                   </div>
                   <div className="text-center">
-                    <dt className="label text-wine">Médiane</dt>
+                    <dt className="label text-wine">{t("median")}</dt>
                     <dd className="mt-1.5 text-base font-semibold tabular-nums text-wine sm:text-lg">
                       {hasValuation ? formatEur(summary.mid) : PLACEHOLDER}
                     </dd>
                   </div>
                   <div className="text-right">
-                    <dt className="label text-slate">Haute</dt>
+                    <dt className="label text-slate">{t("high")}</dt>
                     <dd className="mt-1.5 text-base font-semibold tabular-nums text-ink sm:text-lg">
                       {hasValuation ? formatEur(summary.high) : PLACEHOLDER}
                     </dd>
@@ -409,48 +367,34 @@ export default function ValorisationPage() {
             {/* Couverture : ce qui entre dans le total, ce qui en est exclu */}
             <div className="grid grid-cols-1 border-t border-line md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:divide-x md:divide-line">
               <div className="px-5 py-4 sm:px-8">
-                <p className="label text-slate">Dernière mise à jour</p>
+                <p className="label text-slate">{t("lastUpdate")}</p>
                 <p className="mt-1.5 text-sm tabular-nums text-ink">
                   {summary?.asOf ? formatDateTime(summary.asOf) : PLACEHOLDER}
                 </p>
               </div>
               <div className="border-t border-line px-5 py-4 sm:px-8 md:border-t-0">
-                <p className="label text-slate">Couverture</p>
+                <p className="label text-slate">{t("coverage")}</p>
                 {hasBottles && summary ? (
                   <div className="mt-1.5 space-y-1 text-sm text-ink">
                     <p>
-                      {summary.valid} référence{summary.valid > 1 ? "s" : ""} valorisée
-                      {summary.valid > 1 ? "s" : ""} sur {summary.total}
+                      {t("valued", { valid: summary.valid, total: summary.total })}
                       {summary.loaded < summary.total &&
-                        ` (${formatNumber(summary.loaded)} chargée${summary.loaded > 1 ? "s" : ""} sur ${formatNumber(summary.total)}${summary.complete ? "" : ", chargement des suivantes…"})`}
+                        t("loadedPartial", { loaded: summary.loaded, total: formatNumber(summary.total), more: summary.complete ? "" : t("loadingMore") })}
                       .
                     </p>
                     {exclusions > 0 && (
                       <div className="space-y-1 border-l-2 border-status-amber pl-3 text-xs leading-relaxed text-slate">
                         {summary.toConfirm > 0 && (
-                          <p>
-                            {summary.toConfirm} référence{summary.toConfirm > 1 ? "s" : ""} à confirmer (rapprochement
-                            incertain, à valider sur sa fiche), exclue{summary.toConfirm > 1 ? "s" : ""} du total.
-                          </p>
+                          <p>{t("toConfirm", { count: summary.toConfirm })}</p>
                         )}
                         {summary.rejected > 0 && (
-                          <p>
-                            {summary.rejected} référence{summary.rejected > 1 ? "s" : ""} sans cote (rapprochement écarté
-                            sur sa fiche), exclue{summary.rejected > 1 ? "s" : ""} du total.
-                          </p>
+                          <p>{t("rejected", { count: summary.rejected })}</p>
                         )}
                         {summary.insufficient > 0 && (
-                          <p>
-                            {summary.insufficient} référence{summary.insufficient > 1 ? "s" : ""} sans cote (données
-                            insuffisantes : moins de 3 ventes comparables), exclue{summary.insufficient > 1 ? "s" : ""} du
-                            total.
-                          </p>
+                          <p>{t("insufficient", { count: summary.insufficient })}</p>
                         )}
                         {summary.suspended > 0 && (
-                          <p>
-                            {summary.suspended} référence{summary.suspended > 1 ? "s" : ""} à valorisation suspendue
-                            (incohérences à vérifier), exclue{summary.suspended > 1 ? "s" : ""} du total.
-                          </p>
+                          <p>{t("suspended", { count: summary.suspended })}</p>
                         )}
                       </div>
                     )}
@@ -466,21 +410,21 @@ export default function ValorisationPage() {
             {/* ═══ Évolution ═══ */}
             <Card className={PANEL}>
               <PanelHeader
-                title="Évolution de la valorisation"
+                title={t("historyTitle")}
                 subtitle={
                   <>
-                    Médianes enregistrées · quantités actuelles
+                    {t("historyNote")}
                     {history.totalCount > history.includedCount &&
-                      ` · ${history.includedCount} références les plus valorisées sur ${history.totalCount}`}
+                      t("historyNoteTop", { included: history.includedCount, total: history.totalCount })}
                   </>
                 }
               >
                 <div
                   className="inline-flex rounded-md border border-line p-0.5"
                   role="group"
-                  aria-label="Période affichée"
+                  aria-label={t("period")}
                 >
-                  {TIME_RANGES.map(({ key, label }) => (
+                  {TIME_RANGES.map(({ key }) => (
                     <button
                       key={key}
                       type="button"
@@ -491,7 +435,7 @@ export default function ValorisationPage() {
                         timeRange === key ? "bg-ink text-paper-hi" : "text-slate hover:text-ink",
                       )}
                     >
-                      {label}
+                      {tLabels(`range.${key}`)}
                     </button>
                   ))}
                 </div>
@@ -500,35 +444,35 @@ export default function ValorisationPage() {
                 {history.error && history.points.length === 0 ? (
                   <ChartPlaceholder
                     height={340}
-                    title="Historique indisponible"
-                    description="Les versions de valorisation n'ont pas pu être chargées."
-                    action={{ label: "Réessayer", onClick: () => void history.refresh() }}
+                    title={t("historyErrorTitle")}
+                    description={t("historyErrorDescription")}
+                    action={{ label: t("retry"), onClick: () => void history.refresh() }}
                   />
                 ) : isEmpty ? (
                   <ChartPlaceholder
                     height={340}
-                    title="Aucune bouteille à valoriser"
-                    description="La courbe se construira à partir de vos bouteilles."
-                    action={{ label: "Ajouter une bouteille", href: "/dashboard/cave" }}
+                    title={t("historyEmptyTitle")}
+                    description={t("historyEmptyDescription")}
+                    action={{ label: t("addBottle"), href: "/dashboard/cave" }}
                   />
                 ) : loadingCellar || history.loading ? (
-                  <ChartPlaceholder height={340} title="Chargement de l'historique…" />
+                  <ChartPlaceholder height={340} title={t("historyLoading")} />
                 ) : history.points.length < 2 ? (
                   <ChartPlaceholder
                     height={340}
-                    title="Historique en cours de constitution"
-                    description="Un point est enregistré à chaque réévaluation. La courbe apparaît dès deux dates de valorisation."
+                    title={t("historyBuildingTitle")}
+                    description={t("historyBuildingDescription")}
                   />
                 ) : chartData.length < 2 ? (
                   <ChartPlaceholder
                     height={340}
-                    title="Pas assez de points sur cette période"
-                    description={`Votre historique débute le ${formatDate(history.points[0].date)}. Choisissez une période plus longue.`}
+                    title={t("historyTooShortTitle")}
+                    description={t("historyTooShortDescription", { date: formatDate(history.points[0].date) })}
                   />
                 ) : (
                   <div
                     role="img"
-                    aria-label={`Évolution de la valeur de la cave du ${formatDate(chartData[0].date)} au ${formatDate(chartData[chartData.length - 1].date)} : de ${formatEur(chartData[0].value)} à ${formatEur(chartData[chartData.length - 1].value)}`}
+                    aria-label={t("historyChartLabel", { from: formatDate(chartData[0].date), to: formatDate(chartData[chartData.length - 1].date), fromValue: formatEur(chartData[0].value), toValue: formatEur(chartData[chartData.length - 1].value) })}
                   >
                     <ResponsiveContainer width="100%" height={340}>
                       <AreaChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
@@ -576,17 +520,17 @@ export default function ValorisationPage() {
 
             {/* ═══ Répartition par région ═══ */}
             <Card className={PANEL}>
-              <PanelHeader title="Répartition par région" subtitle="Valeur unitaire × quantité">
+              <PanelHeader title={t("regionsTitle")} subtitle={t("regionsNote")}>
                 <span className="label text-slate">
                   {regionData.length > 0
-                    ? `${regionData.length} région${regionData.length > 1 ? "s" : ""}`
-                    : `${PLACEHOLDER} région`}
+                    ? t("regionsCount", { count: regionData.length })
+                    : t("regionsNone")}
                 </span>
               </PanelHeader>
               {regionData.length > 0 ? (
                 <ul
                   className="divide-y divide-line"
-                  aria-label={`Valeur par région : ${regionData.map((r) => `${r.label} ${formatEur(r.valeur)}`).join(", ")}`}
+                  aria-label={t("regionsLabel", { items: regionData.map((r) => `${r.label} ${formatEur(r.valeur)}`).join(", ") })}
                 >
                   {regionData.map((region) => (
                     <li key={region.region} className="px-5 py-3.5 sm:px-6">
@@ -603,7 +547,7 @@ export default function ValorisationPage() {
                         />
                       </div>
                       <div className="label mt-2 flex justify-between text-slate">
-                        <span>{formatNumber(region.bouteilles)} btl</span>
+                        <span>{t("bottlesShort", { count: formatNumber(region.bouteilles) })}</span>
                         <span className="tabular-nums">{formatPct(region.pourcentage, { signed: false })}</span>
                       </div>
                     </li>
@@ -613,9 +557,9 @@ export default function ValorisationPage() {
                 <div className="p-5 sm:p-6">
                   <ChartPlaceholder
                     height={260}
-                    title={loadingCellar ? "Chargement…" : "Aucune région à afficher"}
-                    description={loadingCellar ? undefined : "La répartition apparaît dès l'ajout de bouteilles."}
-                    action={isEmpty ? { label: "Ajouter une bouteille", href: "/dashboard/cave" } : undefined}
+                    title={loadingCellar ? t("loading") : t("regionsEmptyTitle")}
+                    description={loadingCellar ? undefined : t("regionsEmptyDescription")}
+                    action={isEmpty ? { label: t("addBottle"), href: "/dashboard/cave" } : undefined}
                   />
                 </div>
               )}
@@ -624,16 +568,16 @@ export default function ValorisationPage() {
 
           {/* ═══ Méthode ═══ */}
           <Card className={PANEL}>
-            <PanelHeader title="Méthode de valorisation" subtitle="Cinq étapes, de la vente conclue au rapport" />
+            <PanelHeader title={t("methodTitle")} subtitle={t("methodNote")} />
             <ol className="grid grid-cols-1 divide-y divide-line md:grid-cols-5 md:divide-x md:divide-y-0">
               {methodologySteps.map((step, index) => (
-                <li key={step.title} className="grid grid-cols-[3rem_1fr] gap-x-3 px-5 py-5 sm:px-6 md:block">
+                <li key={step} className="grid grid-cols-[3rem_1fr] gap-x-3 px-5 py-5 sm:px-6 md:block">
                   <span className="figure text-3xl text-wine" aria-hidden="true">
                     {String(index + 1).padStart(2, "0")}
                   </span>
                   <div>
-                    <h4 className="text-sm font-semibold text-ink md:mt-3">{step.title}</h4>
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate">{step.description}</p>
+                    <h4 className="text-sm font-semibold text-ink md:mt-3">{t(`steps.${step}`)}</h4>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate">{t(`steps.${step}Description`)}</p>
                   </div>
                 </li>
               ))}
@@ -642,27 +586,27 @@ export default function ValorisationPage() {
 
           {/* ═══ Sources de données ═══ */}
           <Card className={PANEL}>
-            <PanelHeader title="Sources de données" subtitle="Configuration · synchronisation · volume importé">
+            <PanelHeader title={t("sourcesTitle")} subtitle={t("sourcesNote")}>
               <RealtimeIndicator status={sources.status} updatedAt={sources.updatedAt} />
             </PanelHeader>
 
             <div className="grid grid-cols-2 divide-x divide-line border-b border-line lg:grid-cols-4 [&>*:nth-child(-n+2)]:border-b [&>*:nth-child(-n+2)]:border-line lg:[&>*:nth-child(-n+2)]:border-b-0 [&>*:nth-child(3)]:border-l-0 lg:[&>*:nth-child(3)]:border-l">
               <Tile
-                label="Vins au référentiel"
+                label={t("wines")}
                 value={hasMarketStore ? formatNumber(marketOverview?.totals.wines) : PLACEHOLDER}
               />
               <Tile
-                label="Millésimes observés"
+                label={t("vintages")}
                 value={hasMarketStore && marketOverview ? formatNumber(marketOverview.totals.vintages) : PLACEHOLDER}
               />
               <Tile
-                label="Observations importées"
+                label={t("observations")}
                 value={hasMarketStore && marketOverview ? formatNumber(marketOverview.totals.observations) : PLACEHOLDER}
               />
               <Tile
-                label="Dernier import"
+                label={t("lastImport")}
                 value={lastSync ? formatRelativeTime(lastSync, now) : PLACEHOLDER}
-                note={lastSync ? formatDateTime(lastSync) : "Aucune synchronisation"}
+                note={lastSync ? formatDateTime(lastSync) : t("noSync")}
               />
             </div>
 
@@ -675,13 +619,13 @@ export default function ValorisationPage() {
                 {marketOverview?.storage === "memoire" && (
                   <DataNotice
                     kind="database"
-                    title="Données en mémoire (Supabase non configuré) : perdues au redémarrage"
-                    description="Les sources publiques sont collectées par le serveur ; configurez Supabase pour les conserver."
+                    title={t("memoryTitle")}
+                    description={t("memoryDescription")}
                   />
                 )}
                 {noMarketData && <DataNotice kind="sync" />}
                 {sources.error && sourceList.length === 0 && (
-                  <DataNotice kind="error" title="Sources indisponibles" onRetry={() => void sources.refresh()} />
+                  <DataNotice kind="error" title={t("sourcesError")} onRetry={() => void sources.refresh()} />
                 )}
               </div>
             ) : null}
@@ -696,27 +640,27 @@ export default function ValorisationPage() {
                         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-paper"
                         aria-hidden="true"
                       >
-                        <span className="font-mono text-[11px] font-medium text-ink">{sourceInitials(source.name)}</span>
+                        <span className="font-mono text-[11px] font-medium text-ink">{sourceInitials(sourceName(source))}</span>
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                          <p className="truncate text-sm font-medium text-ink">{source.name}</p>
+                          <p className="truncate text-sm font-medium text-ink">{sourceName(source)}</p>
                           <Badge variant="outline" className={cn("rounded-full border-transparent", state.className)}>
-                            {state.label}
+                            {t(`sourceState.${state.key}`)}
                           </Badge>
                         </div>
                         <p className="label mt-1.5 text-slate">
-                          {SOURCE_KIND_LABELS[source.kind] ?? source.kind} ·{" "}
+                          {sourceKind(source.kind)} ·{" "}
                           {source.lastSyncAt
-                            ? `Synchronisée ${formatRelativeTime(source.lastSyncAt, now)}`
-                            : "Jamais synchronisée"}
+                            ? t("synced", { time: formatRelativeTime(source.lastSyncAt, now) })
+                            : t("neverSynced")}
                         </p>
                       </div>
                       <div className="shrink-0 text-right">
                         <p className="text-sm font-semibold tabular-nums text-ink">
                           {formatNumber(source.observationsCount)}
                         </p>
-                        <p className="label mt-1.5 text-slate">obs.</p>
+                        <p className="label mt-1.5 text-slate">{t("obs")}</p>
                       </div>
                     </li>
                   );
@@ -726,7 +670,7 @@ export default function ValorisationPage() {
               !sources.error && (
                 <EmptyState
                   icon={Database}
-                  title={sources.loading ? "Chargement des sources…" : "Aucune source de marché déclarée"}
+                  title={sources.loading ? t("sourcesLoading") : t("sourcesEmpty")}
                   compact
                 />
               )

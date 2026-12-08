@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ComponentType, ReactNode } from "react";
 import { AlertCircle, Database, Hourglass, RefreshCw, SearchX } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 /**
@@ -76,35 +77,11 @@ export function EmptyState({
 
 export type DataNoticeKind = "database" | "sync" | "insufficient" | "error";
 
-const NOTICES: Record<DataNoticeKind, { icon: IconType; title: string; description: string; className: string }> = {
-  database: {
-    icon: Database,
-    title: "Configurez Supabase pour activer les données de marché",
-    description:
-      "La base de données n'est pas encore configurée (NEXT_PUBLIC_SUPABASE_URL, clé publishable et clé serveur). Les écrans affichent leur gabarit en attendant.",
-    className: "border-line bg-card before:bg-gold",
-  },
-  sync: {
-    icon: Hourglass,
-    title: "En attente de la première synchronisation des sources",
-    description:
-      "Aucune donnée de marché n'a encore été importée. Les valeurs apparaîtront ici dès la première synchronisation.",
-    className: "border-line bg-card before:bg-gold",
-  },
-  insufficient: {
-    icon: SearchX,
-    title: "Aucune vente comparable : données insuffisantes",
-    description:
-      "Aucune vente conclue récente ne permet d'établir une cote fiable pour cette référence. Nous ne publions pas d'estimation sans comparables.",
-    className: "border-line bg-card before:bg-status-stable",
-  },
-  error: {
-    icon: AlertCircle,
-    title: "Impossible de charger les données",
-    description:
-      "Le service ne répond pas. Reconnectez-vous puis réessayez ; en développement local, vérifiez que le backend est démarré (npm run dev).",
-    className: "border-status-sell/25 bg-status-sell/10 before:bg-status-sell",
-  },
+const NOTICES: Record<DataNoticeKind, { icon: IconType; className: string }> = {
+  database: { icon: Database, className: "border-line bg-card before:bg-gold" },
+  sync: { icon: Hourglass, className: "border-line bg-card before:bg-gold" },
+  insufficient: { icon: SearchX, className: "border-line bg-card before:bg-status-stable" },
+  error: { icon: AlertCircle, className: "border-status-sell/25 bg-status-sell/10 before:bg-status-sell" },
 };
 
 /** Bandeau explicatif en tête de page ou de carte. */
@@ -127,6 +104,7 @@ export function DataNotice({
   className?: string;
 }) {
   const notice = NOTICES[kind];
+  const t = useTranslations("notice");
   const Icon = notice.icon;
   return (
     <div
@@ -140,10 +118,10 @@ export function DataNotice({
       <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", kind === "error" ? "text-status-sell" : "text-gold-ink")} aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <p className={cn("text-sm font-medium", kind === "error" ? "text-status-sell" : "text-ink")}>
-          {title ?? notice.title}
+          {title ?? t(`${kind}Title`)}
         </p>
         <p className={cn("mt-0.5 text-[13px] leading-relaxed", kind === "error" ? "text-ink/80" : "text-slate")}>
-          {description ?? notice.description}
+          {description ?? t(`${kind}Description`)}
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-2">
@@ -156,7 +134,7 @@ export function DataNotice({
             className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line bg-card px-3 text-[13px] font-medium text-ink transition-colors duration-300 hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine"
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-            Réessayer
+            {t("retry")}
           </button>
         )}
       </div>

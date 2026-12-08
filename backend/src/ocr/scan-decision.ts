@@ -6,6 +6,7 @@ import {
   referentielIndex,
   TermMatch,
 } from '../shared/label-recognition';
+import { say } from '../common/lang';
 import { spiritOnLabel } from '../shared/eligibility';
 import { regionLabel } from '../shared/regions';
 import type { ScanCandidate, ScanDecision, ScanEngine, ScanOutcome } from '../shared/types';
@@ -180,7 +181,7 @@ export function identifyWine(input: IdentificationInput): Identification {
 
   if (input.outOfScope) {
     return {
-      ...none("s'abstenir", 'hors-perimetre', 'Spiritueux identifié par le code-barres : hors périmètre (vins et champagnes uniquement).'),
+      ...none("s'abstenir", 'hors-perimetre', say('Spiritueux identifié par le code-barres : hors périmètre (vins et champagnes uniquement).', 'Destilado identificado por el código de barras: fuera del ámbito (solo vinos y champanes).')),
       outOfScope: true,
     };
   }
@@ -204,7 +205,7 @@ export function identifyWine(input: IdentificationInput): Identification {
     const contrary = exactWines.filter((other) => other.wineId !== wine.wineId && evidenceFor(other, matches, input.text, input.appellation).strong);
     if (contrary.length > 0) {
       return {
-        decision: decision('corriger', 'code-barres-contredit', `Le code-barres ${input.barcode} désigne « ${wine.name} » mais l'étiquette indique « ${contrary[0].name} » : choisissez.`),
+        decision: decision('corriger', 'code-barres-contredit', say(`Le code-barres ${input.barcode} désigne « ${wine.name} » mais l'étiquette indique « ${contrary[0].name} » : choisissez.`, `El código de barras ${input.barcode} corresponde a «${wine.name}», pero la etiqueta indica «${contrary[0].name}»: elige.`)),
         wine: null,
         confirmed: false,
         producer: null,
@@ -214,7 +215,7 @@ export function identifyWine(input: IdentificationInput): Identification {
       };
     }
     return {
-      decision: decision('confirmer', 'code-barres-local', `Code-barres ${input.barcode} connu du référentiel : « ${wine.name} ».`),
+      decision: decision('confirmer', 'code-barres-local', say(`Code-barres ${input.barcode} connu du référentiel : « ${wine.name} ».`, `Código de barras ${input.barcode} conocido en el catálogo de referencias: «${wine.name}».`)),
       wine,
       confirmed: true,
       producer: wine.producer,
@@ -229,7 +230,7 @@ export function identifyWine(input: IdentificationInput): Identification {
   const spirit = exactWines.length === 0 ? spiritOnLabel(input.text) : null;
   if (spirit) {
     return {
-      ...none("s'abstenir", 'hors-perimetre', `Spiritueux : hors périmètre (${spirit} lu sur l'étiquette). Prestige Bottles ne suit que les vins et champagnes.`),
+      ...none("s'abstenir", 'hors-perimetre', say(`Spiritueux : hors périmètre (${spirit} lu sur l'étiquette). Prestige Bottles ne suit que les vins et champagnes.`, `Destilado: fuera del ámbito (${spirit} leído en la etiqueta). Prestige Bottles solo sigue vinos y champanes.`)),
       outOfScope: true,
     };
   }
@@ -252,7 +253,7 @@ export function identifyWine(input: IdentificationInput): Identification {
     const product = productWines.length === 1 && productWines[0].wineId === wine.wineId;
     if (evidence.conflict) {
       return {
-        decision: decision('corriger', 'appellation-contraire', `« ${wine.name} » lu, mais l'appellation lue (${evidence.conflict}) n'est pas la sienne (${wine.appellation}) : vérifiez.`),
+        decision: decision('corriger', 'appellation-contraire', say(`« ${wine.name} » lu, mais l'appellation lue (${evidence.conflict}) n'est pas la sienne (${wine.appellation}) : vérifiez.`, `«${wine.name}» leído, pero la denominación leída (${evidence.conflict}) no es la suya (${wine.appellation}): verifica.`)),
         wine,
         confirmed: false,
         producer: wine.producer,
@@ -270,7 +271,7 @@ export function identifyWine(input: IdentificationInput): Identification {
     );
     if (longer.length > 0) {
       return {
-        decision: decision('corriger', 'cuvee-ambigue', `« ${wine.name} » lu, mais l'étiquette peut aussi désigner ${longer.map((other) => `« ${other.name} »`).join(', ')} : choisissez.`),
+        decision: decision('corriger', 'cuvee-ambigue', say(`« ${wine.name} » lu, mais l'étiquette peut aussi désigner ${longer.map((other) => `« ${other.name} »`).join(', ')} : choisissez.`, `«${wine.name}» leído, pero la etiqueta también puede corresponder a ${longer.map((other) => `«${other.name}»`).join(', ')}: elige.`)),
         wine: null,
         confirmed: false,
         producer: producerOf([wine, ...longer]),
@@ -282,12 +283,12 @@ export function identifyWine(input: IdentificationInput): Identification {
     if (evidence.strong || evidence.producer || evidence.appellation || product) {
       const proofs = [
         evidence.strong ? 'nom complet' : null,
-        evidence.producer && !evidence.strong ? `producteur ${wine.producer}` : null,
-        evidence.appellation ? `appellation ${wine.appellation}` : null,
+        evidence.producer && !evidence.strong ? say(`producteur ${wine.producer}`, `productor ${wine.producer}`) : null,
+        evidence.appellation ? say(`appellation ${wine.appellation}`, `denominación ${wine.appellation}`) : null,
         product ? 'fiche du code-barres' : null,
       ].filter(Boolean);
       return {
-        decision: decision('confirmer', 'cuvee-exacte', `« ${wine.name} » reconnu sur l'étiquette (${proofs.join(', ')}).`),
+        decision: decision('confirmer', 'cuvee-exacte', say(`« ${wine.name} » reconnu sur l'étiquette (${proofs.join(', ')}).`, `«${wine.name}» reconocido en la etiqueta (${proofs.join(', ')}).`)),
         wine,
         confirmed: true,
         producer: wine.producer,
@@ -297,7 +298,7 @@ export function identifyWine(input: IdentificationInput): Identification {
       };
     }
     return {
-      decision: decision('corriger', 'nom-court', `« ${wine.name} » lu sans producteur ni appellation pour le confirmer : vérifiez.`),
+      decision: decision('corriger', 'nom-court', say(`« ${wine.name} » lu sans producteur ni appellation pour le confirmer : vérifiez.`, `«${wine.name}» leído sin productor ni denominación que lo confirmen: verifica.`)),
       wine,
       confirmed: false,
       producer: wine.producer,
@@ -314,8 +315,11 @@ export function identifyWine(input: IdentificationInput): Identification {
         'corriger',
         'plusieurs-cuvees',
         producer
-          ? `Plusieurs cuvées de ${producer} lues sur l'étiquette : choisissez la bonne.`
-          : `Plusieurs vins du référentiel lus sur l'étiquette (${exactWines.map((wine) => wine.name).join(', ')}) : choisissez.`,
+          ? say(`Plusieurs cuvées de ${producer} lues sur l'étiquette : choisissez la bonne.`, `Varias cuvées de ${producer} leídas en la etiqueta: elige la correcta.`)
+          : say(
+              `Plusieurs vins du référentiel lus sur l'étiquette (${exactWines.map((wine) => wine.name).join(', ')}) : choisissez.`,
+              `Varios vinos del catálogo de referencias leídos en la etiqueta (${exactWines.map((wine) => wine.name).join(', ')}): elige.`,
+            ),
       ),
       wine: null,
       confirmed: false,
@@ -337,8 +341,14 @@ export function identifyWine(input: IdentificationInput): Identification {
     const choices = (filtered.length > 0 ? filtered : producerWines).slice(0, DECISION_THRESHOLDS.maxCandidates);
     const reason =
       choices.length === 1
-        ? `Producteur ${producer ?? choices[0].producer} reconnu, cuvée non lue : seule « ${choices[0].name} » est au référentiel, vérifiez.`
-        : `Producteur ${producer ?? 'reconnu'} : ${choices.length} cuvées au référentiel, choisissez la vôtre (aucune cote avant ce choix).`;
+        ? say(
+            `Producteur ${producer ?? choices[0].producer} reconnu, cuvée non lue : seule « ${choices[0].name} » est au référentiel, vérifiez.`,
+            `Productor ${producer ?? choices[0].producer} reconocido, cuvée no leída: solo «${choices[0].name}» figura en el catálogo de referencias, verifica.`,
+          )
+        : say(
+            `Producteur ${producer ?? 'reconnu'} : ${choices.length} cuvées au référentiel, choisissez la vôtre (aucune cote avant ce choix).`,
+            `Productor ${producer ?? 'reconocido'}: ${choices.length} cuvées en el catálogo de referencias, elige la tuya (sin cotización antes de esta elección).`,
+          );
     return {
       decision: decision('corriger', choices.length === 1 ? 'producteur-cuvee-unique' : 'producteur-multi-cuvees', reason),
       wine: choices.length === 1 ? choices[0] : null,
@@ -362,10 +372,13 @@ export function identifyWine(input: IdentificationInput): Identification {
         'corriger',
         compound ? 'nom-compose' : 'lecture-approchee',
         compound
-          ? `« ${choices[0].name} » n'apparaît que dans un nom composé plus long : s'agit-il bien de ce vin ? Vérifiez.`
+          ? say(
+              `« ${choices[0].name} » n'apparaît que dans un nom composé plus long : s'agit-il bien de ce vin ? Vérifiez.`,
+              `«${choices[0].name}» solo aparece dentro de un nombre compuesto más largo: ¿es realmente este vino? Verifica.`,
+            )
           : choices.length === 1
-          ? `Lecture approchée : « ${choices[0].name} » ? Vérifiez le nom avant l'ajout.`
-          : `Lecture approchée : ${choices.length} vins possibles, choisissez le vôtre.`,
+          ? say(`Lecture approchée : « ${choices[0].name} » ? Vérifiez le nom avant l'ajout.`, `Lectura aproximada: ¿«${choices[0].name}»? Verifica el nombre antes de añadirla.`)
+          : say(`Lecture approchée : ${choices.length} vins possibles, choisissez le vôtre.`, `Lectura aproximada: ${choices.length} vinos posibles, elige el tuyo.`),
       ),
       wine: choices.length === 1 ? choices[0] : null,
       confirmed: false,
@@ -380,9 +393,12 @@ export function identifyWine(input: IdentificationInput): Identification {
     return none(
       'corriger',
       'hors-referentiel',
-      `« ${input.producerLine} » lu, absent du référentiel : vérifiez le nom ; aucune cote n'est disponible pour ce vin.`,
+      say(
+        `« ${input.producerLine} » lu, absent du référentiel : vérifiez le nom ; aucune cote n'est disponible pour ce vin.`,
+        `«${input.producerLine}» leído, ausente del catálogo de referencias: verifica el nombre; no hay cotización disponible para este vino.`,
+      ),
       input.producerLine,
     );
   }
-  return none("s'abstenir", 'rien-de-fiable', "Aucun vin ni producteur identifiable (mentions légales seulement) : saisissez la bouteille.");
+  return none("s'abstenir", 'rien-de-fiable', say("Aucun vin ni producteur identifiable (mentions légales seulement) : saisissez la bouteille.", 'Ningún vino ni productor identificable (solo menciones legales): introduce la botella.'));
 }

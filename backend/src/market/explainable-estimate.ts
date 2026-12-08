@@ -4,6 +4,7 @@ import { retailWindowDays, RETAIL_WINDOW_DAYS, RETAIL_WINDOW_DAYS_BY_SOURCE } fr
 import {
   computeCote,
   CONFIDENCE_LABELS,
+  CONFIDENCE_LABELS_ES,
   COTE_MIN_DISTINCT_SALES,
   dayOf,
   decimal,
@@ -21,6 +22,7 @@ import {
   taxRegimeLabel,
   type CoteLot,
 } from './cote';
+import { lang, say } from '../common/lang';
 
 /**
  * Estimation simple et explicable d'un vin × millésime (docs/pipeline-donnees.md,
@@ -48,9 +50,10 @@ export const MIN_REALIZED_SALES = COTE_MIN_DISTINCT_SALES;
 export const MIN_RETAIL_PRICES = 2;
 /** Prix de détail : 90 jours (exception documentée par source, `RETAIL_WINDOW_DAYS_BY_SOURCE`), comme la synthèse (#199). */
 export const RETAIL_LOOKBACK_DAYS = RETAIL_WINDOW_DAYS;
-const RETAIL_WINDOW_TEXT = `${RETAIL_LOOKBACK_DAYS} jours${Object.entries(RETAIL_WINDOW_DAYS_BY_SOURCE)
-  .map(([source, days]) => `, ${days} pour ${source}`)
-  .join('')}`;
+const retailWindowText = () =>
+  `${RETAIL_LOOKBACK_DAYS} ${say('jours', 'días')}${Object.entries(RETAIL_WINDOW_DAYS_BY_SOURCE)
+    .map(([source, days]) => `, ${days} ${say('pour', 'para')} ${source}`)
+    .join('')}`;
 export { formatEuro, INSUFFICIENT_CONFIDENCE_CAP, NON_STANDARD_FORMAT_WEIGHT, RETAIL_CONFIDENCE_CAP };
 
 const DAY = 86_400_000;
@@ -96,7 +99,7 @@ function benchmarkOf(w: Weighted): RetailBenchmark {
     priceTaxBasis: regime.priceTaxBasis,
     includesExcise: regime.includesExcise,
     foreign: regime.taxCountry !== REFERENCE_TAX_COUNTRY,
-    regimeLabel: taxRegimeLabel(regime),
+    regimeLabel: taxRegimeLabel(regime, lang()),
     priceEur75cl: w.value,
     observedAt: w.day,
     url: w.observation.url ?? null,
@@ -129,10 +132,13 @@ export function computeExplainableEstimate(observations: EstimateInput[], option
 
   // 1. Cote : calcul unique (ventes conclues seulement).
   const realized = observations.filter((o) => o.nature === 'vente-conclue');
-  const cote = computeCote(realized.map(coteLot), { asOf: options.now });
+  const cote = computeCote(realized.map(coteLot), { asOf: options.now, lang: lang() });
   const ignored = observations.filter((o) => o.nature === 'offre' || o.nature === 'annonce').length;
   const ignoredLine = ignored
-    ? [`${plural(ignored, 'offre ou annonce ignorée', 'offres ou annonces ignorées')} : un prix demandé n'est ni une vente ni un prix de détail.`]
+    ? [say(
+        `${plural(ignored, 'offre ou annonce ignorée', 'offres ou annonces ignorées')} : un prix demandé n'est ni une vente ni un prix de détail.`,
+        `${plural(ignored, 'oferta o anuncio ignorado', 'ofertas o anuncios ignorados')}: un precio pedido no es ni una venta ni un precio minorista.`,
+      )]
     : [];
 
   if (cote.basis === 'ventes-conclues') {
@@ -151,7 +157,14 @@ export function computeExplainableEstimate(observations: EstimateInput[], option
       confidence: cote.confidence,
       decision: cote.decision,
       benchmarks: [],
-      explanation: [`${plural(observations.length, 'observation reçue', 'observations reçues')} pour ce vin × millésime.`, ...ignoredLine, ...cote.explanation],
+      explanation: [
+        say(
+          `${plural(observations.length, 'observation reçue', 'observations reçues')} pour ce vin × millésime.`,
+          `${plural(observations.length, 'observación recibida', 'observaciones recibidas')} para este vino × añada.`,
+        ),
+        ...ignoredLine,
+        ...cote.explanation,
+      ],
       methodVersion: EXPLAINABLE_METHOD_VERSION,
     };
   }
@@ -200,20 +213,32 @@ export function computeExplainableEstimate(observations: EstimateInput[], option
   const basis: ExplainableEstimateBasis = retail.length >= MIN_RETAIL_PRICES ? 'prix-de-detail' : 'donnees-insuffisantes';
 
   const explanation: string[] = [];
-  explanation.push(
+  const windowText = retailWindowText();
+  explanation.push(say(
     `${plural(observations.length, 'observation reçue', 'observations reçues')} pour ce vin × millésime ; ` +
       `${plural(cote.lotsCount, 'lot vendu retenu', 'lots vendus retenus')} de ${plural(cote.salesCount, 'vente distincte', 'ventes distinctes')}, ` +
-      `${plural(retail.length, 'prix de détail exploitable', 'prix de détail exploitables')} (moins de ${RETAIL_WINDOW_TEXT} ; un par fiche).`,
-  );
+      `${plural(retail.length, 'prix de détail exploitable', 'prix de détail exploitables')} (moins de ${windowText} ; un par fiche).`,
+    `${plural(observations.length, 'observación recibida', 'observaciones recibidas')} para este vino × añada; ` +
+      `${plural(cote.lotsCount, 'lote vendido seleccionado', 'lotes vendidos seleccionados')} de ${plural(cote.salesCount, 'venta distinta', 'ventas distintas')}, ` +
+      `${plural(retail.length, 'precio minorista utilizable', 'precios minoristas utilizables')} (menos de ${windowText}; uno por ficha).`,
+  ));
   const excluded = [
-    withoutPrice ? `${withoutPrice} sans prix comparable` : '',
-    tooOld ? `${tooOld} de plus de ${RETAIL_WINDOW_TEXT}` : '',
-    future ? `${future} datée(s) dans le futur` : '',
-    sameSheet ? `${sameSheet} relevé(s) d'une fiche déjà retenue (même lieu, même numéro d'article)` : '',
+    withoutPrice ? say(`${withoutPrice} sans prix comparable`, `${withoutPrice} sin precio comparable`) : '',
+    tooOld ? say(`${tooOld} de plus de ${windowText}`, `${tooOld} de más de ${windowText}`) : '',
+    future ? say(`${future} datée(s) dans le futur`, `${future} con fecha futura`) : '',
+    sameSheet
+      ? say(
+          `${sameSheet} relevé(s) d'une fiche déjà retenue (même lieu, même numéro d'article)`,
+          `${sameSheet} observación(es) de una ficha ya seleccionada (mismo lugar, mismo número de artículo)`,
+        )
+      : '',
   ].filter(Boolean);
-  if (excluded.length) explanation.push(`Prix de détail écartés : ${excluded.join(', ')}.`);
+  if (excluded.length) explanation.push(say(`Prix de détail écartés : ${excluded.join(', ')}.`, `Precios minoristas descartados: ${excluded.join(', ')}.`));
   explanation.push(...ignoredLine);
-  const salesText = `${plural(cote.salesCount, 'vente distincte', 'ventes distinctes')} (${plural(cote.lotsCount, 'lot')}, minimum ${MIN_REALIZED_SALES} ventes distinctes)`;
+  const salesText = say(
+    `${plural(cote.salesCount, 'vente distincte', 'ventes distinctes')} (${plural(cote.lotsCount, 'lot')}, minimum ${MIN_REALIZED_SALES} ventes distinctes)`,
+    `${plural(cote.salesCount, 'venta distinta', 'ventas distintas')} (${plural(cote.lotsCount, 'lote', 'lotes')}, mínimo ${MIN_REALIZED_SALES} ventas distintas)`,
+  );
 
   let low: number | null = null;
   let mid: number | null = null;
@@ -221,10 +246,12 @@ export function computeExplainableEstimate(observations: EstimateInput[], option
   let dispersion: number | null = null;
   let benchmarks: RetailBenchmark[] = [];
   if (basis === 'prix-de-detail') {
-    explanation.push(
+    explanation.push(say(
       `Base : ${salesText}, donc pas de cote ; ` +
         `${plural(retail.length, 'prix de détail relevé', 'prix de détail relevés')} en magasin servent de repère. Un prix de détail n'est pas une valeur de revente.`,
-    );
+      `Base: ${salesText}, por tanto sin cotización; ` +
+        `${plural(retail.length, 'precio minorista observado', 'precios minoristas observados')} en tienda sirven de referencia. Un precio minorista no es un valor de reventa.`,
+    ));
     const entries = retail.map((w) => ({ value: w.value, weight: w.weight }));
     low = weightedQuantile(entries, 0.25);
     mid = weightedQuantile(entries, 0.5);
@@ -233,13 +260,23 @@ export function computeExplainableEstimate(observations: EstimateInput[], option
     const values = retail.map((w) => w.value);
     const oldest = retail[0];
     const newest = retail[retail.length - 1];
-    explanation.push(`Prix de détail (€ TTC / 75 cl) : de ${formatEuro(Math.min(...values))} à ${formatEuro(Math.max(...values))}.`);
-    explanation.push(
+    explanation.push(say(
+      `Prix de détail (€ TTC / 75 cl) : de ${formatEuro(Math.min(...values))} à ${formatEuro(Math.max(...values))}.`,
+      `Precio minorista (€ con IVA / 75 cl): de ${formatEuro(Math.min(...values))} a ${formatEuro(Math.max(...values))}.`,
+    ));
+    explanation.push(say(
       `Pondération : poids = 0,5^(âge en jours / ${RECENCY_HALF_LIFE_DAYS}) × (1 en 75 cl, ${decimal(NON_STANDARD_FORMAT_WEIGHT, 1)} pour un autre format) ; ` +
         `plus récent le ${newest.day} (poids ${decimal(newest.weight, 3)}), plus ancien le ${oldest.day} (poids ${decimal(oldest.weight, 3)}).`,
-    );
-    explanation.push(`Fourchette = quantiles pondérés P25 / médiane / P75 : ${formatEuro(low)} / ${formatEuro(mid)} / ${formatEuro(high)}.`);
-    if (dispersion !== null) explanation.push(`Dispersion (P75 − P25) / médiane : ${decimal(dispersion * 100, 0)} %.`);
+      `Ponderación: peso = 0,5^(antigüedad en días / ${RECENCY_HALF_LIFE_DAYS}) × (1 en 75 cl, ${decimal(NON_STANDARD_FORMAT_WEIGHT, 1)} para otro formato); ` +
+        `el más reciente el ${newest.day} (peso ${decimal(newest.weight, 3)}), el más antiguo el ${oldest.day} (peso ${decimal(oldest.weight, 3)}).`,
+    ));
+    explanation.push(say(
+      `Fourchette = quantiles pondérés P25 / médiane / P75 : ${formatEuro(low)} / ${formatEuro(mid)} / ${formatEuro(high)}.`,
+      `Horquilla = cuantiles ponderados P25 / mediana / P75: ${formatEuro(low)} / ${formatEuro(mid)} / ${formatEuro(high)}.`,
+    ));
+    if (dispersion !== null) {
+      explanation.push(say(`Dispersion (P75 − P25) / médiane : ${decimal(dispersion * 100, 0)} %.`, `Dispersión (P75 − P25) / mediana: ${decimal(dispersion * 100, 0)} %.`));
+    }
     // Plus récents d’abord, comme les autres listes de prix.
     benchmarks = [...retail].reverse().map((w) => benchmarkOf(w));
     const byPlace = new Map<string, number>();
@@ -247,42 +284,58 @@ export function computeExplainableEstimate(observations: EstimateInput[], option
       const place = `${b.venue ?? b.sourceId} (${b.regimeLabel})`;
       byPlace.set(place, (byPlace.get(place) ?? 0) + 1);
     }
-    explanation.push(`Repères : ${[...byPlace].sort((a, b) => a[0].localeCompare(b[0], 'fr')).map(([place, n]) => `${place} : ${n}`).join(' ; ')}.`);
-    const foreign = [...new Set(benchmarks.filter((b) => b.foreign).map((b) => b.taxCountry ?? 'pays inconnu'))].sort();
+    const places = [...byPlace].sort((a, b) => a[0].localeCompare(b[0], 'fr'));
+    explanation.push(say(
+      `Repères : ${places.map(([place, n]) => `${place} : ${n}`).join(' ; ')}.`,
+      `Referencias: ${places.map(([place, n]) => `${place}: ${n}`).join('; ')}.`,
+    ));
+    const foreign = [...new Set(benchmarks.filter((b) => b.foreign).map((b) => b.taxCountry ?? say('pays inconnu', 'país desconocido')))].sort();
     if (foreign.length) {
-      explanation.push(
+      explanation.push(say(
         `Repère étranger (${foreign.join(', ')}) : prix de détail hors de France, avec la TVA, les accises et les marges de ce pays — ce n'est pas un prix français.`,
-      );
+        `Referencia extranjera (${foreign.join(', ')}): precio minorista fuera de Francia, con el IVA, los impuestos especiales y los márgenes de ese país; no es un precio francés.`,
+      ));
     }
   } else {
-    explanation.push(
+    explanation.push(say(
       `Données insuffisantes : ${salesText} ` +
         `et ${retail.length} prix de détail (minimum ${MIN_RETAIL_PRICES}) : aucun chiffre n'est publié.`,
-    );
+      `Datos insuficientes: ${salesText} ` +
+        `y ${retail.length} precio(s) minorista(s) (mínimo ${MIN_RETAIL_PRICES}): no se publica ninguna cifra.`,
+    ));
   }
 
   const days = (basis === 'prix-de-detail' ? retail.map((w) => w.day) : [...retail.map((w) => w.day), ...cote.comparables.map((c) => c.day)]).sort();
   const confidence =
     basis === 'prix-de-detail'
-      ? marketConfidence({
-          basis,
-          count: retail.length,
-          sources: new Set(retail.map((w) => w.observation.sourceId)).size,
-          venues: distinctVenues(retail),
-          medianAgeDays: median(retail.map((w) => w.ageDays)),
-          dispersion,
-          unknownPremiums: 0,
-        })
-      : marketConfidence({
-          basis,
-          count: cote.salesCount + retail.length,
-          sources: new Set([...cote.comparables.map((c) => c.sourceId), ...retail.map((w) => w.observation.sourceId)]).size,
-          venues: cote.housesCount + distinctVenues(retail),
-          medianAgeDays: median([...cote.comparables.map((c) => c.ageDays), ...retail.map((w) => w.ageDays)]),
-          dispersion: null,
-          unknownPremiums: 0,
-        });
-  explanation.push(`Confiance ${confidence.score}/100 (${CONFIDENCE_LABELS[confidence.level]}).`);
+      ? marketConfidence(
+          {
+            basis,
+            count: retail.length,
+            sources: new Set(retail.map((w) => w.observation.sourceId)).size,
+            venues: distinctVenues(retail),
+            medianAgeDays: median(retail.map((w) => w.ageDays)),
+            dispersion,
+            unknownPremiums: 0,
+          },
+          lang(),
+        )
+      : marketConfidence(
+          {
+            basis,
+            count: cote.salesCount + retail.length,
+            sources: new Set([...cote.comparables.map((c) => c.sourceId), ...retail.map((w) => w.observation.sourceId)]).size,
+            venues: cote.housesCount + distinctVenues(retail),
+            medianAgeDays: median([...cote.comparables.map((c) => c.ageDays), ...retail.map((w) => w.ageDays)]),
+            dispersion: null,
+            unknownPremiums: 0,
+          },
+          lang(),
+        );
+  explanation.push(say(
+    `Confiance ${confidence.score}/100 (${CONFIDENCE_LABELS[confidence.level]}).`,
+    `Confianza ${confidence.score}/100 (${CONFIDENCE_LABELS_ES[confidence.level]}).`,
+  ));
 
   const usedSources = basis === 'prix-de-detail' ? new Set(retail.map((w) => w.observation.sourceId)).size : new Set([...cote.comparables.map((c) => c.sourceId), ...retail.map((w) => w.observation.sourceId)]).size;
   return {

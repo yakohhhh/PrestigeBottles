@@ -13,6 +13,7 @@ import { pickMarketWine, type KnownWine } from '../market/wine-name';
 import { REFERENTIEL_WINES } from './referentiel.data';
 import { MIN_BOTTLE_PRICE_EUR } from '../shared/eligibility';
 import type { FetchLike } from './types';
+import { say } from '../common/lang';
 
 interface OpenPricesBarcodeItem {
   id: number;
@@ -62,26 +63,38 @@ export class BottleMarketLookupService {
     const results: LookupSourceResult[] = [
       {
         id: 'referentiel',
-        name: 'Référentiel du marché Prestige Bottles',
+        name: say('Référentiel du marché Prestige Bottles', 'Catálogo de referencias de Prestige Bottles'),
         status: 'consultee',
         results: sales + offers,
         note: match
-          ? `Rapprochée de « ${match.wine.wineName} ${match.wine.vintage} » : ${sales} vente(s) conclue(s), ${offers} offre(s).`
+          ? say(
+              `Rapprochée de « ${match.wine.wineName} ${match.wine.vintage} » : ${sales} vente(s) conclue(s), ${offers} offre(s).`,
+              `Vinculada a «${match.wine.wineName} ${match.wine.vintage}»: ${sales} venta(s) cerrada(s), ${offers} oferta(s).`,
+            )
           : request.wineVintageId === null
-            ? 'Aucune référence retenue pour cette bouteille : rapprochement absent ou à confirmer sur la fiche.'
-            : `Aucune référence correspondante parmi les vins suivis (≥ ${MIN_BOTTLE_PRICE_EUR} € la bouteille).`,
+            ? say(
+                'Aucune référence retenue pour cette bouteille : rapprochement absent ou à confirmer sur la fiche.',
+                'Ninguna referencia seleccionada para esta botella: correspondencia ausente o por confirmar en la ficha.',
+              )
+            : say(
+                `Aucune référence correspondante parmi les vins suivis (≥ ${MIN_BOTTLE_PRICE_EUR} € la bouteille).`,
+                `Ninguna referencia correspondiente entre los vinos seguidos (≥ ${MIN_BOTTLE_PRICE_EUR} € la botella).`,
+              ),
       },
       {
         id: 'open-prices',
-        name: 'Open Prices (prix relevés en magasin)',
+        name: say('Open Prices (prix relevés en magasin)', 'Open Prices (precios observados en tienda)'),
         status: shelf.status,
         results: shelf.prices.length,
         note:
           shelf.status === 'indisponible'
-            ? `Service injoignable : ${shelf.error}`
+            ? say(`Service injoignable : ${shelf.error}`, `Servicio inaccesible: ${shelf.error}`)
             : !request.barcode
-              ? 'Pas de code-barres enregistré pour cette bouteille : rescannez la contre-étiquette pour le lire.'
-              : `${shelf.prices.length} prix relevé(s) pour le code ${request.barcode}.`,
+              ? say(
+                  'Pas de code-barres enregistré pour cette bouteille : rescannez la contre-étiquette pour le lire.',
+                  'No hay código de barras registrado para esta botella: vuelve a escanear la contraetiqueta para leerlo.',
+                )
+              : say(`${shelf.prices.length} prix relevé(s) pour le code ${request.barcode}.`, `${shelf.prices.length} precio(s) observado(s) para el código ${request.barcode}.`),
       },
       ...sources
         .filter((source) => LICENSED_SOURCES.has(source.id))
@@ -90,7 +103,9 @@ export class BottleMarketLookupService {
           name: source.name,
           status: source.configured ? 'consultee' : 'non-configuree',
           results: match ? (match.sales.concat(match.offers, match.listings).filter((o) => o.sourceId === source.id).length) : 0,
-          note: source.configured ? 'Synchronisée avec le référentiel du marché.' : `Non configurée (${source.requiredEnv.join(', ') || 'accès à obtenir'}).`,
+          note: source.configured
+            ? say('Synchronisée avec le référentiel du marché.', 'Sincronizada con el catálogo de referencias.')
+            : say(`Non configurée (${source.requiredEnv.join(', ') || 'accès à obtenir'}).`, `Sin configurar (${source.requiredEnv.join(', ') || 'acceso pendiente'}).`),
         })),
     ];
 
@@ -113,20 +128,29 @@ export class BottleMarketLookupService {
   ): string {
     const missing = sources.filter((s) => s.status === 'non-configuree').length;
     if (match && match.sales.length > 0) {
-      return `${match.sales.length} vente(s) conclue(s) trouvée(s) pour cette bouteille.`;
+      return say(`${match.sales.length} vente(s) conclue(s) trouvée(s) pour cette bouteille.`, `${match.sales.length} venta(s) cerrada(s) encontrada(s) para esta botella.`);
     }
-    const parts: string[] = ['Aucune vente conclue n\'a été trouvée pour cette bouteille dans les sources connectées.'];
+    const parts: string[] = [say('Aucune vente conclue n\'a été trouvée pour cette bouteille dans les sources connectées.', 'No se ha encontrado ninguna venta cerrada para esta botella en las fuentes conectadas.')];
     if (shelf.length > 0) {
-      parts.push(`${shelf.length} prix relevé(s) en magasin servent de repère : ce ne sont pas des ventes entre collectionneurs.`);
+      parts.push(say(
+        `${shelf.length} prix relevé(s) en magasin servent de repère : ce ne sont pas des ventes entre collectionneurs.`,
+        `${shelf.length} precio(s) observado(s) en tienda sirven de referencia: no son ventas entre coleccionistas.`,
+      ));
     }
     const maxEur = Math.max(0, ...shelf.filter((p) => p.currency === 'EUR').map((p) => p.price));
     if (shelf.length > 0 && maxEur < MIN_BOTTLE_PRICE_EUR) {
-      parts.push(`Ses prix observés sont sous ${MIN_BOTTLE_PRICE_EUR} € : elle n'entre pas dans le marché suivi par Prestige Bottles (vins et champagnes ≥ ${MIN_BOTTLE_PRICE_EUR} €).`);
+      parts.push(say(
+        `Ses prix observés sont sous ${MIN_BOTTLE_PRICE_EUR} € : elle n'entre pas dans le marché suivi par Prestige Bottles (vins et champagnes ≥ ${MIN_BOTTLE_PRICE_EUR} €).`,
+        `Sus precios observados están por debajo de ${MIN_BOTTLE_PRICE_EUR} €: no entra en el mercado que sigue Prestige Bottles (vinos y champagnes ≥ ${MIN_BOTTLE_PRICE_EUR} €).`,
+      ));
     }
     if (missing > 0) {
-      parts.push(`${missing} source(s) de ventes (enchères, bourses, plateformes) ne sont pas encore configurées : sans elles, aucune vente ne peut être retrouvée.`);
+      parts.push(say(
+        `${missing} source(s) de ventes (enchères, bourses, plateformes) ne sont pas encore configurées : sans elles, aucune vente ne peut être retrouvée.`,
+        `${missing} fuente(s) de ventas (subastas, bolsas, plataformas) aún no están configuradas: sin ellas, no se puede encontrar ninguna venta.`,
+      ));
     }
-    if (!request.barcode) parts.push('Rescannez la contre-étiquette pour enregistrer son code-barres.');
+    if (!request.barcode) parts.push(say('Rescannez la contre-étiquette pour enregistrer son code-barres.', 'Vuelve a escanear la contraetiqueta para registrar su código de barras.'));
     return parts.join(' ');
   }
 
