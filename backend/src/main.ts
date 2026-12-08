@@ -8,6 +8,7 @@ import os from 'node:os';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/http-exception.filter';
 import { verifiedProxyClientIp } from './common/proxy-client-ip';
+import { MAX_JSON_BODY_BYTES } from './common/upload.constants';
 import { MetricsService } from './metrics/metrics.service';
 import type { Request, Response, NextFunction } from 'express';
 
@@ -38,8 +39,8 @@ async function bootstrap() {
 
   // Limite la taille des payloads JSON/urlencoded (les uploads multipart sont
   // limités séparément dans les FileInterceptor).
-  app.useBodyParser('json', { limit: '1mb' });
-  app.useBodyParser('urlencoded', { limit: '1mb', extended: true });
+  app.useBodyParser('json', { limit: MAX_JSON_BODY_BYTES });
+  app.useBodyParser('urlencoded', { limit: MAX_JSON_BODY_BYTES, extended: true });
 
   // Seule une identité IP signée par Next est acceptée ; le XFF brut est ignoré.
   app.set('trust proxy', false);

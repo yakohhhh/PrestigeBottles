@@ -614,9 +614,15 @@ voir `docs/referentiel-espagne.md`.
 ```
 
 `sourceId` : `import-manuel` ou une source licenciée (`sothebys`, `drouot`…)
-pour un fichier fourni par la maison elle-même. 5 000 lignes et 1 Mo au plus
-par envoi. Réponse `ImportResult` : compteurs, statut (`succes`, `partiel`,
-`echec`) et erreurs par ligne. Gabarits et description des colonnes :
+pour un fichier fourni par la maison elle-même (règle `isImportableSource`, la
+même pour l'écran `/admin/sources` ; LWIN n'en fait pas partie). 5 000 lignes
+par envoi, et 1 Mo pour le corps JSON entier (`MAX_JSON_BODY_BYTES`) :
+l'échappement des guillemets et des retours à la ligne compte, l'écran le
+vérifie avant l'envoi. Réponse `ImportResult` : compteurs, statut (`succes`,
+`partiel`, `echec`) et erreurs par ligne. En CSV, le numéro est celui de la
+ligne du fichier, en-tête compris (en-tête = ligne 1) ; en JSON, le rang de
+l'élément dans le tableau (1 = premier) ; 0 pour une erreur qui porte sur tout
+le fichier. Gabarits et description des colonnes :
 [`docs/templates/`](templates/README.md).
 
 ## Pipeline d'ingestion

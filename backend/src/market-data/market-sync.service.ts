@@ -1,13 +1,13 @@
 import { BadRequestException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { databaseConfigured } from '../database/supabase-admin';
-import type { ImportRequest, ImportResult, SyncRunSummary, SyncStatus } from './contract';
+import { isImportableSource, MANUAL_IMPORT_SOURCE_ID, type ImportRequest, type ImportResult, type SyncRunSummary, type SyncStatus } from './contract';
 import { envInt } from './env';
 import { BudgetExceededError, defaultSleep, redactUrls, safeErrorMessage } from './http';
 import { parseTemplate } from './import-template';
 import type { IngestReport, MarketIngestionService } from './ingestion.service';
 import type { MarketSummaryService } from './market-summary.service';
 import { defaultClock, type Clock } from './pipeline-journal';
-import { importableSourceIds, ON_DEMAND_SOURCE_IDS, sourceDefinition } from './registry';
+import { ON_DEMAND_SOURCE_IDS, sourceDefinition } from './registry';
 import type { MarketStore, SourceRow } from './store';
 import type { ConnectorPhase, FetchLike, MarketConnector, SyncContext, TrackedWine } from './types';
 
@@ -166,7 +166,7 @@ export class MarketSyncService {
   /** Import administrateur d'un fichier au format modèle (CSV ou JSON). */
   async importFile(request: ImportRequest): Promise<ImportResult> {
     const source = sourceDefinition(request.sourceId);
-    if (!source || !importableSourceIds().includes(source.id)) {
+    if (!source || !isImportableSource(source)) {
       throw new BadRequestException(`Import impossible dans la source ${request.sourceId}`);
     }
     if (!this.dbConfigured()) throw new ServiceUnavailableException('Base de données non configurée : import indisponible');
@@ -205,7 +205,7 @@ export class MarketSyncService {
       steps: report?.steps ?? [],
     };
     const { finishedAt } = await this.store.finishRun(run.id, finish);
-    if (source.id === 'import-manuel') {
+    if (source.id === MANUAL_IMPORT_SOURCE_ID) {
       await this.store.updateSource(source.id, { lastSyncAt: now.toISOString(), lastStatus: status, lastError: finish.error });
     }
     if (observationsChanged(report)) await this.store.refreshObservationCount(source.id);
