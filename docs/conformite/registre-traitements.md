@@ -83,7 +83,7 @@ aucune API : elle n'affiche que des données fictives (`mobile/src/data/mock.ts`
 | Destinataires | Supabase, Vercel. Les administrateurs voient les totaux de toutes les caves et la liste des bouteilles en faible quantité, sans propriétaire (`backend/src/admin/admin.service.ts`). |
 | Transferts | Comme T1. |
 | Durées | Jusqu'à la suppression de la bouteille ou du compte. |
-| Sécurité | Filtre `owner_id` explicite dans chaque requête (`backend/src/database/postgrest.ts`) ; RLS `owner_id = auth.uid()` ; aucune ligne privée diffusée en temps réel (`supabase/migrations/20261019000400_signaux_temps_reel.sql`). |
+| Sécurité | Filtre `owner_id` explicite dans chaque requête des dépôts (`backend/src/bottles/supabase-bottles.repository.ts`, `backend/src/cart/cart.repository.ts`) ; RLS `owner_id = auth.uid()` ; aucune ligne privée diffusée en temps réel (`supabase/migrations/20261019000400_signaux_temps_reel.sql`). |
 | Code | [`docs/database.md`](../database.md), `supabase/migrations/20261018000300_catalogue_et_utilisateurs.sql` |
 
 ### T3. Scan d'étiquettes
