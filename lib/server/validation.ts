@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { BadRequestException, PayloadTooLargeException } from '@nestjs/common';
 import { plainToInstance, type ClassConstructor } from 'class-transformer';
 import { validate } from 'class-validator';
+import { MAX_JSON_BODY_BYTES } from '@/backend/src/common/upload.constants';
 
 /** Reuse the Nest DTO contract in Next's serverless handlers. */
 export async function validateDto<T extends object>(type: ClassConstructor<T>, input: unknown): Promise<T> {
@@ -34,7 +35,7 @@ export async function readBoundedBody(request: Request, limit: number): Promise<
 }
 
 export async function readJsonBody(request: Request): Promise<Record<string, unknown>> {
-  const bytes = await readBoundedBody(request, 1024 * 1024);
+  const bytes = await readBoundedBody(request, MAX_JSON_BODY_BYTES);
   try {
     const body: unknown = JSON.parse(new TextDecoder().decode(bytes));
     if (body && typeof body === 'object' && !Array.isArray(body)) return body as Record<string, unknown>;

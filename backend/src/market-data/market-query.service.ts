@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { Logger, NotFoundException } from '@nestjs/common';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { assertDb, databaseConfigured, supabaseAdmin } from '../database/supabase-admin';
 import { taxRegimeOf } from '../market/cote';
@@ -8,6 +8,7 @@ import {
   MIN_INDEX_CONSTITUENTS,
   REALIZED_KINDS,
   type AuctionResult,
+  type AuctionsPage,
   type ExplainableEstimate,
   type ListAuctionsParams,
   type ListMarketWinesParams,
@@ -28,8 +29,9 @@ import {
   type WineTypeCode,
 } from './contract';
 import { normalizeWineName } from './normalize';
-import { REGION_INFO, REGIONS, regionLabel, type Region } from '../shared/regions';
+import { REGION_INFO, REGIONS, regionLabel, regionsOfCountry, type Region, type RegionCountry } from '../shared/regions';
 import { parsePipelineSteps } from './pipeline-journal';
+import { orderByRelevance, rankSearchHits } from './search-relevance';
 import { isEnvConfigured, SOURCE_REGISTRY, sourceDefinition, sourceName, staticSourceStatus } from './registry';
 
 type Row = Record<string, unknown>;
@@ -313,6 +315,22 @@ function emptyPage<T>(params: { page?: number; pageSize?: number }): Paginated<T
 
 export { page as paginate };
 
+const logger = new Logger('MarketQueryService');
+
+/** Lignes lues au plus pour classer une recherche par pertinence (limite PostgREST par défaut). */
+export const SEARCH_ROWS_MAX = 1000;
+
+/** Régions d'un filtre `country` (codes de la taxonomie). */
+export function countryRegions(country: string): Region[] {
+  return regionsOfCountry(country as RegionCountry);
+}
+
+/** Alias usuels d'un vin (`wines.metadata.aliases`). */
+function aliasesOf(metadata: unknown): string[] {
+  const aliases = (metadata as { aliases?: unknown } | null)?.aliases;
+  return Array.isArray(aliases) ? aliases.filter((alias): alias is string => typeof alias === 'string') : [];
+}
+
 /**
  * Lecture des données de marché (contrat `contract.ts`). Deux
  * implémentations : `MarketQueryService` (Supabase) et
@@ -324,7 +342,7 @@ export interface MarketQueries {
   overview(): Promise<MarketOverview>;
   listWines(params?: ListMarketWinesParams): Promise<Paginated<MarketWine>>;
   wineDetail(wineVintageId: string): Promise<MarketWineDetail>;
-  auctions(params?: ListAuctionsParams): Promise<Paginated<AuctionResult>>;
+  auctions(params?: ListAuctionsParams): Promise<AuctionsPage>;
   syncRuns(params?: { sourceId?: string; limit?: number }): Promise<SyncRunSummary[]>;
 }
 
@@ -433,13 +451,25 @@ export class MarketQueryService implements MarketQueries {
     const pageSize = params.pageSize ?? 20;
     if (!this.isConfigured()) return this.fallback ? this.fallback.listWines(params) : emptyPage(params);
 
-    let wineIds: string[] | null = null;
+    let rankedWineIds: string[] | null = null;
     const search = params.search ? normalizeWineName(params.search) : '';
     if (search) {
       // Recherche tolérante (accents, fautes) via l'index trigrammes.
       const hits = (assertDb(await this.db.rpc('search_wines', { query: search, max_results: 100 }), 'search_wines') ?? []) as Row[];
-      wineIds = hits.map((hit) => String(hit.wine_id));
-      if (wineIds.length === 0) return page([], 0, pageNumber, pageSize);
+      if (hits.length === 0) return page([], 0, pageNumber, pageSize);
+      const ids = hits.map((hit) => String(hit.wine_id));
+      // Alias usuels (« DRC », « Yquem ») : un alias identique compte comme le nom.
+      const aliasRows = (assertDb(await this.db.from('wines').select('id, metadata').in('id', ids), 'wines (alias)') ?? []) as Row[];
+      const aliases = new Map(aliasRows.map((row) => [String(row.id), aliasesOf(row.metadata)]));
+      rankedWineIds = rankSearchHits(
+        search,
+        hits.map((hit) => ({
+          wineId: String(hit.wine_id),
+          wineName: String(hit.wine_name ?? ''),
+          similarity: num(hit.similarity) ?? 0,
+          aliases: aliases.get(String(hit.wine_id)) ?? [],
+        })),
+      );
     }
 
     let query = this.db.from('market_wines').select('*', { count: 'exact' });
@@ -447,11 +477,19 @@ export class MarketQueryService implements MarketQueries {
     if (params.region) query = query.eq('region', params.region);
     if (params.wineType) query = query.eq('wine_type', params.wineType);
     if (params.vintage) query = query.eq('vintage', params.vintage);
-    if (wineIds) query = query.in('wine_id', wineIds);
+    if (rankedWineIds) query = query.in('wine_id', rankedWineIds);
     const column = WINE_SORT_COLUMNS[params.sortBy ?? 'estimateMid'];
     const ascending = (params.sortOrder ?? (params.sortBy === 'wineName' ? 'asc' : 'desc')) === 'asc';
     query = query.order(column, { ascending, nullsFirst: false }).order('wine_vintage_id');
     const from = (pageNumber - 1) * pageSize;
+
+    if (rankedWineIds && !params.sortBy) {
+      // Tri par pertinence (#260) : classement en mémoire, puis découpage de la page.
+      const result = await query.range(0, SEARCH_ROWS_MAX - 1);
+      const rows = orderByRelevance((assertDb(result, 'market_wines') ?? []) as Row[], rankedWineIds, (row) => String(row.wine_id));
+      return page(rows.slice(from, from + pageSize).map(mapMarketWine), result.count ?? rows.length, pageNumber, pageSize);
+    }
+
     const result = await query.range(from, from + pageSize - 1);
     const rows = (assertDb(result, 'market_wines') ?? []) as Row[];
     return page(rows.map(mapMarketWine), result.count ?? rows.length, pageNumber, pageSize);
@@ -501,19 +539,39 @@ export class MarketQueryService implements MarketQueries {
     };
   }
 
-  async auctions(params: ListAuctionsParams = {}): Promise<Paginated<AuctionResult>> {
+  async auctions(params: ListAuctionsParams = {}): Promise<AuctionsPage> {
     const pageNumber = params.page ?? 1;
     const pageSize = params.pageSize ?? 20;
-    if (!this.isConfigured()) return this.fallback ? this.fallback.auctions(params) : emptyPage(params);
+    if (!this.isConfigured()) return this.fallback ? this.fallback.auctions(params) : { ...emptyPage<AuctionResult>(params), regionCounts: null };
     let query = this.db.from('auction_results').select('*', { count: 'exact' });
     if (params.region) query = query.eq('region', params.region);
+    else if (params.country) query = query.in('region', countryRegions(params.country));
     if (params.wineType) query = query.eq('wine_type', params.wineType);
     if (params.sourceId) query = query.eq('source_id', params.sourceId);
     if (params.from) query = query.gte('observed_at', params.from);
     const from = (pageNumber - 1) * pageSize;
-    const result = await query.order('observed_at', { ascending: false }).order('id').range(from, from + pageSize - 1);
+    const [result, regionCounts] = await Promise.all([
+      query.order('observed_at', { ascending: false }).order('id').range(from, from + pageSize - 1),
+      this.auctionRegionCounts(),
+    ]);
     const rows = (assertDb(result, 'auction_results') ?? []) as Row[];
-    return page(rows.map(mapAuction), result.count ?? rows.length, pageNumber, pageSize);
+    return { ...page(rows.map(mapAuction), result.count ?? rows.length, pageNumber, pageSize), regionCounts };
+  }
+
+  /**
+   * Adjudications par région (`auction_region_counts()`, #260). Fonction SQL
+   * absente (code déployé avant la migration) : null, les onglets s'affichent
+   * sans compteur plutôt que la liste en erreur.
+   */
+  private async auctionRegionCounts(): Promise<Record<string, number> | null> {
+    const { data, error } = await this.db.rpc('auction_region_counts');
+    if (error) {
+      logger.warn(`auction_region_counts indisponible : ${error.message}`);
+      return null;
+    }
+    const counts: Record<string, number> = {};
+    for (const row of (data ?? []) as Row[]) counts[String(row.region)] = num(row.auctions) ?? 0;
+    return counts;
   }
 
   async syncRuns(params: { sourceId?: string; limit?: number } = {}): Promise<SyncRunSummary[]> {

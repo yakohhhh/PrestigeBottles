@@ -14,6 +14,8 @@ import { changeSupabasePassword } from '@/backend/src/auth/supabase-auth';
 import { readJsonBody, validateDto } from '@/lib/server/validation';
 import { limitEmbeddedRequest } from '@/lib/server/embedded-rate-limit';
 import { sharedLoginLockout } from '@/backend/src/auth/login-lockout';
+import { limitShared } from '@/backend/src/common/shared-rate-limit';
+import { rateLimitKey } from '@/backend/src/common/client-key';
 import { getTrustedClientIp } from '@/lib/auth/client-ip';
 import { RESET_PASSWORD_PATH, safeCallbackUrl } from '@/lib/safe-callback-url';
 
@@ -115,6 +117,8 @@ export async function supabaseAuthRoute(request: NextRequest, operation: Operati
       // Même verrou IP + compte que le mode local et `/backend-api/auth/login` (#63) :
       // Supabase ne verrouille pas un compte après plusieurs échecs.
       const ip = getTrustedClientIp(request);
+      // Quota partagé entre instances (#211) : la route réellement utilisée par le formulaire.
+      await limitShared('auth/login', rateLimitKey(ip));
       const attempt = sharedLoginLockout().begin(ip, body.email);
       try {
         const { data, error } = await client.auth.signInWithPassword({ email: body.email.trim().toLowerCase(), password: body.password });

@@ -1,4 +1,5 @@
 import { IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { MAX_JSON_BODY_BYTES } from '../../common/upload.constants';
 import type { ImportRequest } from '../contract';
 
 const SOURCE_ID = /^[a-z0-9-]{2,60}$/;
@@ -13,7 +14,8 @@ export class TriggerSyncDto {
 
 /**
  * `POST /market/import` (admin) : fichier au format modèle, transmis comme
- * texte dans un corps JSON (1 Mo au plus, limite du corps de requête).
+ * texte dans un corps JSON. Le corps entier tient dans `MAX_JSON_BODY_BYTES`,
+ * contrôlé aussi par l'écran d'import avant l'envoi.
  */
 export class ImportRequestDto implements ImportRequest {
   @IsString()
@@ -25,6 +27,6 @@ export class ImportRequestDto implements ImportRequest {
 
   @IsString()
   @MinLength(1)
-  @MaxLength(1_000_000)
+  @MaxLength(MAX_JSON_BODY_BYTES)
   content!: string;
 }

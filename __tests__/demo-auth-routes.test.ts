@@ -61,3 +61,13 @@ describe('mode démo : serveur Nest arrêté (#267)', () => {
     expect(response.cookies.getAll()).toEqual([]);
   });
 });
+
+describe('mode démo embarqué : quota de connexion partagé (#211)', () => {
+  it('la connexion du formulaire passe par le compteur partagé par IP', async () => {
+    vi.stubEnv('EMBEDDED_BACKEND', '1');
+    const buckets = () => [...((globalThis as { __pbRateLimits?: Map<string, unknown> }).__pbRateLimits?.keys() ?? [])];
+    (globalThis as { __pbRateLimits?: Map<string, unknown> }).__pbRateLimits?.clear();
+    await login(request('/api/auth/login'));
+    expect(buckets().some((key) => key.startsWith('shared|auth/login|'))).toBe(true);
+  });
+});

@@ -176,6 +176,13 @@ describe('Supabase authentication boundary', () => {
     expect(response.cookies.getAll().filter(c => /^pb_auth(?:\.\d+)?$/.test(c.name) && c.maxAge !== 0)).toHaveLength(0);
   });
 
+  it('counts the web login form in the shared per-IP login quota (#211)', async () => {
+    const buckets = () => [...((globalThis as { __pbRateLimits?: Map<string, unknown> }).__pbRateLimits?.keys() ?? [])];
+    expect(buckets().some((key) => key.startsWith('shared|auth/login|'))).toBe(false);
+    await login(request('/api/auth/login'));
+    expect(buckets().some((key) => key.startsWith('shared|auth/login|'))).toBe(true);
+  });
+
   it('locks the account for this IP after repeated wrong passwords, as in local mode', async () => {
     fetchMock.mockImplementation(async (input: string) => {
       if (new URL(String(input)).pathname === '/auth/v1/token') {
