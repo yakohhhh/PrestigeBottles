@@ -14,7 +14,8 @@ const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 // Ancres absolues : elles fonctionnent aussi depuis le catalogue et les pages légales.
 const links = [
   { label: "Méthode", href: "/#methode" },
-  { label: "Rapport", href: "/#rapport" },
+  // Section masquée tant que les rapports sont gelés (#189).
+  ...(isFeatureEnabled("reports") ? [{ label: "Rapport", href: "/#rapport" }] : []),
   { label: "Tarifs", href: "/#tarifs" },
   { label: "FAQ", href: "/#faq" },
   { label: "Catalogue", href: "/products" },

@@ -614,9 +614,15 @@ voir `docs/referentiel-espagne.md`.
 ```
 
 `sourceId` : `import-manuel` ou une source licenciée (`sothebys`, `drouot`…)
-pour un fichier fourni par la maison elle-même. 5 000 lignes et 1 Mo au plus
-par envoi. Réponse `ImportResult` : compteurs, statut (`succes`, `partiel`,
-`echec`) et erreurs par ligne. Gabarits et description des colonnes :
+pour un fichier fourni par la maison elle-même (règle `isImportableSource`, la
+même pour l'écran `/admin/sources` ; LWIN n'en fait pas partie). 5 000 lignes
+par envoi, et 1 Mo pour le corps JSON entier (`MAX_JSON_BODY_BYTES`) :
+l'échappement des guillemets et des retours à la ligne compte, l'écran le
+vérifie avant l'envoi. Réponse `ImportResult` : compteurs, statut (`succes`,
+`partiel`, `echec`) et erreurs par ligne. En CSV, le numéro est celui de la
+ligne du fichier, en-tête compris (en-tête = ligne 1) ; en JSON, le rang de
+l'élément dans le tableau (1 = premier) ; 0 pour une erreur qui porte sur tout
+le fichier. Gabarits et description des colonnes :
 [`docs/templates/`](templates/README.md).
 
 ## Pipeline d'ingestion
@@ -715,9 +721,9 @@ ventes conclues, elle renvoie `donnees-insuffisantes`, sans aucun montant.
 | Route | Accès | Réponse |
 | --- | --- | --- |
 | `GET /api/market/overview` | public | totaux, indices (variation 30 j / 12 mois), plus fortes hausses / baisses, dernières enchères, sources |
-| `GET /api/market/wines` | public | `market_wines` paginé ; `eligibleOnly` vrai par défaut ; `search` tolérant (`search_wines`), `region`, `wineType`, `vintage`, `sortBy`, `sortOrder` |
+| `GET /api/market/wines` | public | `market_wines` paginé (`page`, `pageSize`) ; `eligibleOnly` vrai par défaut ; `search` tolérant (`search_wines`), classé par pertinence sans `sortBy` : nom ou alias identique, nom qui commence par la recherche, nom qui la contient, puis similarité (#260) ; `region`, `wineType`, `vintage`, `sortBy`, `sortOrder` |
 | `GET /api/market/wines/:wineVintageId` | public | fiche, historique, ventes / offres / annonces séparées |
-| `GET /api/market/auctions` | public | `auction_results` paginé (`region`, `wineType`, `sourceId`, `from`) |
+| `GET /api/market/auctions` | public | `auction_results` paginé (`region`, `country` = toutes les régions d'un pays de la taxonomie, `wineType`, `sourceId`, `from`) ; `regionCounts` : adjudications par région pour les onglets de la page Marché (`auction_region_counts()`, `null` si la fonction manque) (#260) |
 | `GET /api/market/sources` | public | statut des sources (`configured` calculé depuis l'environnement) |
 | `GET /api/market/barcode/:code` | public | identification Open Food Facts, sans prix |
 | `GET /api/market/wine-profile?name=&vintage=&appellation=&producer=&id=` | session, 10 / min | fiche du vin grapeminds (`WineProfile`) : `status` (`ok`, `non-configure`, `introuvable`, `quota-epuise`, `non-autorise`, `indisponible`), vin rapproché et confiance, candidats, cépages, description, accords, profil gustatif, fenêtre en années civiles, quota, attribution ; jamais stockée |

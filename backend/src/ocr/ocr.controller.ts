@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Query,
+  Req,
   UseGuards,
   UseInterceptors,
   UploadedFile,
@@ -13,7 +14,8 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { OcrService } from './ocr.service';
 import { ScanQuoteQueryDto } from './dto/scan-quote-query.dto';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { AuthenticatedRequest, JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { limitShared } from '../common/shared-rate-limit';
 import { ALLOWED_IMAGE_MIME_REGEX, MAX_IMAGE_SIZE_BYTES } from '../common/upload.constants';
 import { TrackEvent } from '../metrics/track-event.decorator';
 
@@ -38,7 +40,9 @@ export class OcrController {
       }),
     )
     file: Express.Multer.File,
+    @Req() req: AuthenticatedRequest,
   ) {
+    await limitShared('ocr/scan', req.user.id);
     console.log(`📸 Scanning wine bottle image (${file.size} bytes)...`);
 
     const result = await this.ocrService.scanLabel(file.buffer);

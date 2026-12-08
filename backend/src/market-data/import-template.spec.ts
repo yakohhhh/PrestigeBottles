@@ -17,8 +17,9 @@ describe('lecteur CSV', () => {
     const table = parseCsv('﻿# commentaire\r\nnom;prix\r\n"Château ""X""";12,5\r\n"Ligne\nmulti";3\r\n\r\n');
     expect(table.headers).toEqual(['nom', 'prix']);
     expect(table.rows).toEqual([
-      { line: 1, values: { nom: 'Château "X"', prix: '12,5' } },
-      { line: 2, values: { nom: 'Ligne\nmulti', prix: '3' } },
+      // Numéro de ligne du fichier : commentaire et en-tête comptent (#259).
+      { line: 3, values: { nom: 'Château "X"', prix: '12,5' } },
+      { line: 4, values: { nom: 'Ligne\nmulti', prix: '3' } },
     ]);
   });
 
@@ -58,7 +59,7 @@ describe('gabarit d\'import', () => {
       format: 'magnum',
       lotQuantity: 1,
       observedAt: '2026-06-12T00:00:00.000Z',
-      line: 1,
+      line: 2,
     });
   });
 
@@ -77,7 +78,8 @@ describe('gabarit d\'import', () => {
     const result = parseTemplateCsv(csv, { now: NOW });
     expect(result.total).toBe(8);
     expect(result.observations).toHaveLength(1);
-    expect(result.errors.map((e) => e.line)).toEqual([2, 3, 4, 5, 6, 7, 8]);
+    // En-tête = ligne 1 : la première ligne invalide est la 3e du fichier.
+    expect(result.errors.map((e) => e.line)).toEqual([3, 4, 5, 6, 7, 8, 9]);
     expect(result.errors[0].reason).toMatch(/vintage/);
     expect(result.errors[1].reason).toMatch(/kind inconnu/);
     expect(result.errors[3].reason).toMatch(/https/);
@@ -90,7 +92,7 @@ describe('gabarit d\'import', () => {
       now: NOW,
       allowedKinds: ['enchere_frais_inclus', 'enchere_marteau'],
     });
-    expect(result.errors[0]).toEqual({ line: 1, reason: 'kind « prix_marchand » non autorisé pour cette source' });
+    expect(result.errors[0]).toEqual({ line: 2, reason: 'kind « prix_marchand » non autorisé pour cette source' });
   });
 
   it('exige les colonnes obligatoires', () => {

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { isImportableSource, MANUAL_IMPORT_SOURCE_ID } from './contract';
 import { FrankfurterClient } from './connectors/frankfurter.connector';
 import { createConnectors } from './connectors';
 import { LwinConnector } from './connectors/lwin.connector';
@@ -6,6 +7,7 @@ import { authorizeCron } from './cron-auth';
 import { MarketIngestionService } from './ingestion.service';
 import { MarketSummaryService } from './market-summary.service';
 import { MarketSyncService } from './market-sync.service';
+import { SOURCE_REGISTRY } from './registry';
 import { MemoryMarketStore } from './testing/memory-store';
 import type { ConnectorOutput, MarketConnector, SyncContext } from './types';
 
@@ -194,11 +196,20 @@ describe('MarketSyncService', () => {
     const result = await sync.importFile({ sourceId: 'import-manuel', format: 'csv', content });
     expect(result).toMatchObject({ status: 'partiel', itemsFetched: 3, itemsInserted: 1, itemsRejected: 2 });
     expect(result.errors).toEqual([
-      { line: 2, reason: 'prix_inferieur_seuil' },
-      { line: 3, reason: 'vintage doit être une année plausible sur 4 chiffres ou « NV »' },
+      { line: 3, reason: 'prix_inferieur_seuil' },
+      { line: 4, reason: 'vintage doit être une année plausible sur 4 chiffres ou « NV »' },
     ]);
     expect(store.sources.find((s) => s.id === 'import-manuel')!.lastStatus).toBe('partiel');
     await expect(sync.importFile({ sourceId: 'ebay', format: 'csv', content })).rejects.toThrow(/Import impossible/);
+    await expect(sync.importFile({ sourceId: 'lwin', format: 'csv', content })).rejects.toThrow(/Import impossible/);
+  });
+
+  it("sources d'import : l'import manuel et les sources sous licence, jamais LWIN (#259)", () => {
+    const importable = SOURCE_REGISTRY.filter(isImportableSource).map((source) => source.id);
+    expect(importable).toContain(MANUAL_IMPORT_SOURCE_ID);
+    expect(importable).not.toContain('lwin');
+    expect(SOURCE_REGISTRY.filter((source) => source.access === 'licence').every(isImportableSource)).toBe(true);
+    expect(importable).toHaveLength(1 + SOURCE_REGISTRY.filter((source) => source.access === 'licence').length);
   });
 
   it('import rejoué à l\'identique : « succes », rien réécrit (lignes déjà en base, pas un échec)', async () => {

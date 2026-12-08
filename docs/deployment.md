@@ -129,6 +129,17 @@ stockage est vide ; ce mode reste réservé aux démonstrations (données perdue
 Recommandation à valider par l'équipe : décision écrite ici (option retenue,
 date, responsable) avant l'ouverture du pilote.
 
+## Migration du 2026-12-07 (#260)
+
+À appliquer avant le code (`supabase db push`) ; idempotente :
+
+| Migration | Effet | Si le code arrive avant |
+| --- | --- | --- |
+| `20261207000100_compteurs_encheres_regions.sql` | fonction `auction_region_counts()` : adjudications par région, compteurs des onglets « pays, puis région » de la page Marché | les enchères et leurs filtres fonctionnent, les onglets s'affichent sans compteur (avertissement `auction_region_counts indisponible` dans les journaux) |
+
+Contrôle : `select * from public.auction_region_counts();` (une ligne par région
+ayant au moins une adjudication).
+
 ## Migration du 2026-12-01 (#262)
 
 À appliquer avant le code (`supabase db push`) ; idempotente :
@@ -239,6 +250,14 @@ Les appels Next → Nest transmettent une identité signée HMAC, liée au chemi
 Les limites embarquées sont 100 requêtes/minute, 5 connexions ou changements
  de mot de passe/minute, 3 inscriptions/minute, par IP et par instance.
 
+Quelques quotas sont en plus comptés dans Supabase (table `rate_limit_hits`,
+fonction `hit_rate_limit`, #211). Ils tiennent donc entre instances et après un
+démarrage à froid, et sont identiques en mode embarqué et NestJS
+(`SHARED_LIMITS` dans `backend/src/common/shared-rate-limit.ts`) : 10 scans et
+30 requêtes IA par minute et par utilisateur, 5 connexions par minute et par IP.
+Les clés sont des empreintes HMAC, sans IP ni identifiant en clair. Sans base,
+ou si elle ne répond pas, ces quotas sont comptés en mémoire, par instance.
+
 ## Limites à connaître avant de stocker des données
 
 Avec Supabase complet (URL, clé publique **et** `SUPABASE_SECRET_KEY`, migrations
@@ -252,8 +271,9 @@ comme NestJS :
 - les rapports et leurs contre-signatures (`valuation_reports`) ;
 - les paniers (`carts`) et les annonces entre membres (`marketplace_listings`).
 
-Restent en mémoire, par instance : les limiteurs de débit et le verrouillage
-des connexions. Le catalogue est en base dès que la clé secrète est fournie ;
+Restent en mémoire, par instance : la limite globale de 100 requêtes/minute
+et le verrouillage des connexions (les quotas de scan, d'IA et de connexion
+sont partagés, voir plus haut). Le catalogue est en base dès que la clé secrète est fournie ;
 les données personnelles exigent en plus l'authentification Supabase, leurs
 lignes étant rattachées à `auth.users`.
 
