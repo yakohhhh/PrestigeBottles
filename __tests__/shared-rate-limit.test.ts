@@ -8,7 +8,7 @@ import { limitShared, SHARED_LIMITS } from '@/backend/src/common/shared-rate-lim
 
 const clearMemory = () => (globalThis as { __pbRateLimits?: Map<string, unknown> }).__pbRateLimits?.clear();
 
-/** Base partagée simulée : même calcul que `hit_rate_limit` (supabase/migrations/20261207000100). */
+/** Base partagée simulée : même calcul que `hit_rate_limit` (supabase/migrations/20261207000200). */
 function fakeDatabase() {
   const rows = new Map<string, { hits: number; expires: number }>();
   const client = (): SupabaseClient => ({
@@ -51,6 +51,14 @@ describe('limites partagées entre instances (#211)', () => {
     const error = await limitShared('auth/login', '203.0.113.7', db.client).catch((e: { getResponse(): { retryAfter: number } }) => e);
     expect((error as { getResponse(): { retryAfter: number } }).getResponse().retryAfter).toBeGreaterThan(0);
     expect([...db.rows.keys()].join()).not.toContain('203.0.113.7');
+  });
+
+  it('se replie en mémoire si le client de base ne peut même pas être créé', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const refused = () => { throw new Error('clé secrète refusée'); };
+    const statuses: number[] = [];
+    for (let i = 0; i < 11; i++) statuses.push(await status(limitShared('ocr/scan', 'user-d', refused)));
+    expect(statuses).toEqual([...Array(10).fill(200), 429]);
   });
 
   it('se replie en mémoire si la base ne répond pas', async () => {

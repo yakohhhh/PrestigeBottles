@@ -48,8 +48,13 @@ export function tooManyRequests(retryAfter: number): HttpException {
   return new HttpException({ statusCode: 429, message: 'Trop de requêtes', retryAfter }, 429);
 }
 
+/** Au-delà, le compteur partagé est jugé indisponible : repli en mémoire plutôt que d'attendre le délai du client (15 s). */
+const DATABASE_TIMEOUT_MS = 1500;
+
 async function countInDatabase(db: SupabaseClient, key: string): Promise<{ hits: number; retryAfter: number } | null> {
-  const { data, error } = await db.rpc('hit_rate_limit', { p_key: key, p_window_seconds: WINDOW_SECONDS });
+  const call = db.rpc('hit_rate_limit', { p_key: key, p_window_seconds: WINDOW_SECONDS });
+  const bounded = typeof (call as { abortSignal?: unknown }).abortSignal === 'function' ? call.abortSignal(AbortSignal.timeout(DATABASE_TIMEOUT_MS)) : call;
+  const { data, error } = await bounded;
   const row = (data as { hit_count: number; retry_after_seconds: number }[] | null)?.[0];
   if (error || !row) {
     console.error('[rate-limit] compteur partagé indisponible, repli en mémoire :', error?.code ?? '', error?.message ?? 'réponse vide');
@@ -71,7 +76,10 @@ export async function limitShared(
   const raw = `${scope}|${subject}`;
   // Empreinte HMAC : ni IP ni identifiant en clair dans la table.
   const shared = db
-    ? await countInDatabase(db(), createHmac('sha256', databaseSecretKey() ?? '').update(raw).digest('base64url')).catch((error: unknown) => {
+    ? await Promise.resolve()
+        // db() dans la chaîne protégée : une configuration refusée par supabaseAdmin() replie aussi en mémoire.
+        .then(() => countInDatabase(db(), createHmac('sha256', databaseSecretKey() ?? '').update(raw).digest('base64url')))
+        .catch((error: unknown) => {
         console.error('[rate-limit] compteur partagé en erreur, repli en mémoire :', error);
         return null;
       })
