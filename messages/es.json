@@ -80,7 +80,6 @@
           "features": [
             "Historial de precios",
             "Índice de liquidez",
-            "1 informe PDF/mes",
             "Soporte prioritario"
           ]
         },
@@ -88,7 +87,6 @@
           "name": "Profesional",
           "price": "89 €/mes",
           "features": [
-            "Informes ilimitados",
             "Marketplace",
             "API y exportación",
             "Multiusuario"
@@ -96,18 +94,6 @@
         }
       },
       "comingSoon": "Próximamente",
-      "reportsTitle": "Historial de informes generados",
-      "allReports": "Ver todos los informes",
-      "reportsLoading": "Cargando los informes…",
-      "reportsEmptyTitle": "Ningún informe generado",
-      "reportsEmptyDescription": "Genera un informe de valoración desde la página Informes.",
-      "generateReport": "Generar un informe",
-      "reportStatus": {
-        "auto": "Automático",
-        "en-attente-expert": "Pendiente de experto",
-        "certifie-expert": "Certificado por experto",
-        "rejete-expert": "Rechazado"
-      },
       "billing": "Facturación",
       "invoicesEmptyTitle": "Ninguna factura",
       "invoicesEmptyDescription": "Tus facturas aparecerán aquí cuando se abra la suscripción en línea.",
@@ -882,7 +868,6 @@
     "searchPlaceholder": "Buscar en mi bodega…",
     "alertsNone": "Ninguna alerta",
     "alertsCount": "{count, plural, one {# alerta} other {# alertas}}",
-    "exportPdf": "Exportar PDF",
     "myProfile": "Mi perfil: {name}",
     "signIn": "Iniciar sesión",
     "eyebrow": "Resumen",

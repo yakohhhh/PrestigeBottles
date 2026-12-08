@@ -80,7 +80,6 @@
           "features": [
             "Historique des prix",
             "Indice de liquidité",
-            "1 rapport PDF/mois",
             "Support prioritaire"
           ]
         },
@@ -88,7 +87,6 @@
           "name": "Professionnel",
           "price": "89 €/mois",
           "features": [
-            "Rapports illimités",
             "Marketplace",
             "API & export",
             "Multi-utilisateurs"
@@ -96,18 +94,6 @@
         }
       },
       "comingSoon": "Bientôt disponible",
-      "reportsTitle": "Historique des rapports générés",
-      "allReports": "Voir tous les rapports",
-      "reportsLoading": "Chargement des rapports…",
-      "reportsEmptyTitle": "Aucun rapport généré",
-      "reportsEmptyDescription": "Générez un rapport de valorisation depuis la page Rapports.",
-      "generateReport": "Générer un rapport",
-      "reportStatus": {
-        "auto": "Automatique",
-        "en-attente-expert": "En attente d'expert",
-        "certifie-expert": "Certifié expert",
-        "rejete-expert": "Rejeté"
-      },
       "billing": "Facturation",
       "invoicesEmptyTitle": "Aucune facture",
       "invoicesEmptyDescription": "Vos factures apparaîtront ici à l'ouverture de la souscription en ligne.",
@@ -882,7 +868,6 @@
     "searchPlaceholder": "Rechercher dans ma cave…",
     "alertsNone": "Aucune alerte",
     "alertsCount": "{count, plural, one {# alerte} other {# alertes}}",
-    "exportPdf": "Exporter PDF",
     "myProfile": "Mon profil : {name}",
     "signIn": "Se connecter",
     "eyebrow": "Vue d'ensemble",
