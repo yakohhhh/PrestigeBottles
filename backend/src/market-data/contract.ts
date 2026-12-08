@@ -321,6 +321,18 @@ export interface MarketSourceStatus {
   observationsCount: number;
 }
 
+/** Source par défaut de l'écran d'import : le fichier au format modèle. */
+export const MANUAL_IMPORT_SOURCE_ID = 'import-manuel';
+
+/**
+ * Sources où un administrateur importe un fichier au format modèle (`POST /market/import`) :
+ * l'import manuel et les sources sous licence. LWIN, référentiel synchronisé depuis
+ * son CSV officiel, n'en fait pas partie. Même règle pour le serveur et l'écran (#259).
+ */
+export function isImportableSource(source: Pick<MarketSourceStatus, 'id' | 'access'>): boolean {
+  return source.access === 'licence' || (source.access === 'import' && source.id !== 'lwin');
+}
+
 /**
  * Stockage des données de marché côté serveur :
  * - `supabase` : base persistante ;

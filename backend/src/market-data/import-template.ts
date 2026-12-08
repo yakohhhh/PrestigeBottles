@@ -216,8 +216,8 @@ export function parseTemplateRow(
 function collect(rows: { line: number; values: Record<string, Cell> }[], options: TemplateParseOptions): TemplateParseResult {
   const observations: RawObservation[] = [];
   const errors: { line: number; reason: string }[] = [];
-  for (const { line, values } of rows) {
-    if (line > MAX_IMPORT_ROWS) {
+  for (const [index, { line, values }] of rows.entries()) {
+    if (index >= MAX_IMPORT_ROWS) {
       errors.push({ line, reason: `au-delà de ${MAX_IMPORT_ROWS} lignes : découper le fichier` });
       continue;
     }
