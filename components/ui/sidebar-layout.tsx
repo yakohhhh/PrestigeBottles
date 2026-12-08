@@ -71,14 +71,14 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
         <IconBulb stroke={1.5} />
       ),
     },
-    {
+    // Modules gelés (#210, #189) : entrée masquée quand ils sont désactivés.
+    ...(isFeatureEnabled("reports") ? [{
       label: t("reports"),
       href: "/dashboard/reports",
       icon: (
         <IconFileText stroke={1.5} />
       ),
-    },
-    // Module gelé (#210) : entrée masquée quand il est désactivé.
+    }] : []),
     ...(isFeatureEnabled("marketplace") ? [{
       label: t("marketplace"),
       href: "/dashboard/marketplace",

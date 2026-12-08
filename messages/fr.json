@@ -80,7 +80,6 @@
           "features": [
             "Historique des prix",
             "Indice de liquidité",
-            "1 rapport PDF/mois",
             "Support prioritaire"
           ]
         },
@@ -88,7 +87,6 @@
           "name": "Professionnel",
           "price": "89 €/mois",
           "features": [
-            "Rapports illimités",
             "Marketplace",
             "API & export",
             "Multi-utilisateurs"
@@ -96,18 +94,6 @@
         }
       },
       "comingSoon": "Bientôt disponible",
-      "reportsTitle": "Historique des rapports générés",
-      "allReports": "Voir tous les rapports",
-      "reportsLoading": "Chargement des rapports…",
-      "reportsEmptyTitle": "Aucun rapport généré",
-      "reportsEmptyDescription": "Générez un rapport de valorisation depuis la page Rapports.",
-      "generateReport": "Générer un rapport",
-      "reportStatus": {
-        "auto": "Automatique",
-        "en-attente-expert": "En attente d'expert",
-        "certifie-expert": "Certifié expert",
-        "rejete-expert": "Rejeté"
-      },
       "billing": "Facturation",
       "invoicesEmptyTitle": "Aucune facture",
       "invoicesEmptyDescription": "Vos factures apparaîtront ici à l'ouverture de la souscription en ligne.",
@@ -683,7 +669,6 @@
     "fr": "Français"
   },
   "market": {
-    "allRegions": "Toutes",
     "indexOf": "Indice {region}",
     "indexGlobal": "Indice global",
     "indexAll": "Indice Prestige Bottles — tout le périmètre",
@@ -735,8 +720,10 @@
     "changesEmptyDescription": "Une variation sur 12 mois exige des ventes comparables sur deux périodes au moins.",
     "winesTitle": "Cotes et prix relevés",
     "per75cl": "Pour 75 cl",
+    "byRelevance": "par pertinence",
     "searchLabel": "Rechercher un vin dans les cotes",
     "searchPlaceholder": "Rechercher un vin, un domaine…",
+    "searchHint": "Les résultats d'une recherche sont classés par pertinence : nom exact ou alias d'abord.",
     "winesCaption": "Cotes des références suivies",
     "col": {
       "wine": "Vin",
@@ -763,21 +750,30 @@
     "winesNotConfigured": "Configurez Supabase pour activer le référentiel et les cotes.",
     "winesNoMatchDescription": "Vérifiez l'orthographe ou élargissez la recherche. Seules les références ≥ 50 € sont listées.",
     "winesFootnote": "La cote vient des seules ventes conclues. Les prix relevés chez les marchands et en magasin sont un repère.",
+    "winesPagination": "Pagination des cotes",
     "auctionsTitle": "Ventes aux enchères récentes",
     "auctionsSubtitle": "Adjudications",
+    "auctionFilter": {
+      "byCountry": "Filtrer les enchères par pays",
+      "byRegion": "Filtrer les enchères par région",
+      "country": "Pays",
+      "region": "Région",
+      "all": "Toutes",
+      "chip": "{label} ({count, plural, one {# vente} other {# ventes}})"
+    },
     "results": "{count, plural, one {# résultat} other {# résultats}}",
-    "filterRegion": "Filtrer par région",
     "auctionsCaption": "Résultats des ventes aux enchères",
     "newTab": "(nouvel onglet)",
     "lot": "Lot {number}",
     "auctionsLoading": "Chargement des adjudications…",
     "auctionsEmptyTitle": "Aucune adjudication enregistrée",
     "auctionsNotConfigured": "Configurez Supabase pour afficher les résultats d'enchères.",
-    "auctionsNoneInRegion": "Aucune vente aux enchères en {region} pour le moment.",
+    "auctionsNoneFor": "Aucune vente aux enchères pour {filter} pour le moment.",
     "auctionsPagination": "Pagination des ventes aux enchères",
     "previous": "Précédent",
     "next": "Suivant",
-    "pageOf": "Page {page} sur {total}",
+    "pageRange": "{first}–{last} sur {total}",
+    "pageOf": "page {page} sur {total}",
     "sourcesTitle": "Sources de données",
     "sourcesSubtitle": "Seules les sources configurées et actives sont synchronisées",
     "activeSources": "{count, plural, one {# source active} other {# sources actives}}",
@@ -785,19 +781,6 @@
     "sourcesEmptyTitle": "Aucune source déclarée",
     "sourcesNotConfigured": "Configurez Supabase pour suivre l'état des sources de données.",
     "sourcesEmptyDescription": "Les sources apparaissent ici dès qu'elles sont déclarées côté serveur.",
-    "premium": {
-      "eyebrow": "Accès Premium",
-      "title": "L'accès complet <em>aux données de marché.</em>",
-      "features": {
-        "history": "Historique complet",
-        "alerts": "Alertes de prix",
-        "export": "Export des données",
-        "api": "API"
-      },
-      "from": "À partir de",
-      "perMonth": "€/mois",
-      "cta": "Passer au plan Premium"
-    },
     "priceKind": {
       "enchere_marteau": "Adjudication (hors frais)",
       "enchere_frais_inclus": "Adjudication (frais inclus)",
@@ -885,7 +868,6 @@
     "searchPlaceholder": "Rechercher dans ma cave…",
     "alertsNone": "Aucune alerte",
     "alertsCount": "{count, plural, one {# alerte} other {# alertes}}",
-    "exportPdf": "Exporter PDF",
     "myProfile": "Mon profil : {name}",
     "signIn": "Se connecter",
     "eyebrow": "Vue d'ensemble",

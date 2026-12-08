@@ -80,7 +80,6 @@
           "features": [
             "Historial de precios",
             "Índice de liquidez",
-            "1 informe PDF/mes",
             "Soporte prioritario"
           ]
         },
@@ -88,7 +87,6 @@
           "name": "Profesional",
           "price": "89 €/mes",
           "features": [
-            "Informes ilimitados",
             "Marketplace",
             "API y exportación",
             "Multiusuario"
@@ -96,18 +94,6 @@
         }
       },
       "comingSoon": "Próximamente",
-      "reportsTitle": "Historial de informes generados",
-      "allReports": "Ver todos los informes",
-      "reportsLoading": "Cargando los informes…",
-      "reportsEmptyTitle": "Ningún informe generado",
-      "reportsEmptyDescription": "Genera un informe de valoración desde la página Informes.",
-      "generateReport": "Generar un informe",
-      "reportStatus": {
-        "auto": "Automático",
-        "en-attente-expert": "Pendiente de experto",
-        "certifie-expert": "Certificado por experto",
-        "rejete-expert": "Rechazado"
-      },
       "billing": "Facturación",
       "invoicesEmptyTitle": "Ninguna factura",
       "invoicesEmptyDescription": "Tus facturas aparecerán aquí cuando se abra la suscripción en línea.",
@@ -683,7 +669,6 @@
     "fr": "Français"
   },
   "market": {
-    "allRegions": "Todas",
     "indexOf": "Índice {region}",
     "indexGlobal": "Índice global",
     "indexAll": "Índice Prestige Bottles — todo el perímetro",
@@ -735,8 +720,10 @@
     "changesEmptyDescription": "Una variación a 12 meses exige ventas comparables en al menos dos periodos.",
     "winesTitle": "Cotizaciones y precios registrados",
     "per75cl": "Por 75 cl",
+    "byRelevance": "por relevancia",
     "searchLabel": "Buscar un vino en las cotizaciones",
     "searchPlaceholder": "Buscar un vino, una bodega…",
+    "searchHint": "Los resultados de una búsqueda se ordenan por relevancia: primero el nombre exacto o el alias.",
     "winesCaption": "Cotizaciones de las referencias seguidas",
     "col": {
       "wine": "Vino",
@@ -763,21 +750,30 @@
     "winesNotConfigured": "Configura Supabase para activar el catálogo de referencias y las cotizaciones.",
     "winesNoMatchDescription": "Revisa la ortografía o amplía la búsqueda. Solo se muestran las referencias ≥ 50 €.",
     "winesFootnote": "La cotización procede únicamente de ventas cerradas. Los precios registrados en tiendas y comercios son una referencia.",
+    "winesPagination": "Paginación de las cotizaciones",
     "auctionsTitle": "Subastas recientes",
     "auctionsSubtitle": "Adjudicaciones",
+    "auctionFilter": {
+      "byCountry": "Filtrar las subastas por país",
+      "byRegion": "Filtrar las subastas por región",
+      "country": "País",
+      "region": "Región",
+      "all": "Todas",
+      "chip": "{label} ({count, plural, one {# venta} other {# ventas}})"
+    },
     "results": "{count, plural, one {# resultado} other {# resultados}}",
-    "filterRegion": "Filtrar por región",
     "auctionsCaption": "Resultados de las subastas",
     "newTab": "(nueva pestaña)",
     "lot": "Lote {number}",
     "auctionsLoading": "Cargando las adjudicaciones…",
     "auctionsEmptyTitle": "Ninguna adjudicación registrada",
     "auctionsNotConfigured": "Configura Supabase para mostrar los resultados de subastas.",
-    "auctionsNoneInRegion": "Ninguna subasta en {region} por ahora.",
+    "auctionsNoneFor": "Ninguna subasta para {filter} por ahora.",
     "auctionsPagination": "Paginación de las subastas",
     "previous": "Anterior",
     "next": "Siguiente",
-    "pageOf": "Página {page} de {total}",
+    "pageRange": "{first}–{last} de {total}",
+    "pageOf": "página {page} de {total}",
     "sourcesTitle": "Fuentes de datos",
     "sourcesSubtitle": "Solo se sincronizan las fuentes configuradas y activas",
     "activeSources": "{count, plural, one {# fuente activa} other {# fuentes activas}}",
@@ -785,19 +781,6 @@
     "sourcesEmptyTitle": "Ninguna fuente declarada",
     "sourcesNotConfigured": "Configura Supabase para seguir el estado de las fuentes de datos.",
     "sourcesEmptyDescription": "Las fuentes aparecen aquí en cuanto se declaran en el servidor.",
-    "premium": {
-      "eyebrow": "Acceso Premium",
-      "title": "El acceso completo <em>a los datos de mercado.</em>",
-      "features": {
-        "history": "Historial completo",
-        "alerts": "Alertas de precio",
-        "export": "Exportación de datos",
-        "api": "API"
-      },
-      "from": "Desde",
-      "perMonth": "€/mes",
-      "cta": "Pasar al plan Premium"
-    },
     "priceKind": {
       "enchere_marteau": "Adjudicación (sin comisión)",
       "enchere_frais_inclus": "Adjudicación (comisión incluida)",
@@ -885,7 +868,6 @@
     "searchPlaceholder": "Buscar en mi bodega…",
     "alertsNone": "Ninguna alerta",
     "alertsCount": "{count, plural, one {# alerta} other {# alertas}}",
-    "exportPdf": "Exportar PDF",
     "myProfile": "Mi perfil: {name}",
     "signIn": "Iniciar sesión",
     "eyebrow": "Resumen",

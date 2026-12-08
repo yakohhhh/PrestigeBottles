@@ -9,7 +9,6 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   Wine,
-  FileDown,
   Search,
   Bell,
   AlertTriangle,
@@ -404,13 +403,6 @@ export default function Dashboard() {
                 </span>
               )}
             </a>
-          </Button>
-
-          <Button asChild variant="outline" className="px-3 sm:px-4">
-            <Link href="/dashboard/reports">
-              <FileDown className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-              <span className="sr-only sm:not-sr-only">{t("exportPdf")}</span>
-            </Link>
           </Button>
 
           {user ? (
