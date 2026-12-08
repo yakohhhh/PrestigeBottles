@@ -279,13 +279,6 @@ export function isEnvConfigured(requiredEnv: readonly string[]): boolean {
   return missingEnv(requiredEnv).length === 0;
 }
 
-/** Sources dans lesquelles un administrateur peut importer un fichier au format modèle. */
-export function importableSourceIds(): string[] {
-  return SOURCE_REGISTRY.filter((source) => source.access === 'import' && source.id !== 'lwin')
-    .concat(SOURCE_REGISTRY.filter((source) => source.access === 'licence'))
-    .map((source) => source.id);
-}
-
 /** Statut affichable d'une source sans base de données (jamais synchronisée). */
 export function staticSourceStatus(source: SourceDefinition): MarketSourceStatus {
   return {
