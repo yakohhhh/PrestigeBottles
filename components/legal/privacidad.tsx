@@ -89,9 +89,11 @@ export function Privacidad({ locale }: { locale: Locale }) {
           <li>Registros técnicos de nuestros proveedores: 1 hora (Vercel) y 1 día (Supabase).</li>
         </ul>
         <p>
-          Al borrar tu cuenta, tus datos se eliminan en el acto y solo queda la fecha del borrado, sin identificador. Si
-          usaste funciones hoy desactivadas, se conservan el título y el precio de una venta cerrada, sin vínculo con tu
-          cuenta, y el nombre y el correo de un experto en los informes que firmó.
+          Al borrar tu cuenta, tus datos y las líneas del registro de conexiones que te nombran se eliminan en el acto de
+          nuestra base activa, y solo queda la fecha del borrado, sin identificador. Si usaste funciones hoy desactivadas,
+          se conservan el título y el precio de una venta cerrada, sin vínculo con tu cuenta, y el nombre y el correo de
+          un experto en los informes que firmó. Las copias de seguridad de nuestro proveedor de alojamiento conservan una
+          copia hasta que caducan.
         </p>
         <h2>Tus derechos</h2>
         <p>
@@ -195,10 +197,11 @@ export function Privacidad({ locale }: { locale: Locale }) {
         <li>Journaux techniques de nos prestataires : 1 heure (Vercel) et 1 jour (Supabase).</li>
       </ul>
       <p>
-        À la suppression de votre compte, vos données sont effacées immédiatement et seule la date de la suppression est
-        gardée, sans identifiant. Si vous avez utilisé des fonctions aujourd&apos;hui désactivées, le titre et le prix
-        d&apos;une vente conclue restent, sans lien avec votre compte, ainsi que le nom et l&apos;e-mail d&apos;un expert
-        dans les rapports qu&apos;il a signés.
+        À la suppression de votre compte, vos données et les lignes du journal de connexion qui vous nomment sont
+        effacées immédiatement de notre base active, et seule la date de la suppression est gardée, sans identifiant. Si
+        vous avez utilisé des fonctions aujourd&apos;hui désactivées, le titre et le prix d&apos;une vente conclue
+        restent, sans lien avec votre compte, ainsi que le nom et l&apos;e-mail d&apos;un expert dans les rapports
+        qu&apos;il a signés. Les sauvegardes de notre hébergeur en gardent une copie jusqu&apos;à leur expiration.
       </p>
       <h2>Vos droits</h2>
       <p>
