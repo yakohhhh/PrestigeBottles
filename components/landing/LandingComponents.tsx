@@ -351,7 +351,7 @@ function ReportGlyph() {
 const steps = [
   { verb: "Scannez", line: "Photo de l'étiquette, fichier CSV ou saisie.", glyph: <ScanGlyph /> },
   { verb: "Estimez", line: "Fourchette, confiance et liquidité, bouteille par bouteille.", glyph: <RangeGlyph /> },
-  { verb: "Transmettez", line: "Un rapport PDF horodaté, pour le notaire ou l'assureur.", glyph: <ReportGlyph /> },
+  { verb: "Décidez", line: "Boire, garder ou vendre : une recommandation indicative par bouteille.", glyph: <ReportGlyph /> },
 ];
 
 export function MethodSection() {
@@ -383,7 +383,7 @@ export function MethodSection() {
             >
               <div className="flex items-baseline justify-between">
                 <span className="label text-wine">0{i + 1}</span>
-                <span className="label text-slate">{["Étiquette", "Marché", "Document"][i]}</span>
+                <span className="label text-slate">{["Étiquette", "Marché", "Conseil"][i]}</span>
               </div>
               <div className="mx-auto my-8 h-36 w-full max-w-[260px] lg:my-12 lg:h-44">{step.glyph}</div>
               <h3 className="display text-[clamp(1.9rem,2.8vw,2.75rem)]">{step.verb}</h3>
@@ -515,7 +515,7 @@ export function ReportSection() {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   5. TARIFS : quatre offres, une bascule
+   5. TARIFS : trois offres, une bascule
    ═══════════════════════════════════════════════════════════════ */
 
 // Source : docs/offres.md.
@@ -536,7 +536,7 @@ const plans = [
     yearly: "59",
     unit: { monthly: "/ mois", yearly: "/ an" },
     audience: "Inventorier et assurer une cave héritée.",
-    features: ["Bouteilles illimitées", "Scan de l'étiquette", "Score de confiance", "1 rapport PDF"],
+    features: ["Bouteilles illimitées", "Scan de l'étiquette", "Score de confiance", "Recommandations"],
     cta: "Choisir Patrimoine",
     href: "/dashboard",
     featured: true,
@@ -550,16 +550,6 @@ const plans = [
     features: ["Plusieurs caves", "Historique de valeur", "Alertes de vente", "Export Excel / CSV"],
     cta: "Choisir Expert",
     href: "/dashboard",
-  },
-  {
-    name: "Étude",
-    monthly: "149",
-    yearly: "1 490",
-    unit: { monthly: "/ mois", yearly: "/ an" },
-    audience: "Notaires, avocats, assureurs.",
-    features: ["Multi-dossiers", "Rapports à en-tête", "Usage illimité", "Support prioritaire"],
-    cta: "Ouvrir un compte",
-    href: "/register",
   },
 ];
 
@@ -600,7 +590,7 @@ export function PricingSection() {
           </div>
         </div>
 
-        <ul className="mt-14 grid border-t border-ink/15 sm:grid-cols-2 lg:mt-20 lg:grid-cols-4">
+        <ul className="mt-14 grid border-t border-ink/15 sm:grid-cols-2 lg:mt-20 lg:grid-cols-3">
           {plans.map((plan, i) => (
             <motion.li
               key={plan.name}
@@ -641,10 +631,6 @@ export function PricingSection() {
           ))}
         </ul>
 
-        <p className="label mt-10 flex flex-wrap items-center gap-x-4 gap-y-2 text-slate">
-          <span className="text-wine">À l&apos;unité</span>
-          Un rapport certifié seul : 79 € TTC, jusqu&apos;à 200 bouteilles.
-        </p>
       </div>
     </section>
   );
@@ -669,11 +655,6 @@ const faqs = [
     question: "Que mesurent les deux scores ?",
     answer:
       "La confiance : le nombre, la fraîcheur et la dispersion des ventes observées. La liquidité : la facilité à revendre la bouteille dans un délai raisonnable. Les deux sont notés sur 100.",
-  },
-  {
-    question: "Le rapport sert-il pour une succession ou une assurance ?",
-    answer:
-      "Il est fait pour : horodaté, avec la méthode, les sources et un score par référence. Il documente le dossier de votre notaire ou de votre assureur.",
   },
   {
     question: "Comment ajouter mes bouteilles ?",
@@ -817,8 +798,8 @@ const footerLinks = {
   produit: [
     { label: "Valorisation", href: "/dashboard/valorisation" },
     { label: "Score de liquidité", href: "/dashboard/liquidite" },
-    { label: "Rapports", href: "/dashboard/reports" },
-    // Module gelé (#210).
+    // Modules gelés (#189, #210).
+    ...(isFeatureEnabled("reports") ? [{ label: "Rapports", href: "/dashboard/reports" }] : []),
     ...(isFeatureEnabled("marketplace") ? [{ label: "Marketplace", href: "/dashboard/marketplace" }] : []),
   ],
   ressources: [

@@ -1,6 +1,7 @@
 "use client";
 
 import { MotionConfig } from "framer-motion";
+import { isFeatureEnabled } from "@/lib/features";
 import { Hero } from "@/components/landing/hero";
 import {
   CTASection,
@@ -14,7 +15,7 @@ import {
 
 /**
  * Landing (DIRECTION.md, « Récit de défilement ») : la vidéo, puis le problème, la solution et
- * la preuve racontés par une bouteille, puis la méthode, le rapport, les tarifs et la FAQ.
+ * la preuve racontés par une bouteille, puis la méthode, les tarifs et la FAQ.
  */
 export function LandingPage() {
   return (
@@ -27,7 +28,8 @@ export function LandingPage() {
           <StorySection />
         </div>
         <MethodSection />
-        <ReportSection />
+        {/* Rapports gelés (#189). */}
+        {isFeatureEnabled("reports") && <ReportSection />}
         <PricingSection />
         <FAQSection />
         <CTASection />
