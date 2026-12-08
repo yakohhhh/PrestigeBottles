@@ -10,7 +10,7 @@
  * | GET     | /market/overview                   | public | MarketOverview              |
  * | GET     | /market/wines                      | public | Paginated<MarketWine>       |
  * | GET     | /market/wines/:wineVintageId       | public | MarketWineDetail            |
- * | GET     | /market/auctions                   | public | Paginated<AuctionResult>    |
+ * | GET     | /market/auctions                   | public | AuctionsPage                |
  * | GET     | /market/sources                    | public | MarketSourceStatus[]        |
  * | GET     | /market/barcode/:code              | public | BarcodeLookupResult         |
  * | GET     | /market/sync-runs                  | admin  | SyncRunSummary[]            |
@@ -374,6 +374,11 @@ export interface MarketOverview {
 export interface ListMarketWinesParams {
   page?: number;
   pageSize?: number;
+  /**
+   * Recherche tolérante (accents, fautes). Sans `sortBy`, les résultats sont
+   * classés par pertinence : nom ou alias identique, puis nom qui commence par
+   * la recherche, puis qui la contient, puis similarité trigramme (#260).
+   */
   search?: string;
   region?: string;
   wineType?: WineTypeCode;
@@ -388,10 +393,22 @@ export interface ListAuctionsParams {
   page?: number;
   pageSize?: number;
   region?: string;
+  /** Pays (`FR`, `ES`) : toutes ses régions de la taxonomie (`shared/regions.ts`). */
+  country?: string;
   wineType?: WineTypeCode;
   sourceId?: string;
   /** ISO date (inclus). */
   from?: string;
+}
+
+/**
+ * Page de `GET /market/auctions`, avec le nombre d'adjudications par région
+ * (toutes pages et tous filtres confondus) pour les compteurs des onglets.
+ * `null` si le décompte est indisponible (fonction SQL absente) : les onglets
+ * s'affichent alors sans compteur.
+ */
+export interface AuctionsPage extends Paginated<AuctionResult> {
+  regionCounts: Record<string, number> | null;
 }
 
 /** Étapes du pipeline d'ingestion, dans l'ordre d'exécution (docs/pipeline-donnees.md). */

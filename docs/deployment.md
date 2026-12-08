@@ -129,6 +129,17 @@ stockage est vide ; ce mode reste réservé aux démonstrations (données perdue
 Recommandation à valider par l'équipe : décision écrite ici (option retenue,
 date, responsable) avant l'ouverture du pilote.
 
+## Migration du 2026-12-07 (#260)
+
+À appliquer avant le code (`supabase db push`) ; idempotente :
+
+| Migration | Effet | Si le code arrive avant |
+| --- | --- | --- |
+| `20261207000100_compteurs_encheres_regions.sql` | fonction `auction_region_counts()` : adjudications par région, compteurs des onglets « pays, puis région » de la page Marché | les enchères et leurs filtres fonctionnent, les onglets s'affichent sans compteur (avertissement `auction_region_counts indisponible` dans les journaux) |
+
+Contrôle : `select * from public.auction_region_counts();` (une ligne par région
+ayant au moins une adjudication).
+
 ## Migration du 2026-12-01 (#262)
 
 À appliquer avant le code (`supabase db push`) ; idempotente :

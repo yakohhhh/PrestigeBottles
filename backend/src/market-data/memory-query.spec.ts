@@ -129,6 +129,28 @@ describe('MemoryMarketQueries (parité avec les vues Supabase)', () => {
     expect(await queries.listWines({ page: 2, pageSize: 1 })).toMatchObject({ total: 2, page: 2, pageSize: 1, totalPages: 2 });
   });
 
+  it('recherche classée par pertinence et enchères filtrées par pays, avec compteurs (#260)', async () => {
+    const { store, queries } = await populated();
+    // Latour, plus cher, passe devant Margaux au tri par cote ; pas à la recherche « chateau margaux ».
+    const ingestion = new MarketIngestionService(store, new FrankfurterClient({ fetch: async () => new Response('{}', { status: 500 }), sleep: async () => {} }));
+    const latour = [1500, 1450, 1550].map((price, i) =>
+      obs({ wineName: 'Château Latour', vintage: '2010', price, externalRef: `latour-${i}`, venue: "Christie's", observedAt: daysAgo(15 + i * 30) }),
+    );
+    await ingestion.ingest({ itemsFetched: 3, observations: latour }, { sourceId: 'christies', runId: null });
+    await new MarketSummaryService(store).recompute(store.wines.flatMap((w) => w.vintages.map((v) => v.id)));
+
+    expect((await queries.listWines()).items[0].wineName).toBe('Château Latour');
+    const found = await queries.listWines({ search: 'chateau margaux' });
+    expect(found.items[0].wineName).toBe('Château Margaux');
+    expect(found.items.map((w) => w.wineName)).toContain('Château Latour');
+    expect((await queries.listWines({ search: 'chateau margaux', sortBy: 'estimateMid' })).items[0].wineName).toBe('Château Latour');
+
+    const all = await queries.auctions();
+    expect(all.regionCounts).toEqual({ Bordeaux: 7 });
+    expect((await queries.auctions({ country: 'FR' })).total).toBe(7);
+    expect(await queries.auctions({ country: 'ES' })).toMatchObject({ items: [], total: 0, regionCounts: { Bordeaux: 7 } });
+  });
+
   it('détail : ventes conclues et prix marchands séparés ; enchères ; journal', async () => {
     const { queries } = await populated();
     const krug = (await queries.listWines({ region: 'Champagne' })).items[0];
