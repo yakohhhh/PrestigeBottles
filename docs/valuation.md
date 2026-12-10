@@ -71,7 +71,8 @@ reports/                       # rapports + contre-signature expert (#78)
   les centimes, la cave arrondit à l'euro.
 - **Comptes** : `stats.comparablesCount` et `wine_market_summary.comparables_count`
   comptent des **ventes distinctes** ; `stats.lotsCount` les lots ;
-  `liquidity_score` et la tendance 12 mois comptent aussi des ventes.
+  `liquidity_score` et la tendance 12 mois comptent aussi des ventes
+  (voir « Liquidité et tendance » ci-dessous).
 - **Traçabilité** : chaque estimation expose `comparablesUsed` (source, maison,
   vente distincte, pays, devise, prix, date, pondération, référence),
   `sources`, `asOf`, `explanation` et `marketConfidence`.
@@ -84,14 +85,57 @@ reports/                       # rapports + contre-signature expert (#78)
   déclarée par le propriétaire (prix d'achat ou estimation, 0 = non
   renseignée). La cote de marché n'est jamais recopiée dedans ; le scan ne
   l'alimente qu'avec la saisie facultative « Prix d'achat / valeur déclarée ».
-  `confiance`/`liquidite` à 0 signifient « inconnu » et sont exclus des moyennes.
+  `confiance` à 0 signifie « inconnu » et n'entre pas dans le score de
+  confiance. Les champs saisis `liquidite` et `tendance12m` restent dans
+  l'API et la base pour compatibilité, mais ne sont plus affichés ni
+  utilisés (#258).
 - **Agrégats** (`/api/analytics/portfolio`) : la valeur de marché ne somme que
   les bouteilles cotées ; `coverage` compte les bouteilles avec/sans cote ; la
   plus-value latente ne porte que sur les positions cotées ET à valeur
-  déclarée ; volatilité/liquidité valent null sans donnée. L'alerte « pic de
+  déclarée ; volatilité/liquidité valent null sans donnée. `positions` liste
+  chaque référence avec sa liquidité, sa tendance et sa confiance calculées :
+  la Cave, le tableau de bord, la page Liquidité et le rapport les lisent. L'alerte « pic de
   valeur » exige une cote ; les alertes d'apogée sont des fenêtres
   indicatives (région × millésime) et le disent. L'historique (#72) n'archive
   que des cotes issues de ventes comparables.
+
+## Liquidité et tendance (#258)
+
+Une seule définition, calculée sur les ventes conclues retenues par la cote
+(`computeCote`, 36 mois, ventes distinctes, eBay et prix hors taxes exclus) :
+`market/liquidity.ts`. La valorisation de la cave (`MarketValuation.liquidity`,
+`.trend12m`) et la synthèse publique (`wine_market_summary.liquidity_score`,
+`trend_12m_pct`) l'appellent toutes les deux. La fiche bouteille, la page
+Liquidité, le tableau de bord, la Cave, le rapport, les alertes, les
+recommandations et la page Marché montrent donc le même chiffre. Aucune
+valeur saisie par le propriétaire n'y entre.
+
+- **Liquidité** (0-100), en trois composantes :
+  - volume, ≤ 50 : 50 × min(1, ventes distinctes / 12) ;
+  - maisons, ≤ 20 : 20 × min(1, maisons distinctes / 4) ;
+  - fréquence, ≤ 30, selon le délai moyen entre deux ventes : ≤ 30 j → 30,
+    ≤ 90 → 22, ≤ 180 → 15, ≤ 365 → 8, au-delà 0.
+
+  Le délai moyen vaut (date du calcul − plus ancienne vente) / nombre de
+  ventes. Il compte donc le temps écoulé depuis la dernière vente : un vin
+  vendu deux fois il y a deux ans n'est pas liquide. Niveaux, partagés dans
+  `shared/liquidity-levels.ts` : haute ≥ 75, moyenne ≥ 50, basse en dessous.
+  Sans aucune vente sur 36 mois, le score vaut `null` (« — », exclu des
+  moyennes, jamais compté « basse »). Chaque calcul porte son explication :
+  « 7 ventes distinctes sur 36 mois, 3 maisons de ventes, une vente tous les
+  120 jours en moyenne (dernière le 12/05/2026) ».
+- **Tendance 12 mois** : médiane des ventes distinctes (médiane de leurs
+  lots, équivalent 75 cl) des 12 derniers mois comparée à celle des 12 mois
+  précédents. Il faut au moins 2 ventes distinctes dans chaque période, sinon
+  `pct: null` et l'écran affiche « — ». L'alerte « tendance baissière »
+  (≤ −2 %), la volatilité du portefeuille et les recommandations lisent cette
+  même valeur.
+- **Rapprochement à confirmer** (#254) : les ventes du vin proposé ne sont pas
+  attribuées à la bouteille ; liquidité et tendance restent inconnues jusqu'à
+  la confirmation.
+- **Moyennes de la cave** (`/api/analytics/portfolio`) : liquidité moyenne
+  pondérée par les quantités, sur les seules bouteilles dont le vin a des
+  ventes ; `referencesWithoutLiquidity` compte les autres.
 
 ## Score de confiance (#70)
 
@@ -176,8 +220,9 @@ marché, millésime faible survendu (pattern de faux connu). Verdict `suspect`
 
 ## Recommandations (#81)
 
-`recommend()` : fenêtres de dégustation par région, tendance 12 mois,
-liquidité, écart marché/valeur en cave. Chaque action (`boire`/`garder`/
+`recommend()` : fenêtres de dégustation par région, tendance 12 mois et
+liquidité calculées sur les ventes (#258, inconnues = aucune règle
+déclenchée), écart marché/valeur en cave. Chaque action (`boire`/`garder`/
 `vendre`) est justifiée. Vue cave : `GET /api/insights/recommendations`
 (+ page `/dashboard/recommandations`).
 

@@ -47,6 +47,7 @@ const scanned: Bottle = {
 
 const uncoveredAnalytics: PortfolioAnalytics = {
   asOf: "2026-10-19T08:00:00.000Z",
+  positions: [],
   coverage: {
     bottlesWithMarketValue: 0,
     bottlesWithoutMarketValue: 1,
@@ -112,8 +113,8 @@ describe("tableau de bord — bouteille sans cote de marché", () => {
     expect(screen.queryByText(/plus-value latente/)).toBeNull();
     expect(screen.queryByText(/45\s?€/)).toBeNull();
     expect(screen.queryByText(/\+80/)).toBeNull();
-    // Liquidité inconnue : « — » et explication, pas un score par défaut.
-    expect(screen.getByText("Non renseignée (aucune donnée de liquidité)")).toBeInTheDocument();
+    // Liquidité inconnue (aucune vente) : « — » et explication, pas un score par défaut ni une saisie (#258).
+    expect(screen.getByText("Inconnue : aucune vente connue sur 36 mois")).toBeInTheDocument();
     // Confiance basée données, faible et explicite.
     expect(screen.getByText("15/100")).toBeInTheDocument();
     expect(screen.getByText("Aucune vente comparable : confiance faible")).toBeInTheDocument();

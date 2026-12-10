@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MarketSummaryService } from './market-summary.service';
 import type { SummaryObservation, SummaryRow } from './store';
-import { computeSummary, liquidityScore, realizedPriceEur, trend12mPct } from './summary';
+import { computeSummary, realizedPriceEur } from './summary';
 import { MemoryMarketStore } from './testing/memory-store';
 
 const NOW = new Date('2026-10-18T00:00:00Z');
@@ -87,21 +87,26 @@ describe('synthèse de marché par millésime', () => {
     expect(realizedPriceEur(o('enchere_frais_inclus', 1000, 10, { buyerPremiumPct: 25 }))).toBe(1000);
   });
 
-  it('tendance 12 mois : médianes des deux périodes, null sans données suffisantes', () => {
-    const now = NOW.getTime();
+  it('tendance 12 mois : médianes des deux périodes, null sans données suffisantes (calcul unique, #258)', () => {
     const recent = [o('enchere_frais_inclus', 1100, 30), o('enchere_frais_inclus', 1100, 100)];
     const prior = [o('enchere_frais_inclus', 1000, 400), o('enchere_frais_inclus', 1000, 500)];
-    expect(trend12mPct([...recent, ...prior], now)).toBe(10);
-    expect(trend12mPct([...recent, prior[0]], now)).toBeNull();
+    expect(computeSummary(VINTAGE, [...recent, ...prior], NOW).summary.trend_12m_pct).toBe(10);
+    expect(computeSummary(VINTAGE, [...recent, prior[0]], NOW).summary.trend_12m_pct).toBeNull();
   });
 
-  it('liquidité : 0 sans vente, croissante avec le volume et la régularité', () => {
-    const now = NOW.getTime();
-    expect(liquidityScore([], now)).toBe(0);
-    const sparse = liquidityScore([o('enchere_frais_inclus', 900, 10)], now);
-    const regular = liquidityScore(Array.from({ length: 24 }, (_, i) => o('enchere_frais_inclus', 900, i * 15)), now);
+  it('liquidité : inconnue sans vente sur 36 mois, croissante avec le volume, les maisons et la fréquence (#258)', () => {
+    expect(computeSummary(VINTAGE, [o('prix_marchand', 900, 5, { sourceId: 'wine-searcher', stat: 'avg' })], NOW).summary.liquidity_score).toBeNull();
+    // Une vente vieille de plus de 36 mois ne rend pas un vin liquide.
+    expect(computeSummary(VINTAGE, [o('enchere_frais_inclus', 900, 1200)], NOW).summary.liquidity_score).toBeNull();
+    const sparse = computeSummary(VINTAGE, [o('enchere_frais_inclus', 900, 10)], NOW).summary.liquidity_score!;
+    const houses = ['Christie\'s', 'Sotheby\'s', 'Bonhams', 'Artcurial'];
+    const regular = computeSummary(
+      VINTAGE,
+      Array.from({ length: 24 }, (_, i) => o('enchere_frais_inclus', 900, 5 + i * 15, { venue: houses[i % 4] })),
+      NOW,
+    ).summary.liquidity_score;
     expect(sparse).toBeGreaterThan(0);
-    expect(sparse).toBeLessThan(30);
+    expect(sparse).toBeLessThan(50);
     expect(regular).toBe(100);
   });
 

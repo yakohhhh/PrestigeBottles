@@ -35,12 +35,19 @@ describe('recommend (#81)', () => {
     }
   });
 
-  it('recommande de vendre quand la tendance baisse et que le marché est liquide', () => {
-    const reco = recommend(makeBottle({ tendance12m: -3, liquidite: 82 }));
+  it('recommande de vendre quand la tendance des ventes baisse et que le marché est liquide (#258)', () => {
+    const reco = recommend(makeBottle(), { trend12mPct: -3, liquidityScore: 82 });
     expect(reco.action).toBe('vendre');
     expect(reco.horizon).toBe('ce-trimestre');
     expect(reco.marketplacePath).toBe('/dashboard/marketplace');
     expect(reco.reasons.join(' ')).toContain('baisse');
+  });
+
+  it('ignore la tendance et la liquidité saisies sur la bouteille (#258)', () => {
+    // Saisies « baisse + très liquide » : sans ventes calculées, aucune règle de vente ne se déclenche.
+    const reco = recommend(makeBottle({ tendance12m: -3, liquidite: 82 }));
+    expect(reco.action).not.toBe('vendre');
+    expect(reco.reasons.join(' ')).not.toContain('82/100');
   });
 
   it('recommande de vendre en cas de forte plus-value et de momentum faible', () => {
@@ -56,8 +63,15 @@ describe('recommend (#81)', () => {
   });
 
   it('recommande de vendre une bouteille dépassée mais encore liquide', () => {
-    const reco = recommend(makeBottle({ region: 'Provence', millesime: '2015', liquidite: 85 }));
+    const reco = recommend(makeBottle({ region: 'Provence', millesime: '2015' }), { liquidityScore: 85 });
     expect(reco.action).toBe('vendre');
+    expect(reco.reasons.join(' ')).toContain('85/100');
+  });
+
+  it('liquidité inconnue d\'une bouteille dépassée : boire, en le disant', () => {
+    const reco = recommend(makeBottle({ region: 'Provence', millesime: '2015', liquidite: 85 }), { liquidityScore: null });
+    expect(reco.action).toBe('boire');
+    expect(reco.reasons.join(' ')).toContain('Liquidité inconnue');
   });
 
   it('recommande la garde longue pour un millésime jeune', () => {
@@ -68,7 +82,7 @@ describe('recommend (#81)', () => {
   });
 
   it('recommande de garder une bouteille dans sa fenêtre avec tendance positive', () => {
-    const reco = recommend(makeBottle({ millesime: '2015', tendance12m: 6 }));
+    const reco = recommend(makeBottle({ millesime: '2015' }), { trend12mPct: 6 });
     expect(reco.action).toBe('garder');
     expect(reco.reasons.join(' ')).toContain('fenêtre de dégustation');
   });

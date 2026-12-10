@@ -1,16 +1,14 @@
 import {
   COTE_LOOKBACK_DAYS,
   computeCote,
-  countDistinctSales,
   latestPerSheet,
-  licenceExclusion,
   licenceNote,
-  median,
   netPriceEur75cl,
   priceTaxBasisOf,
-  saleKeyOf,
+  type CoteComparable,
   type CoteLot,
 } from '../market/cote';
+import { computeLiquidity, computeTrend12m, type LiquiditySale } from '../market/liquidity';
 import { MIN_BOTTLE_PRICE_EUR } from '../shared/eligibility';
 import { REALIZED_KINDS } from './contract';
 import { sha256Hex } from './dedup';
@@ -38,10 +36,8 @@ export function retailWindowDays(sourceId: string): number {
 }
 export const LISTING_WINDOW_DAYS = 14;
 export const EXCHANGE_WINDOW_DAYS = 30;
-/** Ventes distinctes minimales dans chaque période de 12 mois pour publier une tendance. */
-export const MIN_TREND_SALES = 2;
-/** Volume de ventes distinctes sur 12 mois qui donne la composante « volume » maximale. */
-export const LIQUIDITY_VOLUME_CAP = 24;
+/** Ventes distinctes minimales par période pour une tendance : définie avec la liquidité (#258). */
+export { MIN_TREND_SALES } from '../market/liquidity';
 
 const DAY = 86_400_000;
 const REALIZED = new Set<string>(REALIZED_KINDS);
@@ -92,44 +88,9 @@ export function coteLotOf(observation: SummaryObservation): CoteLot {
   };
 }
 
-/** Médiane de chaque vente distincte (ses lots ne comptent qu'une fois). */
-function saleMedians(observations: SummaryObservation[]): number[] {
-  const bySale = new Map<string, number[]>();
-  for (const observation of observations) {
-    const key = saleKeyOf(coteLotOf(observation));
-    bySale.set(key, [...(bySale.get(key) ?? []), netEur75cl(observation)]);
-  }
-  return [...bySale.values()].map((prices) => median(prices)!);
-}
-
-/**
- * Tendance 12 mois : médiane des ventes distinctes (médiane de leurs lots,
- * équivalent 75 cl) des 12 derniers mois vs les 12 mois précédents, en %.
- * Null sans au moins `MIN_TREND_SALES` ventes distinctes dans chaque période.
- */
-export function trend12mPct(realized: SummaryObservation[], now: number): number | null {
-  const recent = saleMedians(realized.filter((o) => ageDays(o.observedAt, now) <= 365));
-  const prior = saleMedians(realized.filter((o) => ageDays(o.observedAt, now) > 365 && ageDays(o.observedAt, now) <= 730));
-  if (recent.length < MIN_TREND_SALES || prior.length < MIN_TREND_SALES) return null;
-  const recentMedian = median(recent)!;
-  const priorMedian = median(prior)!;
-  if (priorMedian <= 0) return null;
-  return round2((recentMedian / priorMedian - 1) * 100);
-}
-
-/**
- * Score de liquidité 0-100 sur les 12 derniers mois :
- * `60 × min(1, ln(1 + n) / ln(1 + 24)) + 40 × (mois distincts avec au moins une vente / 12)`
- * où n = nombre de ventes distinctes (#194 : trois lots d'une même vacation
- * sont une vente). 0 sans vente ; 100 = au moins 24 ventes réparties sur les 12 mois.
- */
-export function liquidityScore(realized: SummaryObservation[], now: number): number {
-  const lastYear = realized.filter((o) => ageDays(o.observedAt, now) <= 365);
-  if (lastYear.length === 0) return 0;
-  const sales = countDistinctSales(lastYear.map(coteLotOf));
-  const volume = Math.min(1, Math.log(1 + sales) / Math.log(1 + LIQUIDITY_VOLUME_CAP));
-  const months = new Set(lastYear.map((o) => o.observedAt.slice(0, 7))).size;
-  return Math.round(60 * volume + 40 * Math.min(1, months / 12));
+/** Ventes retenues par la cote → entrée du calcul unique de liquidité et de tendance (#258). */
+function liquiditySales(comparables: readonly CoteComparable[]): LiquiditySale[] {
+  return comparables.map((c) => ({ saleKey: c.saleKey, house: c.house, day: c.day, priceEur75cl: c.priceEur75cl }));
 }
 
 /**
@@ -160,9 +121,7 @@ export function computeSummary(wineVintageId: string, observations: SummaryObser
   const computedAt = nowDate.toISOString();
   const valid = observations.filter((o) => o.wineVintageId === wineVintageId && ageDays(o.observedAt, now) >= -1);
   const realizedAll = valid.filter((o) => REALIZED.has(o.kind)).sort((a, b) => b.observedAt.localeCompare(a.observedAt));
-  // Prix exclus de toute modélisation par leur licence (eBay, #69) : ni cote, ni tendance, ni liquidité.
-  const modelled = realizedAll.filter((o) => !licenceExclusion(o));
-  const realized = modelled.filter((o) => ageDays(o.observedAt, now) <= REALIZED_LOOKBACK_DAYS);
+  // Prix exclus de toute modélisation par leur licence (eBay, #69) : écartés par la cote, donc ni tendance ni liquidité.
   const byId = new Map(realizedAll.map((o) => [o.id, o]));
 
   // Fenêtre de 36 mois et dates futures : appliquées par le calcul unique (au jour près).
@@ -233,9 +192,10 @@ export function computeSummary(wineVintageId: string, observations: SummaryObser
     listings_min_eur: listings.length ? Math.min(...listings.map((o) => o.priceEur75cl)) : null,
     exchange_bid_eur: bid ? bid.priceEur75cl : null,
     exchange_offer_eur: offer ? offer.priceEur75cl : null,
-    trend_12m_pct: trend12mPct(realized, now),
-    // Sans aucune vente conclue connue (hors eBay), la liquidité est inconnue (null), pas nulle.
-    liquidity_score: modelled.length ? liquidityScore(realized, now) : null,
+    // Même calcul que la fiche bouteille (#258), sur les ventes retenues par la cote :
+    // sans vente sur 36 mois, la liquidité est inconnue (null), pas nulle.
+    trend_12m_pct: computeTrend12m(liquiditySales(cote.comparables), nowDate).pct,
+    liquidity_score: computeLiquidity(liquiditySales(cote.comparables), nowDate).score,
     method_version: SUMMARY_METHOD_VERSION,
     computed_at: computedAt,
   };

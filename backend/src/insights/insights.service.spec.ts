@@ -39,6 +39,11 @@ describe('InsightsService (#69/#70/#73/#81)', () => {
     expect(insight.confidence.score).toBeGreaterThan(0);
     expect(insight.authenticity.verdict).toBe('ok');
     expect(insight.recommendation.reasons.length).toBeGreaterThan(0);
+    // Liquidité et tendance des ventes (#258), la saisie de la cave de test (liquidite, tendance12m) n'y entre pas.
+    expect(insight.valuation.liquidity.salesCount).toBe(insight.valuation.stats.comparablesCount);
+    expect(insight.valuation.liquidity.score).not.toBe(petrus.liquidite);
+    expect(insight.valuation.liquidity.explanation).toContain('sur 36 mois');
+    expect(insight.valuation.trend12m.pct).toBeNull();
   });
 
   it('suspend la valorisation d\'une bouteille incohérente (#73)', async () => {
@@ -298,6 +303,9 @@ describe('InsightsService : un seul appariement pour la cote et le marché (#220
 
     // À confirmer : ni cote, ni historique, ni valeur de marché, ni rapport au-delà du seuil.
     expect(pending.valuation).toMatchObject({ status: 'rapprochement-a-confirmer', estimatedMid: null });
+    // Ni liquidité ni tendance du vin proposé tant qu'il n'est pas confirmé (#258).
+    expect(pending.valuation.liquidity.score).toBeNull();
+    expect(pending.valuation.trend12m.pct).toBeNull();
     expect(await insights.getValuationHistory(pending.bottle.id, TEST_OWNER_ID)).toEqual([]);
     let portfolio = await analytics.getPortfolioAnalytics(TEST_OWNER_ID);
     expect(portfolio.roi.marketValueEur).toBeNull();
@@ -316,6 +324,9 @@ describe('InsightsService : un seul appariement pour la cote et le marché (#220
     const confirmed = await insights.decideMarketMatch(pending.bottle.id, TEST_OWNER_ID, match.wineVintageId, 'confirmer');
     expect(confirmed.marketMatch?.status).toBe('confirme');
     expect(confirmed.valuation).toMatchObject({ status: 'valide', estimatedMid: detail.wine.estimateMid });
+    // Confirmé : la liquidité de la fiche est celle de la page Marché (même calcul, mêmes ventes).
+    expect(confirmed.valuation.liquidity.score).toBe(detail.wine.liquidityScore);
+    expect((await analytics.getPortfolioAnalytics(TEST_OWNER_ID)).positions[0].liquidity.score).toBe(detail.wine.liquidityScore);
     expect(await bottles.getBottleById(pending.bottle.id, TEST_OWNER_ID)).toMatchObject({ scanDecision: 'confirmer', scanWineId: match.wineId });
     const reloaded = await insights.getBottleInsight(pending.bottle.id, TEST_OWNER_ID);
     expect(reloaded.marketMatch?.status).toBe('confirme');

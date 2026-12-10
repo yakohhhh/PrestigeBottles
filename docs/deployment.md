@@ -129,6 +129,19 @@ stockage est vide ; ce mode reste réservé aux démonstrations (données perdue
 Recommandation à valider par l'équipe : décision écrite ici (option retenue,
 date, responsable) avant l'ouverture du pilote.
 
+## Migration du 2026-12-10 (#258)
+
+Sans ordre imposé avec le code (`supabase db push`), idempotente :
+
+| Migration | Effet | Si le code arrive avant |
+| --- | --- | --- |
+| `20261210000100_liquidite_calculee.sql` | description de `wine_market_summary.liquidity_score` (liquidité sur 36 mois) | aucun effet visible : seule la description SQL reste l'ancienne |
+
+Liquidité et tendance de la synthèse se recalculent à la synchronisation suivante
+(`/api/cron/market-sync` ou « Synchroniser » dans l'admin) ; d'ici là, la page
+Marché garde les anciens scores sur 12 mois, la cave et la fiche affichent déjà
+les nouveaux.
+
 ## Migration du 2026-12-07 (#260)
 
 À appliquer avant le code (`supabase db push`) ; idempotente :

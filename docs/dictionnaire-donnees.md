@@ -207,7 +207,7 @@ Synthèse de marché par millésime (cote, contexte marchand, liquidité), recal
 | `exchange_bid_eur` | `numeric(12, 2)` | Dernière meilleure demande d'achat en bourse (30 jours), € pour 75 cl. |
 | `exchange_offer_eur` | `numeric(12, 2)` | Dernière meilleure offre de vente en bourse (30 jours), € pour 75 cl. |
 | `trend_12m_pct` | `numeric(8, 2)` | Tendance : médiane des 12 derniers mois vs les 12 précédents, en % ; null sans 2 ventes par période. |
-| `liquidity_score` | `smallint` | Liquidité 0-100 : volume et régularité des ventes des 12 derniers mois ; null sans vente connue. |
+| `liquidity_score` | `smallint` | Liquidité 0-100 sur les ventes conclues des 36 derniers mois : ventes distinctes (50), maisons (20), délai moyen entre deux ventes (30) ; null sans vente connue. |
 | `is_eligible` | `boolean` | Visible sur le site : valeur de référence (cote, sinon prix marchand moyen, annonce minimale ou dernière vente) d'au moins 50 € (colonne calculée). |
 | `method_version` | `text` | Version de la méthode de calcul. |
 | `computed_at` | `timestamptz` | Date du calcul. |

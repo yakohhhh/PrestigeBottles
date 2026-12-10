@@ -1,0 +1,196 @@
+/**
+ * Liquidité et tendance d'un vin × millésime (#258) : une seule définition,
+ * calculée sur les ventes conclues retenues par la cote (`computeCote`, 36
+ * mois, ventes distinctes, licences et prix hors taxes exclus). Elle sert à
+ * la fiche bouteille, au tableau de bord, à la page Liquidité, aux alertes,
+ * aux recommandations, au rapport et à la page Marché. Aucune valeur saisie
+ * par le propriétaire n'y entre : sans vente, la donnée est inconnue (null).
+ */
+import { liquidityLevel, type LiquidityLevel } from '../shared/liquidity-levels';
+import { COTE_LOOKBACK_DAYS, median } from './cote';
+
+export { LIQUIDITY_HIGH, LIQUIDITY_MEDIUM, liquidityLevel, type LiquidityLevel } from '../shared/liquidity-levels';
+
+/** Vente retenue par la cote, réduite à ce qu'il faut pour la liquidité et la tendance. */
+export interface LiquiditySale {
+  /** Vente distincte (`saleKeyOf`) : ses lots ne comptent qu'une fois. */
+  saleKey: string;
+  /** Maison de ventes ou plateforme (`houseOf`). */
+  house: string;
+  /** Jour de la vente (AAAA-MM-JJ). */
+  day: string;
+  /** Prix net comparable du lot, équivalent 75 cl. */
+  priceEur75cl: number;
+}
+
+/** Ventes distinctes sur 36 mois qui donnent la composante « volume » maximale (une par trimestre). */
+export const LIQUIDITY_VOLUME_SALES = 12;
+/** Maisons distinctes qui donnent la composante « maisons » maximale. */
+export const LIQUIDITY_HOUSES = 4;
+/** Ventes distinctes minimales dans chaque période de 12 mois pour publier une tendance. */
+export const MIN_TREND_SALES = 2;
+
+export interface MarketLiquidity {
+  /** Score 0-100 ; null sans aucune vente conclue sur 36 mois (inconnue, jamais 0). */
+  score: number | null;
+  level: LiquidityLevel | null;
+  /** Ventes distinctes conclues sur 36 mois. */
+  salesCount: number;
+  /** Maisons de ventes ou plateformes distinctes. */
+  housesCount: number;
+  /** Délai moyen entre deux ventes : jours écoulés depuis la plus ancienne ÷ nombre de ventes. */
+  averageIntervalDays: number | null;
+  lastSaleDay: string | null;
+  /** Fenêtre d'observation, en jours (36 mois). */
+  lookbackDays: number;
+  /** Phrase qui explique le score. */
+  explanation: string;
+}
+
+export interface MarketTrend {
+  /** Variation de la médiane des ventes, 12 derniers mois vs 12 précédents (%) ; null si trop peu de ventes. */
+  pct: number | null;
+  recentSales: number;
+  priorSales: number;
+  explanation: string;
+}
+
+const DAY = 86_400_000;
+
+function dayTime(day: string): number {
+  return Date.parse(`${day.slice(0, 10)}T00:00:00Z`);
+}
+
+function asOfDayTime(asOf: Date | string): number {
+  const iso = typeof asOf === 'string' ? asOf : asOf.toISOString();
+  return dayTime(iso);
+}
+
+function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
+  return `${count} ${count > 1 ? pluralForm : singular}`;
+}
+
+function formatDay(day: string): string {
+  const [year, month, date] = day.slice(0, 10).split('-');
+  return `${date}/${month}/${year}`;
+}
+
+/** Composante « fréquence » (sur 30) selon le délai moyen entre deux ventes. */
+function frequencyPoints(averageIntervalDays: number): number {
+  if (averageIntervalDays <= 30) return 30;
+  if (averageIntervalDays <= 90) return 22;
+  if (averageIntervalDays <= 180) return 15;
+  if (averageIntervalDays <= 365) return 8;
+  return 0;
+}
+
+/** Liquidité inconnue : aucune vente attribuable (rapprochement à confirmer, aucune source). */
+export const UNKNOWN_LIQUIDITY: MarketLiquidity = {
+  score: null,
+  level: null,
+  salesCount: 0,
+  housesCount: 0,
+  averageIntervalDays: null,
+  lastSaleDay: null,
+  lookbackDays: COTE_LOOKBACK_DAYS,
+  explanation: 'Aucune vente conclue connue sur 36 mois : liquidité inconnue.',
+};
+
+/** Tendance inconnue : aucune vente attribuable. */
+export const UNKNOWN_TREND: MarketTrend = {
+  pct: null,
+  recentSales: 0,
+  priorSales: 0,
+  explanation: `Tendance non calculée : aucune vente conclue sur 24 mois (minimum ${MIN_TREND_SALES} dans chaque période de 12 mois).`,
+};
+
+/**
+ * Score de liquidité 0-100 sur 36 mois, en trois composantes lisibles :
+ * - volume (≤ 50) : 50 × min(1, ventes distinctes / 12) ;
+ * - maisons (≤ 20) : 20 × min(1, maisons distinctes / 4) ;
+ * - fréquence (≤ 30) : délai moyen ≤ 30 j → 30, ≤ 90 → 22, ≤ 180 → 15, ≤ 365 → 8, au-delà 0.
+ * Le délai moyen se mesure jusqu'à la date du calcul : un vin vendu il y a
+ * deux ans et plus depuis n'est pas « liquide ». Sans vente : score null.
+ */
+export function computeLiquidity(sales: readonly LiquiditySale[], asOf: Date | string): MarketLiquidity {
+  const now = asOfDayTime(asOf);
+  const inWindow = sales.filter((sale) => {
+    const time = dayTime(sale.day);
+    return Number.isFinite(time) && time <= now && (now - time) / DAY <= COTE_LOOKBACK_DAYS;
+  });
+  const days = new Map<string, string>();
+  for (const sale of inWindow) {
+    const known = days.get(sale.saleKey);
+    if (!known || sale.day < known) days.set(sale.saleKey, sale.day.slice(0, 10));
+  }
+  const salesCount = days.size;
+  if (salesCount === 0) return UNKNOWN_LIQUIDITY;
+  const housesCount = new Set(inWindow.map((sale) => sale.house)).size;
+  const sorted = [...days.values()].sort();
+  const oldest = sorted[0];
+  const lastSaleDay = sorted[sorted.length - 1];
+  const averageIntervalDays = Math.max(1, Math.round((now - dayTime(oldest)) / DAY / salesCount));
+  const volume = 50 * Math.min(1, salesCount / LIQUIDITY_VOLUME_SALES);
+  const houses = 20 * Math.min(1, housesCount / LIQUIDITY_HOUSES);
+  const score = Math.round(volume + houses + frequencyPoints(averageIntervalDays));
+  return {
+    score,
+    level: liquidityLevel(score),
+    salesCount,
+    housesCount,
+    averageIntervalDays,
+    lastSaleDay,
+    lookbackDays: COTE_LOOKBACK_DAYS,
+    explanation:
+      `${plural(salesCount, 'vente distincte', 'ventes distinctes')} sur 36 mois, ` +
+      `${plural(housesCount, 'maison', 'maisons')} de ventes, ` +
+      `une vente tous les ${averageIntervalDays} jours en moyenne (dernière le ${formatDay(lastSaleDay)}).`,
+  };
+}
+
+/**
+ * Tendance 12 mois : médiane des ventes distinctes (médiane de leurs lots,
+ * équivalent 75 cl) des 12 derniers mois vs les 12 mois précédents, en %.
+ * Null sans au moins `MIN_TREND_SALES` ventes distinctes dans chaque période :
+ * l'écran affiche alors « — », jamais une tendance saisie.
+ */
+export function computeTrend12m(sales: readonly LiquiditySale[], asOf: Date | string): MarketTrend {
+  const now = asOfDayTime(asOf);
+  const bySale = new Map<string, { day: string; prices: number[] }>();
+  for (const sale of sales) {
+    const time = dayTime(sale.day);
+    if (!Number.isFinite(time) || time > now || !(sale.priceEur75cl > 0)) continue;
+    const entry = bySale.get(sale.saleKey) ?? { day: sale.day.slice(0, 10), prices: [] };
+    if (sale.day < entry.day) entry.day = sale.day.slice(0, 10);
+    entry.prices.push(sale.priceEur75cl);
+    bySale.set(sale.saleKey, entry);
+  }
+  const recent: number[] = [];
+  const prior: number[] = [];
+  for (const { day, prices } of bySale.values()) {
+    const age = (now - dayTime(day)) / DAY;
+    if (age <= 365) recent.push(median(prices)!);
+    else if (age <= 730) prior.push(median(prices)!);
+  }
+  const counts = `${plural(recent.length, 'vente distincte', 'ventes distinctes')} sur les 12 derniers mois, ${prior.length} sur les 12 précédents`;
+  if (recent.length < MIN_TREND_SALES || prior.length < MIN_TREND_SALES) {
+    return {
+      pct: null,
+      recentSales: recent.length,
+      priorSales: prior.length,
+      explanation: `Tendance non calculée : ${counts} (minimum ${MIN_TREND_SALES} dans chaque période).`,
+    };
+  }
+  const recentMedian = median(recent)!;
+  const priorMedian = median(prior)!;
+  const pct = priorMedian > 0 ? Math.round((recentMedian / priorMedian - 1) * 10_000) / 100 : null;
+  return {
+    pct,
+    recentSales: recent.length,
+    priorSales: prior.length,
+    explanation:
+      pct === null
+        ? `Tendance non calculée : ${counts}.`
+        : `Médiane des ventes des 12 derniers mois vs les 12 précédents (${counts}).`,
+  };
+}

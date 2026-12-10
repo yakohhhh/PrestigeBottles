@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { seedTestCellar, TEST_OWNER_ID } from '../bottles/testing/cellar.fixture';
 import { BottlesService } from '../bottles/bottles.service';
 import { MarketValuationService } from '../market/market-valuation.service';
+import type { ComparableSale, MarketSource } from '../market/market-source.interface';
 import { LocalSnapshotSource } from '../market/sources/local-snapshot.source';
 import { AlertsService } from './alerts.service';
 
@@ -10,6 +11,17 @@ async function makeService(emptyCellar = false) {
   if (!emptyCellar) await seedTestCellar(bottles);
   const market = new MarketValuationService([new LocalSnapshotSource()]);
   return { alerts: new AlertsService(bottles, market), bottles };
+}
+
+/** Ventes d'un vin à N jours de la date du jour : 12 derniers mois à 900 €, 12 précédents à 1 000 € (−10 %). */
+function decliningSource(wine: string): MarketSource {
+  const day = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+  const sale = (days: number, price: number, venue: string): ComparableSale => ({
+    source: venue, sourceId: 'test', kind: 'enchere_frais_inclus', wine, millesime: '2018',
+    priceEur: price, priceEur75cl: price, saleDate: day(days), format: 'bouteille', venue,
+  });
+  const sales = [sale(30, 900, "Christie's"), sale(120, 900, "Sotheby's"), sale(400, 1000, 'Bonhams'), sale(500, 1000, 'Artcurial')];
+  return { name: 'test', findComparables: async ({ nom }) => (nom === wine ? sales : []) };
 }
 
 describe('AlertsService (#82)', () => {
@@ -59,18 +71,31 @@ describe('AlertsService (#82)', () => {
     expect(alert!.message).toContain('indicative');
   });
 
-  it('alerte sur une tendance baissière', async () => {
-    const { alerts, bottles } = await makeService(true);
+  it('alerte sur une tendance baissière des ventes, la même que la fiche (#258)', async () => {
+    const bottles = new BottlesService();
+    const alerts = new AlertsService(bottles, new MarketValuationService([decliningSource('Vin En Baisse')]));
     await bottles.createBottle({
       nom: 'Vin En Baisse', appellation: 'Chinon', region: 'Loire', millesime: '2018',
-      quantite: 2, valeurUnitaire: 30, confiance: 70, liquidite: 80, tendance12m: -4,
+      quantite: 2, valeurUnitaire: 30, confiance: 70, liquidite: 0, tendance12m: 0,
     }, TEST_OWNER_ID);
 
     const result = await alerts.getAlerts(TEST_OWNER_ID);
     const alert = result.items.find((a) => a.type === 'tendance-baissiere');
     expect(alert).toBeDefined();
-    expect(alert!.message).toContain('-4');
-    expect(alert!.suggestedAction).toContain('Vendre');
+    expect(alert!.message).toContain('-10');
+    // 4 ventes sur 36 mois : liquidité basse, donc pas de conseil de vente rapide.
+    expect(alert!.suggestedAction).toBe('Surveiller le marché');
+  });
+
+  it('ignore la tendance saisie : aucune alerte sans ventes qui la montrent (#258)', async () => {
+    const { alerts, bottles } = await makeService(true);
+    await bottles.createBottle({
+      nom: 'Vin Sans Ventes', appellation: 'Chinon', region: 'Loire', millesime: '2018',
+      quantite: 2, valeurUnitaire: 30, confiance: 70, liquidite: 80, tendance12m: -4,
+    }, TEST_OWNER_ID);
+
+    const result = await alerts.getAlerts(TEST_OWNER_ID);
+    expect(result.items.find((a) => a.type === 'tendance-baissiere')).toBeUndefined();
   });
 
   it('remonte les incohérences (#73) en priorité critique', async () => {
