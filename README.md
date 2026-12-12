@@ -43,7 +43,7 @@ racine, NestJS dans `backend/`). Si un autre processus occupe un de ces ports,
 le script l'indique (PID et dossier) et s'arrête sans le tuer.
 
 `npm run mobile` exige `npm --prefix mobile ci` : sans les dépendances mobiles,
-il s'arrête avec ce message au lieu de se relancer.
+il s'arrête en indiquant cette commande au lieu de se relancer.
 
 ### Application Mobile (React Native / Expo)
 
