@@ -1,32 +1,21 @@
 /**
  * Module unique des formats régionaux (#202, #203) : montants, nombres, dates,
- * pays et saisie des montants selon la langue. Seul fichier à nommer une locale
- * Intl (`git grep -E 'fr-FR|fr_FR'`, admin mis à part). Toute valeur absente
+ * pays et saisie des montants selon la langue. Les locales Intl et le fuseau
+ * viennent de `i18n/intl.ts`, sans catalogue de messages, pour les modules
+ * chargés sur toutes les pages (panier, catalogue). Toute valeur absente
  * s'affiche « — » : jamais de chiffre inventé pour combler un vide.
  */
 
 import { useMemo, type CSSProperties } from "react";
 import { useLocale, useMessages } from "next-intl";
 import { regionColor as referenceRegionColor, regionLabel as referenceRegionLabel } from "@/backend/src/shared/regions";
+import { euroFormatter, intlLocale, TIME_ZONE } from "@/i18n/intl";
 import type { Locale } from "@/i18n/locale";
 import fr from "@/messages/fr.json";
 
+export { intlLocale, openGraphLocale, TIME_ZONE } from "@/i18n/intl";
+
 export const PLACEHOLDER = "—";
-
-const INTL_LOCALES: Record<Locale, string> = { fr: "fr-FR", es: "es-ES" };
-
-/** Fuseau explicite, le même que `i18n/request.ts` : le serveur et le navigateur écrivent la même date (pas d'écart d'hydratation). */
-export const TIME_ZONE = "Europe/Madrid";
-
-/** Locale Intl d'une langue de l'interface : `fr` → « fr-FR ». */
-export function intlLocale(locale: Locale): string {
-  return INTL_LOCALES[locale];
-}
-
-/** Locale Open Graph d'une langue : `fr` → « fr_FR ». */
-export function openGraphLocale(locale: Locale): string {
-  return INTL_LOCALES[locale].replace("-", "_");
-}
 
 /** Plafond d'un montant saisi, le même que l'API. */
 export const MAX_AMOUNT = 10_000_000;
@@ -45,7 +34,7 @@ export type ParsedAmount = { ok: true; value: number; empty: boolean } | { ok: f
  * illisible est refusée explicitement, jamais corrigée en silence.
  */
 export function parseAmount(raw: string, locale: Locale): ParsedAmount {
-  const decimal = decimalSeparator(INTL_LOCALES[locale]);
+  const decimal = decimalSeparator(intlLocale(locale));
   const other = decimal === "," ? "." : ",";
   const text = raw.replace(/€/g, "").trim().replace(/\s+/g, " ");
   if (text === "") return { ok: true, value: 0, empty: true };
@@ -87,14 +76,9 @@ function isNumber(value: number | null | undefined): value is number {
 
 /** Formats et libellés d'une langue (#203) ; les libellés viennent des catalogues `messages/`. */
 export function createFormat(locale: Locale, labels: typeof fr.labels = fr.labels) {
-  const intl = INTL_LOCALES[locale];
-  const euroFormatter = new Intl.NumberFormat(intl, { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
-  const euroPreciseFormatter = new Intl.NumberFormat(intl, {
-    style: "currency",
-    currency: "EUR",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  const intl = intlLocale(locale);
+  const euroRounded = euroFormatter(locale);
+  const euroPrecise = euroFormatter(locale, { precise: true });
   const numberFormatter = new Intl.NumberFormat(intl, { maximumFractionDigits: 0 });
   const amountInputFormatter = new Intl.NumberFormat(intl, { maximumFractionDigits: 2, useGrouping: false });
   const countryNames = new Intl.DisplayNames([intl], { type: "region", fallback: "code" });
@@ -106,7 +90,7 @@ export function createFormat(locale: Locale, labels: typeof fr.labels = fr.label
 
   function formatEur(value: number | null | undefined, { precise = false } = {}): string {
     if (!isNumber(value)) return PLACEHOLDER;
-    return (precise ? euroPreciseFormatter : euroFormatter).format(value);
+    return (precise ? euroPrecise : euroRounded).format(value);
   }
 
   /** Axe de graphique : 48 750 → « 49 k€ ». */

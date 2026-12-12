@@ -11,7 +11,7 @@
 
 import { MIN_PRICE_EUR, type Product as ApiProduct, type Region } from "@/lib/api";
 import { REGIONS, regionLabel } from "@/backend/src/shared/regions";
-import { intlLocale } from "@/components/dashboard/format";
+import { intlLocale } from "@/i18n/intl";
 
 /** Catégories racines vendues sur le site (les spiritueux en sont exclus). */
 export const CATALOG_ROOT_CATEGORIES = ["vins", "champagnes"] as const;

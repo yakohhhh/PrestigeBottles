@@ -1,6 +1,6 @@
 import { getRequestConfig } from "next-intl/server";
 import { cookies, headers } from "next/headers";
-import { TIME_ZONE } from "@/components/dashboard/format";
+import { TIME_ZONE } from "./intl";
 import { LOCALE_COOKIE, resolveLocale } from "./locale";
 
 // Sans routage par URL : la langue vient du cookie ou de l'en-tête de la requête.
