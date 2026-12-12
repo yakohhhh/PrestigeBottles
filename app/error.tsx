@@ -2,7 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 /** Error boundary globale (#68) : erreurs de rendu des pages. */
 export default function ErrorPage({
@@ -13,6 +13,8 @@ export default function ErrorPage({
   reset: () => void;
 }) {
   const t = useTranslations("errorPage");
+  // `lang` posé par les sous-arbres traduits (#203) : la page remplace aussi la mise en page du tableau de bord.
+  const locale = useLocale();
   const em = (chunks: ReactNode) => <span className="italic">{chunks}</span>;
   useEffect(() => {
     // Trace serveur/console uniquement : rien de sensible n'est affiché.
@@ -20,7 +22,7 @@ export default function ErrorPage({
   }, [error]);
 
   return (
-    <main className="relative flex min-h-svh flex-col justify-between overflow-hidden bg-night px-6 py-8 text-paper sm:px-12 sm:py-10">
+    <main lang={locale} className="relative flex min-h-svh flex-col justify-between overflow-hidden bg-night px-6 py-8 text-paper sm:px-12 sm:py-10">
       <p className="font-display text-lg tracking-tight">
         {t.rich("brand", { em })}
       </p>

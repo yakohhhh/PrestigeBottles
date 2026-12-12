@@ -30,6 +30,8 @@ describe("Pages d'erreur globales (#68)", () => {
     // Aucune notification n'est envoyée : la page ne doit pas le prétendre (#266).
     expect(screen.queryByText(/notifi/i)).toBeNull();
     expect(screen.getByText(/si le problème persiste/i)).toBeInTheDocument();
+    // Textes traduits : la langue de l'interface est déclarée sur la page (#266).
+    expect(screen.getByRole("main")).toHaveAttribute("lang", "fr");
 
     fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
     expect(reset).toHaveBeenCalledOnce();
