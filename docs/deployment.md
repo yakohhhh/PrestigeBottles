@@ -179,12 +179,15 @@ et avant celles du 2026-11-24 ; idempotentes :
 
 | Migration | Effet | Si le code arrive avant |
 | --- | --- | --- |
-| `20261123000500_indications_geographiques.sql` | table `geographical_indications` (AOP/IGP eAmbrosia et terme national du MAPA) ; bases déjà semées : Priorat en « DOCa », mention de vieillissement (`metadata.agingMention`) et alias des vins espagnols | le référentiel des indications géographiques est absent ; les vins déjà semés gardent « DOQ » et n'ont pas de mention de vieillissement (voir [le référentiel Espagne](referentiel-espagne.md)) |
+| `20261123000500_indications_geographiques.sql` | table `geographical_indications` (AOP/IGP eAmbrosia et terme national du MAPA) ; bases déjà semées : Priorat en « DOCa », mention de vieillissement (`metadata.agingMention`) et alias des vins espagnols | le code ne lit pas la table (aucune erreur) ; les vins déjà semés gardent « DOQ » et n'ont pas de mention de vieillissement (voir [le référentiel Espagne](referentiel-espagne.md)) |
 | `20261123000600_type_vin_mute.sql` | valeur `vin_mute` de l'enum `wine_type` (jerez, porto, madère) et commentaires du dictionnaire | l'enregistrement d'un vin muté échoue (valeur d'enum inconnue) |
 | `20261123000700_region_rias_baixas.sql` | valeur `RiasBaixas` de l'enum `wine_region`, avant `EspagneAutre` | l'enregistrement d'un vin de Rías Baixas échoue (valeur d'enum inconnue) ; voir [la taxonomie des régions](taxonomie-regions.md) |
 
-Contrôles : `select count(*) from public.geographical_indications;` (non nul
-après le seed) ; `select enum_range(null::public.wine_type);` contient
+Puis appliquer le seed du référentiel, qui remplit la table (il échoue si la
+migration 000500 manque) : `psql "$DATABASE_URL" -f supabase/seed/referentiel.sql`.
+
+Contrôles : `select count(*) from public.geographical_indications;` (149 après
+le seed) ; `select enum_range(null::public.wine_type);` contient
 `vin_mute` ; `select enum_range(null::public.wine_region);` contient
 `RiasBaixas` avant `EspagneAutre`.
 
