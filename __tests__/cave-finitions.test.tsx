@@ -71,6 +71,15 @@ describe("page de la cave (#266)", () => {
     }
   });
 
+  it("trie de A à Z quand on revient à la colonne du nom", async () => {
+    await renderCave();
+    const firstName = () => within(screen.getAllByRole("row")[1]).getAllByRole("cell")[0]?.textContent ?? "";
+    fireEvent.click(screen.getByRole("button", { name: "Valeur déclarée" }));
+    expect(firstName()).toContain("château Margaux");
+    fireEvent.click(screen.getByRole("button", { name: "Vin" }));
+    expect(firstName()).toContain("Alión");
+  });
+
   it("met les « NV » en dernier au tri par millésime", async () => {
     const rows = await renderCave();
     void rows;
