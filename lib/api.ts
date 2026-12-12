@@ -62,6 +62,9 @@ export type {
   WineTypeCode,
 } from '@/backend/src/market-data/contract';
 export { LWIN_ATTRIBUTION, type SourceAttribution } from '@/backend/src/market-data/contract';
+// Liquidité et tendance calculées sur les ventes (#258) : types seulement, le calcul reste côté serveur.
+import type { MarketLiquidity, MarketTrend as SalesTrend } from '@/backend/src/market/liquidity';
+export type { MarketLiquidity, SalesTrend };
 
 const API_BASE = getApiBase();
 
@@ -131,7 +134,11 @@ export interface Bottle {
   valeurUnitaire: number;
   /** Score 0-100 saisi ; 0 = inconnu. */
   confiance: number;
-  /** Score 0-100 saisi ; 0 = inconnu. */
+  /**
+   * Liquidité et tendance saisies (anciennes saisies, 0 = inconnue) : conservées
+   * pour l'API mais plus affichées ni utilisées (#258). La liquidité et la
+   * tendance montrées viennent des ventes (`MarketLiquidity`, `SalesTrend`).
+   */
   liquidite: number;
   tendance12m: number;
   addedAt: string;
@@ -596,6 +603,10 @@ export interface BottleInsight {
     };
     /** Présent si données insuffisantes : pourquoi aucune cote n'est publiée. */
     insufficientReason?: string;
+    /** Liquidité calculée sur les ventes du vin (36 mois, #258) ; score null si inconnue. */
+    liquidity: MarketLiquidity;
+    /** Tendance 12 mois issue des ventes (#258) ; `pct` null si trop peu de ventes. */
+    trend12m: SalesTrend;
   };
   confidence: { score: number; level: 'eleve' | 'moyen' | 'faible'; reasons: string[] };
   authenticity: {
@@ -758,6 +769,10 @@ export interface PositionAnalytics {
   confidenceScore: number;
   /** Rapprochement à confirmer : aucune cote attribuée (#254). Infirmé : sans cote, pas « à confirmer ». */
   matchToConfirm: boolean;
+  /** Liquidité calculée sur les ventes du vin (#258) ; inconnue sous 3 ventes distinctes ou rapprochement à confirmer. */
+  liquidity: MarketLiquidity;
+  /** Tendance 12 mois issue des ventes (#258). */
+  trend12m: SalesTrend;
 }
 
 export interface PortfolioCoverage {
@@ -775,6 +790,8 @@ export interface PortfolioCoverage {
 export interface PortfolioAnalytics {
   asOf: string;
   coverage: PortfolioCoverage;
+  /** Une position par référence de la cave (#258) : liquidité, tendance et confiance calculées. */
+  positions: PositionAnalytics[];
   roi: {
     /** Somme des valeurs déclarées. */
     caveValueEur: number;
@@ -794,7 +811,7 @@ export interface PortfolioAnalytics {
     explanation: string;
   };
   liquidity: {
-    /** Score moyen (0-100) des bouteilles à liquidité renseignée ; null sinon. */
+    /** Liquidité moyenne (0-100) des bouteilles dont le vin a des ventes sur 36 mois, par quantité ; null sinon. */
     weightedScore: number | null;
     breakdownPct: { haute: number; moyenne: number; faible: number } | null;
     referencesWithoutLiquidity: number;

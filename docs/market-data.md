@@ -673,12 +673,15 @@ la valorisation des caves (`computeComparableStats`) :
   moyennes publiées, max), annonces
   vues dans les 14 derniers jours (nombre, minimum), meilleure demande / offre
   de bourse des 30 derniers jours.
-- **Tendance 12 mois** : médiane des ventes des 12 derniers mois vs les 12 mois
-  précédents, en % ; nulle sans au moins 2 ventes dans chaque période.
-- **Liquidité (0-100)** :
-  `60 × min(1, ln(1 + n) / ln(25)) + 40 × (mois distincts avec vente / 12)`,
-  n = ventes conclues des 12 derniers mois ; nulle (inconnue) sans aucune vente
-  conclue connue.
+- **Tendance 12 mois** : médiane des ventes distinctes des 12 derniers mois vs
+  les 12 mois précédents, en % ; nulle sans au moins 2 ventes dans chaque
+  période. Même calcul que la cave (`market/liquidity.ts`, #258).
+- **Liquidité (0-100)**, sur les ventes retenues par la cote (36 mois), même
+  calcul que la cave (#258, détail dans [valuation.md](valuation.md#liquidité-et-tendance-258)) :
+  volume `50 × min(1, ventes distinctes / 12)` + maisons `20 × min(1, maisons / 4)`
+  + fréquence selon le délai moyen entre deux ventes (≤ 30 j → 30, ≤ 90 → 22,
+  ≤ 180 → 15, ≤ 365 → 8) ; nulle (inconnue) sous 3 ventes distinctes conclues
+  sur 36 mois, le minimum de la cote.
 - **Éligibilité** (`is_eligible`, colonne générée) :
   `coalesce(estimate_mid, retail_avg_eur, listings_min_eur, last_sale_eur, 0) ≥ 50`.
 - **Historique** (`wine_valuations`) : une ligne par jeu de preuves (empreinte

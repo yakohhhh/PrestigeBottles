@@ -193,52 +193,29 @@ export interface CellarTotals {
   references: number;
   /** Bouteilles (quantités) sans valeur déclarée. */
   bottlesWithoutDeclaredValue: number;
-  /** Confiance moyenne des bouteilles où elle est renseignée (> 0), pondérée par les quantités ; null sinon. */
-  averageConfidence: number | null;
-  /** Liquidité moyenne des bouteilles où elle est renseignée (> 0), pondérée par la valeur ; null sinon. */
-  weightedLiquidity: number | null;
 }
 
 /**
- * Totaux de la cave. Les scores (confiance, liquidité) valant 0 sont inconnus
- * (bouteille scannée sans donnée) : ils sont exclus des moyennes au lieu de
- * les tirer vers zéro, et la moyenne vaut null si aucun n'est renseigné.
+ * Totaux de la cave (valeur déclarée, quantités). Confiance, liquidité et
+ * tendance ne se calculent pas ici : elles viennent de l'analyse de marché
+ * (`PortfolioAnalytics.positions`, #258), jamais des saisies.
  */
 export function cellarTotals(bottles: readonly Bottle[]): CellarTotals {
   let value = 0;
   let count = 0;
   let withoutValue = 0;
-  let confidenceSum = 0;
-  let confidenceCount = 0;
-  let liquidityWeighted = 0;
-  let liquidityValue = 0;
-  let liquidityPlain = 0;
-  let liquidityCount = 0;
   for (const bottle of bottles) {
     const quantity = Math.max(0, bottle.quantite || 0);
     const lineValue = bottleValue(bottle);
     value += lineValue;
     count += quantity;
     if (!(bottle.valeurUnitaire > 0)) withoutValue += quantity;
-    if (bottle.confiance > 0) {
-      confidenceSum += bottle.confiance * quantity;
-      confidenceCount += quantity;
-    }
-    if (bottle.liquidite > 0) {
-      liquidityWeighted += bottle.liquidite * lineValue;
-      liquidityValue += lineValue;
-      liquidityPlain += bottle.liquidite * quantity;
-      liquidityCount += quantity;
-    }
   }
   return {
     value,
     bottles: count,
     references: bottles.length,
     bottlesWithoutDeclaredValue: withoutValue,
-    averageConfidence: confidenceCount > 0 ? confidenceSum / confidenceCount : null,
-    weightedLiquidity:
-      liquidityValue > 0 ? liquidityWeighted / liquidityValue : liquidityCount > 0 ? liquidityPlain / liquidityCount : null,
   };
 }
 
@@ -251,8 +228,6 @@ export interface RegionAggregate {
   /** Nombre de bouteilles (somme des quantités). */
   bottles: number;
   references: number;
-  /** Liquidité moyenne pondérée par la valeur. */
-  liquidity: number | null;
 }
 
 /** Répartition de la cave par région, triée par valeur décroissante. */
@@ -278,7 +253,6 @@ export function aggregateByRegion(bottles: readonly Bottle[]): RegionAggregate[]
               : 0,
         bottles: totals.bottles,
         references: totals.references,
-        liquidity: totals.weightedLiquidity,
       };
     })
     .sort((a, b) => b.value - a.value || b.bottles - a.bottles);

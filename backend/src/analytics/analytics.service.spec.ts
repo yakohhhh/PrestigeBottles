@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { seedTestCellar, TEST_OWNER_ID } from '../bottles/testing/cellar.fixture';
 import { BottlesService } from '../bottles/bottles.service';
-import type { EngineWineMatch, MarketSource } from '../market/market-source.interface';
+import type { ComparableSale, EngineWineMatch, MarketSource } from '../market/market-source.interface';
 import { matchDecisionRecord } from '../market/match-status';
 import { MarketValuationService } from '../market/market-valuation.service';
 import { LocalSnapshotSource } from '../market/sources/local-snapshot.source';
@@ -12,6 +12,21 @@ async function makeService() {
   await seedTestCellar(bottles);
   const market = new MarketValuationService([new LocalSnapshotSource()]);
   return { analytics: new AnalyticsService(bottles, market), bottles };
+}
+
+/** Ventes à N jours de la date du jour : deux vins, l'un en baisse de 10 %, l'autre en hausse de 10 %. */
+function trendingSource(): MarketSource {
+  const day = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+  const sale = (wine: string, days: number, price: number, venue: string): ComparableSale => ({
+    source: venue, sourceId: 'test', kind: 'enchere_frais_inclus', wine, millesime: '2015',
+    priceEur: price, priceEur75cl: price, saleDate: day(days), format: 'bouteille', venue,
+  });
+  const series = (wine: string, recent: number, prior: number) => [
+    sale(wine, 20, recent, "Christie's"), sale(wine, 90, recent, "Sotheby's"), sale(wine, 200, recent, 'Bonhams'),
+    sale(wine, 420, prior, 'Artcurial'), sale(wine, 500, prior, "Christie's"),
+  ];
+  const sales: Record<string, ComparableSale[]> = { 'Vin En Baisse': series('Vin En Baisse', 900, 1000), 'Vin En Hausse': series('Vin En Hausse', 1100, 1000) };
+  return { name: 'test', findComparables: async ({ nom }) => sales[nom] ?? [] };
 }
 
 describe('AnalyticsService (#80)', () => {
@@ -32,13 +47,59 @@ describe('AnalyticsService (#80)', () => {
     }
   });
 
-  it('mesure la volatilité pondérée par la valeur avec un niveau lisible', async () => {
+  it('volatilité : null quand aucune bouteille cotée n\'a de ventes sur deux ans, jamais tirée des saisies (#258)', async () => {
+    // Jeu local : ventes des 12 derniers mois seulement ; les tendances saisies de la cave de test sont ignorées.
     const { analytics } = await makeService();
     const result = await analytics.getPortfolioAnalytics(TEST_OWNER_ID);
 
+    expect(result.volatility.weightedStdDevPct).toBeNull();
+    expect(result.volatility.level).toBeNull();
+    expect(result.volatility.explanation).toContain('deux ans');
+  });
+
+  it('mesure la volatilité des tendances de ventes, pondérée par la cote, avec un niveau lisible (#258)', async () => {
+    const bottles = new BottlesService();
+    const analytics = new AnalyticsService(bottles, new MarketValuationService([trendingSource()]));
+    for (const nom of ['Vin En Baisse', 'Vin En Hausse']) {
+      await bottles.createBottle({
+        nom, appellation: 'Margaux', region: 'Bordeaux', millesime: '2015',
+        quantite: 1, valeurUnitaire: 0, confiance: 0, liquidite: 0, tendance12m: 0,
+      }, TEST_OWNER_ID);
+    }
+    const result = await analytics.getPortfolioAnalytics(TEST_OWNER_ID);
+
+    expect(result.positions.map((p) => [p.nom, p.trend12m.pct])).toEqual([
+      ['Vin En Baisse', -10],
+      ['Vin En Hausse', 10],
+    ]);
     expect(result.volatility.weightedStdDevPct).toBeGreaterThan(0);
     expect(['faible', 'moderee', 'elevee']).toContain(result.volatility.level);
     expect(result.volatility.explanation).toContain('%');
+  });
+
+  it('positions : liquidité calculée sur les ventes et expliquée, la saisie est ignorée (#258)', async () => {
+    const bottles = new BottlesService();
+    const analytics = new AnalyticsService(bottles, new MarketValuationService([trendingSource()]));
+    await bottles.createBottle({
+      nom: 'Vin En Hausse', appellation: 'Margaux', region: 'Bordeaux', millesime: '2015',
+      quantite: 2, valeurUnitaire: 0, confiance: 0, liquidite: 99, tendance12m: 42,
+    }, TEST_OWNER_ID);
+    await bottles.createBottle({
+      nom: 'Vin Sans Ventes', appellation: 'Chinon', region: 'Loire', millesime: '2018',
+      quantite: 1, valeurUnitaire: 0, confiance: 0, liquidite: 85, tendance12m: 4.2,
+    }, TEST_OWNER_ID);
+    const result = await analytics.getPortfolioAnalytics(TEST_OWNER_ID);
+    const [rated, unknown] = result.positions;
+
+    expect(rated.liquidity).toMatchObject({ salesCount: 5, housesCount: 4, level: 'moyenne' });
+    expect(rated.liquidity.score).not.toBe(99);
+    expect(rated.liquidity.explanation).toContain('5 ventes distinctes sur 36 mois');
+    expect(rated.trend12m.pct).toBe(10);
+    // Sans vente : inconnue, pas la saisie (85 / +4,2 %).
+    expect(unknown.liquidity.score).toBeNull();
+    expect(unknown.trend12m.pct).toBeNull();
+    expect(result.liquidity.weightedScore).toBe(rated.liquidity.score);
+    expect(result.liquidity.referencesWithoutLiquidity).toBe(1);
   });
 
   it('ventile la liquidité en tranches qui totalisent ~100% de la valeur', async () => {
@@ -176,6 +237,13 @@ describe('AnalyticsService (#80)', () => {
     // Ni l'une ni l'autre n'entre dans la valeur de marché : seule la bouteille confirmée est cotée.
     expect(result.roi.marketValueEur).toBe(positions[0].marketValueEur);
     expect(result.roi.caveValueEur).toBe(6 * 3000);
+    // À confirmer comme infirmé : liquidité et tendance retenues, sans prétendre qu'aucune vente n'existe (#258).
+    const withheld = result.positions.filter((p) => p.bottleId !== confirmee.id);
+    expect(withheld).toHaveLength(2);
+    for (const position of withheld) {
+      expect(position.liquidity).toMatchObject({ score: null, level: null, explanation: 'Rapprochement à confirmer : les ventes du vin proposé ne sont pas attribuées à cette bouteille.' });
+      expect(position.trend12m).toMatchObject({ pct: null, explanation: 'Rapprochement à confirmer : les ventes du vin proposé ne sont pas attribuées à cette bouteille.' });
+    }
   });
 
   it('est reproductible (hors horodatage)', async () => {

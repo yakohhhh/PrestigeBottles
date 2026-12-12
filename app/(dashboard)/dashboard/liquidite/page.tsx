@@ -6,79 +6,65 @@ import { cn } from "@/lib/utils";
 import { ArrowLeft, ArrowDownRight, ArrowUpRight, Droplets, Minus, Wine } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
-import type { Bottle } from "@/lib/api";
+import type { Bottle, PositionAnalytics } from "@/lib/api";
 import { useCellar, usePortfolioAnalytics } from "@/lib/realtime";
 import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
 import { ChartPlaceholder, DataNotice, EmptyState } from "@/components/dashboard/template-state";
 import { PLACEHOLDER, formatEur, formatNumber, formatPct, regionLabel } from "@/components/dashboard/format";
-import { aggregateByRegion, bottleValue, cellarTotals } from "@/components/dashboard/portfolio-history";
+import { bottleValue } from "@/components/dashboard/portfolio-history";
+import {
+  LIQUIDITY_HIGH,
+  LIQUIDITY_MEDIUM,
+  liquidityLevel,
+  type LiquidityLevel,
+} from "@/backend/src/shared/liquidity-levels";
 
-/* ─── Niveaux de liquidité (méthode) ─── */
-
-type LevelId = "haute" | "moyenne" | "basse";
+/* ─── Niveaux de liquidité (seuils partagés avec la fiche et les analyses, #258) ─── */
 
 const liquidityLevels: {
-  id: LevelId;
+  id: LiquidityLevel;
   label: string;
   range: string;
-  delay: string;
-  resale: string;
   text: string;
   bar: string;
   fill: string;
   pill: string;
   description: string;
-  exemple: string;
 }[] = [
   {
     id: "haute",
     label: "Haute",
-    range: "80 – 100",
-    delay: "< 30 j",
-    resale: "Revente rapide (< 30 j)",
+    range: `${LIQUIDITY_HIGH} – 100`,
     text: "text-status-good",
     bar: "bg-status-good",
     fill: "fill-status-good",
     pill: "bg-status-good/10 text-status-good",
-    description: "Forte demande, ventes récentes nombreuses, présence régulière aux enchères.",
-    exemple: "grands crus classés de Bordeaux, cuvées de prestige de Champagne, premiers et grands crus de Bourgogne",
+    description: "Ventes nombreuses et rapprochées, dans plusieurs maisons.",
   },
   {
     id: "moyenne",
     label: "Moyenne",
-    range: "50 – 79",
-    delay: "1 – 3 mois",
-    resale: "Revente en 1 – 3 mois",
+    range: `${LIQUIDITY_MEDIUM} – ${LIQUIDITY_HIGH - 1}`,
     text: "text-status-amber",
     bar: "bg-status-amber",
     fill: "fill-status-amber",
     pill: "bg-status-amber/10 text-status-amber",
-    description: "Demande réelle mais moins fréquente, cotes disponibles, volume modéré.",
-    exemple: "crus bourgeois, Rhône haut de gamme, vins de niche reconnus",
+    description: "Ventes régulières mais plus espacées, ou dans peu de maisons.",
   },
   {
     id: "basse",
     label: "Basse",
-    range: "0 – 49",
-    delay: "> 3 mois",
-    resale: "Revente incertaine (> 3 mois)",
+    range: `0 – ${LIQUIDITY_MEDIUM - 1}`,
     text: "text-status-sell",
     bar: "bg-status-sell",
     fill: "fill-status-sell",
     pill: "bg-status-sell/10 text-status-sell",
-    description: "Peu de ventes récentes, marché étroit, prix de référence limités.",
-    exemple: "appellations peu commercialisées, millésimes faibles, domaines confidentiels",
+    description: "Peu de ventes connues sur 36 mois : la revente risque d'être lente.",
   },
 ];
 
-function levelOf(score: number): LevelId {
-  if (score >= 80) return "haute";
-  if (score >= 50) return "moyenne";
-  return "basse";
-}
-
 function levelDef(score: number) {
-  const id = levelOf(score);
+  const id = liquidityLevel(score) ?? "basse";
   return liquidityLevels.find((level) => level.id === id) ?? liquidityLevels[2];
 }
 
@@ -101,6 +87,9 @@ const PANEL = "gap-0 rounded-md border-line bg-card p-0 shadow-none";
 const AXIS_TICK = { fontSize: 10, fill: "var(--muted-foreground)", fontFamily: "var(--font-mono)" };
 const TH = "label px-4 py-3 font-normal text-slate first:pl-5 last:pr-5 sm:first:pl-6 sm:last:pr-6";
 const TD = "px-4 py-3.5 first:pl-5 last:pr-5 sm:first:pl-6 sm:last:pr-6";
+
+/** Position dont la liquidité est connue (au moins une vente du vin sur 36 mois). */
+type RatedPosition = PositionAnalytics & { score: number; bottle: Bottle | null };
 
 function PanelHeader({
   title,
@@ -160,11 +149,22 @@ function DistributionTooltip({
   );
 }
 
-function TrendCell({ value }: { value: number }) {
-  if (!Number.isFinite(value)) return <span className="text-xs text-slate">{PLACEHOLDER}</span>;
+/** Tendance des ventes (#258) : « — » quand elle n'est pas calculable, jamais une saisie. */
+function TrendCell({ value, explanation }: { value: number | null; explanation: string }) {
+  if (value === null || !Number.isFinite(value)) {
+    return (
+      <span className="text-xs text-slate" title={explanation}>
+        {PLACEHOLDER}
+        <span className="sr-only"> ({explanation})</span>
+      </span>
+    );
+  }
   if (value > STABLE_TREND_PCT) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-status-good/10 px-2 py-0.5 text-xs font-medium tabular-nums text-status-good">
+      <span
+        title={explanation}
+        className="inline-flex items-center gap-1 rounded-full bg-status-good/10 px-2 py-0.5 text-xs font-medium tabular-nums text-status-good"
+      >
         <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
         <span>Hausse {formatPct(value)}</span>
       </span>
@@ -172,14 +172,20 @@ function TrendCell({ value }: { value: number }) {
   }
   if (value < -STABLE_TREND_PCT) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-status-sell/10 px-2 py-0.5 text-xs font-medium tabular-nums text-status-sell">
+      <span
+        title={explanation}
+        className="inline-flex items-center gap-1 rounded-full bg-status-sell/10 px-2 py-0.5 text-xs font-medium tabular-nums text-status-sell"
+      >
         <ArrowDownRight className="h-3 w-3" aria-hidden="true" />
         <span>Baisse {formatPct(value)}</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-status-stable/10 px-2 py-0.5 text-xs font-medium text-status-stable">
+    <span
+      title={explanation}
+      className="inline-flex items-center gap-1 rounded-full bg-status-stable/10 px-2 py-0.5 text-xs font-medium text-status-stable"
+    >
       <Minus className="h-3 w-3" aria-hidden="true" />
       <span>Stable</span>
     </span>
@@ -187,7 +193,7 @@ function TrendCell({ value }: { value: number }) {
 }
 
 export default function LiquiditePage() {
-  const [selectedLevel, setSelectedLevel] = useState<LevelId | null>(null);
+  const [selectedLevel, setSelectedLevel] = useState<LiquidityLevel | null>(null);
   const [showAll, setShowAll] = useState(false);
 
   const cellar = useCellar();
@@ -197,33 +203,29 @@ export default function LiquiditePage() {
   const isEmpty = bottles !== null && bottles.length === 0;
   const hasBottles = bottles !== null && bottles.length > 0;
   const loadingCellar = cellar.loading && bottles === null;
+  const loadingAnalytics = hasBottles && !analytics.data && analytics.loading;
 
-  /* Liquidité 0 = non renseignée (ex. bouteille scannée) : exclue des calculs. */
-  const rated = useMemo(() => (bottles ?? []).filter((bottle) => bottle.liquidite > 0), [bottles]);
-  const unratedCount = (bottles?.length ?? 0) - rated.length;
-  const totals = useMemo(() => cellarTotals(rated), [rated]);
-  const globalScore = hasBottles
-    ? (analytics.data ? analytics.data.liquidity.weightedScore : totals.weightedLiquidity)
-    : null;
-  const globalLevel = globalScore !== null ? levelOf(globalScore) : null;
+  /* Liquidité calculée sur les ventes du vin (#258) : inconnue = exclue, jamais comptée « basse ». */
+  const positions = useMemo(() => (hasBottles ? (analytics.data?.positions ?? []) : []), [analytics.data, hasBottles]);
+  const rated = useMemo<RatedPosition[]>(() => {
+    const byId = new Map((bottles ?? []).map((bottle) => [bottle.id, bottle]));
+    return positions
+      .filter((position) => position.liquidity.score !== null)
+      .map((position) => ({ ...position, score: position.liquidity.score!, bottle: byId.get(position.bottleId) ?? null }));
+  }, [positions, bottles]);
+  const unratedCount = analytics.data ? positions.length - rated.length : 0;
+  const globalScore = hasBottles && analytics.data ? analytics.data.liquidity.weightedScore : null;
+  const globalLevel = liquidityLevel(globalScore);
   const globalLevelDef = liquidityLevels.find((level) => level.id === globalLevel) ?? null;
 
-  /* Comptes par niveau (en bouteilles) et parts de valeur. */
+  /* Comptes par niveau (en bouteilles) et parts des bouteilles à liquidité connue. */
   const levelStats = useMemo(() => {
-    const stats: Record<LevelId, { bottles: number; value: number }> = {
-      haute: { bottles: 0, value: 0 },
-      moyenne: { bottles: 0, value: 0 },
-      basse: { bottles: 0, value: 0 },
-    };
-    for (const bottle of rated) {
-      const level = levelOf(bottle.liquidite);
-      stats[level].bottles += bottle.quantite;
-      stats[level].value += bottleValue(bottle);
-    }
+    const stats: Record<LiquidityLevel, number> = { haute: 0, moyenne: 0, basse: 0 };
+    for (const position of rated) stats[liquidityLevel(position.score) ?? "basse"] += position.quantite;
     return stats;
   }, [rated]);
-  const totalValue = totals.value;
-  const valueShare = (level: LevelId) => (totalValue > 0 ? (levelStats[level].value / totalValue) * 100 : null);
+  const ratedBottles = rated.reduce((sum, position) => sum + position.quantite, 0);
+  const bottleShare = (level: LiquidityLevel) => (ratedBottles > 0 ? (levelStats[level] / ratedBottles) * 100 : null);
 
   /* Histogramme. */
   const distributionData = useMemo(
@@ -232,45 +234,54 @@ export default function LiquiditePage() {
         range,
         min,
         count: rated
-          .filter((bottle) => {
-            const score = Math.round(bottle.liquidite);
+          .filter((position) => {
+            const score = Math.round(position.score);
             return score >= min && score <= max;
           })
-          .reduce((sum, bottle) => sum + bottle.quantite, 0),
+          .reduce((sum, position) => sum + position.quantite, 0),
       })),
     [rated],
   );
 
-  /* Liquidité par région. */
-  const regionData = useMemo(
-    () =>
-      (bottles ? aggregateByRegion(bottles) : [])
-        .filter((region) => region.liquidity !== null)
-        .map((region) => ({
-          region: region.region,
-          name: regionLabel(region.region),
-          score: Math.round(region.liquidity ?? 0),
-          bottles: region.bottles,
-          value: region.value,
-        }))
-        .sort((a, b) => b.score - a.score),
-    [bottles],
-  );
+  /* Liquidité par région : moyenne des positions connues, pondérée par les quantités. */
+  const regionData = useMemo(() => {
+    const groups = new Map<string, { weighted: number; bottles: number }>();
+    for (const position of rated) {
+      const group = groups.get(position.region) ?? { weighted: 0, bottles: 0 };
+      group.weighted += position.score * position.quantite;
+      group.bottles += position.quantite;
+      groups.set(position.region, group);
+    }
+    return [...groups.entries()]
+      .filter(([, group]) => group.bottles > 0)
+      .map(([region, group]) => ({
+        region,
+        name: regionLabel(region),
+        score: Math.round(group.weighted / group.bottles),
+        bottles: group.bottles,
+      }))
+      .sort((a, b) => b.score - a.score);
+  }, [rated]);
 
   /* Classement. */
   const ranking = useMemo(
     () =>
       [...rated]
-        .filter((bottle) => selectedLevel === null || levelOf(bottle.liquidite) === selectedLevel)
-        .sort((a, b) => b.liquidite - a.liquidite || bottleValue(b) - bottleValue(a)),
+        .filter((position) => selectedLevel === null || liquidityLevel(position.score) === selectedLevel)
+        .sort(
+          (a, b) =>
+            b.score - a.score ||
+            (b.bottle ? bottleValue(b.bottle) : 0) - (a.bottle ? bottleValue(a.bottle) : 0),
+        ),
     [rated, selectedLevel],
   );
-  const visibleRanking: Bottle[] = showAll ? ranking : ranking.slice(0, RANKING_PREVIEW);
+  const visibleRanking = showAll ? ranking : ranking.slice(0, RANKING_PREVIEW);
 
-  const lowShare = valueShare("basse");
-  const highShare = valueShare("haute");
+  const lowShare = bottleShare("basse");
+  const highShare = bottleShare("haute");
 
   const scoreValue = globalScore !== null ? Math.max(0, Math.min(100, globalScore)) : null;
+  const pending = loadingCellar || loadingAnalytics;
 
   return (
     <div className="flex flex-col overflow-hidden h-full">
@@ -288,19 +299,24 @@ export default function LiquiditePage() {
               <div>
                 <p className="label text-gold-ink">Analyse · cave</p>
                 <h2 className="display mt-3 text-4xl text-ink sm:text-5xl">Indice de liquidité</h2>
-                <p className="mt-3 text-sm text-slate">La facilité de revente de votre cave, bouteille par bouteille.</p>
+                <p className="mt-3 text-sm text-slate">
+                  La facilité de revente de votre cave, calculée sur les ventes conclues de chaque vin.
+                </p>
               </div>
               <RealtimeIndicator status={cellar.status} updatedAt={cellar.updatedAt} />
             </div>
           </header>
 
           {cellar.error && <DataNotice kind="error" onRetry={() => void cellar.refresh()} />}
+          {analytics.error && !analytics.data && hasBottles && (
+            <DataNotice kind="error" description={analytics.error.message} onRetry={() => void analytics.refresh()} />
+          )}
 
           {hasBottles && unratedCount > 0 && (
             <DataNotice
               kind="insufficient"
-              title={`${unratedCount} référence${unratedCount > 1 ? "s" : ""} sans liquidité renseignée`}
-              description="Exclues du score, de la distribution et du classement, plutôt que comptées comme « basse »."
+              title={`${unratedCount} référence${unratedCount > 1 ? "s" : ""} sans liquidité calculée`}
+              description="Moins de 3 ventes conclues sur 36 mois, ou rapprochement à confirmer : liquidité inconnue, exclue du score, de la distribution et du classement plutôt que comptée comme « basse ». Elle se calcule sur les ventes du vin et ne se saisit pas."
             />
           )}
 
@@ -309,7 +325,7 @@ export default function LiquiditePage() {
               <EmptyState
                 icon={Wine}
                 title="Votre cave est vide"
-                description="Le score de liquidité se calcule à partir de vos bouteilles."
+                description="Le score de liquidité se calcule à partir des ventes des vins de votre cave."
                 action={{ label: "Ajouter une bouteille", href: "/dashboard/cave" }}
                 compact
               />
@@ -317,7 +333,7 @@ export default function LiquiditePage() {
           )}
 
           {/* ─── Score global + niveaux ─── */}
-          <Card className={PANEL} aria-busy={loadingCellar}>
+          <Card className={PANEL} aria-busy={pending}>
             <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
               <div className="px-5 py-7 sm:px-8 sm:py-9">
                 <p className="label text-slate">Score global de liquidité</p>
@@ -333,7 +349,7 @@ export default function LiquiditePage() {
                       {globalLevelDef.label}
                     </span>
                   )}
-                  <span className="label text-slate">pondéré par la valeur</span>
+                  <span className="label text-slate">moyenne par bouteille</span>
                 </div>
               </div>
 
@@ -350,25 +366,28 @@ export default function LiquiditePage() {
                     </span>
                   )}
                   <div className="flex h-2 gap-px overflow-hidden rounded-full">
-                    <span className="basis-1/2 bg-status-sell/70" />
-                    <span className="basis-[30%] bg-status-amber/70" />
-                    <span className="basis-[20%] bg-status-good/70" />
+                    <span className="bg-status-sell/70" style={{ flexBasis: `${LIQUIDITY_MEDIUM}%` }} />
+                    <span className="bg-status-amber/70" style={{ flexBasis: `${LIQUIDITY_HIGH - LIQUIDITY_MEDIUM}%` }} />
+                    <span className="bg-status-good/70" style={{ flexBasis: `${100 - LIQUIDITY_HIGH}%` }} />
                   </div>
                 </div>
                 <div className="label mt-3 flex text-slate" aria-hidden="true">
-                  <span className="basis-1/2">
+                  <span style={{ flexBasis: `${LIQUIDITY_MEDIUM}%` }}>
                     0<span className="mt-1 block">Basse</span>
                   </span>
-                  <span className="basis-[30%]">
-                    50<span className="mt-1 block">Moyenne</span>
+                  <span style={{ flexBasis: `${LIQUIDITY_HIGH - LIQUIDITY_MEDIUM}%` }}>
+                    {LIQUIDITY_MEDIUM}
+                    <span className="mt-1 block">Moyenne</span>
                   </span>
-                  <span className="basis-[20%]">
-                    80<span className="mt-1 block">Haute</span>
+                  <span style={{ flexBasis: `${100 - LIQUIDITY_HIGH}%` }}>
+                    {LIQUIDITY_HIGH}
+                    <span className="mt-1 block">Haute</span>
                   </span>
                 </div>
                 <p className="mt-6 max-w-md text-xs leading-relaxed text-slate">
-                  Le score mesure la rapidité de revente au prix du marché : volume de ventes récentes, demande
-                  active, profondeur des cotations.
+                  Pour chaque vin, sur ses ventes conclues des 36 derniers mois : nombre de ventes distinctes
+                  (50 points, maximum à 12 ventes), nombre de maisons de ventes (20 points, maximum à 4) et délai
+                  moyen entre deux ventes (30 points si une vente par mois ou plus).
                 </p>
               </div>
             </div>
@@ -376,14 +395,14 @@ export default function LiquiditePage() {
             {/* Trois niveaux : chiffres de la cave et filtre du classement */}
             <div className="grid grid-cols-1 divide-y divide-line border-t border-line md:grid-cols-3 md:divide-x md:divide-y-0">
               {liquidityLevels.map((level) => {
-                const share = valueShare(level.id);
+                const share = bottleShare(level.id);
                 const selected = selectedLevel === level.id;
                 return (
                   <button
                     key={level.id}
                     type="button"
                     aria-pressed={selected}
-                    title={`${level.description} Typiquement : ${level.exemple}.`}
+                    title={level.description}
                     onClick={() => setSelectedLevel(selected ? null : level.id)}
                     className={cn(
                       "group relative px-5 py-5 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-wine sm:px-8",
@@ -399,17 +418,17 @@ export default function LiquiditePage() {
                       <span className="label tabular-nums text-slate">{level.range}</span>
                     </div>
                     <p className="mt-3 text-2xl font-semibold tabular-nums tracking-tight text-ink">
-                      {hasBottles ? formatNumber(levelStats[level.id].bottles) : PLACEHOLDER}{" "}
+                      {hasBottles && analytics.data ? formatNumber(levelStats[level.id]) : PLACEHOLDER}{" "}
                       <span className="text-sm font-normal tracking-normal text-slate">
-                        bouteille{hasBottles && levelStats[level.id].bottles > 1 ? "s" : ""}
+                        bouteille{hasBottles && levelStats[level.id] > 1 ? "s" : ""}
                       </span>
                     </p>
-                    <p className={cn("mt-1.5 text-xs font-medium", level.text)}>{level.resale}</p>
-                    <p className="mt-1 text-xs text-slate">
-                      {hasBottles && share !== null
-                        ? `${formatPct(share, { signed: false })} de la valeur`
-                        : level.description}
-                    </p>
+                    <p className={cn("mt-1.5 text-xs font-medium", level.text)}>{level.description}</p>
+                    {hasBottles && share !== null && (
+                      <p className="mt-1 text-xs text-slate">
+                        {formatPct(share, { signed: false })} des bouteilles à liquidité connue
+                      </p>
+                    )}
                   </button>
                 );
               })}
@@ -424,7 +443,7 @@ export default function LiquiditePage() {
             <Card className={PANEL}>
               <PanelHeader title="Distribution par score" subtitle="Bouteilles par tranche" />
               <div className="p-5 sm:p-6">
-                {hasBottles ? (
+                {rated.length > 0 ? (
                   <div
                     className="h-64"
                     role="img"
@@ -447,8 +466,14 @@ export default function LiquiditePage() {
                 ) : (
                   <ChartPlaceholder
                     height={256}
-                    title={loadingCellar ? "Chargement…" : "Aucune bouteille à répartir"}
-                    description={loadingCellar ? undefined : "La distribution apparaît dès l'ajout de bouteilles."}
+                    title={pending ? "Chargement…" : hasBottles ? "Aucune liquidité connue" : "Aucune bouteille à répartir"}
+                    description={
+                      pending
+                        ? undefined
+                        : hasBottles
+                          ? "Aucun vin de votre cave n'a au moins 3 ventes conclues connues sur 36 mois."
+                          : "La distribution apparaît dès l'ajout de bouteilles."
+                    }
                     action={isEmpty ? { label: "Ajouter une bouteille", href: "/dashboard/cave" } : undefined}
                   />
                 )}
@@ -457,7 +482,7 @@ export default function LiquiditePage() {
 
             {/* ─── Liquidité par région ─── */}
             <Card className={PANEL}>
-              <PanelHeader title="Liquidité par région" subtitle="Score moyen pondéré par la valeur" />
+              <PanelHeader title="Liquidité par région" subtitle="Score moyen par bouteille" />
               {regionData.length > 0 ? (
                 <ul
                   className="divide-y divide-line"
@@ -467,9 +492,7 @@ export default function LiquiditePage() {
                     <li key={r.region} className="px-5 py-3.5 sm:px-6">
                       <div className="flex items-baseline justify-between gap-3">
                         <span className="truncate text-sm font-medium text-ink">{r.name}</span>
-                        <span className="label shrink-0 tabular-nums text-slate">
-                          {formatNumber(r.bottles)} btl · {formatEur(r.value)}
-                        </span>
+                        <span className="label shrink-0 tabular-nums text-slate">{formatNumber(r.bottles)} btl</span>
                       </div>
                       <div className="mt-2">
                         <ScoreBar score={r.score} label={`Liquidité ${r.name}`} wide />
@@ -481,8 +504,10 @@ export default function LiquiditePage() {
                 <div className="p-5 sm:p-6">
                   <ChartPlaceholder
                     height={256}
-                    title={loadingCellar ? "Chargement…" : "Aucune région à afficher"}
-                    description={loadingCellar ? undefined : "La liquidité par région apparaît dès l'ajout de bouteilles."}
+                    title={pending ? "Chargement…" : "Aucune région à afficher"}
+                    description={
+                      pending ? undefined : "La liquidité par région apparaît dès qu'un vin de la cave a des ventes connues."
+                    }
                   />
                 </div>
               )}
@@ -502,14 +527,14 @@ export default function LiquiditePage() {
                 </button>
               )}
               <span className="label text-slate">
-                {hasBottles ? `${ranking.length} référence${ranking.length > 1 ? "s" : ""}` : PLACEHOLDER}
+                {hasBottles && analytics.data ? `${ranking.length} référence${ranking.length > 1 ? "s" : ""}` : PLACEHOLDER}
               </span>
             </PanelHeader>
 
             {visibleRanking.length > 0 ? (
               <>
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[720px]">
+                  <table className="w-full min-w-[820px]">
                     <caption className="sr-only">
                       Bouteilles de votre cave classées par score de liquidité décroissant
                     </caption>
@@ -525,7 +550,10 @@ export default function LiquiditePage() {
                           Tendance 12 m
                         </th>
                         <th scope="col" className={cn(TH, "text-right")}>
-                          Délai estimé
+                          Ventes 36 mois
+                        </th>
+                        <th scope="col" className={cn(TH, "text-right")}>
+                          Délai moyen
                         </th>
                         <th scope="col" className={cn(TH, "text-right")}>
                           Valeur déclarée
@@ -533,35 +561,46 @@ export default function LiquiditePage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-line">
-                      {visibleRanking.map((bottle) => {
-                        const level = liquidityLevels.find((l) => l.id === levelOf(bottle.liquidite));
+                      {visibleRanking.map((position) => {
+                        const level = levelDef(position.score);
+                        const { liquidity } = position;
                         return (
-                          <tr key={bottle.id} className="transition-colors hover:bg-paper/70">
+                          <tr key={position.bottleId} className="transition-colors hover:bg-paper/70">
                             <td className={cn(TD, "min-w-[14rem]")}>
-                              <Link href={`/dashboard/bottle/${bottle.id}`} className="group block">
+                              <Link href={`/dashboard/bottle/${position.bottleId}`} className="group block">
                                 <span className="text-sm font-medium text-ink group-hover:text-wine">
-                                  {bottle.nom} {bottle.millesime}
+                                  {position.nom} {position.millesime}
                                 </span>
                                 <span className="mt-0.5 block text-xs text-slate">
-                                  {bottle.appellation || regionLabel(bottle.region)}
-                                  {bottle.quantite > 1 ? ` · ${bottle.quantite} bouteilles` : ""}
+                                  {position.bottle?.appellation || regionLabel(position.region)}
+                                  {position.quantite > 1 ? ` · ${position.quantite} bouteilles` : ""}
                                 </span>
                               </Link>
                             </td>
-                            <td className={TD}>
-                              <ScoreBar score={bottle.liquidite} label={`Liquidité ${bottle.nom}`} />
+                            <td className={TD} title={liquidity.explanation}>
+                              <ScoreBar score={position.score} label={`Liquidité ${position.nom}`} />
                             </td>
                             <td className={TD}>
-                              <TrendCell value={bottle.tendance12m} />
+                              <TrendCell value={position.trend12m.pct} explanation={position.trend12m.explanation} />
+                            </td>
+                            <td className={cn(TD, "whitespace-nowrap text-right text-sm tabular-nums text-ink")}>
+                              {formatNumber(liquidity.salesCount)}
+                              <span className="mt-0.5 block text-xs text-slate">
+                                {formatNumber(liquidity.housesCount)} maison{liquidity.housesCount > 1 ? "s" : ""}
+                              </span>
                             </td>
                             <td className={cn(TD, "whitespace-nowrap text-right")}>
-                              <span className={cn("text-xs font-medium tabular-nums", level?.text ?? "text-ink")}>
-                                {level?.delay ?? PLACEHOLDER}
+                              <span className={cn("text-xs font-medium tabular-nums", level.text)}>
+                                {liquidity.averageIntervalDays !== null
+                                  ? `1 vente / ${formatNumber(liquidity.averageIntervalDays)} j`
+                                  : PLACEHOLDER}
                               </span>
                             </td>
                             <td className={cn(TD, "whitespace-nowrap text-right")}>
                               <span className="text-sm font-semibold tabular-nums text-ink">
-                                {formatEur(bottleValue(bottle))}
+                                {position.bottle && position.bottle.valeurUnitaire > 0
+                                  ? formatEur(bottleValue(position.bottle))
+                                  : PLACEHOLDER}
                               </span>
                             </td>
                           </tr>
@@ -587,10 +626,12 @@ export default function LiquiditePage() {
               <EmptyState
                 icon={Droplets}
                 title={
-                  loadingCellar
+                  pending
                     ? "Chargement de la cave…"
                     : hasBottles
-                      ? "Aucune bouteille à ce niveau de liquidité"
+                      ? selectedLevel
+                        ? "Aucune bouteille à ce niveau de liquidité"
+                        : "Aucune bouteille à liquidité connue"
                       : "Aucune bouteille à classer"
                 }
                 action={
@@ -614,21 +655,23 @@ export default function LiquiditePage() {
                 <strong className="font-normal text-gold">{Math.round(globalScore)}/100</strong> (niveau{" "}
                 {globalLevelDef?.label.toLowerCase()}).{" "}
                 <em>
-                  {globalLevel === "haute" && "Une large part peut être revendue rapidement au prix du marché."}
-                  {globalLevel === "moyenne" && "La revente d'une partie peut demander de 1 à 3 mois."}
-                  {globalLevel === "basse" && "La revente d'une part importante pourrait prendre plus de 3 mois."}
+                  {globalLevel === "haute" && "Ses vins se vendent souvent, dans plusieurs maisons."}
+                  {globalLevel === "moyenne" && "Ses vins se vendent régulièrement, mais de façon plus espacée."}
+                  {globalLevel === "basse" && "Peu de ventes connues : la revente d'une part importante risque d'être lente."}
                 </em>
               </p>
             ) : (
               <p className="mt-4 max-w-2xl text-sm leading-relaxed text-paper/75">
-                {loadingCellar
+                {pending
                   ? "Calcul en cours…"
-                  : "Le conseil s'appuie sur le score de liquidité de vos bouteilles. Ajoutez des bouteilles à votre cave pour l'obtenir."}
+                  : hasBottles
+                    ? "Aucun vin de votre cave n'a au moins 3 ventes conclues connues sur 36 mois : la liquidité ne peut pas être calculée."
+                    : "Le conseil s'appuie sur la liquidité des vins de votre cave. Ajoutez des bouteilles pour l'obtenir."}
               </p>
             )}
             {globalScore !== null && globalLevel && highShare !== null && (
               <p className="mt-4 text-sm text-paper/75">
-                {formatPct(highShare, { signed: false })} de la valeur est en liquidité haute
+                {formatPct(highShare, { signed: false })} des bouteilles à liquidité connue sont en liquidité haute
                 {lowShare !== null && lowShare > 0 && <>, {formatPct(lowShare, { signed: false })} en liquidité basse</>}.
               </p>
             )}
@@ -649,7 +692,7 @@ export default function LiquiditePage() {
           </section>
 
           <p className="label pb-2 text-center text-slate">
-            Score pondéré par la valeur · recalculé à chaque modification de votre cave
+            Calculé sur les ventes conclues des 36 derniers mois · recalculé à chaque synchronisation du marché
           </p>
         </div>
       </main>

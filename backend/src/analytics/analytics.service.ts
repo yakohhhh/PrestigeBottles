@@ -7,6 +7,7 @@ import {
   MarketValuationService,
   hasMarketEstimate,
 } from '../market/market-valuation.service';
+import { WITHHELD_LIQUIDITY, WITHHELD_TREND, type MarketLiquidity, type MarketTrend } from '../market/liquidity';
 import { MARKET_SOURCES, type MarketSource } from '../market/market-source.interface';
 import { assessBottle } from '../market/match-status';
 import { Bottle } from '../shared/types';
@@ -33,6 +34,14 @@ export interface PositionAnalytics {
    * bouteille est sans cote, comptée avec les données insuffisantes.
    */
   matchToConfirm: boolean;
+  /**
+   * Liquidité calculée sur les ventes du vin (36 mois, #258) ; inconnue
+   * (score null) sous 3 ventes distinctes ou tant que le rapprochement n'est
+   * pas confirmé.
+   */
+  liquidity: MarketLiquidity;
+  /** Tendance 12 mois issue des ventes (#258) ; `pct` null si trop peu de ventes. */
+  trend12m: MarketTrend;
 }
 
 export interface PortfolioCoverage {
@@ -54,6 +63,8 @@ export interface PortfolioCoverage {
 export interface PortfolioAnalytics {
   asOf: string;
   coverage: PortfolioCoverage;
+  /** Une position par référence de la cave, dans l'ordre de la cave (#258). */
+  positions: PositionAnalytics[];
   roi: {
     /** Somme des valeurs déclarées de toute la cave. */
     caveValueEur: number;
@@ -76,11 +87,14 @@ export interface PortfolioAnalytics {
     explanation: string;
   };
   liquidity: {
-    /** Score moyen (0-100) des bouteilles dont la liquidité est renseignée ; null sinon. */
+    /**
+     * Liquidité moyenne (0-100) des bouteilles dont le vin a des ventes sur
+     * 36 mois, pondérée par les quantités ; null si aucune (#258).
+     */
     weightedScore: number | null;
-    /** Répartition par tranche de liquidité ; null si aucune liquidité renseignée. */
+    /** Répartition des bouteilles par niveau (% des quantités) ; null si aucune liquidité connue. */
     breakdownPct: { haute: number; moyenne: number; faible: number } | null;
-    /** Références sans liquidité renseignée (0 = inconnue). */
+    /** Références à moins de 3 ventes distinctes sur 36 mois (ou rapprochement à confirmer) : liquidité inconnue. */
     referencesWithoutLiquidity: number;
   };
   confidence: {
@@ -174,6 +188,9 @@ export class AnalyticsService {
         confidenceScore: suspect ? Math.min(confidence.score, 30) : confidence.score,
         // Seul « à confirmer » attend le membre ; « infirmé » (#254) reste sans cote, sans être compté à confirmer.
         matchToConfirm: matchStatus === 'a-confirmer',
+        // Ventes du vin, même calcul que la fiche (#258) ; rien tant que le vin n'est pas celui de la bouteille.
+        liquidity: attributable ? valuation.liquidity : WITHHELD_LIQUIDITY,
+        trend12m: attributable ? valuation.trend12m : WITHHELD_TREND,
       });
     }
 
@@ -203,39 +220,31 @@ export class AnalyticsService {
     const topGainers = sortedByGain.filter((p) => (p.latentGainEur ?? 0) > 0).slice(0, 5);
     const topLosers = sortedByGain.filter((p) => (p.latentGainEur ?? 0) < 0).slice(-5).reverse();
 
-    // ── Volatilité : tendances 12 mois des seules positions cotées ──────────
-    const coveredIds = new Set(covered.map((p) => p.bottleId));
-    const marketWeight = new Map(covered.map((p) => [p.bottleId, p.marketValueEur ?? 0]));
-    const volatilityBottles = bottles.filter((b) => coveredIds.has(b.id));
-    const volatilityWeight = volatilityBottles.reduce((sum, b) => sum + (marketWeight.get(b.id) ?? 0), 0);
+    // ── Volatilité : tendances 12 mois des ventes des positions cotées (#258) ──
+    const trended = covered.filter((p) => p.trend12m.pct !== null);
+    const volatilityWeight = trended.reduce((sum, p) => sum + (p.marketValueEur ?? 0), 0);
     let weightedStdDevPct: number | null = null;
-    if (volatilityBottles.length > 0 && volatilityWeight > 0) {
-      const mean =
-        volatilityBottles.reduce((sum, b) => sum + b.tendance12m * (marketWeight.get(b.id) ?? 0), 0) / volatilityWeight;
+    if (trended.length > 0 && volatilityWeight > 0) {
+      const mean = trended.reduce((sum, p) => sum + p.trend12m.pct! * (p.marketValueEur ?? 0), 0) / volatilityWeight;
       const variance =
-        volatilityBottles.reduce((sum, b) => sum + (b.tendance12m - mean) ** 2 * (marketWeight.get(b.id) ?? 0), 0) /
-        volatilityWeight;
+        trended.reduce((sum, p) => sum + (p.trend12m.pct! - mean) ** 2 * (p.marketValueEur ?? 0), 0) / volatilityWeight;
       weightedStdDevPct = round1(Math.sqrt(variance));
     }
     const volatilityLevel =
       weightedStdDevPct === null ? null : weightedStdDevPct < 3 ? 'faible' : weightedStdDevPct < 6 ? 'moderee' : 'elevee';
 
-    // ── Liquidité : seulement les bouteilles dont elle est renseignée (> 0) ──
-    const withLiquidity = bottles.filter((b) => b.liquidite > 0);
-    const liquidityWeighting = weightFn(withLiquidity);
-    const liquidityTotal = withLiquidity.reduce((sum, b) => sum + liquidityWeighting.weight(b), 0);
+    // ── Liquidité calculée (#258) : positions dont le vin a des ventes sur 36 mois, par quantité ──
+    const liquid = positions.filter((p) => p.liquidity.score !== null);
+    const liquidityTotal = liquid.reduce((sum, p) => sum + p.quantite, 0);
     let weightedLiquidity: number | null = null;
     let breakdownPct: PortfolioAnalytics['liquidity']['breakdownPct'] = null;
     if (liquidityTotal > 0) {
-      weightedLiquidity = round1(
-        withLiquidity.reduce((sum, b) => sum + b.liquidite * liquidityWeighting.weight(b), 0) / liquidityTotal,
-      );
+      weightedLiquidity = round1(liquid.reduce((sum, p) => sum + p.liquidity.score! * p.quantite, 0) / liquidityTotal);
       const buckets = { haute: 0, moyenne: 0, faible: 0 };
-      for (const bottle of withLiquidity) {
-        const weight = liquidityWeighting.weight(bottle);
-        if (bottle.liquidite >= 75) buckets.haute += weight;
-        else if (bottle.liquidite >= 50) buckets.moyenne += weight;
-        else buckets.faible += weight;
+      for (const position of liquid) {
+        if (position.liquidity.level === 'haute') buckets.haute += position.quantite;
+        else if (position.liquidity.level === 'moyenne') buckets.moyenne += position.quantite;
+        else buckets.faible += position.quantite;
       }
       breakdownPct = {
         haute: round1((buckets.haute / liquidityTotal) * 100),
@@ -277,6 +286,7 @@ export class AnalyticsService {
     return {
       asOf: new Date().toISOString(),
       coverage,
+      positions,
       roi: {
         caveValueEur,
         marketValueEur,
@@ -293,13 +303,15 @@ export class AnalyticsService {
         level: volatilityLevel,
         explanation:
           weightedStdDevPct === null
-            ? 'Données insuffisantes : aucune bouteille cotée sur des ventes comparables'
-            : `Dispersion des tendances 12 mois des ${covered.length} référence${covered.length > 1 ? 's' : ''} cotée${covered.length > 1 ? 's' : ''}, pondérée par la cote : ±${weightedStdDevPct}%`,
+            ? covered.length === 0
+              ? 'Données insuffisantes : aucune bouteille cotée sur des ventes comparables'
+              : 'Données insuffisantes : aucune bouteille cotée n\'a assez de ventes sur deux ans pour une tendance'
+            : `Dispersion des tendances 12 mois des ventes de ${trended.length} référence${trended.length > 1 ? 's' : ''} cotée${trended.length > 1 ? 's' : ''}, pondérée par la cote : ±${weightedStdDevPct}%`,
       },
       liquidity: {
         weightedScore: weightedLiquidity,
         breakdownPct,
-        referencesWithoutLiquidity: bottles.length - withLiquidity.length,
+        referencesWithoutLiquidity: positions.length - liquid.length,
       },
       confidence: {
         averageScore: averageConfidence,
