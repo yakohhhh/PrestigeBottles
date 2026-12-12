@@ -32,7 +32,14 @@ describe("CookieConsentBanner (#66, #321)", () => {
     expect(screen.queryByRole("region", { name: "Information sur les cookies" })).toBeNull();
     expect(getStoredConsent()).toBe("essential");
     expect(isAnalyticsAllowed()).toBe(false);
-    expect(screen.getByRole("button", { name: "Réafficher l'information sur les cookies" })).toHaveTextContent("Préférences cookies");
+    // WCAG 2.5.3 : le nom accessible commence par le libellé visible (commande vocale).
+    expect(screen.getByRole("button", { name: /^Préférences cookies/ })).toHaveTextContent("Préférences cookies");
+  });
+
+  it("le nom accessible du bouton de réaffichage contient son libellé visible, dans les deux langues", () => {
+    for (const messages of [fr, es]) {
+      expect(messages.cookieConsent.reopenLabel.startsWith(messages.cookieConsent.reopen)).toBe(true);
+    }
   });
 
   it("ne réapparaît pas quand l'information a déjà été vue", () => {
