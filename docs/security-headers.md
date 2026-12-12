@@ -13,7 +13,9 @@ tous les sous-domaines.
 `next.config.ts` fournit les en-têtes sur toutes les routes, assets et proxy API
 inclus. NestJS applique aussi une politique restrictive sur ses réponses JSON
 pour que les réponses réécrites et l'accès direct à l'API soient protégés ;
-Express ne publie plus X-Powered-By. `proxy.ts` remplace la CSP des pages par une politique avec un nonce
+sa Permissions-Policy couvre les mêmes fonctionnalités que celle des pages,
+toutes refusées, caméra comprise (`backend/src/common/api-security-headers.ts`,
+#265). Express ne publie plus X-Powered-By. `proxy.ts` remplace la CSP des pages par une politique avec un nonce
 aléatoire de 128 bits généré à chaque requête. Le nonce et la CSP entrants sont
 écrasés ; Next.js reçoit la même politique que le navigateur pour apposer le
 nonce aux scripts d'hydratation. Les scripts inline sans nonce et les attributs
