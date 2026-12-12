@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ScanResult, ScanValuation } from "@/lib/api";
 
@@ -286,5 +287,85 @@ describe("utilitaires du dialogue de scan", () => {
     [3000, "3 L"],
   ])("affiche la contenance %i ml → %s", (volume, label) => {
     expect(formatLabel(volume)).toBe(label);
+  });
+});
+
+/** Flux caméra simulé : une piste vidéo et une piste audio, chacune espionnée. */
+function fakeStream() {
+  const tracks = [
+    { kind: "video", stop: vi.fn() },
+    { kind: "audio", stop: vi.fn() },
+  ];
+  return { stream: { getTracks: () => tracks } as unknown as MediaStream, tracks };
+}
+
+function mockCamera(getUserMedia: () => Promise<MediaStream>) {
+  const spy = vi.fn(getUserMedia);
+  Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia: spy }, configurable: true });
+  return spy;
+}
+
+/** Comme la cave (cave/page.tsx) : la fenêtre n'est montée que tant qu'elle est ouverte. */
+function CavePage() {
+  const [open, setOpen] = useState(true);
+  return open ? <ScanBottleDialog onClose={() => setOpen(false)} onBottleAdded={vi.fn()} /> : <p>Fenêtre fermée</p>;
+}
+
+const closeWith = {
+  "le bouton Fermer": () => fireEvent.click(screen.getByRole("button", { name: "Fermer" })),
+};
+
+describe("ScanBottleDialog — caméra coupée à la fermeture (#170)", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "mediaDevices");
+  });
+
+  it.each(Object.keys(closeWith) as (keyof typeof closeWith)[])(
+    "fermer par %s pendant l'étape caméra arrête chaque piste et vide la vidéo",
+    async (how) => {
+      const { stream, tracks } = fakeStream();
+      mockCamera(async () => stream);
+      const { container } = render(<CavePage />);
+      fireEvent.click(screen.getByRole("button", { name: "Utiliser la caméra" }));
+      await screen.findByRole("button", { name: "Capturer la photo" });
+      const video = container.querySelector("video") as HTMLVideoElement & { srcObject: unknown };
+      await waitFor(() => expect(video.srcObject).toBe(stream));
+      for (const track of tracks) expect(track.stop).not.toHaveBeenCalled();
+
+      closeWith[how]();
+
+      expect(screen.getByText("Fenêtre fermée")).toBeInTheDocument();
+      for (const track of tracks) expect(track.stop).toHaveBeenCalledTimes(1);
+      expect(video.srcObject).toBeNull();
+    },
+  );
+
+  it("fermer pendant la demande d'accès : le flux est coupé dès que le navigateur répond", async () => {
+    const { stream, tracks } = fakeStream();
+    let grant: (stream: MediaStream) => void = () => {};
+    const getUserMedia = mockCamera(() => new Promise((resolve) => { grant = resolve; }));
+    render(<CavePage />);
+    fireEvent.click(screen.getByRole("button", { name: "Utiliser la caméra" }));
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
+    expect(screen.getByText("Fenêtre fermée")).toBeInTheDocument();
+    await act(async () => grant(stream));
+
+    for (const track of tracks) expect(track.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it("autre étape choisie pendant la demande d'accès : flux coupé, saisie à la main conservée", async () => {
+    const { stream, tracks } = fakeStream();
+    let grant: (stream: MediaStream) => void = () => {};
+    mockCamera(() => new Promise((resolve) => { grant = resolve; }));
+    render(<CavePage />);
+    fireEvent.click(screen.getByRole("button", { name: "Utiliser la caméra" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter sans photo" }));
+    await act(async () => grant(stream));
+
+    for (const track of tracks) expect(track.stop).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "Capturer la photo" })).toBeNull();
+    expect(screen.getByPlaceholderText("ex. Vega Sicilia Único")).toBeInTheDocument();
   });
 });

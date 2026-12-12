@@ -82,6 +82,11 @@ export function draftCorrected(initial: Draft, final: Draft): boolean {
   );
 }
 
+/** Coupe la caméra : chaque piste arrêtée éteint le voyant. */
+function stopStream(stream: MediaStream | null) {
+  stream?.getTracks().forEach((track) => track.stop());
+}
+
 /** Contenance lue : « 75 cl », « Magnum 1,5 L »… */
 export function formatLabel(volumeMl: number, intl = "fr-FR", magnum = "Magnum 1,5 L"): string {
   if (volumeMl === 1500) return magnum;
@@ -122,17 +127,47 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  // Numéro de la demande de caméra en cours : toute fermeture ou changement
+  // d'étape l'incrémente, un `getUserMedia` qui répond ensuite est périmé (#170).
+  const cameraRequestRef = useRef(0);
   const [videoReady, setVideoReady] = useState(false);
 
-  // Stop camera stream when dialog closes or step changes away from camera.
+  /** Éteint la caméra et annule une demande d'accès encore en attente (#170). */
+  const releaseCamera = useCallback(() => {
+    cameraRequestRef.current += 1;
+    stopStream(streamRef.current);
+    streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+  }, []);
+
+  // Hors de l'étape caméra, aucun flux ne reste ouvert.
   // `videoReady` n'est lu qu'à l'étape caméra et startCamera le remet à false.
   useEffect(() => {
-    if (step !== "camera") {
-      streamRef.current?.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
-      if (videoRef.current) videoRef.current.srcObject = null;
-    }
-  }, [step]);
+    if (step !== "camera") releaseCamera();
+  }, [step, releaseCamera]);
+
+  // Fenêtre fermée (démontée) : caméra coupée, même pendant la demande d'accès (#170).
+  useEffect(() => releaseCamera, [releaseCamera]);
+
+  /**
+   * Flux branché sur la vidéo dès son rendu ; retiré quand elle quitte l'écran
+   * (changement d'étape ou fermeture), pour ne laisser aucun `srcObject` attaché.
+   */
+  const attachVideo = useCallback((video: HTMLVideoElement | null) => {
+    videoRef.current = video;
+    if (!video) return;
+    video.srcObject = streamRef.current;
+    video.onloadedmetadata = () => {
+      video.play()
+        .then(() => setVideoReady(true))
+        .catch(() => setVideoReady(true)); // still allow capture even if autoplay blocked
+    };
+    return () => {
+      video.onloadedmetadata = null;
+      video.srcObject = null;
+      if (videoRef.current === video) videoRef.current = null;
+    };
+  }, []);
 
   const processFile = useCallback(async (original: File) => {
     setStep("processing");
@@ -174,32 +209,34 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
   const startCamera = async () => {
     setError(null);
     setVideoReady(false);
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setError(t("errors.cameraUnsupported"));
+      setStep("error");
+      return;
+    }
+    // Un double clic annule la demande précédente : un seul flux peut rester ouvert.
+    releaseCamera();
+    const request = cameraRequestRef.current;
+    const cancelled = () => request !== cameraRequestRef.current;
     try {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error(t("errors.cameraUnsupported"));
-      }
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } },
-      }).catch(() =>
+      }).catch((err: unknown) => {
+        if (cancelled()) throw err;
         // Fallback: try without facingMode constraint (desktop webcam)
-        navigator.mediaDevices.getUserMedia({
+        return navigator.mediaDevices.getUserMedia({
           video: { width: { ideal: 1920 }, height: { ideal: 1080 } },
-        })
-      );
+        });
+      });
+      if (cancelled()) {
+        // Autorisation donnée après la fermeture ou un changement d'étape : flux coupé aussitôt.
+        stopStream(stream);
+        return;
+      }
       streamRef.current = stream;
       setStep("camera");
-      // Attach stream after React renders the video element
-      setTimeout(() => {
-        const video = videoRef.current;
-        if (!video) return;
-        video.srcObject = stream;
-        video.onloadedmetadata = () => {
-          video.play()
-            .then(() => setVideoReady(true))
-            .catch(() => setVideoReady(true)); // still allow capture even if autoplay blocked
-        };
-      }, 80);
     } catch (err: unknown) {
+      if (cancelled()) return;
       const e = err as { name?: string; message?: string };
       if (e.name === "NotAllowedError" || e.name === "PermissionDeniedError") {
         setError(t("errors.cameraDenied"));
@@ -436,8 +473,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
   };
 
   const startManual = () => {
-    streamRef.current?.getTracks().forEach((t) => t.stop());
-    streamRef.current = null;
+    releaseCamera();
     const empty = { nom: "", appellation: "", millesime: "" };
     setScanResult(null);
     setPreview(null);
@@ -547,7 +583,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
             <div className="space-y-3">
               <div className="relative aspect-video overflow-hidden rounded-md bg-night">
                 <video
-                  ref={videoRef}
+                  ref={attachVideo}
                   autoPlay
                   playsInline
                   muted
