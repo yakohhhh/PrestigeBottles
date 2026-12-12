@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ScanResult, ScanValuation } from "@/lib/api";
 
@@ -17,7 +18,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({
   fetchRegionHint: (nom: string, appellation?: string) => fetchRegionHint(nom, appellation),
 }));
 
-const { ScanBottleDialog, draftCorrected, formatLabel } = await import("@/components/dashboard/ScanBottleDialog");
+const { ScanBottleDialog, cameraErrorKey, draftCorrected, formatLabel } = await import("@/components/dashboard/ScanBottleDialog");
 
 const pending = (reason: string): ScanValuation => ({
   basis: "donnees-insuffisantes",
@@ -286,5 +287,229 @@ describe("utilitaires du dialogue de scan", () => {
     [3000, "3 L"],
   ])("affiche la contenance %i ml → %s", (volume, label) => {
     expect(formatLabel(volume)).toBe(label);
+  });
+});
+
+/** Flux caméra simulé : une piste vidéo et une piste audio, chacune espionnée. */
+function fakeStream() {
+  const tracks = [
+    { kind: "video", stop: vi.fn() },
+    { kind: "audio", stop: vi.fn() },
+  ];
+  return { stream: { getTracks: () => tracks } as unknown as MediaStream, tracks };
+}
+
+function mockCamera(getUserMedia: () => Promise<MediaStream>) {
+  const spy = vi.fn(getUserMedia);
+  Object.defineProperty(navigator, "mediaDevices", { value: { getUserMedia: spy }, configurable: true });
+  return spy;
+}
+
+/** Comme la cave (cave/page.tsx) : la fenêtre n'est montée que tant qu'elle est ouverte. */
+function CavePage() {
+  const [open, setOpen] = useState(true);
+  return open ? <ScanBottleDialog onClose={() => setOpen(false)} onBottleAdded={vi.fn()} /> : <p>Fenêtre fermée</p>;
+}
+
+const closeWith = {
+  "le bouton Fermer": () => fireEvent.click(screen.getByRole("button", { name: "Fermer" })),
+  "Échap": () => fireEvent.keyDown(document.body, { key: "Escape" }),
+};
+
+describe("ScanBottleDialog — caméra coupée à la fermeture (#170)", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "mediaDevices");
+  });
+
+  it.each(Object.keys(closeWith) as (keyof typeof closeWith)[])(
+    "fermer par %s pendant l'étape caméra arrête chaque piste et vide la vidéo",
+    async (how) => {
+      const { stream, tracks } = fakeStream();
+      mockCamera(async () => stream);
+      const { container } = render(<CavePage />);
+      fireEvent.click(screen.getByRole("button", { name: "Utiliser la caméra" }));
+      await screen.findByRole("button", { name: "Capturer la photo" });
+      const video = container.querySelector("video") as HTMLVideoElement & { srcObject: unknown };
+      await waitFor(() => expect(video.srcObject).toBe(stream));
+      for (const track of tracks) expect(track.stop).not.toHaveBeenCalled();
+
+      closeWith[how]();
+
+      expect(screen.getByText("Fenêtre fermée")).toBeInTheDocument();
+      for (const track of tracks) expect(track.stop).toHaveBeenCalledTimes(1);
+      expect(video.srcObject).toBeNull();
+    },
+  );
+
+  it("fermer pendant la demande d'accès : le flux est coupé dès que le navigateur répond", async () => {
+    const { stream, tracks } = fakeStream();
+    let grant: (stream: MediaStream) => void = () => {};
+    const getUserMedia = mockCamera(() => new Promise((resolve) => { grant = resolve; }));
+    render(<CavePage />);
+    fireEvent.click(screen.getByRole("button", { name: "Utiliser la caméra" }));
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
+    expect(screen.getByText("Fenêtre fermée")).toBeInTheDocument();
+    await act(async () => grant(stream));
+
+    for (const track of tracks) expect(track.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it("autre étape choisie pendant la demande d'accès : flux coupé, saisie à la main conservée", async () => {
+    const { stream, tracks } = fakeStream();
+    let grant: (stream: MediaStream) => void = () => {};
+    mockCamera(() => new Promise((resolve) => { grant = resolve; }));
+    render(<CavePage />);
+    fireEvent.click(screen.getByRole("button", { name: "Utiliser la caméra" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter sans photo" }));
+    await act(async () => grant(stream));
+
+    for (const track of tracks) expect(track.stop).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "Capturer la photo" })).toBeNull();
+    expect(screen.getByPlaceholderText("ex. Vega Sicilia Único")).toBeInTheDocument();
+  });
+
+  it("« Annuler » à l'étape caméra : retour à l'envoi de photo, chaque piste arrêtée", async () => {
+    const { stream, tracks } = fakeStream();
+    mockCamera(async () => stream);
+    render(<CavePage />);
+    fireEvent.click(screen.getByRole("button", { name: "Utiliser la caméra" }));
+    await screen.findByRole("button", { name: "Capturer la photo" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
+
+    expect(screen.getByRole("button", { name: "Utiliser la caméra" })).toBeInTheDocument();
+    for (const track of tracks) expect(track.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it("refus tardif après un changement d'étape : ni écran d'erreur, ni nouvel essai sans facingMode", async () => {
+    let deny: (err: unknown) => void = () => {};
+    const getUserMedia = mockCamera(() => new Promise((_, reject) => { deny = reject; }));
+    render(<CavePage />);
+    fireEvent.click(screen.getByRole("button", { name: "Utiliser la caméra" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter sans photo" }));
+    await act(async () => deny(new DOMException("Permission denied", "NotAllowedError")));
+
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/Accès à la caméra refusé/)).toBeNull();
+    expect(screen.getByPlaceholderText("ex. Vega Sicilia Único")).toBeInTheDocument();
+  });
+
+  it("double clic sur « Utiliser la caméra » : le premier flux est coupé, seul le second reste branché", async () => {
+    const first = fakeStream();
+    const second = fakeStream();
+    const grants: ((stream: MediaStream) => void)[] = [];
+    mockCamera(() => new Promise((resolve) => { grants.push(resolve); }));
+    const { container } = render(<CavePage />);
+    const useCamera = screen.getByRole("button", { name: "Utiliser la caméra" });
+    fireEvent.click(useCamera);
+    fireEvent.click(useCamera);
+    expect(grants).toHaveLength(2);
+
+    await act(async () => grants[0](first.stream));
+    await act(async () => grants[1](second.stream));
+
+    await screen.findByRole("button", { name: "Capturer la photo" });
+    for (const track of first.tracks) expect(track.stop).toHaveBeenCalledTimes(1);
+    for (const track of second.tracks) expect(track.stop).not.toHaveBeenCalled();
+    const video = container.querySelector("video") as HTMLVideoElement & { srcObject: unknown };
+    expect(video.srcObject).toBe(second.stream);
+  });
+
+  it("caméra indisponible : message traduit, jamais le texte brut « Not supported » (#266)", async () => {
+    mockCamera(() => Promise.reject(new DOMException("Not supported", "NotSupportedError")));
+    render(<CavePage />);
+    fireEvent.click(screen.getByRole("button", { name: "Utiliser la caméra" }));
+    expect(await screen.findByText("Votre navigateur ne permet pas l'accès à la caméra.")).toBeInTheDocument();
+    expect(screen.queryByText(/Not supported/)).toBeNull();
+  });
+});
+
+describe("ScanBottleDialog — accessibilité de la fenêtre (#266)", () => {
+  it("fenêtre modale nommée par son titre, bouton de fermeture nommé, Échap ferme", () => {
+    render(<CavePage />);
+    const dialog = screen.getByRole("dialog", { name: "Scanner une étiquette" });
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(screen.getByRole("button", { name: "Fermer" })).toBeInTheDocument();
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("Échap ne ferme pas pendant l'analyse de la photo", async () => {
+    scanLabel.mockReturnValueOnce(new Promise(() => {}));
+    const { container } = render(<CavePage />);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(["x"], "etiquette.png", { type: "image/png" })] } });
+    await waitFor(() => expect(scanLabel).toHaveBeenCalled());
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("Échap ne ferme pas pendant l'ajout de la bouteille", async () => {
+    createBottle.mockReturnValueOnce(new Promise(() => {}));
+    render(<CavePage />);
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter sans photo" }));
+    fireEvent.change(screen.getByPlaceholderText("ex. Vega Sicilia Único"), { target: { value: "Cuvée du château" } });
+    fireEvent.change(screen.getByPlaceholderText("2015 ou NV"), { target: { value: "2016" } });
+    fireEvent.change(screen.getByLabelText("Pays"), { target: { value: "FR" } });
+    fireEvent.change(screen.getByLabelText("Région"), { target: { value: "Bordeaux" } });
+    fireEvent.click(screen.getByRole("button", { name: /Ajouter à ma cave/ }));
+    await waitFor(() => expect(createBottle).toHaveBeenCalled());
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("Échap déjà traité par un élément de la page (défaut empêché) : la fenêtre reste ouverte", () => {
+    render(<CavePage />);
+    const handled = (event: KeyboardEvent) => event.preventDefault();
+    document.body.addEventListener("keydown", handled);
+    try {
+      fireEvent.keyDown(document.body, { key: "Escape" });
+    } finally {
+      document.body.removeEventListener("keydown", handled);
+    }
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("focus porté dans la fenêtre à l'ouverture, rendu au bouton d'origine à la fermeture", () => {
+    function Cave() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>Scanner</button>
+          {open && <ScanBottleDialog onClose={() => setOpen(false)} onBottleAdded={vi.fn()} />}
+        </>
+      );
+    }
+    render(<Cave />);
+    const opener = screen.getByRole("button", { name: "Scanner" });
+    opener.focus();
+    fireEvent.click(opener);
+    expect(screen.getByRole("dialog")).toHaveFocus();
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(opener).toHaveFocus();
+  });
+
+  it.each([
+    ["NotAllowedError", "cameraDenied"],
+    ["PermissionDeniedError", "cameraDenied"],
+    ["NotFoundError", "noCamera"],
+    ["OverconstrainedError", "noCamera"],
+    ["NotSupportedError", "cameraUnsupported"],
+    ["SecurityError", "cameraUnsupported"],
+    ["NotReadableError", "cameraFailed"],
+  ])("échec %s → message %s", (name, key) => {
+    expect(cameraErrorKey(new DOMException("message brut", name))).toBe(key);
+  });
+
+  it("erreur inconnue → message générique", () => {
+    expect(cameraErrorKey(new Error("Not supported"))).toBe("cameraFailed");
+    expect(cameraErrorKey(undefined)).toBe("cameraFailed");
   });
 });
