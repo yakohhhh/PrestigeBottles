@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useAgeQuestionPending } from "@/components/age-verification-gate";
 import { CookieConsent, getStoredConsent, storeConsent } from "@/lib/cookie-consent";
 
 /**
@@ -11,6 +12,7 @@ import { CookieConsent, getStoredConsent, storeConsent } from "@/lib/cookie-cons
  */
 export function CookieConsentBanner() {
   const [visible, setVisible] = useState(false);
+  const ageQuestionPending = useAgeQuestionPending();
 
   useEffect(() => {
     // Le cookie n'est lisible que côté client : rester masqué au premier rendu
@@ -18,6 +20,9 @@ export function CookieConsentBanner() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- lecture one-shot du cookie au montage
     setVisible(getStoredConsent() === null);
   }, []);
+
+  // Rien par-dessus la question d'âge tant qu'elle attend sa réponse (#251).
+  if (ageQuestionPending) return null;
 
   if (!visible) return (
     <button type="button" onClick={() => setVisible(true)} className="label font-mono fixed bottom-2 right-2 z-40 rounded-md border border-line bg-paper-hi px-2.5 py-1.5 text-muted-foreground transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-wine" aria-label="Modifier les préférences cookies">
