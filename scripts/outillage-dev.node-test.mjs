@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { partitionListeners } from './prepare-dev.mjs';
+import { cleanupPorts, partitionListeners } from './prepare-dev.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const shim = path.join(repoRoot, 'tools', 'expo-shim', 'bin', 'expo.js');
@@ -22,6 +22,25 @@ test('prepare-dev only stops dev servers started from this checkout', () => {
   const { stale, foreign } = partitionListeners(listeners, root);
   assert.deepEqual(stale.map((listener) => listener.pid), [10, 11]);
   assert.deepEqual(foreign.map((listener) => listener.pid), [12, 13, 14]);
+});
+
+test('prepare-dev never stops a foreign process and fails so the user can free the port', async () => {
+  const root = '/work/prestigebottles';
+  const stopped = [];
+  const errors = [];
+  const report = { log() {}, error: (message) => errors.push(message) };
+  const list = () => [
+    { port: 3000, pid: 10, cwd: root },
+    { port: 3001, pid: 12, cwd: '/work/other-project' },
+  ];
+  assert.equal(await cleanupPorts(root, { list, stop: (pid) => stopped.push(pid), report }), false);
+  assert.deepEqual(stopped, [10]);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /Port 3001 is used by PID 12 \(\/work\/other-project\)/);
+
+  stopped.length = 0;
+  assert.equal(await cleanupPorts(root, { list: () => [{ port: 3001, pid: 11, cwd: `${root}/backend` }], stop: (pid) => stopped.push(pid), report }), true);
+  assert.deepEqual(stopped, [11]);
 });
 
 /** Lance le shim Expo avec un faux `npm` qui note son appel au lieu de démarrer les serveurs. */

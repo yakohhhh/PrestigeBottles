@@ -89,29 +89,35 @@ export function partitionListeners(listeners, repoRoot) {
   return { stale, foreign };
 }
 
-async function cleanupPorts(repoRoot) {
-  const listeners = ports.flatMap((port) => getListeningPids(port).map((pid) => ({ port, pid, cwd: processCwd(pid) })));
-  const { stale, foreign } = partitionListeners(listeners, repoRoot);
+function listListeners() {
+  return ports.flatMap((port) => getListeningPids(port).map((pid) => ({ port, pid, cwd: processCwd(pid) })));
+}
+
+/**
+ * Arrête les restes de ce checkout ; renvoie false (sans rien tuer d'autre) si un
+ * processus étranger occupe un port de dev.
+ */
+export async function cleanupPorts(repoRoot, { list = listListeners, stop = stopPid, report = console } = {}) {
+  const { stale, foreign } = partitionListeners(list(), repoRoot);
 
   if (stale.length > 0) {
     const pids = [...new Set(stale.map((listener) => listener.pid))];
-    console.log(`Cleaning stale dev processes from this checkout: ${pids.join(', ')}`);
-    await Promise.all(pids.map(stopPid));
+    report.log(`Cleaning stale dev processes from this checkout: ${pids.join(', ')}`);
+    await Promise.all(pids.map((pid) => stop(pid)));
   }
 
-  if (foreign.length > 0) {
-    for (const { port, pid, cwd } of foreign) {
-      console.error(`Port ${port} is used by PID ${pid} (${cwd ?? 'unknown directory'}), not started from this checkout: stop it, then retry.`);
-    }
-    process.exitCode = 1;
-    return false;
+  for (const { port, pid, cwd } of foreign) {
+    report.error(`Port ${port} is used by PID ${pid} (${cwd ?? 'unknown directory'}), not started from this checkout: stop it, then retry.`);
   }
-  return true;
+  return foreign.length === 0;
 }
 
 async function main() {
   const repoRoot = realpathSync(process.cwd());
-  if (!(await cleanupPorts(repoRoot))) return;
+  if (!(await cleanupPorts(repoRoot))) {
+    process.exitCode = 1;
+    return;
+  }
 
   if (existsSync(nextLockPath)) {
     rmSync(nextLockPath, { force: true });
