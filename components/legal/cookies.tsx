@@ -43,7 +43,10 @@ const COOKIES = [
   },
   {
     names: COOKIE_CONSENT_NAME,
-    purpose: { es: "Recordar tu elección sobre las cookies.", fr: "Retenir votre choix sur les cookies." },
+    purpose: {
+      es: "Recordar que ya viste el aviso sobre cookies.",
+      fr: "Retenir que vous avez vu l'information sur les cookies.",
+    },
     days: COOKIE_CONSENT_MAX_AGE_DAYS,
   },
 ] as const;
@@ -65,7 +68,7 @@ const TEXT = {
     ],
     manageTitle: "Cómo gestionarlas",
     manage:
-      "El botón «Préférences cookies», abajo a la derecha, vuelve a mostrar el aviso. También puedes borrar las cookies desde tu navegador; si borras las de la sesión, se cerrará.",
+      "El botón «Preferencias de cookies», abajo a la derecha, vuelve a mostrar el aviso. También puedes borrar las cookies desde tu navegador; si borras las de la sesión, se cerrará.",
     privacy: "política de privacidad",
     more: "Más información sobre tus datos en la",
   },

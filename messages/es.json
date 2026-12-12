@@ -506,6 +506,15 @@
     "shown": "{count, plural, one {# vino mostrado} other {# vinos mostrados}}",
     "filterActive": " (filtro activo)",
     "shownValue": "Valor declarado mostrado:"
+  "cookieConsent": {
+    "region": "Información sobre cookies",
+    "title": "Cookies:",
+    "body": "solo usamos cookies esenciales para el funcionamiento del sitio (sesión, idioma, declaración de mayoría de edad y esta elección). No usamos cookies de análisis ni de publicidad.",
+    "policy": "Política de cookies",
+    "acknowledge": "Entendido",
+    "reopen": "Preferencias de cookies",
+    "reopenLabel": "Volver a mostrar la información sobre cookies"
+  },
   },
   "labels": {
     "wineType": {
