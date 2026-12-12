@@ -5,6 +5,7 @@ import { computeDrinkWindow } from '../market/drink-window';
 import { MARKET_SOURCES, type MarketSource } from '../market/market-source.interface';
 import { MarketValuationService, hasMarketEstimate } from '../market/market-valuation.service';
 import { assessBottle } from '../market/match-status';
+import { liquidityLevel } from '../shared/liquidity-levels';
 
 export type AlertType =
   | 'apogee-atteinte'
@@ -133,7 +134,10 @@ export class AlertsService {
         });
       }
 
-      if (bottle.tendance12m <= DOWNTREND_THRESHOLD) {
+      // Tendance des ventes du vin (#258), la même que celle de la fiche ; jamais une tendance saisie.
+      const trend = attributable ? valuation.trend12m.pct : null;
+      const liquidity = attributable ? valuation.liquidity.score : null;
+      if (trend !== null && trend <= DOWNTREND_THRESHOLD) {
         items.push({
           id: `${bottle.id}:baisse`,
           type: 'tendance-baissiere',
@@ -141,8 +145,8 @@ export class AlertsService {
           bottleId: bottle.id,
           nom: bottle.nom,
           millesime: bottle.millesime,
-          message: `${label} : tendance 12 mois en baisse (${bottle.tendance12m}%)`,
-          suggestedAction: bottle.liquidite >= 70 ? 'Vendre tant que la liquidité est bonne' : 'Surveiller le marché',
+          message: `${label} : tendance 12 mois des ventes en baisse (${trend}%)`,
+          suggestedAction: liquidityLevel(liquidity) === 'haute' ? 'Vendre tant que la liquidité est bonne' : 'Surveiller le marché',
         });
       }
     }

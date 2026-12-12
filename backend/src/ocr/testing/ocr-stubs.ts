@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import { UNKNOWN_LIQUIDITY, UNKNOWN_TREND } from '../../market/liquidity';
 import type { MarketValuation, MarketValuationService } from '../../market/market-valuation.service';
 import type { OpenFoodFactsClient } from '../../market-data/connectors/open-food-facts';
 import type { LocalBarcodeIndex } from '../barcode-index';
@@ -29,6 +30,8 @@ export function marketValuation(mid: number | null, comparables = 4): MarketValu
     decision: insufficient ? 'abstention' : 'confirmee',
     explanation: [],
     methodVersion: 'test',
+    liquidity: UNKNOWN_LIQUIDITY,
+    trend12m: UNKNOWN_TREND,
     ...(insufficient ? { insufficientReason: 'Données insuffisantes : aucune vente comparable conclue trouvée (minimum 3).' } : {}),
   };
 }

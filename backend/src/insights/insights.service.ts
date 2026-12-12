@@ -4,6 +4,7 @@ import { Bottle } from '../shared/types';
 import { AuthenticityResult, checkAuthenticity } from '../market/authenticity';
 import { ConfidenceResult, computeConfidence } from '../market/confidence';
 import { DrinkWindow } from '../market/drink-window';
+import { WITHHELD_LIQUIDITY, WITHHELD_TREND } from '../market/liquidity';
 import { MarketValuation, MarketValuationService } from '../market/market-valuation.service';
 import { MARKET_SOURCES, type EngineWineMatch, type MarketSource } from '../market/market-source.interface';
 import {
@@ -198,7 +199,12 @@ export class InsightsService {
       const authenticity = checkAuthenticity(bottle, valuation.estimatedMid);
       // Rapprochement à confirmer ou infirmé (#254) : la cote du vin proposé n'est pas celle de la bouteille.
       const marketMidEur = authenticity.verdict === 'suspect' || !attributable ? null : valuation.estimatedMid;
-      const recommendation = recommend(bottle, { marketMidEur });
+      // Liquidité et tendance des ventes du vin (#258) : seulement si le vin est bien celui de la bouteille.
+      const recommendation = recommend(bottle, {
+        marketMidEur,
+        liquidityScore: attributable ? valuation.liquidity.score : null,
+        trend12mPct: attributable ? valuation.trend12m.pct : null,
+      });
       items.push({
         bottleId: bottle.id,
         nom: bottle.nom,
@@ -292,6 +298,8 @@ export class InsightsService {
 
     const recommendation = recommend(bottle, {
       marketMidEur: suspect ? null : marketValuation.estimatedMid,
+      liquidityScore: marketValuation.liquidity.score,
+      trend12mPct: marketValuation.trend12m.pct,
     });
 
     return { bottle, valuation, marketMatch, confidence, authenticity, recommendation };
@@ -310,6 +318,9 @@ export class InsightsService {
       estimatedLow: null,
       estimatedMid: null,
       estimatedHigh: null,
+      // Les ventes du vin proposé ne disent rien de la bouteille tant qu'il n'est pas confirmé (#258).
+      liquidity: WITHHELD_LIQUIDITY,
+      trend12m: WITHHELD_TREND,
       statusReason: rejected
         ? 'Vous avez indiqué que le vin proposé n\'est pas celui de cette bouteille : aucune cote ne lui est attribuée'
         : 'Rapprochement à confirmer : la cote du vin proposé n\'est attribuée à la bouteille qu\'après votre confirmation',
