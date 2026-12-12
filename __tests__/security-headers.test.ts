@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { contentSecurityPolicy, securityHeaders } from "../lib/security-headers";
+import { API_PERMISSIONS_POLICY } from "../backend/src/common/api-security-headers";
 
 const production = { development: false };
 const directive = (policy: string, name: string) => policy.split("; ").find((part) => part.startsWith(name + " "))!;
@@ -48,6 +49,13 @@ describe("production security policy", () => {
     expect(headers["Permissions-Policy"]).toContain("payment=()");
     expect(headers["Permissions-Policy"]).not.toMatch(/stripe/i);
     expect(headers["Strict-Transport-Security"]).toBe("max-age=63072000; includeSubDomains; preload");
+  });
+
+  it("denies on NestJS API responses every feature the page policy governs (#265)", () => {
+    const features = (policy: string) => policy.split(", ").map((entry) => entry.split("=")[0]);
+    const pages = Object.fromEntries(securityHeaders(production).map(({ key, value }) => [key, value]))["Permissions-Policy"];
+    expect(features(API_PERMISSIONS_POLICY)).toEqual(features(pages));
+    expect(API_PERMISSIONS_POLICY.split(", ").every((entry) => entry.endsWith("=()"))).toBe(true);
   });
 
   it("keeps HMR/local API exceptions in development only", () => {

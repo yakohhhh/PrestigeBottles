@@ -80,11 +80,18 @@ Une erreur HTTP ou une redirection externe inattendue reste un échec. Aucune cl
 de contournement n'est exposée et la page de connexion Vercel n'est jamais
 auditée comme si elle était l'application.
 
-Le backend n'a pas d'hébergement distant configuré dans ce dépôt : le proxy
-Next.js pointe actuellement sur `127.0.0.1:3001`. Les contrôles locaux testent ce
-montage ; le déploiement Vercel du frontend ne déploie pas NestJS. Les bundles
-mobiles ne sont pas des binaires signés ; la publication store demande des
-comptes et certificats. Ces limites sont suivies dans le ticket de refonte #90.
+En production (Vercel), le backend est déployé avec le site en **mode
+embarqué** : les services NestJS tournent dans les fonctions Next.js
+(`/backend-api/*`, voir [le déploiement](deployment.md)) ; aucun processus
+NestJS séparé n'est hébergé. En local et dans les smoke tests, le proxy Next.js
+pointe sur NestJS (`127.0.0.1:3001`) ; `EMBEDDED_BACKEND=1 npm run test:smoke`
+vérifie le mode embarqué. Les bundles mobiles ne sont pas des binaires signés ;
+la publication store demande des comptes et certificats.
+
+Le job **Mobile** ne tourne que si le mobile, l'outillage partagé (`.github/`,
+`scripts/`, `.nvmrc`, `package.json`, lockfile) ou
+`backend/src/shared/regions.ts` (codes et libellés de régions importés par
+l'application mobile) changent (`scripts/github/changed-paths.mjs`).
 
 ## Veille mensuelle des bouteilles
 
