@@ -370,6 +370,53 @@ describe("ScanBottleDialog — caméra coupée à la fermeture (#170)", () => {
     expect(screen.getByPlaceholderText("ex. Vega Sicilia Único")).toBeInTheDocument();
   });
 
+  it("« Annuler » à l'étape caméra : retour à l'envoi de photo, chaque piste arrêtée", async () => {
+    const { stream, tracks } = fakeStream();
+    mockCamera(async () => stream);
+    render(<CavePage />);
+    fireEvent.click(screen.getByRole("button", { name: "Utiliser la caméra" }));
+    await screen.findByRole("button", { name: "Capturer la photo" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Annuler" }));
+
+    expect(screen.getByRole("button", { name: "Utiliser la caméra" })).toBeInTheDocument();
+    for (const track of tracks) expect(track.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it("refus tardif après un changement d'étape : ni écran d'erreur, ni nouvel essai sans facingMode", async () => {
+    let deny: (err: unknown) => void = () => {};
+    const getUserMedia = mockCamera(() => new Promise((_, reject) => { deny = reject; }));
+    render(<CavePage />);
+    fireEvent.click(screen.getByRole("button", { name: "Utiliser la caméra" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter sans photo" }));
+    await act(async () => deny(new DOMException("Permission denied", "NotAllowedError")));
+
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/Accès à la caméra refusé/)).toBeNull();
+    expect(screen.getByPlaceholderText("ex. Vega Sicilia Único")).toBeInTheDocument();
+  });
+
+  it("double clic sur « Utiliser la caméra » : le premier flux est coupé, seul le second reste branché", async () => {
+    const first = fakeStream();
+    const second = fakeStream();
+    const grants: ((stream: MediaStream) => void)[] = [];
+    mockCamera(() => new Promise((resolve) => { grants.push(resolve); }));
+    const { container } = render(<CavePage />);
+    const useCamera = screen.getByRole("button", { name: "Utiliser la caméra" });
+    fireEvent.click(useCamera);
+    fireEvent.click(useCamera);
+    expect(grants).toHaveLength(2);
+
+    await act(async () => grants[0](first.stream));
+    await act(async () => grants[1](second.stream));
+
+    await screen.findByRole("button", { name: "Capturer la photo" });
+    for (const track of first.tracks) expect(track.stop).toHaveBeenCalledTimes(1);
+    for (const track of second.tracks) expect(track.stop).not.toHaveBeenCalled();
+    const video = container.querySelector("video") as HTMLVideoElement & { srcObject: unknown };
+    expect(video.srcObject).toBe(second.stream);
+  });
+
   it("caméra indisponible : message traduit, jamais le texte brut « Not supported » (#266)", async () => {
     mockCamera(() => Promise.reject(new DOMException("Not supported", "NotSupportedError")));
     render(<CavePage />);
@@ -398,6 +445,33 @@ describe("ScanBottleDialog — accessibilité de la fenêtre (#266)", () => {
     await waitFor(() => expect(scanLabel).toHaveBeenCalled());
 
     fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("Échap ne ferme pas pendant l'ajout de la bouteille", async () => {
+    createBottle.mockReturnValueOnce(new Promise(() => {}));
+    render(<CavePage />);
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter sans photo" }));
+    fireEvent.change(screen.getByPlaceholderText("ex. Vega Sicilia Único"), { target: { value: "Cuvée du château" } });
+    fireEvent.change(screen.getByPlaceholderText("2015 ou NV"), { target: { value: "2016" } });
+    fireEvent.change(screen.getByLabelText("Pays"), { target: { value: "FR" } });
+    fireEvent.change(screen.getByLabelText("Région"), { target: { value: "Bordeaux" } });
+    fireEvent.click(screen.getByRole("button", { name: /Ajouter à ma cave/ }));
+    await waitFor(() => expect(createBottle).toHaveBeenCalled());
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("Échap déjà traité par un élément de la page (défaut empêché) : la fenêtre reste ouverte", () => {
+    render(<CavePage />);
+    const handled = (event: KeyboardEvent) => event.preventDefault();
+    document.body.addEventListener("keydown", handled);
+    try {
+      fireEvent.keyDown(document.body, { key: "Escape" });
+    } finally {
+      document.body.removeEventListener("keydown", handled);
+    }
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
