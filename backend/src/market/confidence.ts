@@ -1,4 +1,5 @@
 import { say } from '../common/lang';
+import type { Bottle } from '../shared/types';
 
 export type ConfidenceLevel = 'eleve' | 'moyen' | 'faible';
 
@@ -123,4 +124,14 @@ export function computeConfidence(input: ConfidenceInput): ConfidenceResult {
   const level: ConfidenceLevel = finalScore >= 70 ? 'eleve' : finalScore >= 45 ? 'moyen' : 'faible';
 
   return { score: finalScore, level, reasons };
+}
+
+/**
+ * Confiance de lecture d'étiquette d'une bouteille (#266) : seulement si elle
+ * vient d'un scan (trace `scanEngine` ou `scanCorrected`). Une saisie manuelle
+ * ou importée n'a pas de lecture OCR : pas de « confiance OCR » affichée.
+ */
+export function scanOcrConfidence(bottle: Pick<Bottle, 'confiance' | 'scanEngine' | 'scanCorrected'>): number | undefined {
+  const scanned = !!bottle.scanEngine || typeof bottle.scanCorrected === 'boolean';
+  return scanned && bottle.confiance > 0 ? bottle.confiance : undefined;
 }

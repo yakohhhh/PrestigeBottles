@@ -1,7 +1,7 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { BottlesService } from '../bottles/bottles.service';
 import { checkAuthenticity } from '../market/authenticity';
-import { ConfidenceLevel, computeConfidence } from '../market/confidence';
+import { ConfidenceLevel, computeConfidence, scanOcrConfidence } from '../market/confidence';
 import {
   MarketValuationBasis,
   MarketValuationService,
@@ -152,7 +152,7 @@ export class AnalyticsService {
         sourcesCount: attributable ? valuation.stats.sourcesCount : 0,
         dispersionRatio: attributable ? valuation.stats.dispersionRatio : null,
         medianAgeDays: attributable ? valuation.stats.medianAgeDays : null,
-        ocrConfidence: bottle.confiance > 0 ? bottle.confiance : undefined,
+        ocrConfidence: scanOcrConfidence(bottle),
         authenticityRiskScore: authenticity.riskScore,
         hasCondition: !!bottle.condition,
       });

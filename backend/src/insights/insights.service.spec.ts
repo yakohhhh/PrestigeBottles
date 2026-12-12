@@ -64,6 +64,21 @@ describe('InsightsService (#69/#70/#73/#81)', () => {
     expect(insight.confidence.level).toBe('faible');
   });
 
+  it("n'affiche pas de confiance OCR pour une bouteille saisie à la main (#266)", async () => {
+    const { insights, bottles } = await makeService();
+    const base = {
+      nom: 'Domaine Anonyme', appellation: 'Chinon', region: 'Loire' as const, millesime: '2019',
+      quantite: 1, valeurUnitaire: 20, confiance: 80, liquidite: 40, tendance12m: 1,
+    };
+    const manual = await bottles.createBottle(base, TEST_OWNER_ID);
+    const scanned = await bottles.createBottle({ ...base, scanEngine: 'tesseract', scanCorrected: false }, TEST_OWNER_ID);
+
+    const manualReasons = (await insights.getBottleInsight(manual.id, TEST_OWNER_ID)).confidence.reasons.join(' ');
+    const scannedReasons = (await insights.getBottleInsight(scanned.id, TEST_OWNER_ID)).confidence.reasons.join(' ');
+    expect(manualReasons).not.toContain('OCR');
+    expect(scannedReasons).toContain('confiance OCR 80%');
+  });
+
   it('la confiance reflète l\'absence de comparables (#70)', async () => {
     const { insights, bottles } = await makeService();
     const unknown = await bottles.createBottle({
