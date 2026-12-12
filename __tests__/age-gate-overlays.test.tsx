@@ -62,7 +62,8 @@ describe("porte d'âge et autres fenêtres (#251)", () => {
     renderFirstVisit();
     advance(6000);
 
-    const dialogs = screen.getAllByRole("dialog");
+    // `hidden: true` : une fenêtre rendue sous le masque aria-hidden de Radix reste visible à l'écran.
+    const dialogs = screen.getAllByRole("dialog", { hidden: true });
     expect(dialogs).toHaveLength(1);
     const ageDialog = screen.getByRole("dialog", { name: AGE_QUESTION });
     // Dialogue modal de Radix : le reste de la page est masqué aux technologies d'assistance.
@@ -70,10 +71,12 @@ describe("porte d'âge et autres fenêtres (#251)", () => {
 
     expect(screen.queryByText("Version classique")).toBeNull();
     expect(screen.queryByText("Version accessible")).toBeNull();
-    expect(screen.queryByRole("region", { name: "Consentement aux cookies" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Consentement aux cookies", hidden: true })).toBeNull();
     expect(screen.queryByText("Préférences cookies")).toBeNull();
 
     // Piège de focus : le focus est dans la question et rien d'autre n'est atteignable.
+    expect(ageDialog.contains(document.activeElement)).toBe(true);
+    act(() => screen.getByText("Catalogue").focus());
     expect(ageDialog.contains(document.activeElement)).toBe(true);
     const reachable = tabbables();
     expect(reachable.length).toBeGreaterThan(0);
@@ -86,10 +89,10 @@ describe("porte d'âge et autres fenêtres (#251)", () => {
     advance(6000);
 
     const ageDialog = screen.getByRole("dialog", { name: AGE_QUESTION });
-    for (const button of screen.getAllByRole("button")) {
-      if (ageDialog.contains(button)) continue;
-      fireEvent.click(button);
-    }
+    // jsdom ne simule pas le clic qui traverse une fenêtre (`pointer-events: none`) :
+    // la garantie testable est qu'aucun bouton d'une autre fenêtre n'existe, même masqué.
+    const otherButtons = screen.getAllByRole("button", { hidden: true }).filter((button) => !ageDialog.contains(button));
+    expect(otherButtons.map((button) => button.textContent)).toEqual([]);
     expect(isAgeVerified()).toBe(false);
     expect(screen.getByRole("dialog", { name: AGE_QUESTION })).toBeInTheDocument();
   });
@@ -116,6 +119,16 @@ describe("porte d'âge et autres fenêtres (#251)", () => {
 
     expect(screen.queryByRole("dialog", { name: AGE_QUESTION })).toBeNull();
     expect(screen.getByRole("dialog", { name: /Choisissez votre/ })).toBeInTheDocument();
+  });
+
+  it("sur /age-refused, la bannière cookies reste accessible sans question d'âge", () => {
+    pathname = "/age-refused";
+    renderFirstVisit();
+    advance(6000);
+
+    expect(screen.queryByRole("dialog", { name: AGE_QUESTION })).toBeNull();
+    expect(screen.getByRole("region", { name: "Consentement aux cookies" })).toBeInTheDocument();
+    expect(screen.queryByText("Version classique")).toBeNull();
   });
 
   it("refuser mène à /age-refused sans confirmer l'âge ni ouvrir d'autre fenêtre", () => {
