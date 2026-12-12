@@ -170,6 +170,17 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
   // Fenêtre fermée (démontée) : caméra coupée, même pendant la demande d'accès (#170).
   useEffect(() => releaseCamera, [releaseCamera]);
 
+  // Focus porté dans la fenêtre à l'ouverture (le lecteur d'écran l'annonce), puis
+  // rendu au bouton qui l'a ouverte à la fermeture (#266).
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dialogRef.current?.focus();
+    return () => {
+      if (opener?.isConnected) opener.focus();
+    };
+  }, []);
+
   // Échap ferme la fenêtre (#266), sauf pendant l'analyse ou l'ajout, comme le bouton Annuler.
   const busy = step === "processing" || adding;
   useEffect(() => {
@@ -530,11 +541,13 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-night/70 p-4 backdrop-blur-sm">
       {/* Bornée à l'écran : en-tête et pied restent visibles, le contenu défile. */}
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="scan-bottle-title"
         aria-describedby="scan-bottle-subtitle"
-        className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-md border border-line bg-card shadow-[0_24px_60px_-20px_rgba(16,12,11,0.55)]"
+        tabIndex={-1}
+        className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-md border border-line bg-card shadow-[0_24px_60px_-20px_rgba(16,12,11,0.55)] focus:outline-none"
       >
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between border-b border-line px-5 py-4 sm:px-6">
