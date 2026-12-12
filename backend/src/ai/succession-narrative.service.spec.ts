@@ -155,5 +155,7 @@ describe('SuccessionNarrativeService — finitions (#266)', () => {
     const narrative = text(report);
     expect(narrative).not.toMatch(/0\s€/);
     expect(narrative).toContain('sans valeur de marché estimable');
+    // Ni « cette estimation » ni « ce total » : il n'y en a pas.
+    expect(narrative).not.toMatch(/cette estimation|ce total/i);
   });
 });
