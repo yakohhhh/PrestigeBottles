@@ -87,7 +87,6 @@
           "name": "Professionnel",
           "price": "89 €/mois",
           "features": [
-            "Marketplace",
             "API & export",
             "Multi-utilisateurs"
           ]
@@ -506,6 +505,7 @@
     "shown": "{count, plural, one {# vin affiché} other {# vins affichés}}",
     "filterActive": " (filtre actif)",
     "shownValue": "Valeur déclarée affichée :"
+  },
   "cookieConsent": {
     "region": "Information sur les cookies",
     "title": "Cookies :",
@@ -514,7 +514,6 @@
     "acknowledge": "J'ai compris",
     "reopen": "Préférences cookies",
     "reopenLabel": "Réafficher l'information sur les cookies"
-  },
   },
   "labels": {
     "wineType": {
@@ -1194,7 +1193,7 @@
     "regionsEmptyTitle": "Aucune région à afficher",
     "regionsEmptyDescription": "La répartition apparaît dès l'ajout de bouteilles.",
     "methodTitle": "Méthode de valorisation",
-    "methodNote": "Cinq étapes, de la vente conclue au rapport",
+    "methodNote": "De la vente conclue à la cote, étape par étape",
     "sourcesTitle": "Sources de données",
     "sourcesNote": "Configuration · synchronisation · volume importé",
     "wines": "Vins au référentiel",

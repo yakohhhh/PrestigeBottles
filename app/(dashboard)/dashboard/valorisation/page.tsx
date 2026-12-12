@@ -13,6 +13,7 @@ import { useCellar, useCellarInsights, useMarketOverview, useMarketSources } fro
 import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
 import { ChartPlaceholder, DataNotice, EmptyState } from "@/components/dashboard/template-state";
 import { PLACEHOLDER, useFormat } from "@/components/dashboard/format";
+import { ValuationMethodSteps } from "@/components/dashboard/valuation-method-steps";
 import {
   aggregateByRegion,
   filterHistoryByMonths,
@@ -32,10 +33,6 @@ const TIME_RANGES = [
 ] as const;
 
 type TimeRange = (typeof TIME_RANGES)[number]["key"];
-
-/* ─── Méthode (explication statique du calcul) ─── */
-
-const methodologySteps = ["collect", "identify", "compute", "scores", "report"] as const;
 
 function sourceInitials(name: string): string {
   const words = name.replace(/[’']/g, "").split(/[\s-]+/).filter(Boolean);
@@ -569,19 +566,7 @@ export default function ValorisationPage() {
           {/* ═══ Méthode ═══ */}
           <Card className={PANEL}>
             <PanelHeader title={t("methodTitle")} subtitle={t("methodNote")} />
-            <ol className="grid grid-cols-1 divide-y divide-line md:grid-cols-5 md:divide-x md:divide-y-0">
-              {methodologySteps.map((step, index) => (
-                <li key={step} className="grid grid-cols-[3rem_1fr] gap-x-3 px-5 py-5 sm:px-6 md:block">
-                  <span className="figure text-3xl text-wine" aria-hidden="true">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <div>
-                    <h4 className="text-sm font-semibold text-ink md:mt-3">{t(`steps.${step}`)}</h4>
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate">{t(`steps.${step}Description`)}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
+            <ValuationMethodSteps />
           </Card>
 
           {/* ═══ Sources de données ═══ */}
