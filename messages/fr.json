@@ -187,6 +187,7 @@
       "nameLabel": "Nom",
       "namePlaceholder": "Jean Dupont",
       "acceptTerms": "J'accepte les conditions d'utilisation et la politique de confidentialité.",
+      "adultDeclaration": "Je déclare avoir 18 ans ou plus.",
       "marketing": "J'accepte de recevoir des e-mails promotionnels (facultatif).",
       "submit": "Créer mon compte",
       "pending": "Création du compte en cours…",

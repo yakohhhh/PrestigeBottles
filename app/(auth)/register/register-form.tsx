@@ -240,9 +240,9 @@ export function RegisterForm({ callbackUrl, googleEnabled = false }: { callbackU
                         className="mt-0.5"
                       />
                     </FormControl>
-                    {/* Déclaration légale (#206) : en espagnol dans les deux langues. */}
-                    <FormLabel lang="es" className="text-sm font-normal leading-snug text-muted-foreground">
-                      Declaro ser mayor de 18 años.
+                    {/* Déclaration de majorité (#206) dans la langue de la page (#251). */}
+                    <FormLabel className="text-sm font-normal leading-snug text-muted-foreground">
+                      {t("register.adultDeclaration")}
                     </FormLabel>
                   </div>
                   <FormMessage />

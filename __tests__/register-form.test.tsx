@@ -15,7 +15,7 @@ function submit({ declare = true } = {}) {
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   }
   fireEvent.click(screen.getByRole("checkbox", { name: /conditions d'utilisation/ }));
-  if (declare) fireEvent.click(screen.getByRole("checkbox", { name: "Declaro ser mayor de 18 años." }));
+  if (declare) fireEvent.click(screen.getByRole("checkbox", { name: "Je déclare avoir 18 ans ou plus." }));
   fireEvent.click(screen.getByRole("button", { name: "Créer mon compte" }));
 }
 describe("registration API integration", () => {
