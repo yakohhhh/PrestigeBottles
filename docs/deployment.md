@@ -24,6 +24,11 @@ L'API `/api/embedded/*` est désactivée quand un backend externe est configuré
   plateforme est utilisée si cette variable est absente.
 - `AUTH_SECRET` : secret aléatoire partagé entre Next et Nest (32 octets minimum,
   par exemple `openssl rand -hex 32`). Obligatoire en production, jamais public.
+  Absent, trop court ou égal au secret de développement : NestJS autonome
+  refuse de démarrer, mais **Next (Vercel, mode embarqué) démarre** et toute
+  l'API (`/backend-api/*`, `/backend-api/health` compris) répond 503 ; les
+  pages s'affichent. Après chaque déploiement, `GET /backend-api/health` doit
+  répondre 200 (voir [Erreur 503](#erreur-503-au-démarrage-embarqué)).
 - `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` : même projet
   sur Next et Nest. Voir [configuration Auth](auth-configuration.md) pour les
   emails, les adresses de retour et Google.
@@ -51,6 +56,20 @@ L'API `/api/embedded/*` est désactivée quand un backend externe est configuré
   production, sinon l'endpoint est refusé. Voir [le monitoring](monitoring.md).
 - `CRON_SECRET` : Bearer de `GET /api/cron/market-sync`. Obligatoire en
   production (503 sans lui, 401 pour un appel sans jeton).
+- `NEXT_PUBLIC_ENABLE_FROZEN_FEATURES` : `1` réactive les modules gelés (#210)
+  pour une démonstration ou les e2e. Variable `NEXT_PUBLIC_` : elle est
+  **intégrée au bundle au build**. La changer sans **nouveau build** (sur Vercel :
+  redéployer sans réutiliser le cache de build) dégèle le serveur mais pas
+  l'interface : erreur React 418 (hydratation) sur `/`, `/cart` et
+  `/dashboard/marketplace`. Même règle pour la remettre à `0`.
+
+Deux choix assumés (#265), sans changement de code :
+
+- `robots.txt` et le sitemap sont générés au build avec l'adresse connue à ce
+  moment (`NEXT_PUBLIC_SITE_URL`, sinon l'URL de production Vercel) : changer
+  de domaine demande un nouveau build.
+- `/design-system` reste accessible en production : vitrine des composants,
+  sans donnée ni action, exclue de `robots.txt` et marquée `noindex`.
 
 La liste complète, avec les variables obligatoires en production marquées
 `[PROD OBLIGATOIRE]` (dont `TESSDATA_PATH`), est dans [`.env.example`](../.env.example).
@@ -96,9 +115,11 @@ contenir `dub1`.
      sont toujours là ;
    - `GET /api/cron/market-sync` sans jeton → 401 ; le lendemain, une nouvelle
      ligne `sync_runs` (cron quotidien de 05:00 UTC) ;
-   - `curl -sI https://<domaine>/backend-api/health` : dans `x-vercel-id` (forme
-     `<PoP>::<région de la fonction>::<id>`), le **deuxième** segment vaut `dub1`.
-     Le premier est le point de présence le plus proche du client et ne prouve rien.
+   - `curl -sS -o /dev/null -D - https://<domaine>/backend-api/health | grep -i x-vercel-id`
+     (requête GET : `curl -sI` envoie un HEAD, refusé en production avec un
+     401) : dans `x-vercel-id` (forme `<PoP>::<région de la fonction>::<id>`),
+     le **deuxième** segment vaut `dub1`. Le premier est le point de présence le
+     plus proche du client et ne prouve rien.
 
 Sans Supabase (mode mémoire), la première synchronisation de marché part dès
 la construction du backend embarqué et la valorisation l'attend quand le
@@ -150,6 +171,22 @@ ayant au moins une adjudication).
 
 Contrôle : `select tgname from pg_trigger where tgname = 'on_auth_user_deleted';`
 (1 ligne attendue).
+
+## Migrations du 2026-11-23, référentiel espagnol (#196, #198)
+
+À appliquer avant le code (`supabase db push`), après celles de #225 ci-dessous
+et avant celles du 2026-11-24 ; idempotentes :
+
+| Migration | Effet | Si le code arrive avant |
+| --- | --- | --- |
+| `20261123000500_indications_geographiques.sql` | table `geographical_indications` (AOP/IGP eAmbrosia et terme national du MAPA) ; bases déjà semées : Priorat en « DOCa », mention de vieillissement (`metadata.agingMention`) et alias des vins espagnols | le référentiel des indications géographiques est absent ; les vins déjà semés gardent « DOQ » et n'ont pas de mention de vieillissement (voir [le référentiel Espagne](referentiel-espagne.md)) |
+| `20261123000600_type_vin_mute.sql` | valeur `vin_mute` de l'enum `wine_type` (jerez, porto, madère) et commentaires du dictionnaire | l'enregistrement d'un vin muté échoue (valeur d'enum inconnue) |
+| `20261123000700_region_rias_baixas.sql` | valeur `RiasBaixas` de l'enum `wine_region`, avant `EspagneAutre` | l'enregistrement d'un vin de Rías Baixas échoue (valeur d'enum inconnue) ; voir [la taxonomie des régions](taxonomie-regions.md) |
+
+Contrôles : `select count(*) from public.geographical_indications;` (non nul
+après le seed) ; `select enum_range(null::public.wine_type);` contient
+`vin_mute` ; `select enum_range(null::public.wine_region);` contient
+`RiasBaixas` avant `EspagneAutre`.
 
 ## Migrations du 2026-11-24 (#252, #256)
 
@@ -229,6 +266,11 @@ connexion utilisent aussi ces services et répondent de la même manière.
 Aucune session n'est créée. Le détail technique reste dans les logs serveur
 (`backend-bridge` ou `embedded-backend`) : le message public ne suppose pas
 que toute erreur vient du secret et n'affiche pas la configuration interne.
+
+Le site, lui, démarre : Next ne valide pas la configuration au démarrage et
+les pages publiques restent servies. Seul NestJS autonome (`npm run start
+--workspace backend`) refuse de démarrer avec un `AUTH_SECRET` invalide.
+Contrôle après déploiement : `GET /backend-api/health` doit répondre 200.
 
 Pour le cas Vercel, vérifier `AUTH_SECRET` dans chaque environnement utilisé
 (Production et Preview), puis redéployer. Utiliser un secret aléatoire de
