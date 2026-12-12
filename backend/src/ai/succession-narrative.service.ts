@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ValuationReport } from '../reports/report.types';
+import { regionLabel } from '../shared/regions';
 
 export interface NarrativeSection {
   heading: string;
@@ -30,7 +31,9 @@ export class SuccessionNarrativeService {
     for (const line of report.lines) {
       if (line.valeurUnitaireMarche === null) continue;
       const value = line.valeurUnitaireMarche * line.quantite;
-      byRegion.set(line.region, (byRegion.get(line.region) ?? 0) + value);
+      // Libellé de la taxonomie (« Ribera del Duero »), jamais le code brut (#266).
+      const region = regionLabel(line.region);
+      byRegion.set(region, (byRegion.get(region) ?? 0) + value);
     }
     const regions = [...byRegion.entries()].sort((a, b) => b[1] - a[1]);
 
@@ -46,16 +49,21 @@ export class SuccessionNarrativeService {
     );
     const unquotedBottles = unquoted.reduce((sum, l) => sum + l.quantite, 0);
 
+    // Aucune ligne cotée : pas de « 0 € » qui passerait pour une estimation (#266).
+    const valued = report.lines.some((l) => l.valeurUnitaireMarche !== null);
+    const totalText = valued
+      ? `pour une valeur de marché totale estimée à ${euro(report.totalMarketValue)} à la date du ${new Date(report.createdAt).toLocaleDateString('fr-FR')}. `
+      : `sans valeur de marché estimable à la date du ${new Date(report.createdAt).toLocaleDateString('fr-FR')} : aucune référence n'a de cote. `;
+
     const sections: NarrativeSection[] = [];
 
     sections.push({
       heading: 'Patrimoine viticole',
       text:
         `La cave inventoriée comprend ${totalBottles} bouteilles réparties sur ` +
-        `${report.lines.length} références, pour une valeur de marché totale estimée à ` +
-        `${euro(report.totalMarketValue)} à la date du ${new Date(report.createdAt).toLocaleDateString('fr-FR')}. ` +
+        `${report.lines.length} références, ${totalText}` +
         `Cette estimation s'appuie exclusivement sur des ventes comparables conclues (médiane pondérée par récence).` +
-        (unquoted.length > 0
+        (valued && unquoted.length > 0
           ? ` ${unquoted.length} référence${unquoted.length > 1 ? 's' : ''} (${unquotedBottles} bouteille${unquotedBottles > 1 ? 's' : ''}) ` +
             `n'${unquoted.length > 1 ? 'ont' : 'a'} pas de cote faute de ventes comparables suffisantes (données insuffisantes) ` +
             `et ne ${unquoted.length > 1 ? 'sont' : 'est'} pas comptée${unquoted.length > 1 ? 's' : ''} dans ce total.`
