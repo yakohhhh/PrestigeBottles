@@ -33,7 +33,8 @@ import {
 import { useCellar, usePortfolioAnalytics, useReports } from "@/lib/realtime";
 import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
 import { DataNotice, EmptyState } from "@/components/dashboard/template-state";
-import { formatDate, formatDateTime, formatEur, formatNumber, PLACEHOLDER } from "@/components/dashboard/format";
+import { formatDate, formatDateTime, formatEur, formatNumber, PLACEHOLDER, useFormat } from "@/components/dashboard/format";
+import { reportMarketTotal } from "@/lib/report-figures";
 
 // ---------------------------------------------------------------------------
 // Usages du rapport (informatif : un seul rapport, plusieurs usages)
@@ -181,6 +182,7 @@ function SealStatus({ detail }: { detail: DetailState }) {
 }
 
 function ReportDetailDialog({ detail, onClose }: { detail: DetailState | null; onClose: () => void }) {
+  const { regionLabel } = useFormat();
   const report = detail?.report;
   return (
     <Dialog open={detail !== null} onOpenChange={(open) => !open && onClose()}>
@@ -209,7 +211,7 @@ function ReportDetailDialog({ detail, onClose }: { detail: DetailState | null; o
             <div className="grid grid-cols-1 divide-y divide-line rounded-md border border-line sm:grid-cols-[1.4fr_1fr] sm:divide-x sm:divide-y-0">
               <div className="p-4 sm:p-5">
                 <p className="label text-slate">Valorisation de marché totale</p>
-                <p className="figure mt-3 text-4xl text-ink sm:text-5xl">{formatEur(report.totalMarketValue)}</p>
+                <p className="figure mt-3 text-4xl text-ink sm:text-5xl">{formatEur(reportMarketTotal(report))}</p>
                 {(() => {
                   const unquoted = report.lines.filter((line) => line.valeurUnitaireMarche === null).length;
                   return unquoted > 0 ? (
@@ -255,7 +257,7 @@ function ReportDetailDialog({ detail, onClose }: { detail: DetailState | null; o
                           <td className="p-3">
                             <span className="font-medium text-ink">{line.nom}</span>
                             <p className="text-xs text-slate mt-0.5">
-                              {line.region} · {BASIS_LABELS[line.basis] ?? line.basis} · Authenticité :{" "}
+                              {regionLabel(line.region)} · {BASIS_LABELS[line.basis] ?? line.basis} · Authenticité :{" "}
                               {AUTHENTICITY_LABELS[line.authenticityVerdict] ?? line.authenticityVerdict}
                             </p>
                           </td>
@@ -408,7 +410,7 @@ export default function ReportsPage() {
         });
       } else {
         toast.success(`Rapport ${reference} généré`, {
-          description: `Valorisation de marché totale : ${formatEur(report.totalMarketValue)}.`,
+          description: `Valorisation de marché totale : ${formatEur(reportMarketTotal(report))}.`,
         });
       }
     } catch (cause) {
@@ -717,7 +719,7 @@ export default function ReportsPage() {
                           </td>
                           <td className="p-3 text-right text-sm tabular-nums text-ink">{formatNumber(bottleCount(report))}</td>
                           <td className="whitespace-nowrap p-3 text-right text-sm font-semibold tabular-nums text-ink">
-                            {formatEur(report.totalMarketValue)}
+                            {formatEur(reportMarketTotal(report))}
                           </td>
                           <td className="p-3">
                             <StatusBadge status={report.status} />

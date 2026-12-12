@@ -218,7 +218,19 @@ export function RegisterForm({ callbackUrl, googleEnabled = false }: { callbackU
                       />
                     </FormControl>
                     <FormLabel className="text-sm font-normal leading-snug text-muted-foreground">
-                      {t("register.acceptTerms")}
+                      {t.rich("register.acceptTerms", {
+                        // Textes ouverts dans un nouvel onglet : le formulaire en cours reste rempli (#266).
+                        terms: (chunks) => (
+                          <Link href="/cgv" target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-2">
+                            {chunks}
+                          </Link>
+                        ),
+                        privacy: (chunks) => (
+                          <Link href="/confidentialite" target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-2">
+                            {chunks}
+                          </Link>
+                        ),
+                      })}
                     </FormLabel>
                   </div>
                   <FormMessage />

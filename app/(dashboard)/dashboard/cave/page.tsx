@@ -1,7 +1,7 @@
 "use client";
 
 import React, { Suspense, useCallback, useMemo, useState } from "react";
-import { csvCell } from "@/lib/csv-cell";
+import { cellarCsv, DEFAULT_CELLAR_SORT, initialSortDirection, sortBottles, type CellarSortField, type SortDirection } from "@/lib/cellar-table";
 import {
   Search,
   Wine,
@@ -37,9 +37,7 @@ import { PLACEHOLDER, regionColor, useFormat } from "@/components/dashboard/form
 // Types
 // ---------------------------------------------------------------------------
 
-type SortField = "nom" | "millesime" | "valeur" | "confiance" | "liquidite" | "tendance";
-
-type SortDirection = "asc" | "desc";
+type SortField = CellarSortField;
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -54,25 +52,9 @@ const sortOptions: SortField[] = ["nom", "millesime", "valeur", "confiance", "li
 // Export CSV
 // ---------------------------------------------------------------------------
 
-const CSV_COLUMNS: (keyof Bottle)[] = [
-  "nom",
-  "appellation",
-  "region",
-  "millesime",
-  "quantite",
-  "valeurUnitaire",
-  "confiance",
-  "liquidite",
-  "tendance12m",
-];
-
-function downloadCsv(bottles: Bottle[], fileName: string) {
-  const rows = [
-    CSV_COLUMNS.join(","),
-    ...bottles.map((bottle) => CSV_COLUMNS.map((column) => csvCell(bottle[column])).join(",")),
-  ];
+function downloadCsv(bottles: Bottle[], fileName: string, regionLabel: (region: string) => string) {
   // BOM UTF-8 : les accents s'affichent correctement à l'ouverture dans un tableur.
-  const blob = new Blob(["﻿" + rows.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const blob = new Blob(["﻿" + cellarCsv(bottles, regionLabel)], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -216,8 +198,8 @@ function CaveContent() {
   const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const [activeCountry, setActiveCountry] = useState<RegionCountry | null | "Tous">("Tous");
   const [activeRegion, setActiveRegion] = useState<Region | "Toutes">("Toutes");
-  const [sortField, setSortField] = useState<SortField>("valeur");
-  const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
+  const [sortField, setSortField] = useState<SortField>(DEFAULT_CELLAR_SORT.field);
+  const [sortDirection, setSortDirection] = useState<SortDirection>(DEFAULT_CELLAR_SORT.direction);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
   // Bouteille en cours de modification (#256).
@@ -275,40 +257,15 @@ function CaveContent() {
       result = result.filter((b) => b.region === activeRegion);
     }
 
-    result.sort((a, b) => {
-      let cmp = 0;
-      switch (sortField) {
-        case "nom":
-          cmp = a.nom.localeCompare(b.nom);
-          break;
-        case "millesime":
-          cmp = a.millesime.localeCompare(b.millesime);
-          break;
-        case "valeur":
-          cmp = a.valeurUnitaire - b.valeurUnitaire;
-          break;
-        case "confiance":
-          cmp = a.confiance - b.confiance;
-          break;
-        case "liquidite":
-          cmp = a.liquidite - b.liquidite;
-          break;
-        case "tendance":
-          cmp = a.tendance12m - b.tendance12m;
-          break;
-      }
-      return sortDirection === "asc" ? cmp : -cmp;
-    });
-
-    return result;
-  }, [bottles, search, activeCountry, activeRegion, sortField, sortDirection]);
+    return sortBottles(result, sortField, sortDirection, locale);
+  }, [bottles, search, activeCountry, activeRegion, sortField, sortDirection, locale]);
 
   function handleSort(field: SortField) {
     if (sortField === field) {
       setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
     } else {
       setSortField(field);
-      setSortDirection("desc");
+      setSortDirection(initialSortDirection(field));
     }
   }
 
@@ -489,7 +446,7 @@ function CaveContent() {
             <Button
               type="button"
               variant="outline"
-              onClick={() => downloadCsv(filteredBottles, t("csvFile"))}
+              onClick={() => downloadCsv(filteredBottles, t("csvFile"), regionLabel)}
               disabled={filteredBottles.length === 0}
               className="flex-1 sm:flex-none"
             >
@@ -636,7 +593,7 @@ function CaveContent() {
                             size="icon"
                             onClick={() => void handleDelete(bottle)}
                             aria-label={t("delete", { name: bottle.nom })}
-                            className="h-9 w-9 text-slate hover:bg-status-sell/10 hover:text-status-sell md:opacity-0 md:focus-visible:opacity-100 md:group-hover:opacity-100"
+                            className="h-9 w-9 text-slate hover:bg-status-sell/10 hover:text-status-sell"
                           >
                             <Trash2 className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                           </Button>

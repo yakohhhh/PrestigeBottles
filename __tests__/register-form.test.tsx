@@ -35,6 +35,12 @@ describe("registration API integration", () => {
     });
     expect(refresh).toHaveBeenCalled();
   });
+  it("links the terms checkbox to the legal texts (#266)", () => {
+    render(<RegisterForm callbackUrl="/dashboard" />);
+    expect(screen.getByRole("link", { name: "conditions d'utilisation" })).toHaveAttribute("href", "/cgv");
+    expect(screen.getByRole("link", { name: "politique de confidentialité" })).toHaveAttribute("href", "/confidentialite");
+    expect(screen.getByRole("checkbox", { name: /conditions d'utilisation/ })).toBeInTheDocument();
+  });
   it("refuses to register without the majority declaration (#206)", async () => {
     render(<RegisterForm callbackUrl="/dashboard" />); submit({ declare: false });
     expect(await screen.findByText(/déclarer avoir 18 ans/i)).toBeInTheDocument();

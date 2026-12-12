@@ -113,3 +113,49 @@ describe('SuccessionNarrativeService (#88)', () => {
     expect(a.sections).toEqual(b.sections);
   });
 });
+
+describe('SuccessionNarrativeService — finitions (#266)', () => {
+  const text = (report: ValuationReport) =>
+    new SuccessionNarrativeService().generate(report).sections.map((s) => s.text).join('\n');
+
+  it('nomme les régions par leur libellé, jamais par leur code', () => {
+    const report = makeReport({
+      lines: [
+        {
+          bottleId: 'b1', nom: 'Pingus', millesime: '2015', region: 'RiberaDelDuero',
+          quantite: 1, valeurUnitaireMarche: 1200, basis: 'ventes-comparables',
+          confidenceLevel: 'eleve', authenticityVerdict: 'ok',
+        },
+        {
+          bottleId: 'b2', nom: 'Vin de pays', millesime: '2019', region: 'Autre',
+          quantite: 2, valeurUnitaireMarche: 20, basis: 'ventes-comparables',
+          confidenceLevel: 'moyen', authenticityVerdict: 'ok',
+        },
+      ],
+      totalMarketValue: 1240,
+    });
+    const narrative = text(report);
+    expect(narrative).toContain('Ribera del Duero');
+    expect(narrative).toContain('Autres régions');
+    expect(narrative).not.toContain('RiberaDelDuero');
+    expect(narrative).not.toMatch(/\bAutre \(/);
+  });
+
+  it("n'annonce pas « 0 € » quand aucune ligne n'a de cote", () => {
+    const report = makeReport({
+      lines: [
+        {
+          bottleId: 'b1', nom: 'Inconnu', millesime: '2018', region: 'Rioja',
+          quantite: 3, valeurUnitaireMarche: null, basis: 'donnees-insuffisantes',
+          confidenceLevel: 'faible', authenticityVerdict: 'ok',
+        },
+      ],
+      totalMarketValue: 0,
+    });
+    const narrative = text(report);
+    expect(narrative).not.toMatch(/0\s€/);
+    expect(narrative).toContain('sans valeur de marché estimable');
+    // Ni « cette estimation » ni « ce total » : il n'y en a pas.
+    expect(narrative).not.toMatch(/cette estimation|ce total/i);
+  });
+});
