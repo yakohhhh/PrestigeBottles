@@ -7,7 +7,9 @@ type Buckets = Map<string, { count: number; expires: number }>;
 const holder = globalThis as typeof globalThis & { __pbRateLimits?: Buckets };
 const buckets = holder.__pbRateLimits ??= new Map();
 /** Au-delà, les fenêtres les plus anciennes sont oubliées plutôt que de refuser tout le monde. */
-const MAX_BUCKETS = 10000;
+export const MAX_BUCKETS = 10000;
+/** Durée d'une fenêtre de comptage (ms) ; les fenêtres échues sont purgées à chaque requête. */
+export const RATE_LIMIT_WINDOW_MS = 60_000;
 
 export function limitEmbeddedRequest(ip: string, path: string, now = Date.now()): void {
   for (const [key, bucket] of buckets) if (bucket.expires <= now) buckets.delete(key);
@@ -33,7 +35,7 @@ export function limitEmbeddedRequest(ip: string, path: string, now = Date.now())
         if (oldest === undefined) break;
         buckets.delete(oldest);
       }
-      bucket = { count: 0, expires: now + 60000 };
+      bucket = { count: 0, expires: now + RATE_LIMIT_WINDOW_MS };
       buckets.set(key, bucket);
     }
     if (++bucket.count > limit) throw new HttpException({ statusCode: 429, message: 'Trop de requêtes', retryAfter: Math.ceil((bucket.expires - now) / 1000) }, 429);

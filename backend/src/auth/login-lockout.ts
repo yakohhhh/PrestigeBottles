@@ -11,8 +11,11 @@ export const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
 export const ACCOUNT_FAILURE_THRESHOLD = 20;
 /** Durée pendant laquelle une IP qui s'est connectée avec succès à un compte reste reconnue (ms). */
 export const TRUSTED_CLIENT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-/** Au-delà, les entrées expirées sont purgées pour borner la mémoire. */
-const MAX_TRACKED = 10_000;
+/**
+ * Au-delà, les entrées expirées sont purgées pour borner la mémoire : en deçà, rien
+ * n'est effacé avant le redémarrage du processus (politique de confidentialité, #321).
+ */
+export const MAX_TRACKED = 10_000;
 
 /**
  * Exception 429 dédiée au verrouillage de compte : le filtre d'exceptions la

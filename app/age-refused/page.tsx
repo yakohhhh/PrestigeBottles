@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ALCOHOL_HELP_URL, AlcoholLegalNotice } from "@/components/alcohol-legal-notice";
+import { LegalFooter } from "@/components/legal/legal-footer";
 
 export const metadata: Metadata = {
   title: "Acceso reservado a mayores de edad",
@@ -33,7 +34,10 @@ export default function AgeRefusedPage() {
         </Link>
       </section>
 
-      <AlcoholLegalNotice className="border-gold/25 text-paper/60" />
+      <div>
+        <AlcoholLegalNotice className="border-gold/25 text-paper/60" />
+        <LegalFooter tone="dark" className="px-0 pb-0 sm:px-0" />
+      </div>
     </main>
   );
 }

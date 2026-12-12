@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { LegalFooter } from "@/components/legal/legal-footer";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 
 // Coque partagée des écrans de compte (connexion, inscription, mot de passe).
@@ -94,10 +95,11 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           <LocaleSwitcher />
         </div>
 
-        {/* Sous lg, la marge basse laisse le bouton d'envoi passer au-dessus du bandeau cookies. */}
-        <div className="flex flex-1 items-center justify-center px-5 pb-56 pt-10 sm:px-10 lg:py-12">
+        <div className="flex flex-1 items-center justify-center px-5 pb-8 pt-10 sm:px-10 lg:py-12">
           {children}
         </div>
+        {/* Sous lg, la marge basse laisse le bouton d'envoi et les liens passer au-dessus du bandeau cookies. */}
+        <LegalFooter className="pb-56 pt-0 lg:pb-8" />
       </main>
     </div>
   );

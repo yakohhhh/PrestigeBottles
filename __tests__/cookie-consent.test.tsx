@@ -2,43 +2,65 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 import { getStoredConsent, isAnalyticsAllowed } from "@/lib/cookie-consent";
+import es from "@/messages/es.json";
+import fr from "@/messages/fr.json";
 
 function clearConsentCookie() {
   document.cookie = "pb_cookie_consent=; path=/; max-age=0";
 }
 
-describe("CookieConsentBanner (#66)", () => {
+describe("CookieConsentBanner (#66, #321)", () => {
   beforeEach(() => {
     clearConsentCookie();
   });
 
-  it("s'affiche tant qu'aucun choix n'est enregistré", () => {
+  it("s'affiche tant que l'information n'a pas été vue, sans « Tout accepter » ni mesure d'audience annoncée", () => {
     render(<CookieConsentBanner />);
-    expect(screen.getByRole("region", { name: "Consentement aux cookies" })).toBeInTheDocument();
-    expect(screen.getByText("Tout accepter")).toBeInTheDocument();
-    expect(screen.getByText("Essentiels uniquement")).toBeInTheDocument();
+    const region = screen.getByRole("region", { name: "Information sur les cookies" });
+    expect(region).toHaveTextContent(/cookies essentiels/);
+    expect(region).toHaveTextContent(/Aucun cookie de mesure d'audience ni de publicité/);
+    expect(screen.queryByText("Tout accepter")).toBeNull();
+    expect(screen.queryByText(/pourrons aussi mesurer/)).toBeNull();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Politique de cookies" })).toHaveAttribute("href", "/cookies");
   });
 
-  it("accepter tout enregistre le consentement et masque la bannière", () => {
+  it("« J'ai compris » retient l'information vue sans autoriser de traceur", () => {
     render(<CookieConsentBanner />);
-    fireEvent.click(screen.getByText("Tout accepter"));
+    fireEvent.click(screen.getByRole("button", { name: "J'ai compris" }));
 
-    expect(screen.queryByRole("region", { name: "Consentement aux cookies" })).toBeNull();
-    expect(getStoredConsent()).toBe("all");
-    expect(isAnalyticsAllowed()).toBe(true);
-  });
-
-  it("refuser est aussi simple qu'accepter (CNIL) et bloque les traceurs", () => {
-    render(<CookieConsentBanner />);
-    fireEvent.click(screen.getByText("Essentiels uniquement"));
-
+    expect(screen.queryByRole("region", { name: "Information sur les cookies" })).toBeNull();
     expect(getStoredConsent()).toBe("essential");
+    expect(isAnalyticsAllowed()).toBe(false);
+    // WCAG 2.5.3 : le nom accessible commence par le libellé visible (commande vocale).
+    expect(screen.getByRole("button", { name: /^Préférences cookies/ })).toHaveTextContent("Préférences cookies");
+  });
+
+  it("le nom accessible du bouton de réaffichage contient son libellé visible, dans les deux langues", () => {
+    for (const messages of [fr, es]) {
+      expect(messages.cookieConsent.reopenLabel.startsWith(messages.cookieConsent.reopen)).toBe(true);
+    }
+  });
+
+  it("ne réapparaît pas quand l'information a déjà été vue", () => {
+    document.cookie = "pb_cookie_consent=essential; path=/";
+    render(<CookieConsentBanner />);
+    expect(screen.queryByRole("region", { name: "Information sur les cookies" })).toBeNull();
+  });
+
+  it("ignore l'ancien « Tout accepter » : le bandeau corrigé est réaffiché et aucun traceur n'est autorisé", () => {
+    document.cookie = "pb_cookie_consent=all; path=/";
+    render(<CookieConsentBanner />);
+    expect(screen.getByRole("region", { name: "Information sur les cookies" })).toBeInTheDocument();
+    expect(getStoredConsent()).toBeNull();
     expect(isAnalyticsAllowed()).toBe(false);
   });
 
-  it("ne réapparaît pas quand un choix existe déjà", () => {
-    document.cookie = "pb_cookie_consent=essential; path=/";
-    render(<CookieConsentBanner />);
-    expect(screen.queryByRole("region", { name: "Consentement aux cookies" })).toBeNull();
+  it("est traduit en espagnol, sans « aceptar todo » ni medición de audiencia anunciada", () => {
+    const text = Object.values(es.cookieConsent).join(" ");
+    expect(es.cookieConsent.acknowledge).toBe("Entendido");
+    expect(es.cookieConsent.body).toMatch(/solo usamos cookies esenciales/);
+    expect(text).not.toMatch(/aceptar todo|todas/i);
+    expect(Object.keys(es.cookieConsent).sort()).toEqual(Object.keys(fr.cookieConsent).sort());
   });
 });
