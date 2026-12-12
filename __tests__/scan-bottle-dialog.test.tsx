@@ -18,7 +18,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({
   fetchRegionHint: (nom: string, appellation?: string) => fetchRegionHint(nom, appellation),
 }));
 
-const { ScanBottleDialog, draftCorrected, formatLabel } = await import("@/components/dashboard/ScanBottleDialog");
+const { ScanBottleDialog, cameraErrorKey, draftCorrected, formatLabel } = await import("@/components/dashboard/ScanBottleDialog");
 
 const pending = (reason: string): ScanValuation => ({
   basis: "donnees-insuffisantes",
@@ -313,6 +313,7 @@ function CavePage() {
 
 const closeWith = {
   "le bouton Fermer": () => fireEvent.click(screen.getByRole("button", { name: "Fermer" })),
+  "Échap": () => fireEvent.keyDown(document.body, { key: "Escape" }),
 };
 
 describe("ScanBottleDialog — caméra coupée à la fermeture (#170)", () => {
@@ -367,5 +368,53 @@ describe("ScanBottleDialog — caméra coupée à la fermeture (#170)", () => {
     for (const track of tracks) expect(track.stop).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("button", { name: "Capturer la photo" })).toBeNull();
     expect(screen.getByPlaceholderText("ex. Vega Sicilia Único")).toBeInTheDocument();
+  });
+
+  it("caméra indisponible : message traduit, jamais le texte brut « Not supported » (#266)", async () => {
+    mockCamera(() => Promise.reject(new DOMException("Not supported", "NotSupportedError")));
+    render(<CavePage />);
+    fireEvent.click(screen.getByRole("button", { name: "Utiliser la caméra" }));
+    expect(await screen.findByText("Votre navigateur ne permet pas l'accès à la caméra.")).toBeInTheDocument();
+    expect(screen.queryByText(/Not supported/)).toBeNull();
+  });
+});
+
+describe("ScanBottleDialog — accessibilité de la fenêtre (#266)", () => {
+  it("fenêtre modale nommée par son titre, bouton de fermeture nommé, Échap ferme", () => {
+    render(<CavePage />);
+    const dialog = screen.getByRole("dialog", { name: "Scanner une étiquette" });
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(screen.getByRole("button", { name: "Fermer" })).toBeInTheDocument();
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("Échap ne ferme pas pendant l'analyse de la photo", async () => {
+    scanLabel.mockReturnValueOnce(new Promise(() => {}));
+    const { container } = render(<CavePage />);
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(["x"], "etiquette.png", { type: "image/png" })] } });
+    await waitFor(() => expect(scanLabel).toHaveBeenCalled());
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["NotAllowedError", "cameraDenied"],
+    ["PermissionDeniedError", "cameraDenied"],
+    ["NotFoundError", "noCamera"],
+    ["OverconstrainedError", "noCamera"],
+    ["NotSupportedError", "cameraUnsupported"],
+    ["SecurityError", "cameraUnsupported"],
+    ["NotReadableError", "cameraFailed"],
+  ])("échec %s → message %s", (name, key) => {
+    expect(cameraErrorKey(new DOMException("message brut", name))).toBe(key);
+  });
+
+  it("erreur inconnue → message générique", () => {
+    expect(cameraErrorKey(new Error("Not supported"))).toBe("cameraFailed");
+    expect(cameraErrorKey(undefined)).toBe("cameraFailed");
   });
 });
