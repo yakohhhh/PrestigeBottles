@@ -8,6 +8,7 @@ import {
   ArrowUpDown,
   ArrowDownRight,
   ArrowUpRight,
+  Minus,
   Eye,
   Download,
   ChevronDown,
@@ -148,7 +149,9 @@ function known(value: number | null | undefined): number {
 
 /** Tendance 12 mois des ventes (#258) ; « — » si trop peu de ventes. */
 function TrendValue({ value }: { value: number | null }) {
-  if (value === null || value === 0) return <span className="font-mono text-xs text-slate">{PLACEHOLDER}</span>;
+  // Seul null est inconnu : une tendance calculée de 0 % (médianes égales) s'affiche.
+  if (value === null) return <span className="font-mono text-xs text-slate">{PLACEHOLDER}</span>;
+  const Icon = value < 0 ? ArrowDownRight : value > 0 ? ArrowUpRight : Minus;
   return (
     <span
       className={cn(
@@ -156,11 +159,7 @@ function TrendValue({ value }: { value: number | null }) {
         trendColor(value),
       )}
     >
-      {value < 0 ? (
-        <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />
-      ) : (
-        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-      )}
+      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
       {formatPct(value)}
     </span>
   );

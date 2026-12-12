@@ -13,14 +13,19 @@ async function makeService(emptyCellar = false) {
   return { alerts: new AlertsService(bottles, market), bottles };
 }
 
-/** Ventes d'un vin à N jours de la date du jour : 12 derniers mois à 900 €, 12 précédents à 1 000 € (−10 %). */
-function decliningSource(wine: string): MarketSource {
+const HOUSES = ["Christie's", "Sotheby's", 'Bonhams', 'Artcurial'];
+
+/**
+ * Ventes d'un vin à N jours de la date du jour, dans 4 maisons : 12 derniers
+ * mois à 900 €, 12 précédents à 1 000 € (−10 %).
+ */
+function decliningSource(wine: string, daysAgo: readonly number[] = [30, 120, 400, 500]): MarketSource {
   const day = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
-  const sale = (days: number, price: number, venue: string): ComparableSale => ({
-    source: venue, sourceId: 'test', kind: 'enchere_frais_inclus', wine, millesime: '2018',
-    priceEur: price, priceEur75cl: price, saleDate: day(days), format: 'bouteille', venue,
-  });
-  const sales = [sale(30, 900, "Christie's"), sale(120, 900, "Sotheby's"), sale(400, 1000, 'Bonhams'), sale(500, 1000, 'Artcurial')];
+  const sales = daysAgo.map((days, i): ComparableSale => ({
+    source: HOUSES[i % HOUSES.length], sourceId: 'test', kind: 'enchere_frais_inclus', wine, millesime: '2018',
+    priceEur: days <= 365 ? 900 : 1000, priceEur75cl: days <= 365 ? 900 : 1000, saleDate: day(days), format: 'bouteille',
+    venue: HOUSES[i % HOUSES.length],
+  }));
   return { name: 'test', findComparables: async ({ nom }) => (nom === wine ? sales : []) };
 }
 
@@ -83,8 +88,31 @@ describe('AlertsService (#82)', () => {
     const alert = result.items.find((a) => a.type === 'tendance-baissiere');
     expect(alert).toBeDefined();
     expect(alert!.message).toContain('-10');
-    // 4 ventes sur 36 mois : liquidité basse, donc pas de conseil de vente rapide.
+    // 4 ventes sur 36 mois : liquidité moyenne (52), donc pas de conseil de vente rapide.
     expect(alert!.suggestedAction).toBe('Surveiller le marché');
+  });
+
+  it('conseille de vendre sur une baisse seulement si la liquidité est « haute » (≥ 75, seuil partagé)', async () => {
+    const cases = [
+      // 7 ventes, 4 maisons, une vente tous les 86 j : 29 + 20 + 22 = 71, « moyenne » (l'ancien seuil 70 l'aurait dite élevée).
+      { days: [30, 100, 200, 300, 400, 500, 600], score: 71, action: 'Surveiller le marché' },
+      // 9 ventes, 4 maisons, une vente tous les 67 j : 37,5 + 20 + 22 = 80, « haute ».
+      { days: [30, 50, 100, 200, 300, 400, 500, 550, 600], score: 80, action: 'Vendre tant que la liquidité est bonne' },
+    ];
+    for (const { days, score, action } of cases) {
+      const bottles = new BottlesService();
+      const market = new MarketValuationService([decliningSource('Vin En Baisse', days)]);
+      const alerts = new AlertsService(bottles, market);
+      await bottles.createBottle({
+        nom: 'Vin En Baisse', appellation: 'Chinon', region: 'Loire', millesime: '2018',
+        quantite: 2, valeurUnitaire: 30, confiance: 70, liquidite: 0, tendance12m: 0,
+      }, TEST_OWNER_ID);
+      const valuation = await market.estimate({ nom: 'Vin En Baisse', millesime: '2018' });
+      expect(valuation.liquidity.score).toBe(score);
+
+      const alert = (await alerts.getAlerts(TEST_OWNER_ID)).items.find((a) => a.type === 'tendance-baissiere');
+      expect(alert?.suggestedAction).toBe(action);
+    }
   });
 
   it('ignore la tendance saisie : aucune alerte sans ventes qui la montrent (#258)', async () => {

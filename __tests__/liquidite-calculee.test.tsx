@@ -26,6 +26,7 @@ beforeAll(async () => {
     );
   }
   await import("@/app/(dashboard)/dashboard/liquidite/page");
+  await import("@/app/(dashboard)/dashboard/cave/page");
 }, 60_000);
 
 beforeEach(() => resetInvalidationBus());
@@ -172,5 +173,27 @@ describe("page Liquidité (#258)", () => {
     await waitFor(() => expect(screen.getByText("Aucune bouteille à liquidité connue")).toBeTruthy());
     expect(screen.getByText(/Aucun vin de votre cave n'a au moins 3 ventes conclues connues sur 36 mois : la liquidité/)).toBeTruthy();
     expect(screen.queryByText("70")).toBeNull();
+  });
+});
+
+describe("page Cave : tendance calculée (#258)", () => {
+  it("une tendance calculée de 0 % s'affiche ; seule une tendance inconnue (null) vaut « — »", async () => {
+    const stable = position("b1", "Château Margaux", MARGAUX_LIQUIDITY, 0);
+    const stableTrend = { ...stable.trend12m, recentSales: 3, priorSales: 2, explanation: "Médiane des ventes des 12 derniers mois vs les 12 précédents (3 ventes distinctes sur les 12 derniers mois, 2 sur les 12 précédents)." };
+    serve(
+      [bottle("b1", "Château Margaux", 85, 4.2), bottle("b2", "Vin Sans Ventes", 70, -3)],
+      analytics([{ ...stable, trend12m: stableTrend }, position("b2", "Vin Sans Ventes", UNKNOWN, null)], 43),
+    );
+    const { default: CavePage } = await import("@/app/(dashboard)/dashboard/cave/page");
+    render(<CavePage />);
+
+    const trendCell = (nom: string) => {
+      const row = screen.getByText(nom, { selector: "span" }).closest("tr")!;
+      return row.querySelector("td[title^=\"Médiane des ventes\"], td[title^=\"Tendance non calculée\"]")!;
+    };
+    await waitFor(() => expect(trendCell("Château Margaux").textContent).toMatch(/^0,0\s%$/));
+    expect(trendCell("Vin Sans Ventes").textContent).toBe("—");
+    // Jamais la tendance saisie (+4,2 %, −3 %).
+    expect(screen.queryByText(/4,2/)).toBeNull();
   });
 });

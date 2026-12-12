@@ -5,6 +5,7 @@ import { computeDrinkWindow } from '../market/drink-window';
 import { MARKET_SOURCES, type MarketSource } from '../market/market-source.interface';
 import { MarketValuationService, hasMarketEstimate } from '../market/market-valuation.service';
 import { assessBottle } from '../market/match-status';
+import { liquidityLevel } from '../shared/liquidity-levels';
 
 export type AlertType =
   | 'apogee-atteinte'
@@ -145,7 +146,7 @@ export class AlertsService {
           nom: bottle.nom,
           millesime: bottle.millesime,
           message: `${label} : tendance 12 mois des ventes en baisse (${trend}%)`,
-          suggestedAction: liquidity !== null && liquidity >= 70 ? 'Vendre tant que la liquidité est bonne' : 'Surveiller le marché',
+          suggestedAction: liquidityLevel(liquidity) === 'haute' ? 'Vendre tant que la liquidité est bonne' : 'Surveiller le marché',
         });
       }
     }

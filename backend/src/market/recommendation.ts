@@ -1,3 +1,4 @@
+import { liquidityLevel } from '../shared/liquidity-levels';
 import { Bottle } from '../shared/types';
 import { EXCEPTIONAL_VINTAGES } from '../shared/wine-database';
 import { DrinkWindow, computeDrinkWindow } from './drink-window';
@@ -40,6 +41,8 @@ export function recommend(bottle: Bottle, context: RecommendationContext = {}): 
   const marketMid = context.marketMidEur ?? null;
   const liquidity = context.liquidityScore ?? null;
   const trend = context.trend12mPct ?? null;
+  // Seuils partagés (#258) : « élevée » = niveau « haute » partout (fiche, page Liquidité, alertes).
+  const liquidityHigh = liquidityLevel(liquidity) === 'haute';
   const upside = marketMid && bottle.valeurUnitaire > 0 ? marketMid / bottle.valeurUnitaire : null;
 
   // 1. Au-delà de la fenêtre de dégustation : boire avant que la valeur décline.
@@ -47,20 +50,20 @@ export function recommend(bottle: Bottle, context: RecommendationContext = {}): 
     reasons.push(
       `Millésime ${bottle.millesime} au-delà de la fenêtre de dégustation estimée (${drinkWindow.from}–${drinkWindow.to})`,
     );
-    if (liquidity !== null && liquidity >= 75) {
+    if (liquidityHigh) {
       reasons.push(`Liquidité encore élevée (${liquidity}/100, ventes des 36 derniers mois) : une vente rapide reste possible`);
       return { action: 'vendre', horizon: 'ce-trimestre', reasons, drinkWindow, marketplacePath: '/dashboard/marketplace' };
     }
     reasons.push(
       liquidity !== null
         ? 'Liquidité limitée : mieux vaut en profiter que le brader'
-        : 'Liquidité inconnue (aucune vente sur 36 mois) : mieux vaut en profiter que risquer une vente décotée',
+        : 'Liquidité inconnue (moins de 3 ventes sur 36 mois) : mieux vaut en profiter que risquer une vente décotée',
     );
     return { action: 'boire', horizon: 'ce-trimestre', reasons, drinkWindow };
   }
 
   // 2. Tendance nettement baissière + marché liquide : sécuriser la valeur.
-  if (trend !== null && trend <= -2 && liquidity !== null && liquidity >= 70) {
+  if (trend !== null && trend <= -2 && liquidityHigh) {
     reasons.push(`Tendance 12 mois des ventes en baisse (${trend}%)`);
     reasons.push(`Liquidité élevée (${liquidity}/100) : sortie possible sans décote`);
     return { action: 'vendre', horizon: 'ce-trimestre', reasons, drinkWindow, marketplacePath: '/dashboard/marketplace' };

@@ -43,6 +43,16 @@ describe('recommend (#81)', () => {
     expect(reco.reasons.join(' ')).toContain('baisse');
   });
 
+  it('« liquidité élevée » = niveau « haute » partagé (≥ 75) : 72 est moyenne, aucune vente conseillée (#258)', () => {
+    // Tendance en baisse : vendre seulement si la liquidité est haute.
+    expect(recommend(makeBottle(), { trend12mPct: -3, liquidityScore: 72 }).action).not.toBe('vendre');
+    expect(recommend(makeBottle(), { trend12mPct: -3, liquidityScore: 75 }).action).toBe('vendre');
+    // Bouteille au-delà de sa fenêtre : vente rapide seulement si la liquidité est haute.
+    const past = makeBottle({ region: 'Provence', millesime: '2015' });
+    expect(recommend(past, { liquidityScore: 74 }).action).toBe('boire');
+    expect(recommend(past, { liquidityScore: 75 }).action).toBe('vendre');
+  });
+
   it('ignore la tendance et la liquidité saisies sur la bouteille (#258)', () => {
     // Saisies « baisse + très liquide » : sans ventes calculées, aucune règle de vente ne se déclenche.
     const reco = recommend(makeBottle({ tendance12m: -3, liquidite: 82 }));
