@@ -425,7 +425,6 @@
       "format": "Formato",
       "declaredValue": "Valor declarado (€ / botella)",
       "optional": "Opcional",
-      "amountInvalid": "Importe no válido.",
       "location": "Ubicación",
       "locationPlaceholder": "Bodega, botellero B3",
       "condition": "Estado y procedencia",
@@ -439,6 +438,12 @@
       "saveFailed": "No se ha podido guardar el cambio.",
       "cancel": "Cancelar",
       "save": "Guardar"
+    },
+    "amount": {
+      "invalid": "Importe no válido: escribe, por ejemplo, 1.250 o 1.250,50.",
+      "ambiguous": "Importe ambiguo: escribe 1.250 para mil doscientos cincuenta euros, o 1,25 (la coma separa los céntimos).",
+      "tooLarge": "Importe demasiado alto: {max} como máximo.",
+      "retained": "Valor que se guardará: {amount}"
     }
   },
   "cellar": {
@@ -1033,7 +1038,6 @@
     "quoteUnavailable": "Cotización no disponible",
     "declaredLabel": "Precio de compra / valor declarado (€)",
     "declaredPlaceholder": "Opcional — p. ej. 25",
-    "declaredInvalid": "Introduce un importe positivo (p. ej. 25 o 25,50).",
     "declaredHelp": "Tu precio de compra o tu propia estimación. Déjalo vacío si no lo sabes: no es una cotización de mercado.",
     "regionSuggested": "Región propuesta según el catálogo de referencias ({source}): modificable.",
     "regionRequired": "Elige el país y luego la región: sirve para comprobar la coherencia de la botella.",

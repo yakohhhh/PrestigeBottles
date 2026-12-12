@@ -16,7 +16,7 @@ import {
   type StorageHistory,
   type UllageLevel,
 } from "@/backend/src/shared/types";
-import { parseDeclaredValue } from "@/components/dashboard/ScanBottleDialog";
+import { useFormat } from "@/components/dashboard/format";
 import {
   BOTTLE_FORMAT_CODES,
   CAPSULE_CONDITIONS,
@@ -28,6 +28,7 @@ import {
   selectClassName,
   STORAGE_HISTORIES,
   ULLAGE_LEVELS,
+  useAmountFeedback,
   useQuantityError,
 } from "@/components/dashboard/bottle-fields";
 
@@ -55,7 +56,8 @@ interface Form {
   owc: boolean;
 }
 
-function formOf(bottle: Bottle): Form {
+/** Fiche pré-remplie ; le montant s'écrit dans la langue de la saisie (es 1250.5 → « 1250,5 », #202). */
+function formOf(bottle: Bottle, formatAmountInput: (value: number) => string): Form {
   const condition = bottle.condition ?? {};
   return {
     nom: bottle.nom,
@@ -63,7 +65,7 @@ function formOf(bottle: Bottle): Form {
     region: bottle.region,
     millesime: bottle.millesime,
     quantite: String(bottle.quantite),
-    valeur: bottle.valeurUnitaire > 0 ? String(bottle.valeurUnitaire) : "",
+    valeur: bottle.valeurUnitaire > 0 ? formatAmountInput(bottle.valeurUnitaire) : "",
     format: bottle.format ?? "",
     emplacement: bottle.emplacement ?? "",
     ullage: condition.ullage ?? "",
@@ -99,13 +101,18 @@ export function EditBottleDialog({
 }) {
   const t = useTranslations("bottleFields");
   const quantityError = useQuantityError();
-  const [form, setForm] = useState<Form>(() => formOf(bottle));
+  const amountFeedback = useAmountFeedback();
+  const { parseAmount, formatAmountInput } = useFormat();
+  const [form, setForm] = useState<Form>(() => formOf(bottle, formatAmountInput));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((current) => ({ ...current, [key]: value }));
 
   const quantity = parseQuantity(form.quantite);
-  const declared = parseDeclaredValue(form.valeur);
+  // Montant lu selon la langue (#202) : la valeur retenue s'affiche avant l'enregistrement.
+  const declaredParsed = parseAmount(form.valeur);
+  const declared = declaredParsed.ok ? declaredParsed.value : null;
+  const declaredFeedback = amountFeedback(declaredParsed);
   const millesimeValid = MILLESIME.test(form.millesime.trim());
   const valid =
     form.nom.trim().length > 0 && form.region !== "" && millesimeValid && "value" in quantity && declared !== null;
@@ -222,8 +229,20 @@ export function EditBottleDialog({
             </div>
             <div>
               {label("edit-valeur", t("edit.declaredValue"))}
-              <Input id="edit-valeur" inputMode="decimal" value={form.valeur} placeholder={t("edit.optional")} onChange={(e) => set("valeur", e.target.value)} />
-              {declared === null && <FieldHint tone="error">{t("edit.amountInvalid")}</FieldHint>}
+              <Input
+                id="edit-valeur"
+                inputMode="decimal"
+                value={form.valeur}
+                placeholder={t("edit.optional")}
+                onChange={(e) => set("valeur", e.target.value)}
+                aria-invalid={declared === null}
+                aria-describedby={declaredFeedback ? "edit-valeur-aide" : undefined}
+              />
+              {declaredFeedback && (
+                <FieldHint id="edit-valeur-aide" tone={declaredFeedback.tone}>
+                  {declaredFeedback.text}
+                </FieldHint>
+              )}
             </div>
           </div>
 

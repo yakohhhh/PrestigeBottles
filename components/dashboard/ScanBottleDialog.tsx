@@ -26,10 +26,11 @@ import {
   parseQuantity,
   RegionSelect,
   selectClassName,
+  useAmountFeedback,
   useQuantityError,
   useRegionHint,
 } from "@/components/dashboard/bottle-fields";
-import { useFormat } from "@/components/dashboard/format";
+import { intlLocale, useFormat } from "@/components/dashboard/format";
 import { isHeicFile, prepareScanImage } from "@/lib/scan/prepare-image";
 import {
   scanLabel,
@@ -49,14 +50,6 @@ type Step = "upload" | "camera" | "processing" | "result" | "manual" | "error";
 interface Props {
   onClose: () => void;
   onBottleAdded: (bottle: Bottle) => void;
-}
-
-/** Valeur déclarée saisie : vide → 0 (non renseignée), sinon montant positif. */
-export function parseDeclaredValue(raw: string): number | null {
-  const trimmed = raw.trim().replace(/\s/g, "").replace(",", ".");
-  if (trimmed === "") return 0;
-  const value = Number(trimmed);
-  return Number.isFinite(value) && value >= 0 && value <= 10_000_000 ? Math.round(value * 100) / 100 : null;
 }
 
 /** Couleurs de la décision du scan (#209) ; libellés : `scan.decision`. */
@@ -83,7 +76,7 @@ export function draftCorrected(initial: Draft, final: Draft): boolean {
 }
 
 /** Contenance lue : « 75 cl », « Magnum 1,5 L »… */
-export function formatLabel(volumeMl: number, intl = "fr-FR", magnum = "Magnum 1,5 L"): string {
+export function formatLabel(volumeMl: number, intl = intlLocale("fr"), magnum = "Magnum 1,5 L"): string {
   if (volumeMl === 1500) return magnum;
   if (volumeMl >= 1000) return `${(volumeMl / 1000).toLocaleString(intl)} L`;
   return `${(volumeMl / 10).toLocaleString(intl)} cl`;
@@ -93,7 +86,8 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
   const t = useTranslations("scan");
   const tFields = useTranslations("bottleFields");
   const quantityError = useQuantityError();
-  const { intl } = useFormat();
+  const { intl, parseAmount } = useFormat();
+  const amountFeedback = useAmountFeedback();
   const eur = (value: number) => `${value.toLocaleString(intl)} €`;
   const [step, setStep] = useState<Step>("upload");
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
@@ -253,7 +247,10 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
   const vintageMandatory = mentionRequiresVintage(scanResult?.scanData.agingMention);
   const millesimePattern = vintageMandatory ? /^\d{4}$/ : /^(\d{4}|NV)$/i;
   const draftMillesimeInvalid = draft.millesime.trim() !== "" && !millesimePattern.test(draft.millesime.trim());
-  const declaredValue = parseDeclaredValue(valeurDeclaree);
+  // Valeur déclarée lue selon la langue (#202) : vide → 0 (non renseignée), illisible ou ambiguë → null.
+  const declaredParsed = parseAmount(valeurDeclaree);
+  const declaredValue = declaredParsed.ok ? declaredParsed.value : null;
+  const declaredFeedback = amountFeedback(declaredParsed);
   const quantity = parseQuantity(quantiteRaw);
   const draftComplete =
     draft.nom.trim().length > 0 &&
@@ -840,8 +837,15 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                   aria-describedby="valeur-declaree-aide"
                   className="font-sans text-sm normal-case tracking-normal text-ink"
                 />
-                <span id="valeur-declaree-aide" className="block font-sans text-xs normal-case tracking-normal text-slate">
-                  {declaredValue === null ? t("declaredInvalid") : t("declaredHelp")}
+                <span
+                  id="valeur-declaree-aide"
+                  role={declaredFeedback?.tone === "error" ? "alert" : undefined}
+                  className={cn(
+                    "block font-sans text-xs normal-case tracking-normal",
+                    declaredFeedback?.tone === "error" ? "text-status-sell" : "text-slate",
+                  )}
+                >
+                  {declaredFeedback?.text ?? t("declaredHelp")}
                 </span>
               </label>
 
@@ -925,7 +929,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                     onChange={(e) => setValeurDeclaree(e.target.value)}
                     className="font-sans text-sm normal-case tracking-normal text-ink"
                   />
-                  {declaredValue === null && <FieldHint tone="error">{t("declaredInvalid")}</FieldHint>}
+                  {declaredFeedback && <FieldHint tone={declaredFeedback.tone}>{declaredFeedback.text}</FieldHint>}
                 </label>
               </div>
               <QuantityField value={quantiteRaw} onChange={setQuantiteRaw} error={"error" in quantity ? quantityError(quantity.error) : null} />

@@ -13,6 +13,7 @@ import { AgeVerificationGate } from "@/components/age-verification-gate";
 import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 import { DEFAULT_OG_IMAGE, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site-config";
 import "./globals.css";
+import { openGraphLocale } from "@/i18n/intl";
 
 // Trois voix (DIRECTION.md) : Fraunces pour les titres et chiffres clés, Geist pour
 // l'interface, Geist Mono pour les étiquettes. Auto-hébergées par next/font.
@@ -58,7 +59,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    locale: "fr_FR",
+    locale: openGraphLocale("fr"),
     siteName: SITE_NAME,
     title: `${SITE_NAME} | Valorisation de caves à vin`,
     description: SITE_DESCRIPTION,

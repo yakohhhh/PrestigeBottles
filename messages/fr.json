@@ -425,7 +425,6 @@
       "format": "Format",
       "declaredValue": "Valeur déclarée (€ / bouteille)",
       "optional": "Facultatif",
-      "amountInvalid": "Montant invalide.",
       "location": "Emplacement",
       "locationPlaceholder": "Cave, casier B3",
       "condition": "État et provenance",
@@ -439,6 +438,12 @@
       "saveFailed": "La modification n'a pas pu être enregistrée.",
       "cancel": "Annuler",
       "save": "Enregistrer"
+    },
+    "amount": {
+      "invalid": "Montant illisible : saisissez par exemple 1 250 ou 1 250,50.",
+      "ambiguous": "Montant ambigu : écrivez 1 250 pour mille deux cent cinquante euros, ou 1,25 (la virgule marque les centimes).",
+      "tooLarge": "Montant trop élevé : {max} au maximum.",
+      "retained": "Valeur retenue : {amount}"
     }
   },
   "cellar": {
@@ -1033,7 +1038,6 @@
     "quoteUnavailable": "Cote indisponible",
     "declaredLabel": "Prix d'achat / valeur déclarée (€)",
     "declaredPlaceholder": "Optionnel — ex. 25",
-    "declaredInvalid": "Saisissez un montant positif (ex. 25 ou 25,50).",
     "declaredHelp": "Votre prix d'achat ou votre propre estimation. Laissez vide si inconnu : ce n'est pas une cote de marché.",
     "regionSuggested": "Région proposée d'après le référentiel ({source}) : modifiable.",
     "regionRequired": "Choisissez le pays puis la région : elle sert au contrôle de cohérence de la bouteille.",

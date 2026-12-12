@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { canOptimizeImage, regionLabel, type Product } from "@/lib/catalog/products";
+import { euroFormatter } from "@/i18n/intl";
 
 /**
  * Carte produit partagée par l'index du catalogue et la section
@@ -10,11 +11,9 @@ import { canOptimizeImage, regionLabel, type Product } from "@/lib/catalog/produ
  * posé sur la page. Au survol, le filet passe au vin et l'image avance.
  */
 
-const euro = new Intl.NumberFormat("fr-FR", {
-  style: "currency",
-  currency: "EUR",
-  maximumFractionDigits: 0,
-});
+// Pas `components/dashboard/format` : la carte est aussi rendue côté client
+// (galerie produit) et n'embarque pas le catalogue de messages (#202).
+const euro = euroFormatter("fr");
 
 /** Deux par ligne sur téléphone, trois ou quatre ensuite. */
 const CARD_SIZES = "(max-width: 1023px) 50vw, 320px";

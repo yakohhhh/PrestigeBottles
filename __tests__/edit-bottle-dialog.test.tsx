@@ -70,6 +70,28 @@ describe("Modifier la bouteille (#256)", () => {
     expect(updateBottle).toHaveBeenCalledWith(BOTTLE.id, expect.objectContaining({ format: "bouteille" }));
   });
 
+  it("« 1.250,50 » est lu 1 250,50 €, affiché avant l'enregistrement (#202)", async () => {
+    const onSaved = vi.fn();
+    render(<EditBottleDialog bottle={{ ...BOTTLE, valeurUnitaire: 1250.5 }} onClose={vi.fn()} onSaved={onSaved} />);
+    // Pré-rempli dans l'écriture de la langue, relu à l'identique.
+    expect(screen.getByLabelText("Valeur déclarée (€ / bouteille)")).toHaveValue("1250,5");
+    fireEvent.change(screen.getByLabelText("Valeur déclarée (€ / bouteille)"), { target: { value: "1.250,50" } });
+    expect(screen.getByText("Valeur retenue : 1 250,50 €")).toBeInTheDocument();
+    // Annoncée avec le champ aux lecteurs d'écran, pas seulement affichée dessous.
+    expect(screen.getByLabelText("Valeur déclarée (€ / bouteille)")).toHaveAccessibleDescription(/^Valeur retenue : 1\s250,50\s€$/);
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(updateBottle.mock.calls[0][1]).toMatchObject({ valeurUnitaire: 1250.5 });
+  });
+
+  it("un montant illisible bloque l'enregistrement avec un message explicite (#202)", () => {
+    render(<EditBottleDialog bottle={BOTTLE} onClose={vi.fn()} onSaved={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Valeur déclarée (€ / bouteille)"), { target: { value: "1.250.5" } });
+    expect(screen.getByRole("alert")).toHaveTextContent(/Montant illisible/);
+    expect(screen.getByLabelText("Valeur déclarée (€ / bouteille)")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("button", { name: "Enregistrer" })).toBeDisabled();
+  });
+
   it("une 75 cl laissée en 75 cl n'envoie pas de format", async () => {
     const onSaved = vi.fn();
     render(<EditBottleDialog bottle={BOTTLE} onClose={vi.fn()} onSaved={onSaved} />);
