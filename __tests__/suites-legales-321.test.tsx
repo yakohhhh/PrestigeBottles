@@ -3,7 +3,9 @@ import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import LegalLayout from "@/app/(marketing)/(legal)/layout";
+import CartPage from "@/app/(marketing)/cart/page";
 import ProductsLayout from "@/app/(marketing)/products/layout";
+import AgeRefusedPage from "@/app/age-refused/page";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { ValuationMethodSteps } from "@/components/dashboard/valuation-method-steps";
 import { PricingSection } from "@/components/landing/LandingComponents";
@@ -19,6 +21,8 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/products",
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
+// Contenu du panier (contexte, stockage local) sans objet ici : seul le pied de page est vérifié.
+vi.mock("@/components/cart/cart-page-content", () => ({ CartPageContent: () => null }));
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
@@ -41,6 +45,11 @@ describe("#321 politique de confidentialité", () => {
     expect(fr).toHaveTextContent(`${TRUSTED_CLIENT_TTL_MS / 86_400_000} jours`);
     expect(fr).toHaveTextContent(/redémarrage/);
     expect(fr).not.toHaveTextContent(/en mémoire, 15 minutes/);
+    // Les verrous et la reconnaissance portent sur l'adresse IP (ou /64) et le compte, pas sur un appareil.
+    expect(fr).toHaveTextContent(/reconnaissons cette adresse IP pour ce compte/);
+    expect(fr).not.toHaveTextContent(/appareil/);
+    // Unités accordées par Intl : « 1 minute », jamais « 1 minutes ».
+    expect(fr).toHaveTextContent(/au bout de 1 minute \(/);
   });
 
   it("conservación de los intentos de conexión, en español", () => {
@@ -48,6 +57,29 @@ describe("#321 politique de confidentialité", () => {
     expect(es).toHaveTextContent("10.000 registros");
     expect(es).toHaveTextContent(/se reinician/);
     expect(es).not.toHaveTextContent(/en memoria, 15 minutos/);
+    expect(es).toHaveTextContent(/reconocemos esa dirección IP para esa cuenta durante 30 días/);
+    expect(es).not.toHaveTextContent(/dispositivo/);
+    expect(es).toHaveTextContent(/se bloquea durante 15 minutos/);
+    expect(es).toHaveTextContent(/al cabo de 1 minuto \(/);
+  });
+
+  it("les durées restent accordées si une constante change (fenêtre de comptage de 2 minutes)", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/server/embedded-rate-limit", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("@/lib/server/embedded-rate-limit")>()),
+      RATE_LIMIT_WINDOW_MS: 2 * 60_000,
+    }));
+    try {
+      const { Privacidad: Mocked } = await import("@/components/legal/privacidad");
+      const { unmount } = render(<Mocked locale="fr" />);
+      expect(screen.getByText(/^Tentatives de connexion/)).toHaveTextContent(/au bout de 2 minutes \(/);
+      unmount();
+      render(<Mocked locale="es" />);
+      expect(screen.getByText(/^Intentos de conexión/)).toHaveTextContent(/al cabo de 2 minutos \(/);
+    } finally {
+      vi.doUnmock("@/lib/server/embedded-rate-limit");
+      vi.resetModules();
+    }
   });
 
   it("données obligatoires à l'inscription : celles qu'exige le DTO, nom et déclaration de majorité compris", async () => {
@@ -89,6 +121,16 @@ describe("#321 liens légaux sur les pages publiques", () => {
 
   it("écrans de compte", () => {
     render(<AuthShell>formulaire</AuthShell>);
+    expectLegalLinks();
+  });
+
+  it("panier", () => {
+    render(<CartPage />);
+    expectLegalLinks();
+  });
+
+  it("page de refus de la barrière d'âge", () => {
+    render(<AgeRefusedPage />);
     expectLegalLinks();
   });
 });
