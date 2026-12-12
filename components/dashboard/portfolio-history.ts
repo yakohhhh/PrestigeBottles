@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { fetchValuationHistories, type Bottle, type ValuationVersion } from "@/lib/api";
 import { useLiveQuery, type RealtimeStatus } from "@/lib/realtime";
-import { intlLocale } from "@/components/dashboard/format";
+import { intlLocale } from "@/i18n/intl";
 
 /**
  * Historique de la valeur de la cave reconstruit à partir des versions de

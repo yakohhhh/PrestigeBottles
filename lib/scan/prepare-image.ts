@@ -1,4 +1,4 @@
-import { intlLocale } from "@/components/dashboard/format";
+import { intlLocale } from "@/i18n/intl";
 
 /**
  * Préparation d'une photo d'étiquette avant l'envoi au scan (#255).

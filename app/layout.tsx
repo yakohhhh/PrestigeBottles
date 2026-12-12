@@ -13,7 +13,7 @@ import { AgeVerificationGate } from "@/components/age-verification-gate";
 import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 import { DEFAULT_OG_IMAGE, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site-config";
 import "./globals.css";
-import { openGraphLocale } from "@/components/dashboard/format";
+import { openGraphLocale } from "@/i18n/intl";
 
 // Trois voix (DIRECTION.md) : Fraunces pour les titres et chiffres clés, Geist pour
 // l'interface, Geist Mono pour les étiquettes. Auto-hébergées par next/font.

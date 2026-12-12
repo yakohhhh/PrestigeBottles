@@ -229,8 +229,20 @@ export function EditBottleDialog({
             </div>
             <div>
               {label("edit-valeur", t("edit.declaredValue"))}
-              <Input id="edit-valeur" inputMode="decimal" value={form.valeur} placeholder={t("edit.optional")} onChange={(e) => set("valeur", e.target.value)} />
-              {declaredFeedback && <FieldHint tone={declaredFeedback.tone}>{declaredFeedback.text}</FieldHint>}
+              <Input
+                id="edit-valeur"
+                inputMode="decimal"
+                value={form.valeur}
+                placeholder={t("edit.optional")}
+                onChange={(e) => set("valeur", e.target.value)}
+                aria-invalid={declared === null}
+                aria-describedby={declaredFeedback ? "edit-valeur-aide" : undefined}
+              />
+              {declaredFeedback && (
+                <FieldHint id="edit-valeur-aide" tone={declaredFeedback.tone}>
+                  {declaredFeedback.text}
+                </FieldHint>
+              )}
             </div>
           </div>
 

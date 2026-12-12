@@ -189,9 +189,9 @@ export function useRegionHint(nom: string, appellation: string, enabled = true):
 }
 
 /** Petit libellé d'aide sous un champ. */
-export function FieldHint({ children, tone = "slate" }: { children: React.ReactNode; tone?: "slate" | "error" }) {
+export function FieldHint({ children, tone = "slate", id }: { children: React.ReactNode; tone?: "slate" | "error"; id?: string }) {
   return (
-    <p className={cn("mt-1.5 font-sans text-xs normal-case leading-snug tracking-normal", tone === "error" ? "text-status-sell" : "text-slate")} role={tone === "error" ? "alert" : undefined}>
+    <p id={id} className={cn("mt-1.5 font-sans text-xs normal-case leading-snug tracking-normal", tone === "error" ? "text-status-sell" : "text-slate")} role={tone === "error" ? "alert" : undefined}>
       {children}
     </p>
   );
