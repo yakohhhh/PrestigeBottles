@@ -475,6 +475,27 @@ describe("ScanBottleDialog — accessibilité de la fenêtre (#266)", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
+  it("focus porté dans la fenêtre à l'ouverture, rendu au bouton d'origine à la fermeture", () => {
+    function Cave() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>Scanner</button>
+          {open && <ScanBottleDialog onClose={() => setOpen(false)} onBottleAdded={vi.fn()} />}
+        </>
+      );
+    }
+    render(<Cave />);
+    const opener = screen.getByRole("button", { name: "Scanner" });
+    opener.focus();
+    fireEvent.click(opener);
+    expect(screen.getByRole("dialog")).toHaveFocus();
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(opener).toHaveFocus();
+  });
+
   it.each([
     ["NotAllowedError", "cameraDenied"],
     ["PermissionDeniedError", "cameraDenied"],
