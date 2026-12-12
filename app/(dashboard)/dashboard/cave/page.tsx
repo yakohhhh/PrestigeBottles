@@ -1,7 +1,7 @@
 "use client";
 
 import React, { Suspense, useCallback, useMemo, useState } from "react";
-import { csvCell } from "@/lib/csv-cell";
+import { cellarCsv, DEFAULT_CELLAR_SORT, initialSortDirection, sortBottles, type CellarPositions, type CellarSortField, type SortDirection } from "@/lib/cellar-table";
 import {
   Search,
   Wine,
@@ -25,7 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { deleteBottle as apiDeleteBottle, Bottle, Region, type PositionAnalytics } from "@/lib/api";
+import { deleteBottle as apiDeleteBottle, Bottle, Region } from "@/lib/api";
 import { COUNTRY_LABELS, REGION_COUNTRIES, regionCountry, regionsOfCountry, type RegionCountry } from "@/backend/src/shared/regions";
 import { useCellar, usePortfolioAnalytics } from "@/lib/realtime";
 import { ScanBottleDialog } from "@/components/dashboard/ScanBottleDialog";
@@ -38,9 +38,7 @@ import { PLACEHOLDER, regionColor, useFormat } from "@/components/dashboard/form
 // Types
 // ---------------------------------------------------------------------------
 
-type SortField = "nom" | "millesime" | "valeur" | "confiance" | "liquidite" | "tendance";
-
-type SortDirection = "asc" | "desc";
+type SortField = CellarSortField;
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -55,25 +53,9 @@ const sortOptions: SortField[] = ["nom", "millesime", "valeur", "confiance", "li
 // Export CSV
 // ---------------------------------------------------------------------------
 
-const CSV_COLUMNS: (keyof Bottle)[] = ["nom", "appellation", "region", "millesime", "quantite", "valeurUnitaire"];
-
-/**
- * Scores calculés (#258) : confiance sur les données, liquidité et tendance
- * sur les ventes du vin ; cellule vide si inconnus, jamais une saisie.
- */
-const CSV_COMPUTED_COLUMNS = ["confiance_donnees", "liquidite_ventes_36m", "tendance_12m_ventes_pct"] as const;
-
-function downloadCsv(bottles: Bottle[], positions: ReadonlyMap<string, PositionAnalytics>, fileName: string) {
-  const rows = [
-    [...CSV_COLUMNS, ...CSV_COMPUTED_COLUMNS].join(","),
-    ...bottles.map((bottle) => {
-      const position = positions.get(bottle.id);
-      const computed = [position?.confidenceScore ?? "", position?.liquidity.score ?? "", position?.trend12m.pct ?? ""];
-      return [...CSV_COLUMNS.map((column) => csvCell(bottle[column])), ...computed.map((value) => csvCell(value))].join(",");
-    }),
-  ];
+function downloadCsv(bottles: Bottle[], positions: CellarPositions, fileName: string, regionLabel: (region: string) => string) {
   // BOM UTF-8 : les accents s'affichent correctement à l'ouverture dans un tableur.
-  const blob = new Blob(["﻿" + rows.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const blob = new Blob(["﻿" + cellarCsv(bottles, regionLabel, positions)], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -131,11 +113,6 @@ function FilterChip({ active, onClick, children }: { active: boolean; onClick: (
       {children}
     </button>
   );
-}
-
-/** Valeur connue pour le tri ; inconnue = −∞ (toujours après les valeurs connues en ordre décroissant). */
-function known(value: number | null | undefined): number {
-  return typeof value === "number" && Number.isFinite(value) ? value : Number.NEGATIVE_INFINITY;
 }
 
 /** Tendance 12 mois des ventes (#258) ; « — » si trop peu de ventes. */
@@ -247,8 +224,8 @@ function CaveContent() {
   const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const [activeCountry, setActiveCountry] = useState<RegionCountry | null | "Tous">("Tous");
   const [activeRegion, setActiveRegion] = useState<Region | "Toutes">("Toutes");
-  const [sortField, setSortField] = useState<SortField>("valeur");
-  const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
+  const [sortField, setSortField] = useState<SortField>(DEFAULT_CELLAR_SORT.field);
+  const [sortDirection, setSortDirection] = useState<SortDirection>(DEFAULT_CELLAR_SORT.direction);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
   // Bouteille en cours de modification (#256).
@@ -306,41 +283,15 @@ function CaveContent() {
       result = result.filter((b) => b.region === activeRegion);
     }
 
-    result.sort((a, b) => {
-      let cmp = 0;
-      switch (sortField) {
-        case "nom":
-          cmp = a.nom.localeCompare(b.nom);
-          break;
-        case "millesime":
-          cmp = a.millesime.localeCompare(b.millesime);
-          break;
-        case "valeur":
-          cmp = a.valeurUnitaire - b.valeurUnitaire;
-          break;
-        // Valeur inconnue (null) : classée après toutes les valeurs connues.
-        case "confiance":
-          cmp = known(positions.get(a.id)?.confidenceScore) - known(positions.get(b.id)?.confidenceScore);
-          break;
-        case "liquidite":
-          cmp = known(positions.get(a.id)?.liquidity.score) - known(positions.get(b.id)?.liquidity.score);
-          break;
-        case "tendance":
-          cmp = known(positions.get(a.id)?.trend12m.pct) - known(positions.get(b.id)?.trend12m.pct);
-          break;
-      }
-      return sortDirection === "asc" ? cmp : -cmp;
-    });
-
-    return result;
-  }, [bottles, positions, search, activeCountry, activeRegion, sortField, sortDirection]);
+    return sortBottles(result, sortField, sortDirection, locale, positions);
+  }, [bottles, positions, search, activeCountry, activeRegion, sortField, sortDirection, locale]);
 
   function handleSort(field: SortField) {
     if (sortField === field) {
       setSortDirection((d) => (d === "asc" ? "desc" : "asc"));
     } else {
       setSortField(field);
-      setSortDirection("desc");
+      setSortDirection(initialSortDirection(field));
     }
   }
 
@@ -517,7 +468,7 @@ function CaveContent() {
             <Button
               type="button"
               variant="outline"
-              onClick={() => downloadCsv(filteredBottles, positions, t("csvFile"))}
+              onClick={() => downloadCsv(filteredBottles, positions, t("csvFile"), regionLabel)}
               disabled={filteredBottles.length === 0}
               className="flex-1 sm:flex-none"
             >
@@ -654,7 +605,7 @@ function CaveContent() {
                             size="icon"
                             onClick={() => void handleDelete(bottle)}
                             aria-label={t("delete", { name: bottle.nom })}
-                            className="h-9 w-9 text-slate hover:bg-status-sell/10 hover:text-status-sell md:opacity-0 md:focus-visible:opacity-100 md:group-hover:opacity-100"
+                            className="h-9 w-9 text-slate hover:bg-status-sell/10 hover:text-status-sell"
                           >
                             <Trash2 className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                           </Button>
