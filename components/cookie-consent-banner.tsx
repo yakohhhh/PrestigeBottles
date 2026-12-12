@@ -1,15 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { CookieConsent, getStoredConsent, storeConsent } from "@/lib/cookie-consent";
+import { getStoredConsent, storeConsent } from "@/lib/cookie-consent";
 
 /**
- * Bannière de consentement cookies (RGPD, #66). S'affiche tant qu'aucun choix
- * n'est enregistré ; le refus est aussi simple que l'acceptation (exigence
- * CNIL) et le choix est conservé 6 mois.
+ * Bandeau cookies (#66, #321). Le site ne pose que des cookies essentiels,
+ * exemptés de consentement (politique cookies) : le bandeau informe, sans
+ * « Tout accepter » ni mesure d'audience, et retient qu'il a été vu 6 mois.
  */
 export function CookieConsentBanner() {
+  const t = useTranslations("cookieConsent");
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -20,34 +23,31 @@ export function CookieConsentBanner() {
   }, []);
 
   if (!visible) return (
-    <button type="button" onClick={() => setVisible(true)} className="label font-mono fixed bottom-2 right-2 z-40 rounded-md border border-line bg-paper-hi px-2.5 py-1.5 text-muted-foreground transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-wine" aria-label="Modifier les préférences cookies">
-      Préférences cookies
+    <button type="button" onClick={() => setVisible(true)} className="label font-mono fixed bottom-2 right-2 z-40 rounded-md border border-line bg-paper-hi px-2.5 py-1.5 text-muted-foreground transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-wine" aria-label={t("reopenLabel")}>
+      {t("reopen")}
     </button>
   );
 
-  const choose = (consent: CookieConsent) => {
-    storeConsent(consent);
+  const acknowledge = () => {
+    storeConsent("essential");
     setVisible(false);
   };
 
   return (
     <section
       role="region"
-      aria-label="Consentement aux cookies"
+      aria-label={t("region")}
       className="fixed inset-x-0 bottom-0 z-[9998] border-t border-line bg-paper-hi px-5 py-4 text-ink sm:inset-x-auto sm:bottom-4 sm:left-4 sm:max-w-md sm:rounded-md sm:border sm:p-5 sm:shadow-[0_16px_40px_-16px_rgb(0_0_0/0.35)]"
     >
       <p className="text-sm leading-relaxed text-ink">
-        <strong className="font-semibold">Cookies :</strong> nous utilisons des cookies essentiels au
-        fonctionnement du site (session, préférences d&apos;accessibilité).
-        Avec votre accord, nous pourrons aussi mesurer l&apos;audience. Aucun
-        traceur publicitaire n&apos;est utilisé.
+        <strong className="font-semibold">{t("title")}</strong> {t("body")}
       </p>
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <Button variant="outline" size="sm" onClick={() => choose("essential")}>
-          Essentiels uniquement
-        </Button>
-        <Button variant="wine" size="sm" onClick={() => choose("all")}>
-          Tout accepter
+      <div className="mt-4 flex items-center justify-between gap-3">
+        <Link href="/cookies" className="text-sm text-wine underline underline-offset-4 hover:text-ink">
+          {t("policy")}
+        </Link>
+        <Button variant="wine" size="sm" onClick={acknowledge}>
+          {t("acknowledge")}
         </Button>
       </div>
     </section>
