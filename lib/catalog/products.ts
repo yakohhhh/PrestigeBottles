@@ -11,6 +11,7 @@
 
 import { MIN_PRICE_EUR, type Product as ApiProduct, type Region } from "@/lib/api";
 import { REGIONS, regionLabel } from "@/backend/src/shared/regions";
+import { intlLocale } from "@/components/dashboard/format";
 
 /** Catégories racines vendues sur le site (les spiritueux en sont exclus). */
 export const CATALOG_ROOT_CATEGORIES = ["vins", "champagnes"] as const;
@@ -91,7 +92,7 @@ export function typeLabel(category: string, subcategory?: string): string {
 }
 
 function formatVolume(volume: number): string {
-  if (volume >= 1000) return `${(volume / 1000).toLocaleString("fr-FR")} l`;
+  if (volume >= 1000) return `${(volume / 1000).toLocaleString(intlLocale("fr"))} l`;
   return `${volume / 10} cl`;
 }
 
@@ -139,7 +140,7 @@ export function toCatalogProduct(product: ApiProduct): Product {
       type,
       millesime: millesime === "NV" ? "Non millésimé" : millesime,
       contenance: formatVolume(product.volume),
-      degre: `${product.alcoholPercentage.toLocaleString("fr-FR")} % vol.`,
+      degre: `${product.alcoholPercentage.toLocaleString(intlLocale("fr"))} % vol.`,
       format: formatName(product.volume),
     },
     createdAt: product.createdAt,

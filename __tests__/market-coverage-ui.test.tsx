@@ -258,6 +258,23 @@ describe("ScanBottleDialog — valeur déclarée et cote de marché", () => {
     );
   });
 
+  it("« 1.250 » est lu 1 250 € (point des milliers), affiché avant l'ajout et enregistré tel quel (#202)", async () => {
+    const { createBottle, onBottleAdded } = await openWithScan();
+    fireEvent.change(screen.getByLabelText(/Prix d'achat \/ valeur déclarée/), { target: { value: "1.250" } });
+    // Le texte à l'écran est normalisé (espaces fines insécables comprises).
+    expect(screen.getByText("Valeur retenue : 1 250 €")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Ajouter à ma cave/ }));
+    await waitFor(() => expect(onBottleAdded).toHaveBeenCalled());
+    expect(createBottle.mock.calls[0][0].valeurUnitaire).toBe(1250);
+  });
+
+  it("un montant ambigu est refusé avec une explication, jamais corrigé en silence (#202)", async () => {
+    await openWithScan();
+    fireEvent.change(screen.getByLabelText(/Prix d'achat \/ valeur déclarée/), { target: { value: "1,250" } });
+    expect(screen.getByRole("alert")).toHaveTextContent(/Montant ambigu/);
+    expect(screen.getByRole("button", { name: /Ajouter à ma cave/ })).toBeDisabled();
+  });
+
   it("sans saisie, la valeur déclarée vaut 0 (non renseignée) — jamais une cote", async () => {
     const { createBottle } = await openWithScan();
     fireEvent.click(screen.getByRole("button", { name: /Ajouter à ma cave/ }));
@@ -272,12 +289,12 @@ describe("ScanBottleDialog — valeur déclarée et cote de marché", () => {
   });
 });
 
-describe("parseDeclaredValue", () => {
+describe("valeur déclarée saisie selon la langue (#202)", () => {
   it("lit les montants français et traite le vide comme non renseigné", async () => {
-    const { parseDeclaredValue } = await import("@/components/dashboard/ScanBottleDialog");
-    expect(parseDeclaredValue("")).toBe(0);
-    expect(parseDeclaredValue(" 1 250,5 ")).toBe(1250.5);
-    expect(parseDeclaredValue("abc")).toBeNull();
-    expect(parseDeclaredValue("-1")).toBeNull();
+    const { parseAmount } = await import("@/components/dashboard/format");
+    expect(parseAmount("", "fr")).toEqual({ ok: true, value: 0, empty: true });
+    expect(parseAmount(" 1 250,5 ", "fr")).toEqual({ ok: true, value: 1250.5, empty: false });
+    expect(parseAmount("abc", "fr")).toEqual({ ok: false, error: "invalid" });
+    expect(parseAmount("-1", "fr")).toEqual({ ok: false, error: "invalid" });
   });
 });

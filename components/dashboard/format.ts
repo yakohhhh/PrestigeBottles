@@ -1,5 +1,7 @@
 /**
- * Formats d'affichage partagés par le tableau de bord. Toute valeur absente
+ * Module unique des formats régionaux (#202, #203) : montants, nombres, dates,
+ * pays et saisie des montants selon la langue. Seul fichier à nommer une locale
+ * Intl (`git grep -E 'fr-FR|fr_FR'`, admin mis à part). Toute valeur absente
  * s'affiche « — » : jamais de chiffre inventé pour combler un vide.
  */
 
@@ -12,6 +14,72 @@ import fr from "@/messages/fr.json";
 export const PLACEHOLDER = "—";
 
 const INTL_LOCALES: Record<Locale, string> = { fr: "fr-FR", es: "es-ES" };
+
+/** Fuseau explicite, le même que `i18n/request.ts` : le serveur et le navigateur écrivent la même date (pas d'écart d'hydratation). */
+export const TIME_ZONE = "Europe/Madrid";
+
+/** Locale Intl d'une langue de l'interface : `fr` → « fr-FR ». */
+export function intlLocale(locale: Locale): string {
+  return INTL_LOCALES[locale];
+}
+
+/** Locale Open Graph d'une langue : `fr` → « fr_FR ». */
+export function openGraphLocale(locale: Locale): string {
+  return INTL_LOCALES[locale].replace("-", "_");
+}
+
+/** Plafond d'un montant saisi, le même que l'API. */
+export const MAX_AMOUNT = 10_000_000;
+
+export type AmountError = "invalid" | "ambiguous" | "tooLarge";
+/** Montant saisi : `empty` = champ vide (valeur non renseignée, 0). */
+export type ParsedAmount = { ok: true; value: number; empty: boolean } | { ok: false; error: AmountError };
+
+/**
+ * Lit un montant saisi selon la langue (#202). La virgule (séparateur décimal
+ * de la langue) porte les décimales ; les espaces (normale, insécable, fine
+ * insécable) et le point suivi de trois chiffres séparent les milliers :
+ * es « 1.250 » → 1250, « 1.250,50 » → 1250,5 ; fr « 1 250,5 » → 1250,5.
+ * Un point suivi d'un ou deux chiffres en fin de saisie reste une décimale
+ * (« 12.5 »). Une saisie qui admet deux lectures (« 1,250 », « 0.500 ») ou
+ * illisible est refusée explicitement, jamais corrigée en silence.
+ */
+export function parseAmount(raw: string, locale: Locale): ParsedAmount {
+  const decimal = decimalSeparator(INTL_LOCALES[locale]);
+  const other = decimal === "," ? "." : ",";
+  const text = raw.replace(/€/g, "").trim().replace(/\s+/g, " ");
+  if (text === "") return { ok: true, value: 0, empty: true };
+  if (!/^[\d., ]+$/.test(text)) return { ok: false, error: "invalid" };
+
+  const parts = text.split(decimal);
+  if (parts.length > 2) return { ok: false, error: "invalid" };
+  let [integer, fraction] = parts as [string, string | undefined];
+  if (fraction === undefined) {
+    // Sans séparateur décimal de la langue : « 12.5 » reste une décimale, « 1.250 » des milliers.
+    const index = text.lastIndexOf(other);
+    const tail = index >= 0 ? text.slice(index + 1) : "";
+    if (index >= 0 && /^\d{1,2}$/.test(tail) && !text.slice(0, index).includes(other)) {
+      integer = text.slice(0, index);
+      fraction = tail;
+    }
+  }
+  if (fraction !== undefined && !/^\d{1,2}$/.test(fraction)) {
+    return { ok: false, error: /^\d{3}$/.test(fraction) && /^\d+$/.test(integer) ? "ambiguous" : "invalid" };
+  }
+  const grouped = new RegExp(`^\\d{1,3}(?:[ ${other === "." ? "\\." : other}]\\d{3})+$`).test(integer);
+  if (!/^\d+$/.test(integer) && !grouped) return { ok: false, error: "invalid" };
+  // « 0.500 » : un groupe de milliers derrière un zéro se lit aussi 0,5.
+  if (grouped && integer.startsWith("0")) return { ok: false, error: "ambiguous" };
+
+  const value = Number(`${integer.replace(/\D/g, "")}.${fraction ?? "0"}`);
+  if (!Number.isFinite(value)) return { ok: false, error: "invalid" };
+  if (value > MAX_AMOUNT) return { ok: false, error: "tooLarge" };
+  return { ok: true, value: Math.round(value * 100) / 100, empty: false };
+}
+
+function decimalSeparator(intl: string): string {
+  return new Intl.NumberFormat(intl).formatToParts(1.5).find((part) => part.type === "decimal")?.value ?? ",";
+}
 
 function isNumber(value: number | null | undefined): value is number {
   return typeof value === "number" && Number.isFinite(value);
@@ -28,6 +96,8 @@ export function createFormat(locale: Locale, labels: typeof fr.labels = fr.label
     maximumFractionDigits: 2,
   });
   const numberFormatter = new Intl.NumberFormat(intl, { maximumFractionDigits: 0 });
+  const amountInputFormatter = new Intl.NumberFormat(intl, { maximumFractionDigits: 2, useGrouping: false });
+  const countryNames = new Intl.DisplayNames([intl], { type: "region", fallback: "code" });
   const wineTypes: Record<string, string> = labels.wineType;
   const observationKinds: Record<string, string> = labels.observationKind;
   const sourceKinds: Record<string, string> = labels.sourceKind;
@@ -64,14 +134,21 @@ export function createFormat(locale: Locale, labels: typeof fr.labels = fr.label
     if (value === null || value === undefined || value === "") return PLACEHOLDER;
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return PLACEHOLDER;
-    return date.toLocaleDateString(intl, { day: "numeric", month: "short", year: "numeric", ...options });
+    return date.toLocaleDateString(intl, { day: "numeric", month: "short", year: "numeric", timeZone: TIME_ZONE, ...options });
   }
 
   function formatDateTime(value: string | number | null | undefined): string {
     if (value === null || value === undefined || value === "") return PLACEHOLDER;
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return PLACEHOLDER;
-    return date.toLocaleString(intl, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    return date.toLocaleString(intl, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: TIME_ZONE,
+    });
   }
 
   /** « à l'instant », « il y a 5 min », « il y a 3 h », « il y a 2 j », puis la date. */
@@ -101,6 +178,18 @@ export function createFormat(locale: Locale, labels: typeof fr.labels = fr.label
     formatDate,
     formatDateTime,
     formatRelativeTime,
+    /** Montant saisi dans un champ, lu selon la langue (voir `parseAmount`). */
+    parseAmount: (raw: string) => parseAmount(raw, locale),
+    /** Montant pré-rempli dans un champ, relu tel quel par `parseAmount` : es 1250.5 → « 1250,5 ». */
+    formatAmountInput: (value: number) => amountInputFormatter.format(value),
+    /** Nom du pays d'un code ISO 3166 : es « CA » → « Canadá » ; un code illisible s'affiche tel quel. */
+    countryName: (code: string) => {
+      try {
+        return countryNames.of(code.toUpperCase()) ?? code;
+      } catch {
+        return code;
+      }
+    },
     /** Nature de vin du référentiel ; un code inconnu s'affiche tel quel. */
     wineType: (type: string) => wineTypes[type] ?? type,
     /** Nature d'observation de marché ; un code inconnu s'affiche tel quel. */

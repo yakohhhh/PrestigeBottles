@@ -1,3 +1,5 @@
+import { intlLocale } from "@/components/dashboard/format";
+
 /**
  * Préparation d'une photo d'étiquette avant l'envoi au scan (#255).
  *
@@ -38,7 +40,7 @@ export function isAcceptedScanImage(file: Pick<File, "name" | "type">): boolean 
 }
 
 export function formatMegabytes(bytes: number): string {
-  return `${(bytes / (1024 * 1024)).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Mo`;
+  return `${(bytes / (1024 * 1024)).toLocaleString(intlLocale("fr"), { maximumFractionDigits: 1 })} Mo`;
 }
 
 /** Dimensions réduites pour que le plus grand côté tienne dans `max`, proportions gardées. */

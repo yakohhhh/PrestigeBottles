@@ -199,7 +199,7 @@ function ObservationsTable({
   priceLabel: string;
 }) {
   const t = useTranslations("bottle.obs");
-  const { formatDate, formatEur, observationKind, intl } = useFormat();
+  const { formatDate, formatEur, observationKind, countryName, intl } = useFormat();
   const formatLabel = useFormatLabel();
   return (
     <div className="relative overflow-x-auto">
@@ -227,7 +227,7 @@ function ObservationsTable({
                 </span>
                 {(observation.saleName || observation.country) && (
                   <span className="mt-0.5 block text-[13px] text-slate">
-                    {[observation.saleName, observation.country].filter(Boolean).join(" · ")}
+                    {[observation.saleName, observation.country && countryName(observation.country)].filter(Boolean).join(" · ")}
                   </span>
                 )}
               </th>
