@@ -6,6 +6,7 @@ import { NestFactory } from '@nestjs/core';
 import { ExpressAdapter, NestExpressApplication } from '@nestjs/platform-express';
 import os from 'node:os';
 import { AppModule } from './app.module';
+import { API_PERMISSIONS_POLICY } from './common/api-security-headers';
 import { AllExceptionsFilter } from './common/http-exception.filter';
 import { verifiedProxyClientIp } from './common/proxy-client-ip';
 import { LANG_HEADER, langOf, withLang } from './common/lang';
@@ -63,7 +64,7 @@ async function bootstrap() {
     response.setHeader('X-Frame-Options', 'DENY');
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    response.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    response.setHeader('Permissions-Policy', API_PERMISSIONS_POLICY);
     if (process.env.NODE_ENV === 'production') {
       response.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
     }
