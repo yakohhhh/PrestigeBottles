@@ -51,9 +51,12 @@ export class SuccessionNarrativeService {
 
     // Aucune ligne cotée : pas de « 0 € » qui passerait pour une estimation (#266).
     const valued = report.lines.some((l) => l.valeurUnitaireMarche !== null);
+    const date = new Date(report.createdAt).toLocaleDateString('fr-FR');
     const totalText = valued
-      ? `pour une valeur de marché totale estimée à ${euro(report.totalMarketValue)} à la date du ${new Date(report.createdAt).toLocaleDateString('fr-FR')}. `
-      : `sans valeur de marché estimable à la date du ${new Date(report.createdAt).toLocaleDateString('fr-FR')} : aucune référence n'a de cote. `;
+      ? `pour une valeur de marché totale estimée à ${euro(report.totalMarketValue)} à la date du ${date}. ` +
+        `Cette estimation s'appuie exclusivement sur des ventes comparables conclues (médiane pondérée par récence).`
+      : `sans valeur de marché estimable à la date du ${date} : aucune référence n'a de cote. ` +
+        `Une cote ne s'établit qu'à partir de ventes comparables conclues (médiane pondérée par récence).`;
 
     const sections: NarrativeSection[] = [];
 
@@ -62,7 +65,6 @@ export class SuccessionNarrativeService {
       text:
         `La cave inventoriée comprend ${totalBottles} bouteilles réparties sur ` +
         `${report.lines.length} références, ${totalText}` +
-        `Cette estimation s'appuie exclusivement sur des ventes comparables conclues (médiane pondérée par récence).` +
         (valued && unquoted.length > 0
           ? ` ${unquoted.length} référence${unquoted.length > 1 ? 's' : ''} (${unquotedBottles} bouteille${unquotedBottles > 1 ? 's' : ''}) ` +
             `n'${unquoted.length > 1 ? 'ont' : 'a'} pas de cote faute de ventes comparables suffisantes (données insuffisantes) ` +
