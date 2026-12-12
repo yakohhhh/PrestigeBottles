@@ -27,6 +27,10 @@ describe("Pages d'erreur globales (#68)", () => {
     // Aucun détail technique (message/stack) n'est exposé à l'utilisateur.
     expect(screen.queryByText(/boom/)).toBeNull();
 
+    // Aucune notification n'est envoyée : la page ne doit pas le prétendre (#266).
+    expect(screen.queryByText(/notifi/i)).toBeNull();
+    expect(screen.getByText(/si le problème persiste/i)).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
     expect(reset).toHaveBeenCalledOnce();
     consoleSpy.mockRestore();

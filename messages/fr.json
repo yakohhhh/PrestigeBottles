@@ -1254,5 +1254,14 @@
     "flavorProfile": "Profil gustatif",
     "noFlavorProfile": "Profil gustatif non publié pour ce vin.",
     "pairings": "Accords mets-vins"
+  },
+  "errorPage": {
+    "brand": "Prestige <em>Bottles</em>",
+    "eyebrow": "Erreur",
+    "title": "Une erreur inattendue <em>s'est produite</em>",
+    "hint": "Réessayez dans un instant ; si le problème persiste, contactez-nous.",
+    "retry": "Réessayer",
+    "home": "Retour à l'accueil",
+    "reference": "Référence : {digest}"
   }
 }
