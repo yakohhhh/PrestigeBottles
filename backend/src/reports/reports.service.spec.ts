@@ -1,4 +1,4 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { seedTestCellar, TEST_OWNER_ID } from '../bottles/testing/cellar.fixture';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AuthenticatedUser } from '../auth/constants';
@@ -47,6 +47,13 @@ describe('ReportsService (#78)', () => {
     expect(report.status).toBe('en-attente-expert');
     expect(report.lines.length).toBeGreaterThan(0);
     expect(report.requestedByEmail).toBe(USER.email);
+  });
+
+  it("refuse de générer un rapport sur une cave vide (#266)", async () => {
+    const { reports } = await makeServices(true);
+    await expect(reports.createReport(USER)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(reports.createReport(USER)).rejects.toThrow(/cave est vide/);
+    expect(await reports.listReports(USER)).toEqual([]);
   });
 
   it('publie en statut automatique sous le seuil', async () => {
