@@ -186,7 +186,7 @@
       "signIn": "Iniciar sesión",
       "nameLabel": "Nombre",
       "namePlaceholder": "Lucía García",
-      "acceptTerms": "Acepto las condiciones de uso y la política de privacidad.",
+      "acceptTerms": "Acepto las <terms>condiciones de uso</terms> y la <privacy>política de privacidad</privacy>.",
       "marketing": "Acepto recibir correos promocionales (opcional).",
       "submit": "Crear mi cuenta",
       "pending": "Creando la cuenta…",
@@ -1256,5 +1256,14 @@
     "flavorProfile": "Perfil gustativo",
     "noFlavorProfile": "Perfil gustativo no publicado para este vino.",
     "pairings": "Maridajes"
+  },
+  "errorPage": {
+    "brand": "Prestige <em>Bottles</em>",
+    "eyebrow": "Error",
+    "title": "Se ha producido <em>un error inesperado</em>",
+    "hint": "Vuelve a intentarlo en un momento; si el problema persiste, ponte en contacto con nosotros.",
+    "retry": "Reintentar",
+    "home": "Volver al inicio",
+    "reference": "Referencia: {digest}"
   }
 }
