@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { canOptimizeImage, regionLabel, type Product } from "@/lib/catalog/products";
+import { formatEur } from "@/components/dashboard/format";
 
 /**
  * Carte produit partagée par l'index du catalogue et la section
@@ -9,12 +10,6 @@ import { canOptimizeImage, regionLabel, type Product } from "@/lib/catalog/produ
  * Pas de boîte : une planche `paper-deep` cernée d'un filet, puis le texte
  * posé sur la page. Au survol, le filet passe au vin et l'image avance.
  */
-
-const euro = new Intl.NumberFormat("fr-FR", {
-  style: "currency",
-  currency: "EUR",
-  maximumFractionDigits: 0,
-});
 
 /** Deux par ligne sur téléphone, trois ou quatre ensuite. */
 const CARD_SIZES = "(max-width: 1023px) 50vw, 320px";
@@ -82,11 +77,11 @@ export function ProductCard({ product }: { product: Product }) {
           <p className="mt-1 text-sm text-slate">{product.producteur}</p>
         )}
         <p className="mt-auto flex items-baseline justify-between gap-3 pt-4">
-          <span className="figure font-display text-2xl text-ink">{euro.format(product.prix)}</span>
+          <span className="figure font-display text-2xl text-ink">{formatEur(product.prix)}</span>
           {product.prixBarre && (
             <span className="font-mono text-xs tabular-nums text-slate line-through">
               <span className="sr-only">au lieu de </span>
-              {euro.format(product.prixBarre)}
+              {formatEur(product.prixBarre)}
             </span>
           )}
         </p>
