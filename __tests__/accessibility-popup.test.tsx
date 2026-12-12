@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AccessibilityPopup } from "@/components/ui/accessibility-popup";
 import { AccessibilityProvider } from "@/context/accessibility-context";
+import { AGE_VERIFICATION_COOKIE } from "@/lib/age-verification";
 
 const MODE_KEY = "prestige-bottles-accessibility-mode";
 const POPUP_SHOWN_KEY = "prestige-bottles-accessibility-popup-shown";
@@ -18,11 +19,25 @@ describe("AccessibilityPopup", () => {
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
+    // Âge déjà confirmé : sans cela le popup attend la réponse à la question d'âge (#251).
+    document.cookie = `${AGE_VERIFICATION_COOKIE}=true; Path=/`;
     vi.useFakeTimers();
   });
 
   afterEach(() => {
     vi.useRealTimers();
+    document.cookie = `${AGE_VERIFICATION_COOKIE}=; Max-Age=0; Path=/`;
+  });
+
+  it("n'apparaît jamais tant que l'âge n'est pas confirmé (#251)", () => {
+    document.cookie = `${AGE_VERIFICATION_COOKIE}=; Max-Age=0; Path=/`;
+    renderPopup();
+
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("apparaît après 5 secondes quand aucun choix n'a été fait", () => {
