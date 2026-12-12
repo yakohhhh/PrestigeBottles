@@ -137,10 +137,19 @@ Sans ordre imposé avec le code (`supabase db push`), idempotente :
 | --- | --- | --- |
 | `20261210000100_liquidite_calculee.sql` | description de `wine_market_summary.liquidity_score` (liquidité sur 36 mois) | aucun effet visible : seule la description SQL reste l'ancienne |
 
-Liquidité et tendance de la synthèse se recalculent à la synchronisation suivante
-(`/api/cron/market-sync` ou « Synchroniser » dans l'admin) ; d'ici là, la page
-Marché garde les anciens scores sur 12 mois, la cave et la fiche affichent déjà
-les nouveaux.
+Liquidité et tendance de la synthèse se rafraîchissent progressivement, pas en
+une fois : chaque passage sur les sources dues (`/api/cron/market-sync`, une
+fois par jour, ou `POST /api/market/sync` sans `sourceId`) recalcule les
+millésimes dont des observations ont changé, puis les synthèses de plus de
+20 h, les plus anciennes d'abord, dans la limite de
+`MARKET_RECOMPUTE_STALE_LIMIT` (300 par défaut) ; une source forcée
+(`sourceId`) ne recalcule que ses millésimes. Une base de N synthèses demande
+donc environ N / 300 passages. D'ici là, la page Marché
+garde, pour les millésimes pas encore recalculés, les anciens scores sur 12 mois
+(y compris un score pour une ou deux ventes) ; la cave et la fiche affichent
+déjà les nouveaux. `SUMMARY_METHOD_VERSION` reste `v2` : il n'entre ni dans le
+choix des synthèses à recalculer ni à l'écran, et le changer créerait une ligne
+d'historique `wine_valuations` par millésime sans que la cote change.
 
 ## Migration du 2026-12-07 (#260)
 

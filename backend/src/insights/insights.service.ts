@@ -4,7 +4,7 @@ import { Bottle } from '../shared/types';
 import { AuthenticityResult, checkAuthenticity } from '../market/authenticity';
 import { ConfidenceResult, computeConfidence } from '../market/confidence';
 import { DrinkWindow } from '../market/drink-window';
-import { UNKNOWN_LIQUIDITY, UNKNOWN_TREND } from '../market/liquidity';
+import { WITHHELD_LIQUIDITY, WITHHELD_TREND } from '../market/liquidity';
 import { MarketValuation, MarketValuationService } from '../market/market-valuation.service';
 import { MARKET_SOURCES, type EngineWineMatch, type MarketSource } from '../market/market-source.interface';
 import {
@@ -319,8 +319,8 @@ export class InsightsService {
       estimatedMid: null,
       estimatedHigh: null,
       // Les ventes du vin proposé ne disent rien de la bouteille tant qu'il n'est pas confirmé (#258).
-      liquidity: UNKNOWN_LIQUIDITY,
-      trend12m: UNKNOWN_TREND,
+      liquidity: WITHHELD_LIQUIDITY,
+      trend12m: WITHHELD_TREND,
       statusReason: rejected
         ? 'Vous avez indiqué que le vin proposé n\'est pas celui de cette bouteille : aucune cote ne lui est attribuée'
         : 'Rapprochement à confirmer : la cote du vin proposé n\'est attribuée à la bouteille qu\'après votre confirmation',

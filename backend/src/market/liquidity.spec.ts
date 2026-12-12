@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { computeLiquidity, computeTrend12m, liquidityLevel, type LiquiditySale } from './liquidity';
+import {
+  computeLiquidity,
+  computeTrend12m,
+  liquidityLevel,
+  UNKNOWN_LIQUIDITY,
+  UNKNOWN_TREND,
+  WITHHELD_LIQUIDITY,
+  WITHHELD_TREND,
+  type LiquiditySale,
+} from './liquidity';
 
 const AS_OF = '2026-12-10T15:30:00.000Z';
 
@@ -28,18 +37,53 @@ describe('liquidité calculée sur les ventes (#258)', () => {
     const top = computeLiquidity(Array.from({ length: 12 }, (_, i) => sale(300 - i * 25, houses[i % 4])), AS_OF);
     expect(top).toMatchObject({ score: 100, level: 'haute', salesCount: 12, housesCount: 4, averageIntervalDays: 25 });
 
-    // 1 vente il y a 20 j dans 1 maison : 50/12 + 20/4 + 30 (délai 20 j) = 39.
-    expect(computeLiquidity([sale(20)], AS_OF)).toMatchObject({ score: 39, level: 'basse', averageIntervalDays: 20 });
-
     // 3 ventes, 2 maisons, la plus ancienne à 600 j : délai 200 j → 12,5 + 10 + 8 = 31.
     expect(computeLiquidity([sale(600), sale(300, "Sotheby's"), sale(10)], AS_OF).score).toBe(31);
   });
 
+  it('non calculée (null) sous 3 ventes distinctes, comme la cote : ventes, maisons et dernière vente conservées', () => {
+    // Une vente hier : la fréquence serait inventée (30 points pour un délai « d'un jour »).
+    const one = computeLiquidity([sale(1)], AS_OF);
+    expect(one).toMatchObject({ score: null, level: null, salesCount: 1, housesCount: 1, averageIntervalDays: null, lastSaleDay: day(1) });
+    expect(one.explanation).toBe('Données insuffisantes : 1 vente distincte sur 36 mois (minimum 3) : liquidité non calculée.');
+
+    const two = computeLiquidity([sale(40), sale(5, "Sotheby's")], AS_OF);
+    expect(two).toMatchObject({ score: null, level: null, salesCount: 2, housesCount: 2, averageIntervalDays: null, lastSaleDay: day(5) });
+    expect(two.explanation).toBe('Données insuffisantes : 2 ventes distinctes sur 36 mois (minimum 3) : liquidité non calculée.');
+
+    // Les lots d'une même vente ne font qu'une vente : toujours sous le minimum.
+    const lots = [sale(10, 'A', 900, 'v1'), sale(10, 'A', 950, 'v1'), sale(10, 'A', 990, 'v1'), sale(20, 'B')];
+    expect(computeLiquidity(lots, AS_OF)).toMatchObject({ score: null, salesCount: 2 });
+  });
+
+  it('monotone : 3 ventes ne valent jamais moins que 1 ou 2 ; une vente de plus dans la période ne fait pas baisser le score', () => {
+    // Le cas relevé en revue : 1 vente à J-1 valait 39, plus que 3 ventes dans 3 maisons (36).
+    expect(computeLiquidity([sale(1)], AS_OF).score).toBeNull();
+    expect(computeLiquidity([sale(600, 'A'), sale(300, 'B'), sale(10, 'C')], AS_OF).score).toBe(36);
+
+    const houses = ['A', 'B', 'C', 'D', 'E'];
+    for (const span of [20, 200, 700, 1000]) {
+      const sales: LiquiditySale[] = [sale(span, 'A')];
+      let previous: number | null = null;
+      for (let n = 2; n <= 14; n++) {
+        sales.push(sale(Math.floor((span * (n - 1)) / 14), houses[n % houses.length]));
+        const { score } = computeLiquidity(sales, AS_OF);
+        if (n < 3) {
+          expect(score).toBeNull();
+          continue;
+        }
+        expect(score).not.toBeNull();
+        if (previous !== null) expect(score!).toBeGreaterThanOrEqual(previous);
+        previous = score;
+      }
+    }
+  });
+
   it('les lots d\'une même vente ne comptent qu\'une fois ; le délai court jusqu\'à aujourd\'hui', () => {
-    const sameSale = [sale(100, "Christie's", 900, 'vente-1'), sale(100, "Christie's", 950, 'vente-1')];
-    expect(computeLiquidity(sameSale, AS_OF)).toMatchObject({ salesCount: 1, averageIntervalDays: 100 });
-    // Deux ventes rapprochées mais il y a deux ans : délai moyen d'un an, pas « liquide ».
-    const stale = computeLiquidity([sale(730), sale(720)], AS_OF);
+    const sameSale = [sale(100, "Christie's", 900, 'vente-1'), sale(100, "Christie's", 950, 'vente-1'), sale(90), sale(80)];
+    expect(computeLiquidity(sameSale, AS_OF)).toMatchObject({ salesCount: 3, averageIntervalDays: 33 });
+    // Trois ventes rapprochées mais il y a trois ans : délai moyen d'un an, pas « liquide ».
+    const stale = computeLiquidity([sale(1095), sale(1090), sale(1085)], AS_OF);
     expect(stale.averageIntervalDays).toBe(365);
     expect(stale.level).toBe('basse');
   });
@@ -49,6 +93,16 @@ describe('liquidité calculée sur les ventes (#258)', () => {
     expect(liquidity.explanation).toBe(
       `3 ventes distinctes sur 36 mois, 2 maisons de ventes, une vente tous les 133 jours en moyenne (dernière le ${day(30).split('-').reverse().join('/')}).`,
     );
+  });
+
+  it('rapprochement à confirmer : inconnues, sans prétendre qu\'aucune vente n\'existe', () => {
+    for (const withheld of [WITHHELD_LIQUIDITY.explanation, WITHHELD_TREND.explanation]) {
+      expect(withheld).toBe('Rapprochement à confirmer : les ventes du vin proposé ne sont pas attribuées à cette bouteille.');
+    }
+    expect(WITHHELD_LIQUIDITY).toMatchObject({ score: null, level: null, salesCount: 0 });
+    expect(WITHHELD_TREND).toMatchObject({ pct: null });
+    expect(WITHHELD_LIQUIDITY.explanation).not.toBe(UNKNOWN_LIQUIDITY.explanation);
+    expect(WITHHELD_TREND.explanation).not.toBe(UNKNOWN_TREND.explanation);
   });
 
   it('niveaux partagés : haute ≥ 75, moyenne ≥ 50, basse en dessous, null si inconnu', () => {

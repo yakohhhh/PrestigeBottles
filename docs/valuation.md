@@ -119,23 +119,31 @@ valeur saisie par le propriétaire n'y entre.
   Le délai moyen vaut (date du calcul − plus ancienne vente) / nombre de
   ventes. Il compte donc le temps écoulé depuis la dernière vente : un vin
   vendu deux fois il y a deux ans n'est pas liquide. Niveaux, partagés dans
-  `shared/liquidity-levels.ts` : haute ≥ 75, moyenne ≥ 50, basse en dessous.
-  Sans aucune vente sur 36 mois, le score vaut `null` (« — », exclu des
-  moyennes, jamais compté « basse »). Chaque calcul porte son explication :
-  « 7 ventes distinctes sur 36 mois, 3 maisons de ventes, une vente tous les
-  120 jours en moyenne (dernière le 12/05/2026) ».
+  `shared/liquidity-levels.ts` : haute ≥ 75, moyenne ≥ 50, basse en dessous ;
+  les alertes et recommandations disent « liquidité élevée » au seul niveau
+  « haute ». Sous 3 ventes distinctes sur 36 mois (`COTE_MIN_DISTINCT_SALES`,
+  le minimum de la cote), le score vaut `null` (« — », exclu des moyennes,
+  jamais compté « basse ») : avec une ou deux ventes, le délai moyen serait
+  inventé (une seule vente d'hier vaudrait la fréquence maximale, plus que
+  trois ventes dans trois maisons). Ventes, maisons et dernière vente restent
+  renseignées, avec l'explication « Données insuffisantes : 2 ventes
+  distinctes sur 36 mois (minimum 3) : liquidité non calculée. ». Sinon,
+  chaque calcul porte son explication : « 7 ventes distinctes sur 36 mois,
+  3 maisons de ventes, une vente tous les 120 jours en moyenne (dernière le
+  12/05/2026) ».
 - **Tendance 12 mois** : médiane des ventes distinctes (médiane de leurs
   lots, équivalent 75 cl) des 12 derniers mois comparée à celle des 12 mois
   précédents. Il faut au moins 2 ventes distinctes dans chaque période, sinon
   `pct: null` et l'écran affiche « — ». L'alerte « tendance baissière »
   (≤ −2 %), la volatilité du portefeuille et les recommandations lisent cette
   même valeur.
-- **Rapprochement à confirmer** (#254) : les ventes du vin proposé ne sont pas
-  attribuées à la bouteille ; liquidité et tendance restent inconnues jusqu'à
-  la confirmation.
+- **Rapprochement à confirmer ou infirmé** (#254) : les ventes du vin proposé
+  ne sont pas attribuées à la bouteille ; liquidité et tendance restent
+  inconnues (`WITHHELD_LIQUIDITY`, `WITHHELD_TREND`), avec une explication qui
+  le dit plutôt que de prétendre qu'aucune vente n'existe.
 - **Moyennes de la cave** (`/api/analytics/portfolio`) : liquidité moyenne
-  pondérée par les quantités, sur les seules bouteilles dont le vin a des
-  ventes ; `referencesWithoutLiquidity` compte les autres.
+  pondérée par les quantités, sur les seules bouteilles dont la liquidité est
+  calculée ; `referencesWithoutLiquidity` compte les autres.
 
 ## Score de confiance (#70)
 

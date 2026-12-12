@@ -193,7 +193,7 @@ export function computeSummary(wineVintageId: string, observations: SummaryObser
     exchange_bid_eur: bid ? bid.priceEur75cl : null,
     exchange_offer_eur: offer ? offer.priceEur75cl : null,
     // Même calcul que la fiche bouteille (#258), sur les ventes retenues par la cote :
-    // sans vente sur 36 mois, la liquidité est inconnue (null), pas nulle.
+    // sous 3 ventes distinctes sur 36 mois, la liquidité est inconnue (null), pas nulle.
     trend_12m_pct: computeTrend12m(liquiditySales(cote.comparables), nowDate).pct,
     liquidity_score: computeLiquidity(liquiditySales(cote.comparables), nowDate).score,
     method_version: SUMMARY_METHOD_VERSION,

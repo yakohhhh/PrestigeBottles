@@ -347,9 +347,9 @@ export default function Dashboard() {
   const liquidityHint = !portfolio
     ? undefined
     : liquidityScore === null
-      ? "Inconnue : aucune vente connue sur 36 mois"
+      ? "Inconnue : moins de 3 ventes connues sur 36 mois"
       : withoutLiquidity > 0
-        ? `Hors ${withoutLiquidity} référence${withoutLiquidity > 1 ? "s" : ""} sans vente connue`
+        ? `Hors ${withoutLiquidity} référence${withoutLiquidity > 1 ? "s" : ""} sans liquidité calculée`
         : "Ventes des 36 derniers mois, par bouteille";
   const user = session.data;
 

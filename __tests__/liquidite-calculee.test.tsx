@@ -157,7 +157,7 @@ describe("page Liquidité (#258)", () => {
     expect(row.querySelector('[title^="7 ventes distinctes sur 36 mois"]')).not.toBeNull();
     // Vin sans vente : exclu du classement, signalé, jamais à sa saisie (70).
     expect(within(table).queryByText(/Vin Sans Ventes/)).toBeNull();
-    expect(screen.getByText("1 référence sans vente connue sur 36 mois")).toBeTruthy();
+    expect(screen.getByText("1 référence sans liquidité calculée")).toBeTruthy();
     expect(screen.queryByRole("meter", { name: "Liquidité Vin Sans Ventes" })).toBeNull();
     // Score global : celui de l'analyse (43), seuils partagés (basse < 50).
     expect(screen.getAllByText("43").length).toBeGreaterThan(0);
@@ -170,7 +170,7 @@ describe("page Liquidité (#258)", () => {
     render(<LiquiditePage />);
 
     await waitFor(() => expect(screen.getByText("Aucune bouteille à liquidité connue")).toBeTruthy());
-    expect(screen.getByText(/Aucun vin de votre cave n'a de vente conclue connue sur 36 mois : la liquidité/)).toBeTruthy();
+    expect(screen.getByText(/Aucun vin de votre cave n'a au moins 3 ventes conclues connues sur 36 mois : la liquidité/)).toBeTruthy();
     expect(screen.queryByText("70")).toBeNull();
   });
 });

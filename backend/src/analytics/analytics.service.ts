@@ -7,7 +7,7 @@ import {
   MarketValuationService,
   hasMarketEstimate,
 } from '../market/market-valuation.service';
-import { UNKNOWN_LIQUIDITY, UNKNOWN_TREND, type MarketLiquidity, type MarketTrend } from '../market/liquidity';
+import { WITHHELD_LIQUIDITY, WITHHELD_TREND, type MarketLiquidity, type MarketTrend } from '../market/liquidity';
 import { MARKET_SOURCES, type MarketSource } from '../market/market-source.interface';
 import { assessBottle } from '../market/match-status';
 import { Bottle } from '../shared/types';
@@ -36,7 +36,8 @@ export interface PositionAnalytics {
   matchToConfirm: boolean;
   /**
    * Liquidité calculée sur les ventes du vin (36 mois, #258) ; inconnue
-   * (score null) sans vente ou tant que le rapprochement n'est pas confirmé.
+   * (score null) sous 3 ventes distinctes ou tant que le rapprochement n'est
+   * pas confirmé.
    */
   liquidity: MarketLiquidity;
   /** Tendance 12 mois issue des ventes (#258) ; `pct` null si trop peu de ventes. */
@@ -93,7 +94,7 @@ export interface PortfolioAnalytics {
     weightedScore: number | null;
     /** Répartition des bouteilles par niveau (% des quantités) ; null si aucune liquidité connue. */
     breakdownPct: { haute: number; moyenne: number; faible: number } | null;
-    /** Références sans vente connue sur 36 mois (ou rapprochement à confirmer) : liquidité inconnue. */
+    /** Références à moins de 3 ventes distinctes sur 36 mois (ou rapprochement à confirmer) : liquidité inconnue. */
     referencesWithoutLiquidity: number;
   };
   confidence: {
@@ -188,8 +189,8 @@ export class AnalyticsService {
         // Seul « à confirmer » attend le membre ; « infirmé » (#254) reste sans cote, sans être compté à confirmer.
         matchToConfirm: matchStatus === 'a-confirmer',
         // Ventes du vin, même calcul que la fiche (#258) ; rien tant que le vin n'est pas celui de la bouteille.
-        liquidity: attributable ? valuation.liquidity : UNKNOWN_LIQUIDITY,
-        trend12m: attributable ? valuation.trend12m : UNKNOWN_TREND,
+        liquidity: attributable ? valuation.liquidity : WITHHELD_LIQUIDITY,
+        trend12m: attributable ? valuation.trend12m : WITHHELD_TREND,
       });
     }
 

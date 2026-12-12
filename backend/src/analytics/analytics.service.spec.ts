@@ -237,6 +237,13 @@ describe('AnalyticsService (#80)', () => {
     // Ni l'une ni l'autre n'entre dans la valeur de marché : seule la bouteille confirmée est cotée.
     expect(result.roi.marketValueEur).toBe(positions[0].marketValueEur);
     expect(result.roi.caveValueEur).toBe(6 * 3000);
+    // À confirmer comme infirmé : liquidité et tendance retenues, sans prétendre qu'aucune vente n'existe (#258).
+    const withheld = result.positions.filter((p) => p.bottleId !== confirmee.id);
+    expect(withheld).toHaveLength(2);
+    for (const position of withheld) {
+      expect(position.liquidity).toMatchObject({ score: null, level: null, explanation: 'Rapprochement à confirmer : les ventes du vin proposé ne sont pas attribuées à cette bouteille.' });
+      expect(position.trend12m).toMatchObject({ pct: null, explanation: 'Rapprochement à confirmer : les ventes du vin proposé ne sont pas attribuées à cette bouteille.' });
+    }
   });
 
   it('est reproductible (hors horodatage)', async () => {

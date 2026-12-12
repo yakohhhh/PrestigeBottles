@@ -304,8 +304,8 @@ describe('InsightsService : un seul appariement pour la cote et le marché (#220
     // À confirmer : ni cote, ni historique, ni valeur de marché, ni rapport au-delà du seuil.
     expect(pending.valuation).toMatchObject({ status: 'rapprochement-a-confirmer', estimatedMid: null });
     // Ni liquidité ni tendance du vin proposé tant qu'il n'est pas confirmé (#258).
-    expect(pending.valuation.liquidity.score).toBeNull();
-    expect(pending.valuation.trend12m.pct).toBeNull();
+    expect(pending.valuation.liquidity).toMatchObject({ score: null, explanation: 'Rapprochement à confirmer : les ventes du vin proposé ne sont pas attribuées à cette bouteille.' });
+    expect(pending.valuation.trend12m).toMatchObject({ pct: null, explanation: 'Rapprochement à confirmer : les ventes du vin proposé ne sont pas attribuées à cette bouteille.' });
     expect(await insights.getValuationHistory(pending.bottle.id, TEST_OWNER_ID)).toEqual([]);
     let portfolio = await analytics.getPortfolioAnalytics(TEST_OWNER_ID);
     expect(portfolio.roi.marketValueEur).toBeNull();
@@ -341,6 +341,7 @@ describe('InsightsService : un seul appariement pour la cote et le marché (#220
     const rejected = await insights.decideMarketMatch(pending.bottle.id, TEST_OWNER_ID, match.wineVintageId, 'infirmer');
     expect(rejected.marketMatch?.status).toBe('infirme');
     expect(rejected.valuation.estimatedMid).toBeNull();
+    expect(rejected.valuation.liquidity).toMatchObject({ score: null, explanation: 'Rapprochement à confirmer : les ventes du vin proposé ne sont pas attribuées à cette bouteille.' });
     expect((await insights.getBottleInsight(pending.bottle.id, TEST_OWNER_ID)).marketMatch?.status).toBe('infirme');
     expect((await analytics.getPortfolioAnalytics(TEST_OWNER_ID)).roi.marketValueEur).toBeNull();
   });

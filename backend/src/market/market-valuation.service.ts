@@ -169,7 +169,7 @@ export function valuationFromComparables(collected: ComparableSale[], options: {
     };
   });
   const quoted = cote.basis === 'ventes-conclues' && cote.low !== null && cote.mid !== null && cote.high !== null;
-  // Mêmes ventes que la cote, même avec moins de 3 ventes (liquidité basse, pas inconnue).
+  // Mêmes ventes que la cote ; sous 3 ventes distinctes, liquidité non calculée (null), comme la cote.
   const sales = cote.comparables.map((c) => ({ saleKey: c.saleKey, house: c.house, day: c.day, priceEur75cl: c.priceEur75cl }));
   return {
     basis: quoted ? 'ventes-comparables' : 'donnees-insuffisantes',

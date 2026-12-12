@@ -769,7 +769,7 @@ export interface PositionAnalytics {
   confidenceScore: number;
   /** Rapprochement à confirmer : aucune cote attribuée (#254). Infirmé : sans cote, pas « à confirmer ». */
   matchToConfirm: boolean;
-  /** Liquidité calculée sur les ventes du vin (#258) ; inconnue sans vente ou rapprochement à confirmer. */
+  /** Liquidité calculée sur les ventes du vin (#258) ; inconnue sous 3 ventes distinctes ou rapprochement à confirmer. */
   liquidity: MarketLiquidity;
   /** Tendance 12 mois issue des ventes (#258). */
   trend12m: SalesTrend;

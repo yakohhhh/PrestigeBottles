@@ -114,7 +114,7 @@ describe("tableau de bord — bouteille sans cote de marché", () => {
     expect(screen.queryByText(/45\s?€/)).toBeNull();
     expect(screen.queryByText(/\+80/)).toBeNull();
     // Liquidité inconnue (aucune vente) : « — » et explication, pas un score par défaut ni une saisie (#258).
-    expect(screen.getByText("Inconnue : aucune vente connue sur 36 mois")).toBeInTheDocument();
+    expect(screen.getByText("Inconnue : moins de 3 ventes connues sur 36 mois")).toBeInTheDocument();
     // Confiance basée données, faible et explicite.
     expect(screen.getByText("15/100")).toBeInTheDocument();
     expect(screen.getByText("Aucune vente comparable : confiance faible")).toBeInTheDocument();

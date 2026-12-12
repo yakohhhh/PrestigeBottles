@@ -315,8 +315,8 @@ export default function LiquiditePage() {
           {hasBottles && unratedCount > 0 && (
             <DataNotice
               kind="insufficient"
-              title={`${unratedCount} référence${unratedCount > 1 ? "s" : ""} sans vente connue sur 36 mois`}
-              description="Liquidité inconnue : exclues du score, de la distribution et du classement, plutôt que comptées comme « basse ». Elle se calcule sur les ventes du vin et ne se saisit pas."
+              title={`${unratedCount} référence${unratedCount > 1 ? "s" : ""} sans liquidité calculée`}
+              description="Moins de 3 ventes conclues sur 36 mois, ou rapprochement à confirmer : liquidité inconnue, exclue du score, de la distribution et du classement plutôt que comptée comme « basse ». Elle se calcule sur les ventes du vin et ne se saisit pas."
             />
           )}
 
@@ -471,7 +471,7 @@ export default function LiquiditePage() {
                       pending
                         ? undefined
                         : hasBottles
-                          ? "Aucun vin de votre cave n'a de vente conclue connue sur 36 mois."
+                          ? "Aucun vin de votre cave n'a au moins 3 ventes conclues connues sur 36 mois."
                           : "La distribution apparaît dès l'ajout de bouteilles."
                     }
                     action={isEmpty ? { label: "Ajouter une bouteille", href: "/dashboard/cave" } : undefined}
@@ -665,7 +665,7 @@ export default function LiquiditePage() {
                 {pending
                   ? "Calcul en cours…"
                   : hasBottles
-                    ? "Aucun vin de votre cave n'a de vente conclue connue sur 36 mois : la liquidité ne peut pas être calculée."
+                    ? "Aucun vin de votre cave n'a au moins 3 ventes conclues connues sur 36 mois : la liquidité ne peut pas être calculée."
                     : "Le conseil s'appuie sur la liquidité des vins de votre cave. Ajoutez des bouteilles pour l'obtenir."}
               </p>
             )}

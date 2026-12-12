@@ -98,7 +98,7 @@ function downloadCsv(bottles: Bottle[], positions: ReadonlyMap<string, PositionA
 // ---------------------------------------------------------------------------
 
 function ScoreBar({ score, label }: { score: number; label: string }) {
-  // 0 = score inconnu (aucune vente, analyse en cours) : « — » plutôt qu'une note nulle.
+  // 0 = score inconnu (moins de 3 ventes, analyse en cours) : « — » plutôt qu'une note nulle.
   if (!(score > 0)) {
     return (
       <span className="font-mono text-xs text-slate" aria-label={`${label} : inconnu`}>

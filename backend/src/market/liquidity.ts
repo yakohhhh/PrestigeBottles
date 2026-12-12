@@ -4,10 +4,11 @@
  * mois, ventes distinctes, licences et prix hors taxes exclus). Elle sert à
  * la fiche bouteille, au tableau de bord, à la page Liquidité, aux alertes,
  * aux recommandations, au rapport et à la page Marché. Aucune valeur saisie
- * par le propriétaire n'y entre : sans vente, la donnée est inconnue (null).
+ * par le propriétaire n'y entre : sous le minimum de ventes de la cote
+ * (`COTE_MIN_DISTINCT_SALES`), la donnée est inconnue (null), jamais inventée.
  */
 import { liquidityLevel, type LiquidityLevel } from '../shared/liquidity-levels';
-import { COTE_LOOKBACK_DAYS, median } from './cote';
+import { COTE_LOOKBACK_DAYS, COTE_MIN_DISTINCT_SALES, median } from './cote';
 
 export { LIQUIDITY_HIGH, LIQUIDITY_MEDIUM, liquidityLevel, type LiquidityLevel } from '../shared/liquidity-levels';
 
@@ -31,14 +32,14 @@ export const LIQUIDITY_HOUSES = 4;
 export const MIN_TREND_SALES = 2;
 
 export interface MarketLiquidity {
-  /** Score 0-100 ; null sans aucune vente conclue sur 36 mois (inconnue, jamais 0). */
+  /** Score 0-100 ; null sous `COTE_MIN_DISTINCT_SALES` (3) ventes distinctes conclues sur 36 mois (inconnue, jamais 0). */
   score: number | null;
   level: LiquidityLevel | null;
   /** Ventes distinctes conclues sur 36 mois. */
   salesCount: number;
   /** Maisons de ventes ou plateformes distinctes. */
   housesCount: number;
-  /** Délai moyen entre deux ventes : jours écoulés depuis la plus ancienne ÷ nombre de ventes. */
+  /** Délai moyen entre deux ventes : jours écoulés depuis la plus ancienne ÷ nombre de ventes ; null sous 3 ventes. */
   averageIntervalDays: number | null;
   lastSaleDay: string | null;
   /** Fenêtre d'observation, en jours (36 mois). */
@@ -84,7 +85,7 @@ function frequencyPoints(averageIntervalDays: number): number {
   return 0;
 }
 
-/** Liquidité inconnue : aucune vente attribuable (rapprochement à confirmer, aucune source). */
+/** Liquidité inconnue : aucune vente conclue sur 36 mois. */
 export const UNKNOWN_LIQUIDITY: MarketLiquidity = {
   score: null,
   level: null,
@@ -96,7 +97,7 @@ export const UNKNOWN_LIQUIDITY: MarketLiquidity = {
   explanation: 'Aucune vente conclue connue sur 36 mois : liquidité inconnue.',
 };
 
-/** Tendance inconnue : aucune vente attribuable. */
+/** Tendance inconnue : aucune vente conclue sur 24 mois. */
 export const UNKNOWN_TREND: MarketTrend = {
   pct: null,
   recentSales: 0,
@@ -104,13 +105,27 @@ export const UNKNOWN_TREND: MarketTrend = {
   explanation: `Tendance non calculée : aucune vente conclue sur 24 mois (minimum ${MIN_TREND_SALES} dans chaque période de 12 mois).`,
 };
 
+const WITHHELD_EXPLANATION = 'Rapprochement à confirmer : les ventes du vin proposé ne sont pas attribuées à cette bouteille.';
+
+/**
+ * Liquidité retenue (#254) : rapprochement à confirmer ou infirmé. Le vin
+ * proposé peut avoir des ventes, mais elles ne disent rien de la bouteille.
+ */
+export const WITHHELD_LIQUIDITY: MarketLiquidity = { ...UNKNOWN_LIQUIDITY, explanation: WITHHELD_EXPLANATION };
+
+/** Tendance retenue (#254) : rapprochement à confirmer ou infirmé. */
+export const WITHHELD_TREND: MarketTrend = { ...UNKNOWN_TREND, explanation: WITHHELD_EXPLANATION };
+
 /**
  * Score de liquidité 0-100 sur 36 mois, en trois composantes lisibles :
  * - volume (≤ 50) : 50 × min(1, ventes distinctes / 12) ;
  * - maisons (≤ 20) : 20 × min(1, maisons distinctes / 4) ;
  * - fréquence (≤ 30) : délai moyen ≤ 30 j → 30, ≤ 90 → 22, ≤ 180 → 15, ≤ 365 → 8, au-delà 0.
  * Le délai moyen se mesure jusqu'à la date du calcul : un vin vendu il y a
- * deux ans et plus depuis n'est pas « liquide ». Sans vente : score null.
+ * deux ans et plus depuis n'est pas « liquide ». Sous `COTE_MIN_DISTINCT_SALES`
+ * (3) ventes distinctes, comme la cote, le score vaut null : avec une ou deux
+ * ventes, le délai moyen serait inventé (une seule vente récente vaudrait la
+ * fréquence maximale) et le score ne croîtrait plus avec le nombre de ventes.
  */
 export function computeLiquidity(sales: readonly LiquiditySale[], asOf: Date | string): MarketLiquidity {
   const now = asOfDayTime(asOf);
@@ -129,6 +144,20 @@ export function computeLiquidity(sales: readonly LiquiditySale[], asOf: Date | s
   const sorted = [...days.values()].sort();
   const oldest = sorted[0];
   const lastSaleDay = sorted[sorted.length - 1];
+  if (salesCount < COTE_MIN_DISTINCT_SALES) {
+    return {
+      score: null,
+      level: null,
+      salesCount,
+      housesCount,
+      averageIntervalDays: null,
+      lastSaleDay,
+      lookbackDays: COTE_LOOKBACK_DAYS,
+      explanation:
+        `Données insuffisantes : ${plural(salesCount, 'vente distincte', 'ventes distinctes')} sur 36 mois ` +
+        `(minimum ${COTE_MIN_DISTINCT_SALES}) : liquidité non calculée.`,
+    };
+  }
   const averageIntervalDays = Math.max(1, Math.round((now - dayTime(oldest)) / DAY / salesCount));
   const volume = 50 * Math.min(1, salesCount / LIQUIDITY_VOLUME_SALES);
   const houses = 20 * Math.min(1, housesCount / LIQUIDITY_HOUSES);
