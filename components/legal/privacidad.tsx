@@ -1,16 +1,46 @@
 import Link from "next/link";
 import { ContactEmail, LegalPage } from "@/components/landing/legal-page";
 import type { Locale } from "@/i18n/locale";
+import {
+  FAILURE_WINDOW_MS,
+  LOCKOUT_DURATION_MS,
+  MAX_FAILED_ATTEMPTS,
+  MAX_TRACKED,
+  TRUSTED_CLIENT_TTL_MS,
+} from "@/backend/src/auth/login-lockout";
 import { legalTitle } from "@/lib/legal";
+import { MAX_BUCKETS, RATE_LIMIT_WINDOW_MS } from "@/lib/server/embedded-rate-limit";
 
 const AEPD_URL = "https://www.aepd.es";
 const DPF_DECISION_URL = "https://www.boe.es/buscar/doc.php?id=DOUE-L-2023-81301";
+
+const MINUTE = 60 * 1000;
+const DAY = 24 * 60 * MINUTE;
+
+/**
+ * Conservation des tentatives de connexion lue dans le code (#321) : verrous
+ * anti brute-force (`login-lockout.ts`) et compteurs de requêtes
+ * (`embedded-rate-limit.ts`), tous deux en mémoire du processus.
+ */
+function loginRetention(locale: Locale) {
+  const number = new Intl.NumberFormat(locale);
+  return {
+    attempts: MAX_FAILED_ATTEMPTS,
+    window: FAILURE_WINDOW_MS / MINUTE,
+    lockout: LOCKOUT_DURATION_MS / MINUTE,
+    trusted: TRUSTED_CLIENT_TTL_MS / DAY,
+    maxEntries: number.format(MAX_TRACKED),
+    counterWindow: RATE_LIMIT_WINDOW_MS / MINUTE,
+    maxCounters: number.format(MAX_BUCKETS),
+  };
+}
 
 /**
  * RGPD art. 13 et LOPDGDD art. 11, tirés du registre des traitements (#207,
  * docs/conformite/registre-traitements.md) : à tenir en phase avec lui.
  */
 export function Privacidad({ locale }: { locale: Locale }) {
+  const retention = loginRetention(locale);
   if (locale === "es") {
     return (
       <LegalPage locale="es" title={legalTitle("/privacidad", "es")}>
@@ -52,8 +82,9 @@ export function Privacidad({ locale }: { locale: Locale }) {
           </li>
         </ul>
         <p>
-          El correo y la contraseña son necesarios para crear la cuenta: sin ellos no podemos prestar el servicio. Los
-          demás datos son opcionales.
+          Para crear la cuenta son obligatorios el correo, la contraseña, el nombre y la declaración de que eres mayor
+          de edad: sin ellos no podemos prestar el servicio, reservado a mayores de 18 años. Los correos promocionales
+          son opcionales, y los datos de tu bodega son los que tú decidas registrar.
         </p>
         <h2>Proveedores y países</h2>
         <ul>
@@ -84,7 +115,13 @@ export function Privacidad({ locale }: { locale: Locale }) {
           <li>Cuenta, bodega y alertas: hasta que borres tu cuenta.</li>
           <li>Foto del escaneo: no se guarda.</li>
           <li>
-            Intentos de conexión: en memoria, 15 minutos; 30 días para los dispositivos desde los que ya iniciaste sesión.
+            Intentos de conexión: solo en la memoria de nuestros servidores, que se borra cada vez que se reinician.
+            Tras {retention.attempts} intentos fallidos en {retention.window} minutos, la conexión se bloquea{" "}
+            {retention.lockout} minutos; tras un inicio de sesión correcto, reconocemos ese dispositivo durante{" "}
+            {retention.trusted} días. Pasados esos plazos, la dirección IP y el correo no se borran enseguida: siguen en
+            memoria hasta el siguiente reinicio, o hasta que se alcanzan {retention.maxEntries} registros, momento en
+            que se purgan los caducados. Los contadores de peticiones por dirección IP caducan al cabo de{" "}
+            {retention.counterWindow} minuto (como máximo {retention.maxCounters}; los más antiguos se descartan).
           </li>
           <li>Registros técnicos de nuestros proveedores: 1 hora (Vercel) y 1 día (Supabase).</li>
         </ul>
@@ -159,8 +196,9 @@ export function Privacidad({ locale }: { locale: Locale }) {
         </li>
       </ul>
       <p>
-        L&apos;e-mail et le mot de passe sont nécessaires pour créer le compte : sans eux, nous ne pouvons pas fournir le
-        service. Les autres données sont facultatives.
+        L&apos;e-mail, le mot de passe, le nom et la déclaration de majorité sont obligatoires pour créer le compte :
+        sans eux, nous ne pouvons pas fournir le service, réservé aux personnes majeures. Les e-mails promotionnels sont
+        facultatifs, et les données de votre cave sont celles que vous choisissez d&apos;enregistrer.
       </p>
       <h2>Prestataires et pays</h2>
       <ul>
@@ -191,8 +229,13 @@ export function Privacidad({ locale }: { locale: Locale }) {
         <li>Compte, cave et alertes : jusqu&apos;à la suppression de votre compte.</li>
         <li>Photo du scan : non conservée.</li>
         <li>
-          Tentatives de connexion : en mémoire, 15 minutes ; 30 jours pour les appareils depuis lesquels vous vous êtes
-          déjà connecté.
+          Tentatives de connexion : uniquement dans la mémoire de nos serveurs, effacée à chaque redémarrage. Après{" "}
+          {retention.attempts} échecs en {retention.window} minutes, la connexion est bloquée {retention.lockout}{" "}
+          minutes ; après une connexion réussie, nous reconnaissons cet appareil pendant {retention.trusted} jours. Passé
+          ces délais, l&apos;adresse IP et l&apos;e-mail ne sont pas effacés aussitôt : ils restent en mémoire
+          jusqu&apos;au redémarrage suivant, ou jusqu&apos;à ce que {retention.maxEntries} enregistrements soient
+          atteints, les enregistrements expirés étant alors purgés. Les compteurs de requêtes par adresse IP expirent au
+          bout de {retention.counterWindow} minute (au plus {retention.maxCounters} ; les plus anciens sont écartés).
         </li>
         <li>Journaux techniques de nos prestataires : 1 heure (Vercel) et 1 jour (Supabase).</li>
       </ul>
