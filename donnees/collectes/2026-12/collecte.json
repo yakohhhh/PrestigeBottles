@@ -1,0 +1,129 @@
+{
+  "mois": "2026-12",
+  "jour": "2026-12-12",
+  "depuis": "2023-12-31",
+  "jusqu": "2026-12-12",
+  "releve": "2026-12-12",
+  "genereLe": "2026-12-12T16:06:27.154Z",
+  "sortie": "/home/runner/work/_temp/collecte",
+  "sources": {
+    "auctionet": {
+      "fiche": "auctionet",
+      "hotes": [
+        "auctionet.com"
+      ],
+      "nature": "enchères",
+      "license": "Fait public publié sur Auctionet (page de l’objet terminé, dernière enchère), cité avec sa source",
+      "lignes": 0,
+      "horsReferentiel": 0,
+      "pagesLues": 4,
+      "requetes": 5,
+      "dureeMs": 8352.4,
+      "fichiers": [],
+      "notes": [
+        "frais acheteur : taux maximal publié (25 % TTC + 8 €, https://auctionet.com/en/help/22-buyer-fees), taux exact des maisons non public → lignes marquées a_valider",
+        "compteurs : {}"
+      ],
+      "erreurs": [],
+      "statut": "ok"
+    },
+    "avignon-encheres": {
+      "fiche": "avignon-encheres",
+      "hotes": [
+        "avignon-encheres.com"
+      ],
+      "nature": "enchères",
+      "license": "Fait public publié par l'Hôtel des ventes d'Avignon (page de la vente avec résultats), cité avec sa source",
+      "lignes": 87,
+      "horsReferentiel": 3,
+      "pagesLues": 19,
+      "requetes": 20,
+      "dureeMs": 39029.2,
+      "fichiers": [
+        "avignon-encheres-1.json"
+      ],
+      "notes": [
+        "6 ventes de vins dans la fenêtre.",
+        "Tri : vente caritative écartée 1 ; lots lus 2338 ; non vendu ou résultat non publié 837 ; hors référentiel sans millésime 92 ; hors référentiel (non espagnol) 670 ; écarté : lot mixte (plusieurs vins ou millésimes) 522 ; écarté : libellé vide 4 ; lignes FR 86 ; écarté : rapprochement incompatible (couleur blanc) 14 ; écarté : quantité ou format non publié en tête de description 109 ; hors référentiel (Espagne) 3 ; lignes ES 1."
+      ],
+      "erreurs": [],
+      "statut": "ok"
+    },
+    "bonhams": {
+      "fiche": "bonhams",
+      "hotes": [
+        "bonhams.com"
+      ],
+      "nature": "enchères",
+      "license": "Résultat public de vente publié par Bonhams, cité avec sa source",
+      "lignes": 0,
+      "horsReferentiel": 0,
+      "pagesLues": 0,
+      "requetes": 2,
+      "dureeMs": 2036.7,
+      "fichiers": [],
+      "notes": [],
+      "erreurs": [
+        "HTTP 403 : https://www.bonhams.com/auctions/results/"
+      ],
+      "statut": "échec"
+    },
+    "lyon-encheres": {
+      "fiche": "lyon-encheres",
+      "hotes": [
+        "lyon-encheres.fr"
+      ],
+      "nature": "enchères",
+      "license": "Fait public publié par Lyon Enchères (page de la vente avec résultats), cité avec sa source",
+      "lignes": 23,
+      "horsReferentiel": 0,
+      "pagesLues": 147,
+      "requetes": 148,
+      "dureeMs": 294318.7,
+      "fichiers": [
+        "lyon-encheres-1.json"
+      ],
+      "notes": [
+        "Journée d'expertises et d'estimations gratuites - Bijoux, Tableaux, Sculptures, Arts d'Asie. (2025-02-01) : aucun taux de frais publié, aucune ligne du référentiel produite (https://www.lyon-encheres.fr/fr/auction-3915-journee_dexpertises_destimations_gratuites_bijoux_tableaux_sculptures_arts_dasie.).",
+        "8 ventes de vins dans la fenêtre.",
+        "Tri : vente caritative écartée 1 ; lots lus 2644 ; hors référentiel sans millésime 24 ; non vendu ou résultat non publié 472 ; écarté : description tronquée sans indice du référentiel 1129 ; hors référentiel (non espagnol) 140 ; lignes FR 23 ; écarté : quantité ou format non publié en tête de description 839 ; pages de lots lues 107 ; écarté : lot mixte (plusieurs vins ou millésimes) 16 ; écarté : rapprochement incompatible (appellation citée après un autre domaine) 1."
+      ],
+      "erreurs": [],
+      "statut": "ok"
+    },
+    "munich-wine-company": {
+      "fiche": "munich-wine-company",
+      "hotes": [
+        "munichwinecompany.com",
+        "cms.munichwinecompany.eu"
+      ],
+      "nature": "enchères",
+      "license": "Fait public publié par Munich Wine Company (page de la vente en ligne, prix marteau), cité avec sa source",
+      "lignes": 0,
+      "horsReferentiel": 0,
+      "pagesLues": 2,
+      "requetes": 4,
+      "dureeMs": 4814.3,
+      "fichiers": [],
+      "notes": [
+        "compteurs : {\"lots\":1356,\"invendu\":1356}"
+      ],
+      "erreurs": [],
+      "statut": "ok"
+    }
+  },
+  "ignorees": {
+    "baghera-wines": "bagherawines.auction : fiche baghera-wines : exclu",
+    "vinmonopolet": "vinmonopolet.no : hors du créneau Visit-time 0000-0500 (UTC) de robots.txt, à 16:12 UTC ; 1 requête(s) déjà faite(s), aucune ligne gardée"
+  },
+  "totaux": {
+    "sources": 5,
+    "reussies": 4,
+    "echouees": 1,
+    "ignorees": 2,
+    "lignes": 110,
+    "horsReferentiel": 3,
+    "requetes": 179,
+    "dureeMs": 348551.3
+  }
+}

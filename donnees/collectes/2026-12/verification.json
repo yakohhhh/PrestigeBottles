@@ -1,0 +1,117 @@
+{
+  "statut": "à signer",
+  "releve": "2026-12-12",
+  "consigne": "À remplir par un vérificateur qui n'a pas collecté : relire chaque ligne sur sa page (vin, millésime, prix ramené à la bouteille, devise, format, date, vente conclue), verdict « confirmé », « infirmé » ou « non vérifiable », puis statut « signé », nom et date.",
+  "verificateur": null,
+  "date": null,
+  "lignes": [
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-corbas:2026-10-07:lot-6-1:salon-blanc-de-blancs-le-mesnil:2015:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-4001-vente_arts_table_argenterie_vins_spiritueux",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-lyon:2025-06-18:lot-149:dom-perignon:1969:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3932-arts_table_vins?r=2",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-lyon:2024-12-05:lot-14:chateau-d-yquem:1986:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3905-collections_asie_militaria_jouets_vins",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-corbas:2025-10-08:lot-136:chateau-pavie:1982:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3944-vente_arts_table?r=2",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-corbas:2026-06-02:lot-14-1:dom-perignon:2000:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3983-vente_arts_table_argenterie_vins_spiritueux",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-lyon:2025-06-18:lot-112-2:chateau-haut-brion:1993:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3932-arts_table_vins?r=2",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-corbas:2025-10-08:lot-130:chateau-ducru-beaucaillou:1968:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3944-vente_arts_table?r=2",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-lyon:2025-06-18:lot-130-2:chateau-mouton-rothschild:1970:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3932-arts_table_vins?r=2",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-corbas:2026-03-04:lot-199:guigal-cote-rotie-la-turque:2007:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3975-arts_table_corbas?r=2",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-lyon:2025-06-18:lot-125:chateau-pavie:1967:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3932-arts_table_vins?r=2",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-corbas:2025-10-08:lot-141:carruades-de-lafite:1985:magnum",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3944-vente_arts_table?r=2",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-lyon:2025-06-18:lot-110-2:chateau-mouton-rothschild:1992:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3932-arts_table_vins?r=2",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-corbas:2026-03-04:lot-198:guigal-cote-rotie-la-turque:2015:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3975-arts_table_corbas?r=2",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-lyon:2025-06-18:lot-106-2:chateau-haut-brion:1955:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3932-arts_table_vins",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-corbas:2026-03-04:lot-200:guigal-cote-rotie-la-mouline:1995:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/lot-3975-882310-200_3_b_r_cote_rotie_mouline_1995_e.guig",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-corbas:2025-10-08:lot-101:guigal-cote-rotie-la-mouline:1994:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3944-vente_arts_table?r=2",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-corbas:2025-10-08:lot-110-1:chateau-rayas-chateauneuf-du-pape:2003:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3944-vente_arts_table?r=2",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-lyon:2025-06-18:lot-130-1:chateau-mouton-rothschild:1991:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3932-arts_table_vins?r=2",
+      "verdict": null,
+      "note": null
+    }
+  ]
+}

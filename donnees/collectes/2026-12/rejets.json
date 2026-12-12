@@ -1,0 +1,653 @@
+{
+  "collecte": [
+    {
+      "file": "avignon-encheres-1.json",
+      "line": 29,
+      "reason": "≈ 40 € / 75 cl (sous 50)",
+      "wine": "Perrier-Jouët Belle Époque",
+      "vintage": "1994",
+      "url": "https://www.avignon-encheres.com/ventes/vins-alcools-2/"
+    },
+    {
+      "file": "lyon-encheres-1.json",
+      "line": 2,
+      "reason": "≈ 33 € / 75 cl (sous 50)",
+      "wine": "Château Smith Haut Lafitte",
+      "vintage": "1985",
+      "url": "https://www.lyon-encheres.fr/fr/auction-4001-vente_arts_table_argenterie_vins_spiritueux"
+    },
+    {
+      "file": "lyon-encheres-1.json",
+      "line": 10,
+      "reason": "≈ 30 € / 75 cl (sous 50)",
+      "wine": "Château Ducru-Beaucaillou",
+      "vintage": "1968",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3944-vente_arts_table?r=2"
+    },
+    {
+      "file": "lyon-encheres-1.json",
+      "line": 14,
+      "reason": "≈ 20 € / 75 cl (sous 50)",
+      "wine": "Château Smith Haut Lafitte",
+      "vintage": "1988",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3932-arts_table_vins"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "lot identique fusionné",
+      "wine": "Château Margaux",
+      "vintage": "1995",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-9/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "lot identique fusionné",
+      "wine": "Dom Pérignon",
+      "vintage": "1998",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-9/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "lot identique fusionné",
+      "wine": "Château Haut-Brion",
+      "vintage": "2000",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "lot identique fusionné",
+      "wine": "Château Rayas Châteauneuf-du-Pape",
+      "vintage": "2011",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "lot identique fusionné",
+      "wine": "Domaine de la Grange des Pères Rouge",
+      "vintage": "2011",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "lot identique fusionné",
+      "wine": "Domaine de la Grange des Pères Rouge",
+      "vintage": "2018",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "lot identique fusionné",
+      "wine": "Château Rayas Châteauneuf-du-Pape",
+      "vintage": "2001",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "lot identique fusionné",
+      "wine": "Domaine de la Grange des Pères Rouge",
+      "vintage": "2017",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "lot identique fusionné",
+      "wine": "Domaine de la Grange des Pères Rouge",
+      "vintage": "2017",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "lot identique fusionné",
+      "wine": "Domaine de la Grange des Pères Rouge",
+      "vintage": "2018",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-d-avignon-avignon-encheres-avignon:2024-05-24:lot-155:vega-sicilia-unico:2000:bouteille)",
+      "wine": "Vega Sicilia Único",
+      "vintage": "2000",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-d-avignon-avignon-encheres-avignon:2025-11-15:lot-139:bollinger-la-grande-annee:1996:bouteille)",
+      "wine": "Bollinger La Grande Année",
+      "vintage": "1996",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-9/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-d-avignon-avignon-encheres-avignon:2025-11-15:lot-258:chateau-margaux:2006:bouteille)",
+      "wine": "Château Margaux",
+      "vintage": "2006",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-9/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-d-avignon-avignon-encheres-avignon:2025-11-15:lot-259:chateau-margaux:1934:bouteille)",
+      "wine": "Château Margaux",
+      "vintage": "1934",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-9/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-d-avignon-avignon-encheres-avignon:2025-11-15:lot-260-261:chateau-margaux:1995:bouteille)",
+      "wine": "Château Margaux",
+      "vintage": "1995",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-9/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2025-11-15",
+      "wine": "Dom Pérignon",
+      "vintage": "2002",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-9/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2025-11-15",
+      "wine": "Dom Pérignon",
+      "vintage": "1998",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-9/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2025-11-15",
+      "wine": "Dom Pérignon",
+      "vintage": "1985",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-9/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2025-11-15",
+      "wine": "Château Margaux",
+      "vintage": "2000",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-9/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2025-11-15",
+      "wine": "Château Margaux",
+      "vintage": "2000",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-9/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2025-11-15",
+      "wine": "Château Mouton Rothschild",
+      "vintage": "1998",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-9/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2025-11-15",
+      "wine": "Château Mouton Rothschild",
+      "vintage": "2000",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-9/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2025-11-15",
+      "wine": "Domaine de la Grange des Pères Rouge",
+      "vintage": "2019",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-9/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2025-11-15",
+      "wine": "Domaine de la Grange des Pères Rouge",
+      "vintage": "2019",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-9/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2025-11-15",
+      "wine": "Domaine de la Grange des Pères Rouge",
+      "vintage": "2022",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-9/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2025-11-15",
+      "wine": "Château de Beaucastel Hommage à Jacques Perrin",
+      "vintage": "2019",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-9/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2025-11-15",
+      "wine": "Pavillon Rouge du Château Margaux",
+      "vintage": "1993",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-9/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2025-11-15",
+      "wine": "Pavillon Rouge du Château Margaux",
+      "vintage": "1993",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-9/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2025-11-15",
+      "wine": "Château d'Yquem",
+      "vintage": "1989",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-9/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2025-11-15",
+      "wine": "Château d'Yquem",
+      "vintage": "1989",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-9/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2025-11-15",
+      "wine": "Clos des Lambrays",
+      "vintage": "1998",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-9/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2025-11-15",
+      "wine": "Clos des Lambrays",
+      "vintage": "1998",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-9/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2025-11-15",
+      "wine": "Clos des Lambrays",
+      "vintage": "1998",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-9/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2025-11-15",
+      "wine": "Clos des Lambrays",
+      "vintage": "1998",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-9/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2025-11-15",
+      "wine": "Dom Pérignon",
+      "vintage": "1996",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-9/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-d-avignon-avignon-encheres-avignon:2025-05-17:lot-103:perrier-jouet-belle-epoque:1995:bouteille)",
+      "wine": "Perrier-Jouët Belle Époque",
+      "vintage": "1995",
+      "url": "https://www.avignon-encheres.com/ventes/vins-alcools-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-d-avignon-avignon-encheres-avignon:2025-05-17:lot-104:perrier-jouet-belle-epoque:1995:bouteille)",
+      "wine": "Perrier-Jouët Belle Époque",
+      "vintage": "1995",
+      "url": "https://www.avignon-encheres.com/ventes/vins-alcools-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2025-05-17",
+      "wine": "Dom Pérignon",
+      "vintage": "2000",
+      "url": "https://www.avignon-encheres.com/ventes/vins-alcools-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2025-05-17",
+      "wine": "Dom Pérignon",
+      "vintage": "2003",
+      "url": "https://www.avignon-encheres.com/ventes/vins-alcools-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2025-05-17",
+      "wine": "Dom Pérignon",
+      "vintage": "2002",
+      "url": "https://www.avignon-encheres.com/ventes/vins-alcools-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2025-05-17",
+      "wine": "Salon Blanc de Blancs Le Mesnil",
+      "vintage": "1996",
+      "url": "https://www.avignon-encheres.com/ventes/vins-alcools-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-d-avignon-avignon-encheres-avignon:2024-12-14:lot-107:chateau-la-conseillante:2019:bouteille)",
+      "wine": "Château La Conseillante",
+      "vintage": "2019",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-d-avignon-avignon-encheres-avignon:2024-12-14:lot-108:chateau-la-conseillante:2019:bouteille)",
+      "wine": "Château La Conseillante",
+      "vintage": "2019",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-d-avignon-avignon-encheres-avignon:2024-12-14:lot-109:chateau-la-conseillante:2019:bouteille)",
+      "wine": "Château La Conseillante",
+      "vintage": "2019",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-d-avignon-avignon-encheres-avignon:2024-12-14:lot-134:chateau-d-yquem:2007:bouteille)",
+      "wine": "Château d'Yquem",
+      "vintage": "2007",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-d-avignon-avignon-encheres-avignon:2024-12-14:lot-138:chateau-climens:1997:bouteille)",
+      "wine": "Château Climens",
+      "vintage": "1997",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-d-avignon-avignon-encheres-avignon:2024-12-14:lot-258:chateau-rayas-chateauneuf-du-pape:1985:bouteille)",
+      "wine": "Château Rayas Châteauneuf-du-Pape",
+      "vintage": "1985",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-d-avignon-avignon-encheres-avignon:2024-12-14:lot-263:chateau-margaux:1995:bouteille)",
+      "wine": "Château Margaux",
+      "vintage": "1995",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-d-avignon-avignon-encheres-avignon:2024-12-14:lot-264:chateau-margaux:1995:bouteille)",
+      "wine": "Château Margaux",
+      "vintage": "1995",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-d-avignon-avignon-encheres-avignon:2024-12-14:lot-265-266:chateau-haut-brion:2000:bouteille)",
+      "wine": "Château Haut-Brion",
+      "vintage": "2000",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-12-14",
+      "wine": "Château Haut-Brion",
+      "vintage": "2000",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-12-14",
+      "wine": "Château Mouton Rothschild",
+      "vintage": "1996",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-12-14",
+      "wine": "Château Haut-Brion",
+      "vintage": "2001",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-12-14",
+      "wine": "Dom Pérignon",
+      "vintage": "2009",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-12-14",
+      "wine": "Château Rayas Châteauneuf-du-Pape",
+      "vintage": "2011",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-12-14",
+      "wine": "Château d'Yquem",
+      "vintage": "1997",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-12-14",
+      "wine": "Château Mouton Rothschild",
+      "vintage": "1979",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-12-14",
+      "wine": "Château d'Yquem",
+      "vintage": "1874",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-12-14",
+      "wine": "Salon Blanc de Blancs Le Mesnil",
+      "vintage": "1996",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-12-14",
+      "wine": "Domaine de la Grange des Pères Rouge",
+      "vintage": "2005",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-12-14",
+      "wine": "Château Rayas Châteauneuf-du-Pape",
+      "vintage": "1999",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-12-14",
+      "wine": "Château Rayas Châteauneuf-du-Pape",
+      "vintage": "1996",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux-2/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-d-avignon-avignon-encheres-avignon:2024-05-24:lot-10:chateau-margaux:1977:bouteille)",
+      "wine": "Château Margaux",
+      "vintage": "1977",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-05-24",
+      "wine": "Domaine de la Grange des Pères Rouge",
+      "vintage": "2018",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-05-24",
+      "wine": "Domaine de la Grange des Pères Rouge",
+      "vintage": "2019",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-05-24",
+      "wine": "Domaine de la Grange des Pères Rouge",
+      "vintage": "2011",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-05-24",
+      "wine": "Domaine de la Grange des Pères Rouge",
+      "vintage": "2011",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-05-24",
+      "wine": "Domaine de la Grange des Pères Rouge",
+      "vintage": "2016",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-d-avignon-avignon-encheres-avignon:2024-05-24:lot-158-159:chateau-rayas-chateauneuf-du-pape:2001:bouteille)",
+      "wine": "Château Rayas Châteauneuf-du-Pape",
+      "vintage": "2001",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-d-avignon-avignon-encheres-avignon:2024-05-24:lot-160:chateau-rayas-chateauneuf-du-pape:2011:bouteille)",
+      "wine": "Château Rayas Châteauneuf-du-Pape",
+      "vintage": "2011",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-d-avignon-avignon-encheres-avignon:2024-05-24:lot-162:chateau-rayas-chateauneuf-du-pape:2011:bouteille)",
+      "wine": "Château Rayas Châteauneuf-du-Pape",
+      "vintage": "2011",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-05-24",
+      "wine": "Domaine de la Grange des Pères Rouge",
+      "vintage": "2014",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-05-24",
+      "wine": "Domaine de la Grange des Pères Rouge",
+      "vintage": "2014",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-05-24",
+      "wine": "Domaine de la Grange des Pères Rouge",
+      "vintage": "2018",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-d-avignon-avignon-encheres-avignon:2024-05-24:lot-167:chateau-latour:1980:bouteille)",
+      "wine": "Château Latour",
+      "vintage": "1980",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-05-24",
+      "wine": "Domaine de la Grange des Pères Rouge",
+      "vintage": "2015",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-05-24",
+      "wine": "Domaine de la Grange des Pères Rouge",
+      "vintage": "2016",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-05-24",
+      "wine": "Domaine de la Grange des Pères Rouge",
+      "vintage": "2017",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-05-24",
+      "wine": "Domaine de la Grange des Pères Rouge",
+      "vintage": "2018",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-05-24",
+      "wine": "Domaine de la Grange des Pères Rouge",
+      "vintage": "2017",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-05-24",
+      "wine": "Domaine de la Grange des Pères Rouge",
+      "vintage": "2018",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon (Avignon Enchères), Avignon 2024-05-24",
+      "wine": "Domaine de la Grange des Pères Rouge",
+      "vintage": "2018",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-d-avignon-avignon-encheres-avignon:2024-05-24:lot-248:chateau-rayas-chateauneuf-du-pape:1986:bouteille)",
+      "wine": "Château Rayas Châteauneuf-du-Pape",
+      "vintage": "1986",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-d-avignon-avignon-encheres-avignon:2024-05-24:lot-249:chateau-rayas-chateauneuf-du-pape:1986:bouteille)",
+      "wine": "Château Rayas Châteauneuf-du-Pape",
+      "vintage": "1986",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-d-avignon-avignon-encheres-avignon:2024-05-24:lot-251:chateau-rayas-chateauneuf-du-pape:1988:bouteille)",
+      "wine": "Château Rayas Châteauneuf-du-Pape",
+      "vintage": "1988",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "avignon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-d-avignon-avignon-encheres-avignon:2024-05-24:lot-253:chateau-rayas-chateauneuf-du-pape:1989:bouteille)",
+      "wine": "Château Rayas Châteauneuf-du-Pape",
+      "vintage": "1989",
+      "url": "https://www.avignon-encheres.com/ventes/vins-et-spiritueux/"
+    },
+    {
+      "file": "lyon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-de-lyon-berard-jeanroy-rousselot-lyon-encheres-ex-berard-peron-lyon:2025-06-18:lot-99-4:chateau-d-yquem:1988:bouteille)",
+      "wine": "Château d'Yquem",
+      "vintage": "1988",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3932-arts_table_vins"
+    },
+    {
+      "file": "lyon-encheres-1.json",
+      "reason": "déjà dans le jeu (hotel-des-ventes-de-lyon-berard-jeanroy-rousselot-lyon-encheres-ex-berard-peron-lyon:2025-06-18:lot-106-1:petrus:1982:bouteille)",
+      "wine": "Petrus",
+      "vintage": "1982",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3932-arts_table_vins"
+    }
+  ],
+  "retraitsLegalite": []
+}
