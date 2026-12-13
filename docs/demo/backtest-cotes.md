@@ -2,8 +2,8 @@
 
 Généré par `npm run backtest:cotes` (`scripts/backtest-cotes.mjs`, méthode `backtest-cotes-v1`, cote `cote-v2`). Déterministe : aucune horloge, aucun appel réseau ; deux exécutions donnent ce fichier au caractère près (vérifié par `backend/src/market/backtest.spec.ts`).
 
-- Jeu « faits publics » : version 2026-11-23, 1190 lignes, 1190 observations écrites par le pipeline (aucun refus)
-- Change : taux BCE du jour de chaque vente, instantané `docs/demo/donnees/taux-bce-backtest-2026-11-24.json` (capturé le 2026-11-24)
+- Jeu « faits publics » : version 2026-12-12, 1208 lignes, 1208 observations écrites par le pipeline (aucun refus)
+- Change : taux BCE du jour de chaque vente, instantané `docs/demo/donnees/taux-bce-backtest-2026-12-13.json` (capturé le 2026-12-13)
 
 ## Méthode
 
@@ -12,25 +12,25 @@ Généré par `npm run backtest:cotes` (`scripts/backtest-cotes.mjs`, méthode `
 - **Mesures** : erreur absolue médiane |médiane estimée − réalisé| / réalisé ; couverture = part des ventes dont le prix réalisé tombe dans [P25 ; P75] ; abstention = part des ventes sans cote (« données insuffisantes »). Sous 20 estimations, erreur et couverture sont « non mesurables » (seuil : `--n-min`).
 - **Décision** : table codée `coteDecision` (`backend/src/market/cote.ts`), appliquée à la confiance mesurée de chaque estimation.
 
-Jeu : 1144 lots vendus, 759 vins × millésimes, 1010 ventes cibles.
+Jeu : 1162 lots vendus, 775 vins × millésimes, 1028 ventes cibles.
 
 ## Résultats (production)
 
 | Segment | Ventes | Estimées | Abstention | Erreur médiane | Couverture P25–P75 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Tous les vins | 1010 | 24 | 97,6 % | 7,7 % | 25,0 % |
+| Tous les vins | 1028 | 25 | 97,6 % | 7,7 % | 24,0 % |
 | Vins espagnols | 152 | 10 | 93,4 % | non mesurable (n = 10) | — |
-| Vins français | 822 | 14 | 98,3 % | non mesurable (n = 14) | — |
+| Vins français | 840 | 15 | 98,2 % | non mesurable (n = 15) | — |
 | Vins italiens | 28 | 0 | 100,0 % | non mesurable (n = 0) | — |
 | Vins des États-Unis | 2 | 0 | 100,0 % | non mesurable (n = 0) | — |
-| Champagnes | 120 | 1 | 99,2 % | non mesurable (n = 1) | — |
-| Ventes aux enchères | 1010 | 24 | 97,6 % | 7,7 % | 25,0 % |
+| Champagnes | 123 | 2 | 98,4 % | non mesurable (n = 2) | — |
+| Ventes aux enchères | 1028 | 25 | 97,6 % | 7,7 % | 24,0 % |
 
 ### Par niveau de confiance
 
 | Confiance | Ventes | Estimées | Abstention | Erreur médiane | Couverture P25–P75 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| faible | 19 | 19 | 0,0 % | non mesurable (n = 19) | — |
+| faible | 20 | 20 | 0,0 % | 8,0 % | 25,0 % |
 | moyenne | 5 | 5 | 0,0 % | non mesurable (n = 5) | — |
 | élevée | 0 | 0 | — | non mesurable (n = 0) | — |
 
@@ -38,30 +38,30 @@ Jeu : 1144 lots vendus, 759 vins × millésimes, 1010 ventes cibles.
 
 | Décision | Ventes | Estimées | Abstention | Erreur médiane | Couverture P25–P75 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| abstention | 986 | 0 | 100,0 % | non mesurable (n = 0) | — |
-| indicative | 24 | 24 | 0,0 % | 7,7 % | 25,0 % |
+| abstention | 1003 | 0 | 100,0 % | non mesurable (n = 0) | — |
+| indicative | 25 | 25 | 0,0 % | 7,7 % | 24,0 % |
 | confirmée | 0 | 0 | — | non mesurable (n = 0) | — |
 
 ## Sensibilité (tous les vins, puis vins espagnols)
 
 | Variante | Ventes | Estimées | Abstention | Erreur médiane | Couverture P25–P75 | Espagne : estimées | Espagne : erreur |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Production : 3 lots et 3 ventes distinctes, poids par vente, demi-vie 365 j, sans prix HT ni in bond | 1010 | 24 | 97,6 % | 7,7 % | 25,0 % | 10 | non mesurable (n = 10) |
-| Règle d’avant #194 : 3 lots, un lot = un poids, prix in bond compris | 1010 | 45 | 95,5 % | 7,7 % | 28,9 % | 17 | non mesurable (n = 17) |
-| 3 lots et 2 ventes distinctes | 1010 | 40 | 96,0 % | 8,4 % | 32,5 % | 15 | non mesurable (n = 15) |
-| Prix in bond admis (transactions de bourse hors droits et TVA, règle d’avant #199) | 1010 | 24 | 97,6 % | 7,7 % | 25,0 % | 10 | non mesurable (n = 10) |
-| Demi-vie 180 j | 1010 | 24 | 97,6 % | 8,4 % | 25,0 % | 10 | non mesurable (n = 10) |
-| Demi-vie 730 j | 1010 | 24 | 97,6 % | 8,0 % | 37,5 % | 10 | non mesurable (n = 10) |
+| Production : 3 lots et 3 ventes distinctes, poids par vente, demi-vie 365 j, sans prix HT ni in bond | 1028 | 25 | 97,6 % | 7,7 % | 24,0 % | 10 | non mesurable (n = 10) |
+| Règle d’avant #194 : 3 lots, un lot = un poids, prix in bond compris | 1028 | 46 | 95,5 % | 7,9 % | 28,3 % | 17 | non mesurable (n = 17) |
+| 3 lots et 2 ventes distinctes | 1028 | 41 | 96,0 % | 8,6 % | 31,7 % | 15 | non mesurable (n = 15) |
+| Prix in bond admis (transactions de bourse hors droits et TVA, règle d’avant #199) | 1028 | 25 | 97,6 % | 7,7 % | 24,0 % | 10 | non mesurable (n = 10) |
+| Demi-vie 180 j | 1028 | 25 | 97,6 % | 8,6 % | 24,0 % | 10 | non mesurable (n = 10) |
+| Demi-vie 730 j | 1028 | 25 | 97,6 % | 8,3 % | 36,0 % | 10 | non mesurable (n = 10) |
 
 ## Notes
 
-- Seuils de confiance 70 / 45 conservés : estimations par niveau (faible 19, moyenne 5, élevée 0) sous le seuil de 20, aucune différence d'erreur n'est mesurable entre niveaux. La table de décision garde donc ces bornes ; à recalibrer quand chaque niveau dépasse 20 estimations.
-- Règle des ventes distinctes (#194) : 24 ventes estimables contre 45 avec la règle des 3 lots (abstention 97,6 % contre 95,5 %). Erreur médiane 7,7 % contre 7,7 %.
-- Prix in bond (transactions de bourse, hors droits et TVA, #199) : écartés de la cote, 24 ventes estimables contre 24 en les admettant, erreur médiane 7,7 % contre 7,7 %.
-- Demi-vie : 365 j conservés (demi-vie 180 j : 24 estimées, 8,4 % ; demi-vie 730 j : 24 estimées, 8,0 %).
+- Seuils de confiance 70 / 45 conservés : estimations par niveau (faible 20, moyenne 5, élevée 0) sous le seuil de 20, aucune différence d'erreur n'est mesurable entre niveaux. La table de décision garde donc ces bornes ; à recalibrer quand chaque niveau dépasse 20 estimations.
+- Règle des ventes distinctes (#194) : 25 ventes estimables contre 46 avec la règle des 3 lots (abstention 97,6 % contre 95,5 %). Erreur médiane 7,7 % contre 7,9 %.
+- Prix in bond (transactions de bourse, hors droits et TVA, #199) : écartés de la cote, 25 ventes estimables contre 25 en les admettant, erreur médiane 7,7 % contre 7,7 %.
+- Demi-vie : 365 j conservés (demi-vie 180 j : 25 estimées, 8,6 % ; demi-vie 730 j : 25 estimées, 8,3 %).
 - Déflateur IPC « Vino de uva » de l'INE (CC BY 4.0) : non appliqué. Aucune vente espagnole n'est estimable sans fuite (10 sur 152) : un gain d'erreur ne pourrait pas être mesuré, et la série n'est pas versionnée (le backtest reste sans réseau).
 
-## Estimations de la variante de production (24)
+## Estimations de la variante de production (25)
 
 | Vin × millésime | Vente | Réalisé (€) | P25 / médiane / P75 (€) | Ventes antérieures | Confiance | Décision | Erreur | Dans P25–P75 |
 | --- | --- | ---: | --- | ---: | ---: | --- | ---: | :---: |
@@ -75,6 +75,7 @@ Jeu : 1144 lots vendus, 759 vins × millésimes, 1010 ventes cibles.
 | Château Lafite Rothschild 2010 | Bonhams, 2026-11-20 | 604,57 | 622,00 / 649,67 / 672,87 | 3 (5 lots) | 35 | indicative | 7,5 % | non |
 | Château Latour 1982 | Bonhams, 2025-12-09 | 1342,70 | 1393,86 / 1393,86 / 1550,88 | 3 (3 lots) | 50 | indicative | 3,8 % | non |
 | Château Latour 1999 | Bonhams, 2026-05-30 | 479,52 | 346,77 / 346,77 / 371,70 | 3 (3 lots) | 40 | indicative | 27,7 % | non |
+| Dom Pérignon 2000 | Hôtel des Ventes de Lyon, 2026-06-02 | 152,40 | 190,49 / 204,64 / 204,64 | 3 (4 lots) | 35 | indicative | 34,3 % | non |
 | Dom Pérignon Rosé 2008 | Bonhams, 2025-07-15 | 228,60 | 294,58 / 296,29 / 351,33 | 3 (4 lots) | 35 | indicative | 29,6 % | non |
 | Domaine de la Romanée-Conti La Tâche 2006 | Bonhams, 2026-05-21 | 4216,00 | 4024,30 / 4024,30 / 4024,30 | 3 (3 lots) | 40 | indicative | 4,5 % | non |
 | Domaine de la Romanée-Conti Romanée-Conti 2005 | Bonhams, 2026-09-16 | 19335,52 | 17952,23 / 17952,23 / 17952,23 | 3 (3 lots) | 61 | indicative | 7,1 % | non |

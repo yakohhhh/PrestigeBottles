@@ -5,6 +5,13 @@
  * 2026-11-23 (fiche « à demander », revue de #225). Mêmes structures de vente,
  * maisons et prix inventés, page sur un hôte réservé (`.example`) couvert par
  * une fiche de test relue par une personne.
+ *
+ * Les dates sont écrites pour le jeu du 2026-11-23 (`VERSION_DE_REFERENCE`) et
+ * décalées d'autant de jours que `FAITS_PUBLICS_VERSION` a avancé depuis : l'âge
+ * de chaque vente (fenêtre de 36 mois, demi-vie, fraîcheur) ne bouge pas quand
+ * une veille écrit une nouvelle version. Sans ce décalage, la version du
+ * 2026-12-12 sortait de la fenêtre la vente B du 2023-12-05 et Louis Roederer
+ * Cristal Rosé 2012 perdait sa cote (3 ventes distinctes, plus que 2).
  */
 import { FaitsPublicsConnector } from '../connectors/faits-publics.connector';
 import { FAITS_PUBLICS, FAITS_PUBLICS_VERSION, type FaitPublic } from '../faits-publics.data';
@@ -14,6 +21,21 @@ import { slugify } from '../normalize';
 import { REFERENTIEL_WINES } from '../referentiel.data';
 
 export const HOTE_FICTIF = 'ventes-test.example';
+
+/** Version du jeu pour laquelle les dates des ventes fictives sont écrites. */
+export const VERSION_DE_REFERENCE = '2026-11-23';
+
+function jourUtc(day: string): number {
+  const time = Date.parse(`${day}T00:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(time)) throw new Error(`date invalide : ${day}`);
+  return time;
+}
+
+/** Jour du calendrier de référence (`VERSION_DE_REFERENCE`) ramené à la version courante du jeu, même âge. */
+export function jourFictif(jourDeReference: string): string {
+  const decalage = jourUtc(FAITS_PUBLICS_VERSION) - jourUtc(VERSION_DE_REFERENCE);
+  return new Date(jourUtc(jourDeReference) + decalage).toISOString().slice(0, 10);
+}
 
 /** Fiche « autorisé » du site fictif, relue par une personne (12 mois à compter de la version du jeu). */
 export const FICHE_FICTIVE: FicheLegalite = {
@@ -28,10 +50,14 @@ export const FICHE_FICTIVE: FicheLegalite = {
   volume: null,
 };
 
-/** Un lot vendu : maison fictive (A à D), jour, vacation, numéro de lot, prix TTC frais inclus en euros. */
-export function lot(wineName: string, vintage: string, house: string, day: string, lotNumber: number, price: number): FaitPublic {
+/**
+ * Un lot vendu : maison fictive (A à D), jour de la vente au calendrier de référence (décalé par
+ * `jourFictif`), numéro de lot, prix TTC frais inclus en euros.
+ */
+export function lot(wineName: string, vintage: string, house: string, jourDeReference: string, lotNumber: number, price: number): FaitPublic {
   const wine = REFERENTIEL_WINES.find((candidate) => candidate.name === wineName);
   if (!wine) throw new Error(`hors référentiel : ${wineName}`);
+  const day = jourFictif(jourDeReference);
   const venue = `Maison Test ${house}, Paris`;
   return {
     wine_name: wine.name,
