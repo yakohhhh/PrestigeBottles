@@ -2,35 +2,26 @@
   "version": "2026-12-12",
   "mode": "collecte",
   "fichiers": [
-    "avignon-encheres-1.json",
-    "lyon-encheres-1.json"
+    "retenues.json"
   ],
-  "lignesLues": 110,
+  "lignesLues": 18,
   "existantesAvant": 1190,
   "retireesLegalite": 0,
   "existantes": 1190,
   "ajoutees": 18,
   "total": 1208,
-  "ecartees": 92,
-  "motifs": {
-    "≈ 40 € / 75 cl": 1,
-    "≈ 33 € / 75 cl": 1,
-    "≈ 30 € / 75 cl": 1,
-    "≈ 20 € / 75 cl": 1,
-    "lot identique fusionné": 10,
-    "déjà dans le jeu": 27,
-    "au-delà de 12 lots pour la vente Hôtel des ventes d'Avignon": 51
-  },
+  "ecartees": 0,
+  "motifs": {},
   "compteurs": {
     "lues": {
       "ES": 0,
-      "EUR": 110
+      "EUR": 18
     },
     "ajoutees": {
       "ES": 0,
       "EUR": 18
     },
-    "sousSeuil": 4
+    "sousSeuil": 0
   },
   "motifsLegalite": {},
   "ventesConclues": 1162,
@@ -160,14 +151,14 @@
   },
   "verification": {
     "fichier": "donnees/collectes/2026-12/verification.json",
-    "signee": false,
+    "signee": true,
     "echantillon": 18,
-    "confirmees": 0,
-    "nonConfirmees": 18,
-    "taux": 1,
+    "confirmees": 18,
+    "nonConfirmees": 0,
+    "taux": 0,
     "seuil": 0.25,
     "arret": false,
-    "tirage": "nouveau",
+    "tirage": "publié",
     "tirageIdentique": true,
     "lignesAbsentes": 0
   },
