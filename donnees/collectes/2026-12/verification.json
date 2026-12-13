@@ -1,0 +1,117 @@
+{
+  "statut": "signé",
+  "releve": "2026-12-12",
+  "consigne": "À remplir par un vérificateur qui n'a pas collecté : relire chaque ligne sur sa page (vin, millésime, prix ramené à la bouteille, devise, format, date, vente conclue), verdict « confirmé », « infirmé » ou « non vérifiable », puis statut « signé », nom et date.",
+  "verificateur": "Ayman Mazroui (yakohhhh), relecture assistée par agents",
+  "date": "2026-12-13",
+  "lignes": [
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-corbas:2026-10-07:lot-6-1:salon-blanc-de-blancs-le-mesnil:2015:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-4001-vente_arts_table_argenterie_vins_spiritueux",
+      "verdict": "confirmé",
+      "note": "Page relue le 2026-12-12 : vente « Arts de la table & Argenterie, Vins & Spiritueux » du mercredi 7 octobre 2026 à 14h, Hôtel des ventes L'Annexe, Corbas ; frais acheteur 27 % TTC en sus de l'adjudication ; lot 6,1 « 1 bouteille de Champagne SALON, Blanc de blanc 2015 » en caisse bois d'origine, estimation 600 € à 800 €, Adjugé : 570 €. Vin, millésime, quantité (1 bouteille), prix marteau 570 € par bouteille, taux de frais, date et vente conclue identiques au relevé."
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-lyon:2025-06-18:lot-149:dom-perignon:1969:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3932-arts_table_vins?r=2",
+      "verdict": "confirmé",
+      "note": "Page relue le 2026-12-12 : vente « Arts de la table & Vins » du mercredi 18 juin 2025 à 14h ; frais de vente 25,2 % ; lot 149 « Une BOUTEILLE champagne Dom Pérignon, vintage 1969 (basse) », estimation 160 € à 200 €, Adjugé : 160 €. Vin, millésime, quantité (1 bouteille), prix marteau 160 € par bouteille, taux de frais, date et vente conclue identiques au relevé. Écart hors critères : la page situe la vente à l'Hôtel des ventes L'Annexe, 18 boulevard des Nations, 69960 Corbas, et non à Lyon comme l'indiquent le claim et l'external_ref."
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-lyon:2024-12-05:lot-14:chateau-d-yquem:1986:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3905-collections_asie_militaria_jouets_vins",
+      "verdict": "confirmé",
+      "note": "Page relue le 2026-12-12 : vente « Collections : Asie - Militaria - Jouets - Vins » du jeudi 5 décembre 2024 à 14h ; frais de vente 25,2 % (lots volontaires) ; lot 14 « Une BOUTEILLE Château D'YQUEM, 1° cru supérieur Sauternes 1986 (EA) », estimation 180 € à 220 €, Adjugé : 190 €. Vin, millésime, quantité (1 bouteille), prix marteau 190 € par bouteille, taux de frais, date et vente conclue identiques au relevé. Écart hors critères : la page situe la vente à l'Hôtel des ventes L'Annexe, 69960 Corbas, et non à Lyon comme l'indiquent le claim et l'external_ref."
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-corbas:2025-10-08:lot-136:chateau-pavie:1982:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3944-vente_arts_table?r=2",
+      "verdict": "confirmé",
+      "note": "Page relue le 2026-12-12 : « Vente Arts de la table » du mercredi 8 octobre 2025 à 14h, Hôtel des ventes L'Annexe, Corbas ; frais acheteur 27 % TTC ; lot 136 « Trois BOUTEILLES, CHATEAU PAVIE, Saint-Émilion, 1982 (niveau bas) », estimation 150 € à 200 €, Adjugé : 150 €. Lot de 3 bouteilles, 150 ÷ 3 = 50 € par bouteille ; vin, millésime, quantité, prix ramené à la bouteille, taux de frais, date et vente conclue identiques au relevé."
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-corbas:2026-06-02:lot-14-1:dom-perignon:2000:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3983-vente_arts_table_argenterie_vins_spiritueux",
+      "verdict": "confirmé",
+      "note": "Page relue le 2026-12-12 : vente « Arts de la table & Argenterie, Vins & Spiritueux » du mardi 2 juin 2026 à 14h, Hôtel des ventes L'Annexe, Corbas ; frais 27 % TTC en sus de l'adjudication ; lot 14,1 « 1 B Champagne brut \"Dom Perignon\" Vintage 2000 Moët et Chandon. Niveau légèrement bas, accidents à la boîte. », estimation 80 € à 120 €, Adjugé : 120 €. Vin, millésime, quantité (1 bouteille), prix marteau 120 € par bouteille, taux de frais, date et vente conclue identiques au relevé."
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-lyon:2025-06-18:lot-112-2:chateau-haut-brion:1993:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3932-arts_table_vins?r=2",
+      "verdict": "confirmé",
+      "note": "Page relue le 2026-12-12 : vente « Arts de la table & Vins » du mercredi 18 juin 2025 à 14h ; frais de vente 25,2 % ; lot 112,2 « Une BOUTEILLE Château HAUT-BRION, Grave, 1993 », estimation 180 € à 250 €, Adjugé : 210 €. Vin, millésime, quantité (1 bouteille), prix marteau 210 € par bouteille, taux de frais, date et vente conclue identiques au relevé. Écart hors critères : la page situe la vente à l'Hôtel des ventes L'Annexe, 18 boulevard des Nations, 69960 Corbas, et non à Lyon comme l'indiquent le claim et l'external_ref."
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-corbas:2025-10-08:lot-130:chateau-ducru-beaucaillou:1968:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3944-vente_arts_table?r=2",
+      "verdict": "confirmé",
+      "note": "Page relue le 2026-12-12 : vente « Vente arts de la table » du mercredi 08 octobre 2025 à l'Hôtel des ventes L'Annexe, 18 boulevard des Nations, 69960 Corbas ; frais « 27% TTC en sus de l'adjudication » ; lot 130 « Deux BOUTEILLES, DUCRU-BEAUCAILLOU, Saint-Julien de Médoc, 1968. (Une niveau légèrement bas et une bas) », estimation 100 € à 200 €, « Adjugé : 100 € », soit 50 € par bouteille. Vin, millésime, format, quantité, prix, frais, date et lieu conformes au relevé."
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-lyon:2025-06-18:lot-130-2:chateau-mouton-rothschild:1970:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3932-arts_table_vins?r=2",
+      "verdict": "confirmé",
+      "note": "Page relue le 2026-12-12 : vente « Arts de la table & vins » du mercredi 18 juin 2025, tenue à l'Hôtel des ventes L'Annexe, 18 boulevard des Nations, 69960 Corbas (seule ville indiquée pour le lieu de la vente) ; « frais de vente : 25,2 % » (+ 3,6 % TTC pour le Live) ; lot 130,2 « Une BOUTEILLE Château Mouton Rothschild, 1970. (bas) », estimation 80 € à 120 €, « Adjugé : 200 € ». Vin, millésime, format, quantité, prix, frais et date conformes, mais la page situe la vente à Corbas et non à Lyon comme le disent le relevé et l'external_ref (lieu « lyon ») ; les ventes 3944 et 3975, tenues dans la même salle, sont relevées « corbas ». Lieu hors critères de vérification : à corriger en Corbas dans le collecteur, sans effet sur la cote."
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-corbas:2026-03-04:lot-199:guigal-cote-rotie-la-turque:2007:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3975-arts_table_corbas?r=2",
+      "verdict": "confirmé",
+      "note": "Page relue le 2026-12-12 : vente « Arts de la table - Corbas » du mercredi 04 mars 2026 à l'Hôtel des ventes L'Annexe, 18 boulevard des Nations, 69960 Corbas ; frais « 27% TTC en sus de l'adjudication » ; lot 199 « 6 B R COTE ROTIE, LA TURQUE, 2007, E.Guigal. Caisse bois d'origine, manque le couvercle Infime déchirure sur une étiquette », estimation 800 € à 1 000 €, « Adjugé : 900 € », soit 150 € par bouteille. Vin, millésime, format, quantité, prix, frais, date et lieu conformes au relevé."
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-lyon:2025-06-18:lot-125:chateau-pavie:1967:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3932-arts_table_vins?r=2",
+      "verdict": "confirmé",
+      "note": "Page relue le 2026-12-12 : vente « Arts de la table & vins » du mercredi 18 juin 2025, tenue à l'Hôtel des ventes L'Annexe, 18 boulevard des Nations, 69960 Corbas (seule ville indiquée pour le lieu de la vente) ; « frais de vente : 25,2 % » (+ 3,6 % TTC pour le Live) ; lot 125 « Une BOUTEILLE, CHATEAU PAVIE, Saint-Émilion, 1967. (Niveau légèrement bas). », estimation 100 € à 120 €, « Adjugé : 150 € ». Vin, millésime, format, quantité, prix, frais et date conformes, mais la page situe la vente à Corbas et non à Lyon comme le disent le relevé et l'external_ref (lieu « lyon ») ; les ventes 3944 et 3975, tenues dans la même salle, sont relevées « corbas ». Lieu hors critères de vérification : à corriger en Corbas dans le collecteur, sans effet sur la cote."
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-corbas:2025-10-08:lot-141:carruades-de-lafite:1985:magnum",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3944-vente_arts_table?r=2",
+      "verdict": "confirmé",
+      "note": "Page relue le 2026-12-12 : vente « Vente arts de la table » du mercredi 08 octobre 2025 à l'Hôtel des ventes L'Annexe, 18 boulevard des Nations, 69960 Corbas ; frais « 27% TTC en sus de l'adjudication » ; lot 141 « Magnum, Carruades de Lafite Rothschild, Pauillac 1985. cb (légèrement bas) », estimation 200 € à 400 €, « Adjugé : 180 € » pour un magnum. Vin, millésime, format, quantité, prix, frais, date et lieu conformes au relevé."
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-lyon:2025-06-18:lot-110-2:chateau-mouton-rothschild:1992:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3932-arts_table_vins?r=2",
+      "verdict": "confirmé",
+      "note": "Page relue le 2026-12-12 : vente « Arts de la table & vins » du mercredi 18 juin 2025, tenue à l'Hôtel des ventes L'Annexe, 18 boulevard des Nations, 69960 Corbas (seule ville indiquée pour le lieu de la vente) ; « frais de vente : 25,2 % » (+ 3,6 % TTC pour le Live) ; lot 110,2 « Une BOUTEILLE Château MOUTON ROTHSCHILD, Pauillac 1992 », estimation 200 € à 250 €, « Adjugé : 260 € ». Vin, millésime, format, quantité, prix, frais et date conformes, mais la page situe la vente à Corbas et non à Lyon comme le disent le relevé et l'external_ref (lieu « lyon ») ; les ventes 3944 et 3975, tenues dans la même salle, sont relevées « corbas ». Lieu hors critères de vérification : à corriger en Corbas dans le collecteur, sans effet sur la cote."
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-corbas:2026-03-04:lot-198:guigal-cote-rotie-la-turque:2015:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3975-arts_table_corbas?r=2",
+      "verdict": "confirmé",
+      "note": "Page relue le 2026-12-12 : vente « ARTS DE LA TABLE - CORBAS » du mercredi 04 mars 2026 à 14h, Hôtel des ventes L'Annexe (Corbas), « 27% TTC en sus de l'adjudication » (frais de vente : 27%) ; lot 198 « 3 B R COTE ROTIE, LA TURQUE, 2015, E.Guigal. », dans sa caisse d'origine, estimation 500 € à 700 €, « Adjugé : 490 € », soit 490 ÷ 3 = 163,33 € la bouteille. Vin, millésime, quantité, prix marteau, frais, date et vente conclue identiques au relevé."
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-lyon:2025-06-18:lot-106-2:chateau-haut-brion:1955:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3932-arts_table_vins",
+      "verdict": "confirmé",
+      "note": "Page relue le 2026-12-12 : vente « ARTS DE LA TABLE & VINS » du mercredi 18 juin 2025 à 14h, « frais de vente : 25,2% » ; lot 106,2 « Une BOUTEILLE Château Haut Brion, premier grand cru classé, 1955 (légèrement bas) », estimation 350 € à 450 €, « Adjugé : 500 € » pour une bouteille. Vin, millésime, quantité, prix marteau, frais, date et vente conclue identiques au relevé. Réserve hors critères de prix : la page situe la vente à l'Hôtel des ventes L'Annexe, 18 boulevard des Nations, 69960 Corbas, et non à Lyon comme l'indiquent la revendication et l'external_ref (« …-lyon ») ; le lieu serait à rectifier en Corbas."
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-corbas:2026-03-04:lot-200:guigal-cote-rotie-la-mouline:1995:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/lot-3975-882310-200_3_b_r_cote_rotie_mouline_1995_e.guig",
+      "verdict": "confirmé",
+      "note": "Page relue le 2026-12-12 (page du lot) : vente « ARTS DE LA TABLE - CORBAS - Mercredi 04 Mars 2026 », Hôtel des Ventes L'Annexe de Corbas, « 27% TTC en sus de l'adjudication » (frais de vente : 27%) ; lot 200 « 3 B R COTE ROTIE, LA MOULINE, 1995, E.Guigal. », caisse bois d'origine pour six bouteilles sans couvercle, niveaux à 0,5, 1 et 1,5 cm des capsules, étiquettes légèrement sales, estimation 500 € à 700 €, « Adjugé : 570 € », soit 570 ÷ 3 = 190 € la bouteille. Vin, millésime, quantité, prix marteau, frais, date et vente conclue identiques au relevé."
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-corbas:2025-10-08:lot-101:guigal-cote-rotie-la-mouline:1994:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3944-vente_arts_table?r=2",
+      "verdict": "confirmé",
+      "note": "Page relue le 2026-12-12 : vente « VENTE ARTS DE LA TABLE » du mercredi 08 octobre 2025 à 14h, Hôtel des ventes L'Annexe (Corbas), « 27% TTC en sus de l'adjudication » (frais de vente : 27%) ; lot 101 « Quatre BOUTEILLES, Côte Rôtie, La Mouline, E. GUIGAL,1994. (Étiquettes légèrement abimées). », estimation 600 € à 700 €, « Adjugé : 600 € », soit 600 ÷ 4 = 150 € la bouteille. Vin, millésime, quantité, prix marteau, frais, date et vente conclue identiques au relevé."
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-corbas:2025-10-08:lot-110-1:chateau-rayas-chateauneuf-du-pape:2003:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3944-vente_arts_table?r=2",
+      "verdict": "confirmé",
+      "note": "Page relue le 2026-12-12 : vente « VENTE ARTS DE LA TABLE » du mercredi 08 octobre 2025 à 14h, Hôtel des ventes L'Annexe (Corbas), « 27% TTC en sus de l'adjudication » (frais de vente : 27%) ; lot 110,1 « Une Bouteille Chateau Rayas - Châteauneuf du Pape, 2003. », estimation 500 € à 600 €, « Adjugé : 500 € » pour une bouteille. Vin, millésime, quantité, prix marteau, frais, date et vente conclue identiques au relevé."
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-lyon:2025-06-18:lot-130-1:chateau-mouton-rothschild:1991:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3932-arts_table_vins?r=2",
+      "verdict": "confirmé",
+      "note": "Page relue le 2026-12-12 : vente « ARTS DE LA TABLE & VINS » du mercredi 18 juin 2025 à 14h, « frais de vente : 25,2% » en salle, par téléphone et sur ordre d'achat (25,2 % + 3,6 % TTC pour le Live) ; lot 130,1 « Une BOUTEILLE Château MOUTON ROTHSCHILD, Pauillac 1991 », estimation 180 € à 220 €, « Adjugé : 200 € » pour une bouteille. Vin, millésime, quantité, prix marteau, frais, date et vente conclue identiques au relevé. Réserve hors critères de prix : la page situe la vente à l'Hôtel des ventes L'Annexe, 18 boulevard des Nations, 69960 Corbas, et non à Lyon comme l'indiquent la revendication et l'external_ref (« …-lyon ») ; le lieu serait à rectifier en Corbas."
+    }
+  ]
+}

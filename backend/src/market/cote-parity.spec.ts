@@ -6,7 +6,14 @@ import { quotedVintages, renderRemovedCotes } from '../../../scripts/faits-publi
 import { createMarketDataServices } from '../market-data/create-services';
 import { FAITS_PUBLICS, FAITS_PUBLICS_VERSION } from '../market-data/faits-publics.data';
 import type { MemoryMarketStore } from '../market-data/memory-store';
-import { connecteurAvecVentesFictives, JEU_AVEC_VENTES_FICTIVES } from '../market-data/testing/faits-publics-fictifs';
+import {
+  connecteurAvecVentesFictives,
+  JEU_AVEC_VENTES_FICTIVES,
+  jourFictif,
+  VENTES_FICTIVES,
+  VERSION_DE_REFERENCE,
+} from '../market-data/testing/faits-publics-fictifs';
+import { COTE_LOOKBACK_DAYS } from './cote';
 import { MarketValuationService } from './market-valuation.service';
 import { MemoryObservationsSource } from './sources/memory-observations.source';
 
@@ -19,7 +26,9 @@ import { MemoryObservationsSource } from './sources/memory-observations.source';
  * Depuis le retrait de Waddington's (fiche « à demander », revue de #225), le
  * jeu réel ne publie plus aucune cote : la parité est vérifiée sur le jeu réel
  * complété de ventes fictives (`testing/faits-publics-fictifs.ts`), qui
- * donnent des cotes et des cas limites (une vente de 5 lots).
+ * donnent des cotes et des cas limites (une vente de 5 lots). Leurs dates
+ * suivent la version du jeu (`jourFictif`) : une veille qui avance la version
+ * ne les fait pas sortir de la fenêtre de 36 mois.
  */
 
 const DAY = 86_400_000;
@@ -98,21 +107,30 @@ describe('cote unique : parité cave / synthèse / fiche marché / script de tri
       }
     }
     expect(mismatches).toEqual([]);
-    // Tous les couples vin × millésime sont comparés (1 190 faits réels depuis le relevé du 2026-11-23, plus les ventes fictives).
+    // Tous les couples vin × millésime sont comparés (faits réels du jeu, plus les ventes fictives).
     expect(checked).toBeGreaterThan(700);
 
     // Le script de tri (`regles.mjs`) compte les mêmes cotes que la synthèse.
     const byScript = (quotedVintages(JEU_AVEC_VENTES_FICTIVES, FAITS_PUBLICS_VERSION) as [string, number, number][]).map(([key]) => key);
     expect([...byScript].sort()).toEqual([...quotedBySummary].sort());
-    // Les cotes fictives (ventes de `faits-publics-fictifs.ts`) sont toujours là, en plus des cotes réelles.
-    for (const key of ['Dominus 2013', 'Louis Roederer Cristal Rosé 2012', 'Sassicaia 2016', 'Sassicaia 2020']) expect(byScript).toContain(key);
-    // Jeu réel seul : les cotes du relevé du 2026-11-23 (48 couples, dont 13 espagnols), aucune des fictives.
+    // Les cotes fictives (ventes de `faits-publics-fictifs.ts`) sont toujours là, en plus des cotes réelles : à elles
+    // seules, les ventes fictives cotent exactement ces 4 couples (dates relatives à la version, donc quelle qu'elle soit).
+    const fictiveOnly = ['Dominus 2013', 'Louis Roederer Cristal Rosé 2012', 'Sassicaia 2016', 'Sassicaia 2020'];
+    expect((quotedVintages(VENTES_FICTIVES, FAITS_PUBLICS_VERSION) as [string][]).map(([key]) => key).sort()).toEqual(fictiveOnly);
+    for (const key of fictiveOnly) expect(byScript).toContain(key);
+    // Jeu réel seul : les cotes de la version courante du jeu, aucune des fictives.
     const real = (quotedVintages(FAITS_PUBLICS, FAITS_PUBLICS_VERSION) as [string, number, number][]).map(([key]) => key);
     expect(real.length).toBeGreaterThanOrEqual(40);
     expect(real).toContain('Vega Sicilia Único 2010');
     expect(real).not.toContain('Dominus 2013');
+    // Les ventes fictives ne retirent aucune cote réelle et n'en ajoutent que sur leurs propres couples : les 4 ci-dessus,
+    // plus ceux où des ventes réelles complètent les fictives (Dom Pérignon P2 2002 au relevé du 2026-12-12). Ce
+    // complément dépend de l'âge des ventes réelles : il n'est pas figé ici, sans quoi le test casserait à date fixe.
+    const withFictiveSales = new Set(VENTES_FICTIVES.map((vente) => `${vente.wine_name} ${vente.vintage}`));
+    const added = byScript.filter((key) => !real.includes(key));
+    expect(byScript).toEqual(expect.arrayContaining(real));
+    expect(added.filter((key) => !withFictiveSales.has(key))).toEqual([]);
     // Vega Sicilia Único 2009 : 3 ventes réelles (+ 2 fictives), donc coté dans les deux jeux.
-    expect(byScript.length).toBe(real.length + 5);
     expect(byScript).toContain('Vega Sicilia Único 2009');
     expect(real).toContain('Vega Sicilia Único 2009');
   }, 30_000); // ~0,4 s en local, ~2,6 s sur les runners GitHub avec plus de 700 couples : marge large.
@@ -134,6 +152,16 @@ describe('cote unique : parité cave / synthèse / fiche marché / script de tri
     );
     expect(cellar).toMatchObject({ basis: 'donnees-insuffisantes', estimatedMid: null });
     expect((quotedVintages(JEU_AVEC_VENTES_FICTIVES, FAITS_PUBLICS_VERSION) as [string][]).map(([key]) => key)).not.toContain('Louis Roederer Cristal 2012');
+  });
+
+  it('les ventes fictives gardent leur âge quand la version du jeu avance : toutes dans la fenêtre de 36 mois, aucune dans le futur', () => {
+    expect(jourFictif(VERSION_DE_REFERENCE)).toBe(FAITS_PUBLICS_VERSION);
+    const version = Date.parse(`${FAITS_PUBLICS_VERSION}T00:00:00Z`);
+    for (const vente of VENTES_FICTIVES) {
+      const age = (version - Date.parse(`${vente.observed_at}T00:00:00Z`)) / DAY;
+      expect(age, `${vente.wine_name} ${vente.vintage} du ${vente.observed_at}`).toBeGreaterThan(0);
+      expect(age, `${vente.wine_name} ${vente.vintage} du ${vente.observed_at}`).toBeLessThan(COTE_LOOKBACK_DAYS);
+    }
   });
 
   it('la liste versionnée des cotes retirées (docs/demo/cotes-retirees-194.md) correspond au jeu et à la règle', () => {
