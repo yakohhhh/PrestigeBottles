@@ -9,6 +9,7 @@ import {
   type CoteDecision,
   type CoteLot,
 } from './cote';
+import { computeLiquidity, computeTrend12m, type MarketLiquidity, type MarketTrend } from './liquidity';
 import {
   BOTTLE_FORMATS,
   ComparableSale,
@@ -83,6 +84,13 @@ export interface MarketValuation {
   /** Étapes du calcul de la cote, en clair. */
   explanation: string[];
   methodVersion: string;
+  /**
+   * Liquidité calculée sur les ventes retenues (36 mois, #258) : la seule
+   * présentée à l'utilisateur, jamais une valeur saisie.
+   */
+  liquidity: MarketLiquidity;
+  /** Tendance 12 mois issue des ventes ; `pct` null si trop peu de ventes (#258). */
+  trend12m: MarketTrend;
   /** Présent uniquement si données insuffisantes : pourquoi aucune cote n'est publiée. */
   insufficientReason?: string;
 }
@@ -161,6 +169,8 @@ export function valuationFromComparables(collected: ComparableSale[], options: {
     };
   });
   const quoted = cote.basis === 'ventes-conclues' && cote.low !== null && cote.mid !== null && cote.high !== null;
+  // Mêmes ventes que la cote ; sous 3 ventes distinctes, liquidité non calculée (null), comme la cote.
+  const sales = cote.comparables.map((c) => ({ saleKey: c.saleKey, house: c.house, day: c.day, priceEur75cl: c.priceEur75cl }));
   return {
     basis: quoted ? 'ventes-comparables' : 'donnees-insuffisantes',
     currency: 'EUR',
@@ -182,6 +192,8 @@ export function valuationFromComparables(collected: ComparableSale[], options: {
     marketConfidence: cote.confidence,
     decision: quoted ? cote.decision : 'abstention',
     explanation: cote.explanation,
+    liquidity: computeLiquidity(sales, options.asOf),
+    trend12m: computeTrend12m(sales, options.asOf),
     methodVersion: cote.methodVersion,
     ...(cote.insufficientReason ? { insufficientReason: cote.insufficientReason } : {}),
   };

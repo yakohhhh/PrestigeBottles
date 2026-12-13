@@ -9,6 +9,13 @@ vi.mock("next/navigation", () => ({
   useParams: () => ({}),
 }));
 
+// Import à froid des pages (recharts, client API) hors du délai de chaque test :
+// ~0,5 s seul, plus de 5 s quand toute la suite tourne en parallèle.
+beforeAll(async () => {
+  await import("@/app/(dashboard)/dashboard/page");
+  await import("@/app/(dashboard)/dashboard/marche/page");
+}, 60_000);
+
 // Recharts mesure son conteneur : jsdom n'a pas de ResizeObserver.
 beforeAll(() => {
   if (!("ResizeObserver" in globalThis)) {
