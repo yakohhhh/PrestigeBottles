@@ -21,8 +21,8 @@ test("after 6 s without an answer, only the age question is visible and focusabl
   await expect(page.getByText("Version accessible")).toHaveCount(0);
   // Radix masque le reste de la page (aria-hidden) : une fenêtre affichée par-dessus y serait
   // invisible pour getByRole, d'où `includeHidden` et les recherches par texte.
-  await expect(page.getByRole("region", { name: "Consentement aux cookies", includeHidden: true })).toHaveCount(0);
-  await expect(page.getByText("Préférences cookies")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Información sobre cookies", includeHidden: true })).toHaveCount(0);
+  await expect(page.getByText("Preferencias de cookies")).toHaveCount(0);
 
   // Piège de focus : Tab et Maj+Tab restent dans la question d'âge.
   for (const key of ["Tab", "Tab", "Tab", "Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab"]) {

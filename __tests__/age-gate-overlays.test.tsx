@@ -71,7 +71,7 @@ describe("porte d'âge et autres fenêtres (#251)", () => {
 
     expect(screen.queryByText("Version classique")).toBeNull();
     expect(screen.queryByText("Version accessible")).toBeNull();
-    expect(screen.queryByRole("region", { name: "Consentement aux cookies", hidden: true })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Information sur les cookies", hidden: true })).toBeNull();
     expect(screen.queryByText("Préférences cookies")).toBeNull();
 
     // Piège de focus : le focus est dans la question et rien d'autre n'est atteignable.
@@ -104,7 +104,7 @@ describe("porte d'âge et autres fenêtres (#251)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sí, tengo 18 años o más" }));
     expect(isAgeVerified()).toBe(true);
     expect(screen.queryByRole("dialog", { name: AGE_QUESTION })).toBeNull();
-    expect(screen.getByRole("region", { name: "Consentement aux cookies" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Information sur les cookies" })).toBeInTheDocument();
 
     advance(4000);
     expect(screen.queryByText("Version classique")).toBeNull();
@@ -127,7 +127,7 @@ describe("porte d'âge et autres fenêtres (#251)", () => {
     advance(6000);
 
     expect(screen.queryByRole("dialog", { name: AGE_QUESTION })).toBeNull();
-    expect(screen.getByRole("region", { name: "Consentement aux cookies" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Information sur les cookies" })).toBeInTheDocument();
     expect(screen.queryByText("Version classique")).toBeNull();
   });
 
