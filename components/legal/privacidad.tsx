@@ -122,13 +122,17 @@ export function Privacidad({ locale }: { locale: Locale }) {
           <li>Cuenta, bodega y alertas: hasta que borres tu cuenta.</li>
           <li>Foto del escaneo: no se guarda.</li>
           <li>
-            Intentos de conexión: solo en la memoria de nuestros servidores, que se borra cada vez que se reinician.
+            Intentos de conexión: el bloqueo tras intentos fallidos se lleva solo en la memoria de nuestros servidores,
+            que se borra cada vez que se reinician.
             Tras {retention.attempts} intentos fallidos en {retention.window}, la conexión se bloquea durante{" "}
             {retention.lockout}; tras un inicio de sesión correcto, reconocemos esa dirección IP para esa cuenta durante{" "}
             {retention.trusted}. Pasados esos plazos, la dirección IP y el correo no se borran enseguida: siguen en
             memoria hasta el siguiente reinicio, o hasta que se alcanzan {retention.maxEntries} registros, momento en
             que se purgan los caducados. Los contadores de peticiones por dirección IP caducan al cabo de{" "}
-            {retention.counterWindow} (como máximo {retention.maxCounters}; los más antiguos se descartan).
+            {retention.counterWindow} (como máximo {retention.maxCounters}; los más antiguos se descartan). Para el inicio
+            de sesión, el escaneo y las consultas a la IA, ese contador también se guarda en nuestra base de datos
+            (Supabase) en forma de huella HMAC, sin la dirección IP ni el identificador en claro; se borra en la primera
+            petición que llega más de una hora después de su caducidad.
           </li>
           <li>Registros técnicos de nuestros proveedores: 1 hora (Vercel) y 1 día (Supabase).</li>
         </ul>
@@ -236,13 +240,17 @@ export function Privacidad({ locale }: { locale: Locale }) {
         <li>Compte, cave et alertes : jusqu&apos;à la suppression de votre compte.</li>
         <li>Photo du scan : non conservée.</li>
         <li>
-          Tentatives de connexion : uniquement dans la mémoire de nos serveurs, effacée à chaque redémarrage. Après{" "}
+          Tentatives de connexion : le blocage après échecs est tenu uniquement dans la mémoire de nos serveurs, effacée
+          à chaque redémarrage. Après{" "}
           {retention.attempts} échecs en {retention.window}, la connexion est bloquée {retention.lockout} ; après une
           connexion réussie, nous reconnaissons cette adresse IP pour ce compte pendant {retention.trusted}. Passé
           ces délais, l&apos;adresse IP et l&apos;e-mail ne sont pas effacés aussitôt : ils restent en mémoire
           jusqu&apos;au redémarrage suivant, ou jusqu&apos;à ce que {retention.maxEntries} enregistrements soient
           atteints, les enregistrements expirés étant alors purgés. Les compteurs de requêtes par adresse IP expirent au
-          bout de {retention.counterWindow} (au plus {retention.maxCounters} ; les plus anciens sont écartés).
+          bout de {retention.counterWindow} (au plus {retention.maxCounters} ; les plus anciens sont écartés). Pour la
+          connexion, le scan et les requêtes IA, ce compteur est aussi tenu dans notre base de données (Supabase) sous
+          forme d&apos;empreinte HMAC, sans l&apos;adresse IP ni l&apos;identifiant en clair ; il est effacé à la première
+          requête reçue plus d&apos;une heure après son expiration.
         </li>
         <li>Journaux techniques de nos prestataires : 1 heure (Vercel) et 1 jour (Supabase).</li>
       </ul>

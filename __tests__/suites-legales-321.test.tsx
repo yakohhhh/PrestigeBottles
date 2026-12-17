@@ -50,6 +50,9 @@ describe("#321 politique de confidentialité", () => {
     expect(fr).not.toHaveTextContent(/appareil/);
     // Unités accordées par Intl : « 1 minute », jamais « 1 minutes ».
     expect(fr).toHaveTextContent(/au bout de 1 minute \(/);
+    // Compteurs partagés en base (#211) : empreinte HMAC, effacée une heure après expiration.
+    expect(fr).toHaveTextContent(/base de données \(Supabase\) sous forme d'empreinte HMAC/);
+    expect(fr).toHaveTextContent(/plus d'une heure après son expiration/);
   });
 
   it("conservación de los intentos de conexión, en español", () => {
@@ -61,13 +64,14 @@ describe("#321 politique de confidentialité", () => {
     expect(es).not.toHaveTextContent(/dispositivo/);
     expect(es).toHaveTextContent(/se bloquea durante 15 minutos/);
     expect(es).toHaveTextContent(/al cabo de 1 minuto \(/);
+    expect(es).toHaveTextContent(/\(Supabase\) en forma de huella HMAC/);
   });
 
   it("les durées restent accordées si une constante change (fenêtre de comptage de 2 minutes)", async () => {
     vi.resetModules();
-    vi.doMock("@/lib/server/embedded-rate-limit", async (importOriginal) => ({
-      ...(await importOriginal<typeof import("@/lib/server/embedded-rate-limit")>()),
-      RATE_LIMIT_WINDOW_MS: 2 * 60_000,
+    vi.doMock("@/backend/src/common/shared-rate-limit", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("@/backend/src/common/shared-rate-limit")>()),
+      WINDOW_SECONDS: 120,
     }));
     try {
       const { Privacidad: Mocked } = await import("@/components/legal/privacidad");
@@ -77,7 +81,7 @@ describe("#321 politique de confidentialité", () => {
       render(<Mocked locale="es" />);
       expect(screen.getByText(/^Intentos de conexión/)).toHaveTextContent(/al cabo de 2 minutos \(/);
     } finally {
-      vi.doUnmock("@/lib/server/embedded-rate-limit");
+      vi.doUnmock("@/backend/src/common/shared-rate-limit");
       vi.resetModules();
     }
   });
