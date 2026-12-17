@@ -3,7 +3,7 @@ import { BottlesService } from '../bottles/bottles.service';
 import { say } from '../common/lang';
 import { Bottle } from '../shared/types';
 import { AuthenticityResult, checkAuthenticity } from '../market/authenticity';
-import { ConfidenceResult, computeConfidence } from '../market/confidence';
+import { ConfidenceResult, computeConfidence, scanOcrConfidence } from '../market/confidence';
 import { DrinkWindow } from '../market/drink-window';
 import { WITHHELD_LIQUIDITY, WITHHELD_TREND } from '../market/liquidity';
 import { MarketValuation, MarketValuationService } from '../market/market-valuation.service';
@@ -284,8 +284,8 @@ export class InsightsService {
       sourcesCount: marketValuation.stats.sourcesCount,
       dispersionRatio: marketValuation.stats.dispersionRatio,
       medianAgeDays: marketValuation.stats.medianAgeDays,
-      // 0 = confiance de saisie inconnue : n'entre pas dans le score.
-      ocrConfidence: bottle.confiance > 0 ? bottle.confiance : undefined,
+      // Confiance OCR seulement pour une bouteille scannée (#266).
+      ocrConfidence: scanOcrConfidence(bottle),
       authenticityRiskScore: authenticity.riskScore,
       hasCondition: !!bottle.condition,
     });
@@ -340,7 +340,7 @@ export class InsightsService {
       sourcesCount: 0,
       dispersionRatio: null,
       medianAgeDays: null,
-      ocrConfidence: bottle.confiance > 0 ? bottle.confiance : undefined,
+      ocrConfidence: scanOcrConfidence(bottle),
       authenticityRiskScore: authenticity.riskScore,
       hasCondition: !!bottle.condition,
     });
