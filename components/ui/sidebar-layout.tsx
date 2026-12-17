@@ -22,6 +22,7 @@ import { toast } from 'sonner';
 import { notifyAuthChange } from "@/lib/auth/auth-events";
 import { isFeatureEnabled } from "@/lib/features";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { LEGAL_PAGES } from "@/lib/legal";
 
 export function SidebarLayout({ children }: { children: React.ReactNode }) {
   const t = useTranslations("nav");
@@ -130,6 +131,13 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
             />
             <LogoutButton />
             <LocaleSwitcher tone="dark" className="px-1.5 pt-2" />
+            <nav aria-label={t("legal")} className="flex flex-wrap gap-x-3 gap-y-1 px-3 pt-3 text-xs text-paper/45">
+              {LEGAL_PAGES.map(({ href, title }) => (
+                <Link key={href} href={href} className="rounded-sm transition-colors hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+                  {title[locale]}
+                </Link>
+              ))}
+            </nav>
           </div>
         </SidebarBody>
       </Sidebar>

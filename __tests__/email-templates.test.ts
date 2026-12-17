@@ -8,7 +8,8 @@ function render(template: string, es: boolean) {
     .replace(/\{\{-?\s*\/\*[\s\S]*?\*\/\s*-?\}\}\s*/g, "")
     .replace(/\{\{-?\s*\$es :=[^}]*-?\}\}\s*/g, "")
     .replace(/\{\{ if \$es \}\}([\s\S]*?)\{\{ else \}\}([\s\S]*?)\{\{ end \}\}/g, (_, spanish, french) => (es ? spanish : french))
-    .replaceAll("{{ .ConfirmationURL }}", "https://example.test/auth/v1/verify");
+    .replaceAll("{{ .ConfirmationURL }}", "https://example.test/auth/v1/verify")
+    .replaceAll("{{ .SiteURL }}", "https://example.test");
 }
 
 const config = readFileSync("supabase/config.toml", "utf8");
@@ -48,4 +49,11 @@ describe("modèles d'e-mails Supabase fr/es (#203)", () => {
       expect(fr).not.toMatch(SPANISH);
     });
   }
+
+  it("confirmation : accuse réception de l'acceptation des conditions, avec leur lien (LSSI art. 28, #37)", () => {
+    const template = readFileSync("supabase/templates/confirmation.html", "utf8");
+    for (const es of [true, false]) {
+      expect(render(template, es)).toContain('href="https://example.test/terminos-de-uso"');
+    }
+  });
 });

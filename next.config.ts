@@ -23,6 +23,14 @@ function getAllowedDevOrigins() {
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   allowedDevOrigins: getAllowedDevOrigins(),
+  // Anciennes pages légales en droit français (#37) : les CGV laissent place aux conditions d'utilisation.
+  async redirects() {
+    return [
+      { source: "/mentions-legales", destination: "/aviso-legal", permanent: true },
+      { source: "/confidentialite", destination: "/privacidad", permanent: true },
+      { source: "/cgv", destination: "/terminos-de-uso", permanent: true },
+    ];
+  },
   async headers() {
     return [{
       source: "/:path*",

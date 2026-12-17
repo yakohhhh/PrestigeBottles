@@ -9,6 +9,7 @@ import {
   setAgeVerified,
 } from "@/lib/age-verification";
 import { AlcoholLegalNotice } from "@/components/alcohol-legal-notice";
+import { LEGAL_PAGES } from "@/lib/legal";
 
 const REFUSED_PATH = "/age-refused";
 
@@ -27,7 +28,9 @@ export function AgeVerificationGate() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  if (!hasMounted || pathname === REFUSED_PATH || isVerified) return null;
+  // Les pages légales restent lisibles sans déclaration d'âge (LSSI art. 10 : accès permanent et direct, #37).
+  const isLegalPage = LEGAL_PAGES.some(({ href }) => href === pathname);
+  if (!hasMounted || pathname === REFUSED_PATH || isLegalPage || isVerified) return null;
 
   return (
     <Dialog.Root open>

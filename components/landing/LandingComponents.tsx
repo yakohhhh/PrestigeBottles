@@ -12,6 +12,7 @@ import { BottleStage } from "@/components/landing/scene/bottle-stage";
 import { cn } from "@/lib/utils";
 import { useStill } from "@/components/landing/use-still";
 import { isFeatureEnabled } from "@/lib/features";
+import { LEGAL_PAGES } from "@/lib/legal";
 
 /* ═══════════════════════════════════════════════════════════════
    Vocabulaire commun (DIRECTION.md)
@@ -811,11 +812,8 @@ const footerLinks = {
     { label: "Créer un compte", href: "/register" },
     { label: "Se connecter", href: "/login" },
   ],
-  légal: [
-    { label: "Mentions légales", href: "/mentions-legales" },
-    { label: "Confidentialité", href: "/confidentialite" },
-    { label: "CGV", href: "/cgv" },
-  ],
+  // La landing est en français (#205) : intitulés français des pages légales (#37).
+  légal: LEGAL_PAGES.map(({ href, title }) => ({ label: title.fr, href })),
 };
 
 // shortcut: URLs de comptes supposées, à confirmer quand les comptes officiels existent.
