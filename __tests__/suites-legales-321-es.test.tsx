@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ProductsLayout from "@/app/(marketing)/products/layout";
 import { CookieConsentBanner } from "@/components/cookie-consent-banner";
+import { AGE_VERIFICATION_COOKIE } from "@/lib/age-verification";
 import { LEGAL_PAGES } from "@/lib/legal";
 import es from "@/messages/es.json";
 
@@ -27,6 +28,12 @@ vi.mock("next-intl", async (importOriginal) => {
 describe("#321 en español", () => {
   beforeEach(() => {
     document.cookie = "pb_cookie_consent=; path=/; max-age=0";
+    // Âge déjà confirmé : sinon le bandeau attend la réponse à la question d'âge (#251).
+    document.cookie = `${AGE_VERIFICATION_COOKIE}=true; Path=/`;
+  });
+
+  afterEach(() => {
+    document.cookie = `${AGE_VERIFICATION_COOKIE}=; Max-Age=0; Path=/`;
   });
 
   it("el aviso de cookies se muestra traducido, con un único botón y el enlace a la política", () => {

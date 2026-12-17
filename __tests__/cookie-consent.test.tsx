@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 import { getStoredConsent, isAnalyticsAllowed } from "@/lib/cookie-consent";
+import { AGE_VERIFICATION_COOKIE } from "@/lib/age-verification";
 import es from "@/messages/es.json";
 import fr from "@/messages/fr.json";
 
@@ -12,6 +13,19 @@ function clearConsentCookie() {
 describe("CookieConsentBanner (#66, #321)", () => {
   beforeEach(() => {
     clearConsentCookie();
+    // Âge déjà confirmé : la bannière attend la réponse à la question d'âge (#251).
+    document.cookie = `${AGE_VERIFICATION_COOKIE}=true; Path=/`;
+  });
+
+  afterEach(() => {
+    document.cookie = `${AGE_VERIFICATION_COOKIE}=; Max-Age=0; Path=/`;
+  });
+
+  it("reste masquée tant que la question d'âge attend sa réponse (#251)", () => {
+    document.cookie = `${AGE_VERIFICATION_COOKIE}=; Max-Age=0; Path=/`;
+    render(<CookieConsentBanner />);
+    expect(screen.queryByRole("region", { name: "Information sur les cookies" })).toBeNull();
+    expect(screen.queryByText("Préférences cookies")).toBeNull();
   });
 
   it("s'affiche tant que l'information n'a pas été vue, sans « Tout accepter » ni mesure d'audience annoncée", () => {
