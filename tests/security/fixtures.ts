@@ -48,3 +48,19 @@ export async function seedCatalog(request: APIRequestContext) {
   }
   await request.post("/api/auth/logout");
 }
+
+/** Inscription par l'API : le cookie de session est posé dans le contexte du navigateur. */
+export async function register(request: APIRequestContext, credentials: { email: string; password: string; name?: string }) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const response = await request.post("/api/auth/register", { data: { name: "Cart test", ...credentials, adultDeclaration: true } });
+    if (response.status() !== 429) {
+      expect(response.status()).toBe(201);
+      return;
+    }
+    // Les autres fichiers ont pu épuiser la limite (3 inscriptions par minute et par client).
+    const body = (await response.json().catch(() => ({}))) as { retryAfter?: number };
+    const seconds = Number(response.headers()["retry-after"] ?? body.retryAfter ?? 60);
+    await new Promise((resolve) => setTimeout(resolve, (Math.min(seconds, 65) + 1) * 1_000));
+  }
+  throw new Error("Inscription refusée : limite de débit toujours atteinte");
+}

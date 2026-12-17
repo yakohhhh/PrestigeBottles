@@ -1,0 +1,33 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { usesSupabaseAuth } from '@/backend/src/auth/supabase-auth';
+import { routeSupabase, sameOrigin } from '@/lib/supabase/auth-routes';
+import { readJsonBody } from '@/lib/server/validation';
+import { isLocale, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE } from '@/i18n/locale';
+
+/**
+ * Langue choisie (#203) : cookie `pb_locale` et, pour un compte Supabase connecté,
+ * `user_metadata.locale`, que lisent les modèles d'e-mails (supabase/templates).
+ */
+export async function POST(request: NextRequest) {
+  if (!sameOrigin(request)) return NextResponse.json({ message: 'Origine non autorisée' }, { status: 403 });
+  let locale: unknown;
+  try {
+    locale = (await readJsonBody(request)).locale;
+  } catch {
+    return NextResponse.json({ message: 'Corps de requête invalide' }, { status: 400 });
+  }
+  if (!isLocale(locale)) return NextResponse.json({ message: 'Langue non prise en charge' }, { status: 400 });
+
+  const response = NextResponse.json({ locale });
+  response.cookies.set(LOCALE_COOKIE, locale, { path: '/', maxAge: LOCALE_COOKIE_MAX_AGE, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' });
+  if (!usesSupabaseAuth()) return response;
+  const route = routeSupabase(request);
+  try {
+    const { data } = await route.client.auth.getUser();
+    if (data.user && data.user.user_metadata?.locale !== locale) await route.client.auth.updateUser({ data: { locale } });
+  } catch {
+    // Le cookie suffit à l'interface ; les e-mails garderont l'ancienne langue.
+    console.warn('[auth] locale not saved to the account');
+  }
+  return route.finish(response);
+}

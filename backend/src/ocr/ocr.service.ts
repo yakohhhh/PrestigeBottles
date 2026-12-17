@@ -1,4 +1,5 @@
 import { MarketValuationService } from '../market/market-valuation.service';
+import { say } from '../common/lang';
 import { BadRequestException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { MetricsService } from '../metrics/metrics.service';
 import axios from 'axios';
@@ -219,19 +220,22 @@ export class OcrService {
     if (!confirmed || !wine) {
       const reason =
         decision.outcome === "s'abstenir"
-          ? "Aucune cote : la bouteille n'est pas identifiée."
+          ? say("Aucune cote : la bouteille n'est pas identifiée.", 'Sin cotización: la botella no está identificada.')
           : candidates.length > 1
-          ? "Choisissez la cuvée : aucune cote n'est calculée avant votre choix."
+          ? say("Choisissez la cuvée : aucune cote n'est calculée avant votre choix.", 'Elige la cuvée: no se calcula ninguna cotización antes de tu elección.')
           : candidates.length === 1
-          ? 'Vérifiez la cuvée proposée : la cote sera calculée après votre validation.'
-          : "Vin absent du référentiel : aucune cote n'est disponible.";
+          ? say('Vérifiez la cuvée proposée : la cote sera calculée après votre validation.', 'Verifica la cuvée propuesta: la cotización se calculará tras tu validación.')
+          : say("Vin absent du référentiel : aucune cote n'est disponible.", 'Vino ausente del catálogo de referencias: no hay cotización disponible.');
       return pendingScanValuation(reason, format);
     }
     if (scanData.detectedVintage === null) {
       return pendingScanValuation(
         mentionRequiresVintage(agingMention)
-          ? `Mention « ${agingMention} » sans millésime lisible : saisissez le millésime pour obtenir la cote (un vin ${agingMention!.toLowerCase()} n'est jamais non millésimé).`
-          : "Millésime non lu : saisissez-le (ou « NV ») pour obtenir la cote.",
+          ? say(
+              `Mention « ${agingMention} » sans millésime lisible : saisissez le millésime pour obtenir la cote (un vin ${agingMention!.toLowerCase()} n'est jamais non millésimé).`,
+              `Mención «${agingMention}» sin añada legible: introduce la añada para obtener la cotización (un vino ${agingMention!.toLowerCase()} siempre tiene añada).`,
+            )
+          : say("Millésime non lu : saisissez-le (ou « NV ») pour obtenir la cote.", 'Añada no leída: introdúcela (o «NV») para obtener la cotización.'),
         format,
         wine.wineId,
       );

@@ -15,9 +15,19 @@ function submit({ declare = true } = {}) {
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   }
   fireEvent.click(screen.getByRole("checkbox", { name: /conditions d'utilisation/ }));
-  if (declare) fireEvent.click(screen.getByRole("checkbox", { name: "Declaro ser mayor de 18 años." }));
+  if (declare) fireEvent.click(screen.getByRole("checkbox", { name: "Je déclare avoir 18 ans ou plus." }));
   fireEvent.click(screen.getByRole("button", { name: "Créer mon compte" }));
 }
+describe("registration legal information (#37)", () => {
+  it("links the terms and the privacy policy, and gives the basic data protection notice before submitting", () => {
+    render(<RegisterForm callbackUrl="/dashboard" />);
+    expect(screen.getByRole("link", { name: "conditions d'utilisation" })).toHaveAttribute("href", "/terminos-de-uso");
+    expect(screen.getByRole("link", { name: "politique de confidentialité" })).toHaveAttribute("href", "/privacidad");
+    const notice = screen.getByRole("region", { name: "Protection des données" });
+    expect(notice).toHaveTextContent(/Responsable :.*Finalité :.*Droits :/);
+    expect(screen.getByRole("link", { name: "En savoir plus" })).toHaveAttribute("href", "/privacidad");
+  });
+});
 describe("registration API integration", () => {
   it("creates the account once and uses the session returned by the API", async () => {
     fetchMock.mockResolvedValue(Response.json({ user: { name: 'Gabin' } }, { status: 201 }));
@@ -48,7 +58,7 @@ describe("registration API integration", () => {
     expect(push).not.toHaveBeenCalled();
   });
   it("shows the server's reason when the password is rejected", async () => {
-    fetchMock.mockResolvedValue(Response.json({ statusCode: 400, message: "Mot de passe trop faible : choisissez un mot de passe plus long et moins courant." }, { status: 400 }));
+    fetchMock.mockResolvedValue(Response.json({ statusCode: 400, code: "weak_password", message: "Mot de passe trop faible : choisissez un mot de passe plus long et moins courant." }, { status: 400 }));
     render(<RegisterForm callbackUrl="/dashboard" />); submit();
     expect(await screen.findByRole("alert")).toHaveTextContent(/mot de passe trop faible/i);
     expect(push).not.toHaveBeenCalled();

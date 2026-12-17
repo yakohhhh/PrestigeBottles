@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Breadcrumb } from "@/components/catalog/breadcrumb";
 import { AlcoholLegalNotice } from "@/components/alcohol-legal-notice";
 import { CartPageContent } from "@/components/cart/cart-page-content";
+import { LegalFooter } from "@/components/legal/legal-footer";
 
 /** Page panier (#29). Le contenu vit chez le client (localStorage, puis
  *  compte une fois connecté) : la page n'a rien à indexer. */
@@ -25,6 +26,7 @@ export default function CartPage() {
           <AlcoholLegalNotice />
         </div>
       </div>
+      <LegalFooter className="mt-16 border-t border-line" />
     </main>
   );
 }

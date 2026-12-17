@@ -12,6 +12,7 @@ import { BottleStage } from "@/components/landing/scene/bottle-stage";
 import { cn } from "@/lib/utils";
 import { useStill } from "@/components/landing/use-still";
 import { isFeatureEnabled } from "@/lib/features";
+import { LEGAL_PAGES } from "@/lib/legal";
 
 /* ═══════════════════════════════════════════════════════════════
    Vocabulaire commun (DIRECTION.md)
@@ -590,14 +591,14 @@ export function PricingSection() {
           </div>
         </div>
 
-        <ul className="mt-14 grid border-t border-ink/15 sm:grid-cols-2 lg:mt-20 lg:grid-cols-3">
+        <ul className="mt-14 grid border-t border-ink/15 md:grid-cols-3 lg:mt-20">
           {plans.map((plan, i) => (
             <motion.li
               key={plan.name}
               {...reveal(i * 0.08)}
               className={cn(
-                "flex flex-col border-b border-ink/15 px-0 py-9 sm:px-7 lg:border-b-0 lg:border-l lg:py-10 lg:first:border-l-0",
-                plan.featured && "bg-ink px-7 text-paper-hi lg:-my-4 lg:py-14",
+                "flex flex-col border-b border-ink/15 px-0 py-9 sm:px-7 md:border-b-0 md:border-l md:px-5 md:first:border-l-0 lg:px-7 lg:py-10",
+                plan.featured && "bg-ink px-7 text-paper-hi md:px-5 lg:-my-4 lg:px-7 lg:py-14",
               )}
             >
               <div className="flex items-center justify-between">
@@ -811,11 +812,8 @@ const footerLinks = {
     { label: "Créer un compte", href: "/register" },
     { label: "Se connecter", href: "/login" },
   ],
-  légal: [
-    { label: "Mentions légales", href: "/mentions-legales" },
-    { label: "Confidentialité", href: "/confidentialite" },
-    { label: "CGV", href: "/cgv" },
-  ],
+  // La landing est en français (#205) : intitulés français des pages légales (#37).
+  légal: LEGAL_PAGES.map(({ href, title }) => ({ label: title.fr, href })),
 };
 
 // shortcut: URLs de comptes supposées, à confirmer quand les comptes officiels existent.

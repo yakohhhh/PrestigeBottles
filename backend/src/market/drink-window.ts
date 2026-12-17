@@ -1,4 +1,5 @@
 import { Region } from '../shared/types';
+import { say } from '../common/lang';
 
 /** Fenêtres de dégustation indicatives (années après le millésime) par région. */
 export const DRINK_WINDOWS: Record<string, { from: number; to: number }> = {
@@ -44,16 +45,16 @@ export function computeDrinkWindow(region: Region | string, millesime: string): 
   let label: string;
   if (currentYear < from) {
     status = 'en-garde';
-    label = `En phase de garde — apogée à partir de ${from}`;
+    label = say(`En phase de garde — apogée à partir de ${from}`, `En fase de guarda — apogeo a partir de ${from}`);
   } else if (currentYear > to) {
     status = 'depassee';
-    label = `Fenêtre de dégustation dépassée (${from}–${to})`;
+    label = say(`Fenêtre de dégustation dépassée (${from}–${to})`, `Ventana de consumo superada (${from}–${to})`);
   } else if (position <= 0.5) {
     status = 'apogee';
-    label = `À son apogée (${from}–${to})`;
+    label = say(`À son apogée (${from}–${to})`, `En su apogeo (${from}–${to})`);
   } else {
     status = 'a-boire';
-    label = `Seconde moitié de la fenêtre (${from}–${to}) : à boire dans les prochaines années`;
+    label = say(`Seconde moitié de la fenêtre (${from}–${to}) : à boire dans les prochaines années`, `Segunda mitad de la ventana (${from}–${to}): para beber en los próximos años`);
   }
 
   return { from, to, status, position, label };

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -28,8 +29,11 @@ import { PasswordInput } from "@/components/auth/password-input";
 import { PasswordStrength } from "@/components/auth/password-strength";
 import { SubmitButton } from "@/components/auth/submit-button";
 
+const legalLink = "text-wine underline underline-offset-2";
+
 export function RegisterForm({ callbackUrl, googleEnabled = false }: { callbackUrl: string; googleEnabled?: boolean }) {
   const router = useRouter();
+  const t = useTranslations("auth");
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmationSent, setConfirmationSent] = useState(false);
 
@@ -71,15 +75,15 @@ export function RegisterForm({ callbackUrl, googleEnabled = false }: { callbackU
       });
       if (!response.ok) {
         if (response.status === 409) {
-          form.setError("email", { message: "Impossible de créer un compte avec cette adresse." });
+          form.setError("email", { message: "emailUnavailable" });
           form.setFocus("email");
         } else if (response.status === 429) {
-          setFormError("Trop de tentatives. Veuillez patienter avant de réessayer.");
+          setFormError(t("errors.tooManyAttempts"));
         } else if (response.status === 400) {
           const payload = await response.json().catch(() => null);
-          setFormError(typeof payload?.message === "string" ? payload.message : "Vérifiez les informations saisies.");
+          setFormError(t(payload?.code === "weak_password" ? "errors.weakPassword" : "register.checkInput"));
         } else {
-          setFormError("La création du compte est indisponible. Veuillez réessayer plus tard.");
+          setFormError(t("register.unavailable"));
         }
         return;
       }
@@ -95,39 +99,39 @@ export function RegisterForm({ callbackUrl, googleEnabled = false }: { callbackU
       router.push(safeCallbackUrl(callbackUrl));
       router.refresh();
     } catch {
-      setFormError("Impossible de contacter le serveur. Réessayez plus tard.");
+      setFormError(t("errors.network"));
     }
   }
 
   return (
     <AuthCard
-      eyebrow="Rejoignez-nous"
-      title="Créer un compte"
-      description="Quelques secondes, puis votre première estimation."
+      eyebrow={t("register.eyebrow")}
+      title={t("register.title")}
+      description={t("register.description")}
       footer={
         <>
-          Vous avez déjà un compte&nbsp;?{" "}
+          {t("register.hasAccount")}{" "}
           <Link
             href="/login"
             className="font-medium text-wine underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
-            Se connecter
+            {t("register.signIn")}
           </Link>
         </>
       }
     >
       <div className="space-y-5">
-        <GoogleButton label="S'inscrire avec Google" enabled={googleEnabled} callbackUrl={callbackUrl} />
+        <GoogleButton label={t("google.signUp")} enabled={googleEnabled} callbackUrl={callbackUrl} />
 
         <div className="flex items-center gap-3" aria-hidden="true">
           <Separator className="flex-1" />
-          <span className="label font-mono text-muted-foreground">ou</span>
+          <span className="label font-mono text-muted-foreground">{t("or")}</span>
           <Separator className="flex-1" />
         </div>
 
         {formError ? <FormAlert>{formError}</FormAlert> : null}
         {confirmationSent && <p role="status" className="rounded-md border border-status-good/30 bg-status-good/10 p-4 text-sm leading-relaxed text-foreground">
-          Consultez votre boîte mail pour confirmer votre adresse. Ouvrez le lien dans ce même navigateur, puis connectez-vous. Si le compte existe déjà, utilisez la connexion.
+          {t("register.confirmationSent")}
         </p>}
 
         <Form {...form}>
@@ -137,13 +141,13 @@ export function RegisterForm({ callbackUrl, googleEnabled = false }: { callbackU
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Nom</FormLabel>
+                  <FormLabel>{t("register.nameLabel")}</FormLabel>
                   <FormControl>
                     <Input
                       {...field}
                       value={field.value ?? ""}
                       autoComplete="name"
-                      placeholder="Jean Dupont"
+                      placeholder={t("register.namePlaceholder")}
                     />
                   </FormControl>
                   <FormMessage />
@@ -156,14 +160,14 @@ export function RegisterForm({ callbackUrl, googleEnabled = false }: { callbackU
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Adresse email</FormLabel>
+                  <FormLabel>{t("emailLabel")}</FormLabel>
                   <FormControl>
                     <Input
                       {...field}
                       type="email"
                       inputMode="email"
                       autoComplete="email"
-                      placeholder="vous@exemple.fr"
+                      placeholder={t("emailPlaceholder")}
                     />
                   </FormControl>
                   <FormMessage />
@@ -176,12 +180,12 @@ export function RegisterForm({ callbackUrl, googleEnabled = false }: { callbackU
               name="password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Mot de passe</FormLabel>
+                  <FormLabel>{t("passwordLabel")}</FormLabel>
                   <FormControl>
                     <PasswordInput {...field} autoComplete="new-password" />
                   </FormControl>
                   <PasswordStrength value={passwordValue} />
-                  <FormDescription>8 caractères minimum.</FormDescription>
+                  <FormDescription>{t("passwordHint")}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -192,7 +196,7 @@ export function RegisterForm({ callbackUrl, googleEnabled = false }: { callbackU
               name="confirmPassword"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Confirmer le mot de passe</FormLabel>
+                  <FormLabel>{t("confirmPasswordLabel")}</FormLabel>
                   <FormControl>
                     <PasswordInput {...field} autoComplete="new-password" />
                   </FormControl>
@@ -216,8 +220,11 @@ export function RegisterForm({ callbackUrl, googleEnabled = false }: { callbackU
                       />
                     </FormControl>
                     <FormLabel className="text-sm font-normal leading-snug text-muted-foreground">
-                      J&apos;accepte les conditions d&apos;utilisation et la
-                      politique de confidentialité.
+                      {/* Ouverts dans un onglet : le formulaire garde sa saisie (#37). */}
+                      {t.rich("register.acceptTerms", {
+                        terms: (chunks) => <Link href="/terminos-de-uso" target="_blank" className={legalLink}>{chunks}</Link>,
+                        privacy: (chunks) => <Link href="/privacidad" target="_blank" className={legalLink}>{chunks}</Link>,
+                      })}
                     </FormLabel>
                   </div>
                   <FormMessage />
@@ -239,8 +246,9 @@ export function RegisterForm({ callbackUrl, googleEnabled = false }: { callbackU
                         className="mt-0.5"
                       />
                     </FormControl>
-                    <FormLabel lang="es" className="text-sm font-normal leading-snug text-muted-foreground">
-                      Declaro ser mayor de 18 años.
+                    {/* Déclaration de majorité (#206) dans la langue de la page (#251). */}
+                    <FormLabel className="text-sm font-normal leading-snug text-muted-foreground">
+                      {t("register.adultDeclaration")}
                     </FormLabel>
                   </div>
                   <FormMessage />
@@ -263,15 +271,26 @@ export function RegisterForm({ callbackUrl, googleEnabled = false }: { callbackU
                       />
                     </FormControl>
                     <FormLabel className="text-sm font-normal leading-snug text-muted-foreground">
-                      J&apos;accepte de recevoir des e-mails promotionnels (facultatif).
+                      {t("register.marketing")}
                     </FormLabel>
                   </div>
                 </FormItem>
               )}
             />
 
-            <SubmitButton isPending={isPending} pendingLabel="Création du compte en cours…">
-              Créer mon compte
+            {/* Información básica, première couche de l'information RGPD (LOPDGDD art. 11, #37). */}
+            <section aria-labelledby="register-basic-info" className="rounded-md border border-border px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+              <h2 id="register-basic-info" className="mb-1 font-medium text-foreground">{t("register.basicInfoTitle")}</h2>
+              <p>
+                {t.rich("register.basicInfo", {
+                  b: (chunks) => <strong className="font-medium text-foreground">{chunks}</strong>,
+                  privacy: (chunks) => <Link href="/privacidad" target="_blank" className={legalLink}>{chunks}</Link>,
+                })}
+              </p>
+            </section>
+
+            <SubmitButton isPending={isPending} pendingLabel={t("register.pending")}>
+              {t("register.submit")}
             </SubmitButton>
           </form>
         </Form>

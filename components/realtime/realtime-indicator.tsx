@@ -1,29 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { RealtimeStatus } from "@/lib/realtime/types";
-import { formatRelativeTime } from "@/components/dashboard/format";
+import { useFormat } from "@/components/dashboard/format";
 
-const CONFIG: Record<RealtimeStatus, { label: string; description: string; dot: string; className: string }> = {
-  live: {
-    label: "Temps réel",
-    description: "Les changements s'affichent dès qu'ils sont publiés.",
-    dot: "bg-status-good",
-    className: "bg-status-good/10 text-status-good",
-  },
-  polling: {
-    label: "Actualisation auto",
-    description: "Les données sont rechargées régulièrement et à chaque retour sur la page.",
-    dot: "bg-gold",
-    className: "bg-gold/10 text-gold-ink",
-  },
-  offline: {
-    label: "Hors ligne",
-    description: "Connexion interrompue : les données affichées peuvent ne plus être à jour.",
-    dot: "bg-status-sell",
-    className: "bg-status-sell/10 text-status-sell",
-  },
+// Libellés : `shared.realtime` des catalogues (#203).
+const CONFIG: Record<RealtimeStatus, { dot: string; className: string }> = {
+  live: { dot: "bg-status-good", className: "bg-status-good/10 text-status-good" },
+  polling: { dot: "bg-gold", className: "bg-gold/10 text-gold-ink" },
+  offline: { dot: "bg-status-sell", className: "bg-status-sell/10 text-status-sell" },
 };
 
 /** Relit l'heure toutes les 30 s pour que « il y a … » reste exact. */
@@ -49,15 +36,18 @@ export function RealtimeIndicator({
   updatedAt?: number | null;
   className?: string;
 }) {
+  const t = useTranslations("shared.realtime");
+  const { formatRelativeTime } = useFormat();
   const now = useNow();
   const config = CONFIG[status];
+  const description = t(`${status}.description`);
   const since = updatedAt ? formatRelativeTime(updatedAt, now) : null;
 
   return (
     <span
       role="status"
       aria-live="polite"
-      title={config.description}
+      title={description}
       className={cn(
         "label inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 whitespace-nowrap",
         config.className,
@@ -70,9 +60,9 @@ export function RealtimeIndicator({
         )}
         <span className={cn("relative inline-flex h-1.5 w-1.5 rounded-full", config.dot)} />
       </span>
-      {config.label}
+      {t(`${status}.label`)}
       {since && <span className="opacity-70">· {since}</span>}
-      <span className="sr-only">. {config.description}</span>
+      <span className="sr-only">. {description}</span>
     </span>
   );
 }

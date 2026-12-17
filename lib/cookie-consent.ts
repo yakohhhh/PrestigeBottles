@@ -1,14 +1,19 @@
 export const COOKIE_CONSENT_NAME = "pb_cookie_consent";
 export const COOKIE_CONSENT_MAX_AGE_DAYS = 182; // ré-interrogation semestrielle (CNIL)
 
-export type CookieConsent = "all" | "essential";
+/**
+ * Seuls des cookies essentiels existent (politique cookies, #321) : le bandeau
+ * informe et retient que l'information a été vue, il ne recueille aucun
+ * consentement. L'ancienne valeur « all » (bandeau « Tout accepter ») est
+ * ignorée : le bandeau corrigé est réaffiché une fois.
+ */
+export type CookieConsent = "essential";
 
-/** Lit le consentement stocké, null si l'utilisateur n'a pas encore choisi. */
+/** Lit le choix stocké, null si le bandeau n'a pas encore été vu. */
 export function getStoredConsent(): CookieConsent | null {
   if (typeof document === "undefined") return null;
   const match = document.cookie.match(new RegExp(`(?:^|; )${COOKIE_CONSENT_NAME}=([^;]*)`));
-  const value = match?.[1];
-  return value === "all" || value === "essential" ? value : null;
+  return match?.[1] === "essential" ? "essential" : null;
 }
 
 /** Enregistre le choix pour 6 mois (SameSite=Lax, non HttpOnly : lu côté client). */
@@ -20,9 +25,10 @@ export function storeConsent(consent: CookieConsent): void {
 
 /**
  * À utiliser avant tout chargement de traceur non essentiel (analytics...).
- * Aujourd'hui aucun traceur tiers n'est embarqué : cette garde conditionne
- * les intégrations futures (#39).
+ * Aucun n'est embarqué et le bandeau n'en propose aucun : toujours faux. Une
+ * intégration future (#39) devra d'abord ajouter ce choix au bandeau et le
+ * décrire dans la politique cookies.
  */
 export function isAnalyticsAllowed(): boolean {
-  return getStoredConsent() === "all";
+  return false;
 }

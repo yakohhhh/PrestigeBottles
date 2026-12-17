@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
 import { MIN_PASSWORD_LENGTH } from "@/lib/validations/auth";
@@ -8,10 +9,10 @@ import { MIN_PASSWORD_LENGTH } from "@/lib/validations/auth";
 // Couleur et libellé sont séparés : les teintes d'état colorent les barres (objets
 // graphiques), le libellé reste à l'encre pour tenir le contraste de texte.
 const LEVELS = [
-  { label: "Trop court", bar: "bg-destructive", text: "text-destructive" },
-  { label: "Faible", bar: "bg-status-amber", text: "text-foreground" },
-  { label: "Correct", bar: "bg-gold-ink", text: "text-foreground" },
-  { label: "Solide", bar: "bg-status-good", text: "text-foreground" },
+  { label: "tooShort", bar: "bg-destructive", text: "text-destructive" },
+  { label: "weak", bar: "bg-status-amber", text: "text-foreground" },
+  { label: "fair", bar: "bg-gold-ink", text: "text-foreground" },
+  { label: "strong", bar: "bg-status-good", text: "text-foreground" },
 ] as const;
 
 function scorePassword(value: string): number {
@@ -31,6 +32,7 @@ function scorePassword(value: string): number {
 // induirait l'utilisateur en erreur.
 export function PasswordStrength({ value }: { value: string }) {
   const score = useMemo(() => scorePassword(value), [value]);
+  const t = useTranslations("auth.strength");
 
   if (!value) return null;
 
@@ -50,7 +52,7 @@ export function PasswordStrength({ value }: { value: string }) {
         ))}
       </div>
       <p className={cn("label font-mono mt-2", level.text)}>
-        Robustesse : {level.label}
+        {t("label", { level: t(level.label) })}
       </p>
     </div>
   );

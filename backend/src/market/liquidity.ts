@@ -9,6 +9,7 @@
  */
 import { liquidityLevel, type LiquidityLevel } from '../shared/liquidity-levels';
 import { COTE_LOOKBACK_DAYS, COTE_MIN_DISTINCT_SALES, median } from './cote';
+import { say } from '../common/lang';
 
 export { LIQUIDITY_HIGH, LIQUIDITY_MEDIUM, liquidityLevel, type LiquidityLevel } from '../shared/liquidity-levels';
 
@@ -76,6 +77,11 @@ function formatDay(day: string): string {
   return `${date}/${month}/${year}`;
 }
 
+/** « 3 ventes distinctes » / « 3 ventas distintas » dans la langue de la requête (#203). */
+function distinctSales(count: number): string {
+  return say(plural(count, 'vente distincte', 'ventes distinctes'), plural(count, 'venta distinta', 'ventas distintas'));
+}
+
 /** Composante « fréquence » (sur 30) selon le délai moyen entre deux ventes. */
 function frequencyPoints(averageIntervalDays: number): number {
   if (averageIntervalDays <= 30) return 30;
@@ -94,7 +100,13 @@ export const UNKNOWN_LIQUIDITY: MarketLiquidity = {
   averageIntervalDays: null,
   lastSaleDay: null,
   lookbackDays: COTE_LOOKBACK_DAYS,
-  explanation: 'Aucune vente conclue connue sur 36 mois : liquidité inconnue.',
+  // Accesseur : texte dans la langue de la requête qui le sérialise (#203).
+  get explanation() {
+    return say(
+      'Aucune vente conclue connue sur 36 mois : liquidité inconnue.',
+      'Ninguna venta cerrada conocida en 36 meses: liquidez desconocida.',
+    );
+  },
 };
 
 /** Tendance inconnue : aucune vente conclue sur 24 mois. */
@@ -102,19 +114,47 @@ export const UNKNOWN_TREND: MarketTrend = {
   pct: null,
   recentSales: 0,
   priorSales: 0,
-  explanation: `Tendance non calculée : aucune vente conclue sur 24 mois (minimum ${MIN_TREND_SALES} dans chaque période de 12 mois).`,
+  get explanation() {
+    return say(
+      `Tendance non calculée : aucune vente conclue sur 24 mois (minimum ${MIN_TREND_SALES} dans chaque période de 12 mois).`,
+      `Tendencia no calculada: ninguna venta cerrada en 24 meses (mínimo ${MIN_TREND_SALES} en cada periodo de 12 meses).`,
+    );
+  },
 };
 
-const WITHHELD_EXPLANATION = 'Rapprochement à confirmer : les ventes du vin proposé ne sont pas attribuées à cette bouteille.';
+function withheldExplanation(): string {
+  return say(
+    'Rapprochement à confirmer : les ventes du vin proposé ne sont pas attribuées à cette bouteille.',
+    'Correspondencia pendiente de confirmar: las ventas del vino propuesto no se atribuyen a esta botella.',
+  );
+}
 
 /**
  * Liquidité retenue (#254) : rapprochement à confirmer ou infirmé. Le vin
  * proposé peut avoir des ventes, mais elles ne disent rien de la bouteille.
  */
-export const WITHHELD_LIQUIDITY: MarketLiquidity = { ...UNKNOWN_LIQUIDITY, explanation: WITHHELD_EXPLANATION };
+export const WITHHELD_LIQUIDITY: MarketLiquidity = {
+  score: null,
+  level: null,
+  salesCount: 0,
+  housesCount: 0,
+  averageIntervalDays: null,
+  lastSaleDay: null,
+  lookbackDays: COTE_LOOKBACK_DAYS,
+  get explanation() {
+    return withheldExplanation();
+  },
+};
 
 /** Tendance retenue (#254) : rapprochement à confirmer ou infirmé. */
-export const WITHHELD_TREND: MarketTrend = { ...UNKNOWN_TREND, explanation: WITHHELD_EXPLANATION };
+export const WITHHELD_TREND: MarketTrend = {
+  pct: null,
+  recentSales: 0,
+  priorSales: 0,
+  get explanation() {
+    return withheldExplanation();
+  },
+};
 
 /**
  * Score de liquidité 0-100 sur 36 mois, en trois composantes lisibles :
@@ -153,9 +193,12 @@ export function computeLiquidity(sales: readonly LiquiditySale[], asOf: Date | s
       averageIntervalDays: null,
       lastSaleDay,
       lookbackDays: COTE_LOOKBACK_DAYS,
-      explanation:
-        `Données insuffisantes : ${plural(salesCount, 'vente distincte', 'ventes distinctes')} sur 36 mois ` +
-        `(minimum ${COTE_MIN_DISTINCT_SALES}) : liquidité non calculée.`,
+      explanation: say(
+        `Données insuffisantes : ${distinctSales(salesCount)} sur 36 mois ` +
+          `(minimum ${COTE_MIN_DISTINCT_SALES}) : liquidité non calculée.`,
+        `Datos insuficientes: ${distinctSales(salesCount)} en 36 meses ` +
+          `(mínimo ${COTE_MIN_DISTINCT_SALES}): liquidez no calculada.`,
+      ),
     };
   }
   const averageIntervalDays = Math.max(1, Math.round((now - dayTime(oldest)) / DAY / salesCount));
@@ -170,10 +213,14 @@ export function computeLiquidity(sales: readonly LiquiditySale[], asOf: Date | s
     averageIntervalDays,
     lastSaleDay,
     lookbackDays: COTE_LOOKBACK_DAYS,
-    explanation:
-      `${plural(salesCount, 'vente distincte', 'ventes distinctes')} sur 36 mois, ` +
-      `${plural(housesCount, 'maison', 'maisons')} de ventes, ` +
-      `une vente tous les ${averageIntervalDays} jours en moyenne (dernière le ${formatDay(lastSaleDay)}).`,
+    explanation: say(
+      `${distinctSales(salesCount)} sur 36 mois, ` +
+        `${plural(housesCount, 'maison', 'maisons')} de ventes, ` +
+        `une vente tous les ${averageIntervalDays} jours en moyenne (dernière le ${formatDay(lastSaleDay)}).`,
+      `${distinctSales(salesCount)} en 36 meses, ` +
+        `${plural(housesCount, 'casa', 'casas')} de subastas, ` +
+        `una venta cada ${averageIntervalDays} días de media (la última el ${formatDay(lastSaleDay)}).`,
+    ),
   };
 }
 
@@ -201,13 +248,19 @@ export function computeTrend12m(sales: readonly LiquiditySale[], asOf: Date | st
     if (age <= 365) recent.push(median(prices)!);
     else if (age <= 730) prior.push(median(prices)!);
   }
-  const counts = `${plural(recent.length, 'vente distincte', 'ventes distinctes')} sur les 12 derniers mois, ${prior.length} sur les 12 précédents`;
+  const counts = say(
+    `${distinctSales(recent.length)} sur les 12 derniers mois, ${prior.length} sur les 12 précédents`,
+    `${distinctSales(recent.length)} en los últimos 12 meses, ${prior.length} en los 12 anteriores`,
+  );
   if (recent.length < MIN_TREND_SALES || prior.length < MIN_TREND_SALES) {
     return {
       pct: null,
       recentSales: recent.length,
       priorSales: prior.length,
-      explanation: `Tendance non calculée : ${counts} (minimum ${MIN_TREND_SALES} dans chaque période).`,
+      explanation: say(
+        `Tendance non calculée : ${counts} (minimum ${MIN_TREND_SALES} dans chaque période).`,
+        `Tendencia no calculada: ${counts} (mínimo ${MIN_TREND_SALES} en cada periodo).`,
+      ),
     };
   }
   const recentMedian = median(recent)!;
@@ -219,7 +272,10 @@ export function computeTrend12m(sales: readonly LiquiditySale[], asOf: Date | st
     priorSales: prior.length,
     explanation:
       pct === null
-        ? `Tendance non calculée : ${counts}.`
-        : `Médiane des ventes des 12 derniers mois vs les 12 précédents (${counts}).`,
+        ? say(`Tendance non calculée : ${counts}.`, `Tendencia no calculada: ${counts}.`)
+        : say(
+          `Médiane des ventes des 12 derniers mois vs les 12 précédents (${counts}).`,
+          `Mediana de las ventas de los últimos 12 meses frente a los 12 anteriores (${counts}).`,
+        ),
   };
 }

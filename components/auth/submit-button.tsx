@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,7 @@ import { Button } from "@/components/ui/button";
 export function SubmitButton({
   isPending,
   children,
-  pendingLabel = "Chargement…",
+  pendingLabel,
   className,
 }: {
   isPending: boolean;
@@ -17,6 +18,7 @@ export function SubmitButton({
   pendingLabel?: string;
   className?: string;
 }) {
+  const t = useTranslations("auth");
   return (
     <Button
       type="submit"
@@ -32,7 +34,7 @@ export function SubmitButton({
               l'état est annoncé via une zone live dédiée. */}
           <span>{children}</span>
           <span className="sr-only" role="status">
-            {pendingLabel}
+            {pendingLabel ?? t("loading")}
           </span>
         </>
       ) : (

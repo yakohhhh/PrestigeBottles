@@ -68,7 +68,7 @@ describe('AnalyticsService (#80)', () => {
     }
     const result = await analytics.getPortfolioAnalytics(TEST_OWNER_ID);
 
-    expect(result.positions.map((p) => [p.nom, p.trend12m.pct])).toEqual([
+    expect(result.positions.map((p) => [p.nom, p.trend12m.pct]).sort(([a], [b]) => String(a).localeCompare(String(b)))).toEqual([
       ['Vin En Baisse', -10],
       ['Vin En Hausse', 10],
     ]);
@@ -89,7 +89,9 @@ describe('AnalyticsService (#80)', () => {
       quantite: 1, valeurUnitaire: 0, confiance: 0, liquidite: 85, tendance12m: 4.2,
     }, TEST_OWNER_ID);
     const result = await analytics.getPortfolioAnalytics(TEST_OWNER_ID);
-    const [rated, unknown] = result.positions;
+    // La cave est listée du plus récent au plus ancien : on cherche par nom, l'ordre dépend de la milliseconde de création.
+    const byName = (nom: string) => result.positions.find((p) => p.nom === nom)!;
+    const [rated, unknown] = [byName('Vin En Hausse'), byName('Vin Sans Ventes')];
 
     expect(rated.liquidity).toMatchObject({ salesCount: 5, housesCount: 4, level: 'moyenne' });
     expect(rated.liquidity.score).not.toBe(99);
@@ -251,5 +253,23 @@ describe('AnalyticsService (#80)', () => {
     const a = await analytics.getPortfolioAnalytics(TEST_OWNER_ID);
     const b = await analytics.getPortfolioAnalytics(TEST_OWNER_ID);
     expect({ ...a, asOf: null }).toEqual({ ...b, asOf: null });
+  });
+
+  it("ne compte une note de confiance comme lecture OCR que pour une bouteille scannée (#266)", async () => {
+    const averageScore = async (extra: { confiance: number; scanEngine?: string }) => {
+      const { analytics, bottles } = await makeService();
+      for (const bottle of await bottles.getAllBottles(TEST_OWNER_ID)) {
+        await bottles.deleteBottle(bottle.id, TEST_OWNER_ID);
+      }
+      await bottles.createBottle({
+        nom: 'Terres de Schistes', appellation: 'Saint-Joseph', region: 'Rhone', millesime: '2018',
+        quantite: 1, valeurUnitaire: 25, liquidite: 0, tendance12m: 0, ...extra,
+      }, TEST_OWNER_ID);
+      return (await analytics.getPortfolioAnalytics(TEST_OWNER_ID)).confidence.averageScore;
+    };
+
+    const unrated = await averageScore({ confiance: 0 });
+    expect(await averageScore({ confiance: 80 })).toBe(unrated);
+    expect(await averageScore({ confiance: 80, scanEngine: 'tesseract' })).toBeGreaterThan(unrated!);
   });
 });

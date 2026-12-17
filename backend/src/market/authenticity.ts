@@ -9,6 +9,7 @@ import { Bottle } from '../shared/types';
 import { regionCountry, regionLabel, type Region } from '../shared/regions';
 import { APPELLATIONS, KNOWN_DOMAINS, WEAK_VINTAGES } from '../shared/wine-database';
 import { normalizeWineName } from './wine-name';
+import { lang, say } from '../common/lang';
 
 export type AuthenticitySeverity = 'critique' | 'avertissement';
 export type AuthenticityVerdict = 'ok' | 'a-verifier' | 'suspect';
@@ -303,6 +304,7 @@ export function checkAuthenticity(
   options: AuthenticityOptions = {},
 ): AuthenticityResult {
   const flags: AuthenticityFlag[] = [];
+  const region = (value: string) => regionLabel(value, lang());
   const now = options.now ?? new Date();
   const currentYear = now.getUTCFullYear();
   const wine = matchReferentielWine(bottle.nom);
@@ -315,7 +317,7 @@ export function checkAuthenticity(
       flags.push({
         code: 'millesime-illisible',
         severity: 'critique',
-        message: `Millésime "${bottle.millesime}" invalide`,
+        message: say(`Millésime "${bottle.millesime}" invalide`, `Añada "${bottle.millesime}" no válida`),
         source: CALENDAR_SOURCE,
       });
     } else {
@@ -323,7 +325,7 @@ export function checkAuthenticity(
         flags.push({
           code: 'millesime-futur',
           severity: 'critique',
-          message: `Millésime ${vintage} postérieur à l'année en cours (${currentYear})`,
+          message: say(`Millésime ${vintage} postérieur à l'année en cours (${currentYear})`, `Añada ${vintage} posterior al año en curso (${currentYear})`),
           source: CALENDAR_SOURCE,
         });
       }
@@ -331,7 +333,7 @@ export function checkAuthenticity(
         flags.push({
           code: 'millesime-improbable',
           severity: 'avertissement',
-          message: `Millésime ${vintage} extrêmement rare : à authentifier par un expert`,
+          message: say(`Millésime ${vintage} extrêmement rare : à authentifier par un expert`, `Añada ${vintage} extremadamente rara: debe autenticarla un experto`),
           source: PRE_1900_SOURCE,
         });
       }
@@ -339,7 +341,7 @@ export function checkAuthenticity(
         flags.push({
           code: 'millesime-impossible',
           severity: 'critique',
-          message: `Millésime ${vintage} impossible pour une bouteille commercialisable`,
+          message: say(`Millésime ${vintage} impossible pour une bouteille commercialisable`, `Añada ${vintage} imposible para una botella comercializable`),
           source: PIPELINE_1800_SOURCE,
         });
       }
@@ -348,7 +350,10 @@ export function checkAuthenticity(
     flags.push({
       code: 'nv-avec-mention',
       severity: 'avertissement',
-      message: `Mention « ${MENTION_LABEL[mention]} » sans millésime : l'année de récolte est obligatoire avec cette mention`,
+      message: say(
+        `Mention « ${MENTION_LABEL[mention]} » sans millésime : l'année de récolte est obligatoire avec cette mention`,
+        `Mención «${MENTION_LABEL[mention]}» sin añada: el año de cosecha es obligatorio con esta mención`,
+      ),
       source: RD_1363_ART_23,
     });
   } else if (!isSparkling(wine, bottle.region) && !wine?.nvAllowed) {
@@ -356,8 +361,8 @@ export function checkAuthenticity(
       code: 'nv-non-reference',
       severity: 'avertissement',
       message: wine
-        ? `${wine.name} n'est pas une cuvée sans millésime d'après le référentiel : NV à vérifier`
-        : 'Absence de millésime (NV) non attestée par le référentiel pour ce vin tranquille : à vérifier',
+        ? say(`${wine.name} n'est pas une cuvée sans millésime d'après le référentiel : NV à vérifier`, `${wine.name} no es una cuvée sin añada según el catálogo de referencias: NV por verificar`)
+        : say('Absence de millésime (NV) non attestée par le référentiel pour ce vin tranquille : à vérifier', 'Ausencia de añada (NV) no atestiguada por el catálogo de referencias para este vino tranquilo: por verificar'),
       source: REFERENTIEL_SOURCE,
     });
   }
@@ -375,7 +380,10 @@ export function checkAuthenticity(
         flags.push({
           code: 'millesime-trop-recent-pour-mention',
           severity: 'critique',
-          message: `${MENTION_LABEL[mention]} ${rule.appellation} ${vintage} : ${months} mois de vieillissement minimum, pas avant le ${earliest.toISOString().slice(0, 10)}`,
+          message: say(
+            `${MENTION_LABEL[mention]} ${rule.appellation} ${vintage} : ${months} mois de vieillissement minimum, pas avant le ${earliest.toISOString().slice(0, 10)}`,
+            `${MENTION_LABEL[mention]} ${rule.appellation} ${vintage}: ${months} meses de envejecimiento mínimo, no antes del ${earliest.toISOString().slice(0, 10)}`,
+          ),
           source: rule.source,
         });
       }
@@ -389,7 +397,10 @@ export function checkAuthenticity(
       flags.push({
         code: 'region-incoherente',
         severity: 'critique',
-        message: `${wine.name} est un vin de ${wine.region === 'Autre' ? wine.country : regionLabel(wine.region)}, pas de ${regionLabel(bottle.region)}`,
+        message: say(
+          `${wine.name} est un vin de ${wine.region === 'Autre' ? wine.country : region(wine.region)}, pas de ${region(bottle.region)}`,
+          `${wine.name} es un vino de ${wine.region === 'Autre' ? wine.country : region(wine.region)}, no de ${region(bottle.region)}`,
+        ),
         source: REFERENTIEL_SOURCE,
       });
     }
@@ -399,7 +410,7 @@ export function checkAuthenticity(
       flags.push({
         code: 'appellation-incoherente',
         severity: 'critique',
-        message: `Appellation ${bottle.appellation} incompatible avec ${wine.name} (${expected.name})`,
+        message: say(`Appellation ${bottle.appellation} incompatible avec ${wine.name} (${expected.name})`, `Denominación ${bottle.appellation} incompatible con ${wine.name} (${expected.name})`),
         source: REFERENTIEL_SOURCE,
       });
     }
@@ -415,7 +426,10 @@ export function checkAuthenticity(
         flags.push({
           code: 'region-incoherente',
           severity: 'critique',
-          message: `${domainName} est un domaine de ${regionLabel(data.region)}, pas de ${regionLabel(bottle.region)}`,
+          message: say(
+            `${domainName} est un domaine de ${region(data.region)}, pas de ${region(bottle.region)}`,
+            `${domainName} es una bodega de ${region(data.region)}, no de ${region(bottle.region)}`,
+          ),
           source: KNOWN_DOMAINS_SOURCE,
         });
       }
@@ -424,7 +438,10 @@ export function checkAuthenticity(
         flags.push({
           code: 'appellation-incoherente',
           severity: 'critique',
-          message: `Appellation ${bottle.appellation} (${regionLabel(appellationData.region)}) incompatible avec ${domainName} (${regionLabel(data.region)})`,
+          message: say(
+            `Appellation ${bottle.appellation} (${region(appellationData.region)}) incompatible avec ${domainName} (${region(data.region)})`,
+            `Denominación ${bottle.appellation} (${region(appellationData.region)}) incompatible con ${domainName} (${region(data.region)})`,
+          ),
           source: KNOWN_DOMAINS_SOURCE,
         });
       }
@@ -443,7 +460,10 @@ export function checkAuthenticity(
     flags.push({
       code: 'millesime-faible-surcote',
       severity: 'avertissement',
-      message: `${vintage} est un millésime réputé faible : une valeur déclarée 1,5× au-dessus du marché est à vérifier`,
+      message: say(
+        `${vintage} est un millésime réputé faible : une valeur déclarée 1,5× au-dessus du marché est à vérifier`,
+        `${vintage} es una añada considerada débil: un valor declarado 1,5× por encima del mercado debe verificarse`,
+      ),
       source: WEAK_VINTAGES_SOURCE,
     });
   }
@@ -455,14 +475,20 @@ export function checkAuthenticity(
       flags.push({
         code: 'prix-aberrant-haut',
         severity: 'avertissement',
-        message: `Valeur déclarée ${bottle.valeurUnitaire} € ≈ ${ratio.toFixed(1)}× le marché (${Math.round(marketMidEur)} €)`,
+        message: say(
+          `Valeur déclarée ${bottle.valeurUnitaire} € ≈ ${ratio.toFixed(1)}× le marché (${Math.round(marketMidEur)} €)`,
+          `Valor declarado ${bottle.valeurUnitaire} € ≈ ${ratio.toFixed(1)}× el mercado (${Math.round(marketMidEur)} €)`,
+        ),
         source: PRICE_SOURCE,
       });
     } else if (ratio <= 0.25) {
       flags.push({
         code: 'prix-aberrant-bas',
         severity: 'avertissement',
-        message: `Valeur déclarée ${bottle.valeurUnitaire} € très inférieure au marché (${Math.round(marketMidEur)} €) : provenance à vérifier`,
+        message: say(
+          `Valeur déclarée ${bottle.valeurUnitaire} € très inférieure au marché (${Math.round(marketMidEur)} €) : provenance à vérifier`,
+          `Valor declarado ${bottle.valeurUnitaire} € muy inferior al mercado (${Math.round(marketMidEur)} €): procedencia por verificar`,
+        ),
         source: PRICE_SOURCE,
       });
     }

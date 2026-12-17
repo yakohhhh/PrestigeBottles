@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { DataNotice } from "@/components/dashboard/template-state";
 import type { BottleMarketMatch } from "@/lib/api";
@@ -30,10 +31,6 @@ export function marketMatchView(match: BottleMarketMatch | null | undefined): Ma
   return { wineVintageId: null, pending: true };
 }
 
-function label(match: BottleMarketMatch): string {
-  return `« ${match.wineName} ${match.vintage} »`;
-}
-
 export function MarketMatchNotice({
   match,
   bottleName,
@@ -50,23 +47,19 @@ export function MarketMatchNotice({
   deciding?: boolean;
   className?: string;
 }) {
+  const t = useTranslations("shared.match");
   if (!match) return null;
+  const reference = t("reference", { wine: match.wineName, vintage: match.vintage });
 
   if (match.status === "a-confirmer") {
     return (
       <DataNotice
         kind="insufficient"
         className={className}
-        title="Rapprochement à confirmer"
-        description={
-          <>
-            Cette bouteille ressemble à {label(match)} (similarité {Math.round(match.confidence * 100)} %), sans
-            certitude qu&apos;il s&apos;agisse du même vin. Sa cote et son marché ne sont affichés, et comptés dans la
-            valeur de votre cave, qu&apos;après votre confirmation.
-          </>
-        }
-        action={{ label: "C'est bien ce vin", onClick: () => onDecide("confirmer"), disabled: deciding }}
-        secondaryAction={{ label: "Ce n'est pas ce vin", onClick: () => onDecide("infirmer"), disabled: deciding }}
+        title={t("pendingTitle")}
+        description={t("pendingDescription", { reference, similarity: Math.round(match.confidence * 100) })}
+        action={{ label: t("confirm"), onClick: () => onDecide("confirmer"), disabled: deciding }}
+        secondaryAction={{ label: t("reject"), onClick: () => onDecide("infirmer"), disabled: deciding }}
       />
     );
   }
@@ -76,13 +69,9 @@ export function MarketMatchNotice({
       <DataNotice
         kind="insufficient"
         className={className}
-        title="Rapprochement écarté"
-        description={
-          <>
-            Vous avez indiqué que cette bouteille n&apos;est pas {label(match)} : aucune cote ne lui est attribuée.
-          </>
-        }
-        action={{ label: "C'est finalement ce vin", onClick: () => onDecide("confirmer"), disabled: deciding }}
+        title={t("rejectedTitle")}
+        description={t("rejectedDescription", { reference })}
+        action={{ label: t("confirmAfterAll"), onClick: () => onDecide("confirmer"), disabled: deciding }}
       />
     );
   }
@@ -90,18 +79,18 @@ export function MarketMatchNotice({
   const sameName = bottleName !== undefined && bottleName.trim().toLowerCase() === match.wineName.trim().toLowerCase();
   if (match.status === "certain" && sameName) return null;
   if (match.status === "certain") {
-    return <p className={cn("text-xs leading-relaxed text-slate", className)}>{`Cote et marché de la référence ${label(match)}.`}</p>;
+    return <p className={cn("text-xs leading-relaxed text-slate", className)}>{t("certain", { reference })}</p>;
   }
   return (
     <p className={cn("text-xs leading-relaxed text-slate", className)}>
-      {`Rapprochement confirmé par vous : cote et marché de ${label(match)}. `}
+      {t("confirmed", { reference })}{" "}
       <button
         type="button"
         onClick={() => onDecide("infirmer")}
         disabled={deciding}
         className="font-medium text-wine underline-offset-2 hover:underline disabled:opacity-60"
       >
-        Ce n&apos;est pas ce vin
+        {t("reject")}
       </button>
     </p>
   );

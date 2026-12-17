@@ -18,13 +18,14 @@ export const SHARED_LIMITS = {
 } as const;
 export type SharedScope = keyof typeof SHARED_LIMITS;
 
-const WINDOW_SECONDS = 60;
+/** Durée d'une fenêtre de comptage, en mémoire comme en base (s). */
+export const WINDOW_SECONDS = 60;
 
 type Buckets = Map<string, { count: number; expires: number }>;
 const holder = globalThis as typeof globalThis & { __pbRateLimits?: Buckets };
 const buckets = holder.__pbRateLimits ??= new Map();
 /** Au-delà, les fenêtres les plus anciennes sont oubliées plutôt que de refuser tout le monde. */
-const MAX_BUCKETS = 10000;
+export const MAX_BUCKETS = 10000;
 
 /** Compteur en mémoire, propre au processus : limiteur embarqué et repli sans base. */
 export function countInMemory(key: string, now = Date.now()): { hits: number; retryAfter: number } {

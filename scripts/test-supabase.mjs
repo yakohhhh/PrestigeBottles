@@ -75,18 +75,32 @@ function browser() {
   return { request, jar, session };
 }
 
-async function confirmationLink(email) {
+/** HTML of the newest email to `email`, once at least `count` have arrived (Mailpit lists newest first). */
+async function latestMail(email, count = 1) {
   for (let i = 0; i < 30; i++) {
     const listing = await (await fetch(`${mailUrl}/api/v1/messages`)).json();
-    const message = listing.messages?.find(m => m.To?.some(recipient => recipient.Address === email));
-    if (message) {
-      const content = await (await fetch(`${mailUrl}/api/v1/message/${message.ID}`)).json();
-      const match = content.HTML?.match(/href="([^"]*\/auth\/v1\/verify[^\"]*)"/);
-      if (match) return match[1].replaceAll('&amp;', '&');
-    }
+    const messages = listing.messages?.filter(m => m.To?.some(recipient => recipient.Address === email)) ?? [];
+    if (messages.length >= count) return (await (await fetch(`${mailUrl}/api/v1/message/${messages[0].ID}`)).json()).HTML ?? '';
     await delay(300);
   }
-  throw new Error('Local confirmation email was not captured');
+  throw new Error('Local email was not captured');
+}
+
+async function confirmationLink(email) {
+  const match = (await latestMail(email)).match(/href="([^"]*\/auth\/v1\/verify[^\"]*)"/);
+  assert.ok(match, 'The confirmation email must contain the verification link');
+  return match[1].replaceAll('&amp;', '&');
+}
+
+// Emails follow user_metadata.locale (#203): one witness phrase per language and template.
+const MAIL_TEXT = {
+  es: { confirmation: 'Confirma tu cuenta', recovery: 'Restablece tu contraseña' },
+  fr: { confirmation: 'Confirmez votre compte', recovery: 'Réinitialisez votre mot de passe' },
+};
+function assertMailLanguage(html, locale, template) {
+  const other = locale === 'es' ? 'fr' : 'es';
+  assert.ok(html.includes(MAIL_TEXT[locale][template]), `The ${template} email must be in ${locale}`);
+  assert.ok(!html.includes(MAIL_TEXT[other][template]), `The ${template} email must not be in ${other}`);
 }
 
 /** Valuation history (#225 review): comparables copy sale facts; only the server (secret key) may read them. */
@@ -106,6 +120,9 @@ try {
     const page = browser();
     const email = `auth-${randomUUID()}@example.test`;
     const password = randomBytes(24).toString('base64url');
+    // One run per language: the interface language at sign-up is saved in user_metadata.locale.
+    const locale = mode === 'embedded' ? 'es' : 'fr';
+    page.jar.set('pb_locale', locale);
     accounts.push(email);
     let response = await page.request('/dashboard/cave');
     assert.equal(response.status, 307, 'Anonymous dashboard access must redirect');
@@ -114,6 +131,7 @@ try {
     assert.equal(response.status, 201, 'Registration must succeed');
     assert.equal((await response.json()).requiresEmailConfirmation, true);
     assert.equal((await page.request('/api/auth/login', 'POST', { email, password })).status, 403, 'Unconfirmed email must not log in');
+    assertMailLanguage(await latestMail(email), locale, 'confirmation');
     const verification = await fetch(await confirmationLink(email), { redirect: 'manual' });
     assert.equal(verification.status, 303, 'Supabase must confirm the email');
     const callback = verification.headers.get('location');
@@ -160,6 +178,8 @@ try {
     });
     assert.ok(!revoked.ok, 'Logged-out refresh token must be revoked');
     assert.equal((await page.request('/api/auth/login', 'POST', { email, password: password + '-new' })).status, 200);
+    assert.equal((await page.request('/api/auth/forgot-password', 'POST', { email })).status, 202, 'Recovery request must be accepted');
+    assertMailLanguage(await latestMail(email, 2), locale, 'recovery');
 
     // Export, then erasure: real cascade, audit entry without personal data, closed session (#262).
     response = await page.request('/backend-api/account/export');
@@ -189,7 +209,7 @@ try {
     const staleToken = await fetch(`${origin}/backend-api/bottles`, { headers: { Authorization: `Bearer ${beforeDeletion.access_token}` } });
     assert.equal(staleToken.status, 401, 'A deleted account token must be rejected');
     assert.equal((await page.request('/api/auth/login', 'POST', { email, password: password + '-new' })).status, 401);
-    console.log(`Supabase ${mode}: confirmation, PKCE, persistence, API guards, role isolation, refresh, profile, password, logout, export and account deletion passed`);
+    console.log(`Supabase ${mode} (${locale}): confirmation and recovery emails, PKCE, persistence, API guards, role isolation, refresh, profile, password, logout, export and account deletion passed`);
     await stop();
   }
 } finally {

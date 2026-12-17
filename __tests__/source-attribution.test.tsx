@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LWIN_ATTRIBUTION } from "@/lib/api";
 import { SourceAttribution } from "@/components/source-attribution";
-import MentionsLegalesPage from "@/app/(marketing)/mentions-legales/page";
+import { AvisoLegal } from "@/components/legal/aviso-legal";
 import { mapSourceRow } from "@/backend/src/market-data/market-query.service";
 import { SOURCE_REGISTRY, sourceAttributions, staticSourceStatus } from "@/backend/src/market-data/registry";
 
@@ -47,9 +47,20 @@ describe("attribution LWIN (CC BY 4.0, #274)", () => {
     );
   });
 
-  it("figure dans les mentions légales", () => {
-    render(<MentionsLegalesPage />);
+  it("s'affiche en espagnol dans le parcours pilote (#203), avec les mêmes liens", () => {
+    render(<SourceAttribution attribution={LWIN_ATTRIBUTION} lang="es" />);
+    expect(screen.getByText(/licencia CC BY 4\.0; datos adaptados por Prestige Bottles/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Fuente/ })).toHaveAttribute("href", "https://www.liv-ex.com/lwin/");
+    expect(screen.getByRole("link", { name: /Licencia/ })).toHaveAttribute("href", "https://creativecommons.org/licenses/by/4.0/");
+  });
+
+  it("figure dans l'aviso legal, dans les deux langues (#37)", () => {
+    const { unmount } = render(<AvisoLegal locale="fr" />);
     expect(screen.getByRole("heading", { name: "Sources de données" })).toBeInTheDocument();
     expect(screen.getByText(LWIN_TEXT, { exact: false })).toBeInTheDocument();
+    unmount();
+    render(<AvisoLegal locale="es" />);
+    expect(screen.getByRole("heading", { name: "Fuentes de datos" })).toBeInTheDocument();
+    expect(screen.getByText(/licencia CC BY 4\.0/)).toBeInTheDocument();
   });
 });

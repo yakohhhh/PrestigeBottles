@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type BrowserContext, type Locator, type Page } from "@playwright/test";
-import { seedCatalog } from "./fixtures";
+import { register, seedCatalog } from "./fixtures";
 
 // Parcours boutique dans un vrai navigateur, sous la CSP appliquée : landing
 // (#36), catalogue (#27), fiche produit (#28) et panier (#29), y compris son
@@ -93,22 +93,6 @@ async function serverCartSlugs(request: APIRequestContext): Promise<string[]> {
   if (!response.ok()) return [];
   const data = (await response.json()) as { items?: { slug: string }[] };
   return (data.items ?? []).map((item) => item.slug);
-}
-
-/** Inscription par l'API : le cookie de session est posé dans le contexte du navigateur. */
-async function register(request: APIRequestContext, credentials: { email: string; password: string }) {
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    const response = await request.post("/api/auth/register", { data: { ...credentials, name: "Cart test", adultDeclaration: true } });
-    if (response.status() !== 429) {
-      expect(response.status()).toBe(201);
-      return;
-    }
-    // Les autres fichiers ont pu épuiser la limite (3 inscriptions par minute et par client).
-    const body = (await response.json().catch(() => ({}))) as { retryAfter?: number };
-    const seconds = Number(response.headers()["retry-after"] ?? body.retryAfter ?? 60);
-    await new Promise((resolve) => setTimeout(resolve, (Math.min(seconds, 65) + 1) * 1_000));
-  }
-  throw new Error("Inscription refusée : limite de débit toujours atteinte");
 }
 
 test("storefront pages render under the enforced CSP without client errors", async ({ page }) => {
