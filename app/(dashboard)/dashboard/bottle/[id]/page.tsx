@@ -55,8 +55,10 @@ import {
   type BottleMarketLookup,
   type BottleInsight,
   type ExplainableEstimate,
+  type MarketLiquidity,
   type MarketObservation,
 } from "@/lib/api";
+import { liquidityLevel, type LiquidityLevel } from "@/backend/src/shared/liquidity-levels";
 
 // ─── Utilitaires ─────────────────────────────────────────────────────────────
 
@@ -64,12 +66,28 @@ function isNotFound(error: Error | null): boolean {
   return error instanceof ApiError && error.status === 404;
 }
 
-/** Niveau de liquidité : clé de l'espace `bottle.liquidity` (#203), `null` si inconnu. */
-function liquidityLevel(score: number | null | undefined): { key: "high" | "medium" | "low" | null; className: string } {
-  if (typeof score !== "number" || !Number.isFinite(score)) return { key: null, className: "text-slate" };
-  if (score >= 75) return { key: "high", className: "text-status-good" };
-  if (score >= 50) return { key: "medium", className: "text-gold-ink" };
-  return { key: "low", className: "text-status-sell" };
+/** Niveaux de liquidité partagés (#258) → clé de l'espace `bottle.liquidity` (#203). */
+const LIQUIDITY_VIEW: Record<LiquidityLevel, { key: "high" | "medium" | "low"; className: string }> = {
+  haute: { key: "high", className: "text-status-good" },
+  moyenne: { key: "medium", className: "text-gold-ink" },
+  basse: { key: "low", className: "text-status-sell" },
+};
+
+/**
+ * Liquidité calculée sur les ventes du vin (#258) : niveau et explication du
+ * serveur (dans la langue de la requête) ; `description` null si la cuvée
+ * n'est pas identifiée.
+ */
+function liquidityView(liquidity: MarketLiquidity | null): {
+  key: "high" | "medium" | "low" | null;
+  className: string;
+  description: string | null;
+} {
+  const level = liquidityLevel(liquidity?.score);
+  if (!liquidity || !level) {
+    return { key: null, className: "text-slate", description: liquidity?.explanation ?? null };
+  }
+  return { ...LIQUIDITY_VIEW[level], description: liquidity.explanation };
 }
 
 const CONFIDENCE_LEVELS: Record<BottleInsight["confidence"]["level"], { ring: string; bar: string }> = {
@@ -606,11 +624,12 @@ export default function BottleDetailPage() {
   const estimateMid = insufficient ? null : valuation?.estimatedMid ?? null;
   const estimateLow = insufficient ? null : valuation?.estimatedLow ?? null;
   const estimateHigh = insufficient ? null : valuation?.estimatedHigh ?? null;
-  // 0 en cave = tendance non renseignée : jamais affichée comme « 0 % ».
-  const trend = wine?.trend12mPct ?? (bottle && bottle.tendance12m !== 0 ? bottle.tendance12m : null);
+  // Tendance et liquidité des ventes du vin (#258), jamais une saisie : « — » si inconnues.
+  const trend = valuation?.trend12m.pct ?? null;
+  const trendExplanation = valuation?.trend12m.explanation ?? t("trendUnidentified");
   const comparablesCount = valuation?.comparablesUsed.length || wine?.comparablesCount || 0;
-  const liquidityScore = wine?.liquidityScore ?? (bottle && bottle.liquidite > 0 ? bottle.liquidite : null);
-  const liquidity = liquidityLevel(liquidityScore);
+  const liquidityScore = valuation?.liquidity.score ?? null;
+  const liquidity = liquidityView(valuation?.liquidity ?? null);
   const confidence = matchPending ? null : (insight?.confidence ?? null);
   const confidenceLevel = confidence ? CONFIDENCE_LEVELS[confidence.level] : null;
   const valuationSources = valuation?.sources ?? [];
@@ -746,7 +765,10 @@ export default function BottleDetailPage() {
                   ))}
                 {formatPct(trend)}
               </span>
-              <span className="label text-paper/50">{t("months12")}</span>
+              <span className="label text-paper/50" title={trendExplanation}>
+                {t("months12Sales")}
+              </span>
+              <span className="sr-only">{trendExplanation}</span>
               {valuation?.asOf && !insufficient && (
                 <span className="label text-paper/50">{t("asOf", { date: formatDate(valuation.asOf) })}</span>
               )}
@@ -807,14 +829,14 @@ export default function BottleDetailPage() {
             </p>
           </div>
           <div className="p-5 md:p-6">
-            <p className="label text-slate">{t("liquidityIndex")}</p>
+            <p className="label text-slate">{t("liquiditySales")}</p>
             <p className="mt-3 flex items-baseline gap-2.5">
               <span className={cn("text-[24px] font-semibold leading-none tracking-[-0.03em]", liquidity.className)}>{liquidity.key ? t(`liquidity.${liquidity.key}`) : PLACEHOLDER}</span>
               {liquidityScore !== null && (
                 <span className="font-mono text-xs tabular-nums text-slate">{formatScore(liquidityScore)}</span>
               )}
             </p>
-            <p className="mt-2.5 text-[13px] text-slate">{t(liquidity.key ? `liquidity.${liquidity.key}Description` : "liquidity.unavailable")}</p>
+            <p className="mt-2.5 text-[13px] text-slate">{liquidity.description ?? t("liquidity.unidentified")}</p>
           </div>
           <div className="p-5 md:p-6">
             <p className="label text-slate">{t("confidenceScore")}</p>

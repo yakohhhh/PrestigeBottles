@@ -2,13 +2,13 @@
   "methodVersion": "backtest-cotes-v1",
   "coteMethodVersion": "cote-v2",
   "dataset": {
-    "Jeu « faits publics »": "version 2026-11-23, 1190 lignes, 1190 observations écrites par le pipeline (aucun refus)",
-    "Change": "taux BCE du jour de chaque vente, instantané `docs/demo/donnees/taux-bce-backtest-2026-11-24.json` (capturé le 2026-11-24)"
+    "Jeu « faits publics »": "version 2026-12-12, 1208 lignes, 1208 observations écrites par le pipeline (aucun refus)",
+    "Change": "taux BCE du jour de chaque vente, instantané `docs/demo/donnees/taux-bce-backtest-2026-12-13.json` (capturé le 2026-12-13)"
   },
   "minMeasurable": 20,
-  "lots": 1144,
-  "vintages": 759,
-  "targets": 1010,
+  "lots": 1162,
+  "vintages": 775,
+  "targets": 1028,
   "variants": [
     {
       "id": "production",
@@ -17,12 +17,12 @@
         {
           "id": "tous",
           "label": "Tous les vins",
-          "targets": 1010,
-          "estimated": 24,
-          "abstentionRate": 0.9762,
+          "targets": 1028,
+          "estimated": 25,
+          "abstentionRate": 0.9757,
           "measurable": true,
-          "medianAbsPctError": 0.0772,
-          "p25p75Coverage": 0.25
+          "medianAbsPctError": 0.0773,
+          "p25p75Coverage": 0.24
         },
         {
           "id": "espagne",
@@ -37,9 +37,9 @@
         {
           "id": "france",
           "label": "Vins français",
-          "targets": 822,
-          "estimated": 14,
-          "abstentionRate": 0.983,
+          "targets": 840,
+          "estimated": 15,
+          "abstentionRate": 0.9821,
           "measurable": false,
           "medianAbsPctError": null,
           "p25p75Coverage": null
@@ -67,9 +67,9 @@
         {
           "id": "champagne",
           "label": "Champagnes",
-          "targets": 120,
-          "estimated": 1,
-          "abstentionRate": 0.9917,
+          "targets": 123,
+          "estimated": 2,
+          "abstentionRate": 0.9837,
           "measurable": false,
           "medianAbsPctError": null,
           "p25p75Coverage": null
@@ -77,23 +77,23 @@
         {
           "id": "encheres",
           "label": "Ventes aux enchères",
-          "targets": 1010,
-          "estimated": 24,
-          "abstentionRate": 0.9762,
+          "targets": 1028,
+          "estimated": 25,
+          "abstentionRate": 0.9757,
           "measurable": true,
-          "medianAbsPctError": 0.0772,
-          "p25p75Coverage": 0.25
+          "medianAbsPctError": 0.0773,
+          "p25p75Coverage": 0.24
         }
       ],
       "byConfidence": [
         {
           "level": "faible",
-          "targets": 19,
-          "estimated": 19,
+          "targets": 20,
+          "estimated": 20,
           "abstentionRate": 0,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
+          "measurable": true,
+          "medianAbsPctError": 0.0801,
+          "p25p75Coverage": 0.25
         },
         {
           "level": "moyen",
@@ -117,7 +117,7 @@
       "byDecision": [
         {
           "decision": "abstention",
-          "targets": 986,
+          "targets": 1003,
           "estimated": 0,
           "abstentionRate": 1,
           "measurable": false,
@@ -126,12 +126,12 @@
         },
         {
           "decision": "indicatif",
-          "targets": 24,
-          "estimated": 24,
+          "targets": 25,
+          "estimated": 25,
           "abstentionRate": 0,
           "measurable": true,
-          "medianAbsPctError": 0.0772,
-          "p25p75Coverage": 0.25
+          "medianAbsPctError": 0.0773,
+          "p25p75Coverage": 0.24
         },
         {
           "decision": "confirmee",
@@ -151,12 +151,12 @@
         {
           "id": "tous",
           "label": "Tous les vins",
-          "targets": 1010,
-          "estimated": 45,
-          "abstentionRate": 0.9554,
+          "targets": 1028,
+          "estimated": 46,
+          "abstentionRate": 0.9553,
           "measurable": true,
-          "medianAbsPctError": 0.0774,
-          "p25p75Coverage": 0.2889
+          "medianAbsPctError": 0.0793,
+          "p25p75Coverage": 0.2826
         },
         {
           "id": "espagne",
@@ -171,12 +171,12 @@
         {
           "id": "france",
           "label": "Vins français",
-          "targets": 822,
-          "estimated": 28,
-          "abstentionRate": 0.9659,
+          "targets": 840,
+          "estimated": 29,
+          "abstentionRate": 0.9655,
           "measurable": true,
-          "medianAbsPctError": 0.0729,
-          "p25p75Coverage": 0.2143
+          "medianAbsPctError": 0.0743,
+          "p25p75Coverage": 0.2069
         },
         {
           "id": "italie",
@@ -201,9 +201,9 @@
         {
           "id": "champagne",
           "label": "Champagnes",
-          "targets": 120,
-          "estimated": 10,
-          "abstentionRate": 0.9167,
+          "targets": 123,
+          "estimated": 11,
+          "abstentionRate": 0.9106,
           "measurable": false,
           "medianAbsPctError": null,
           "p25p75Coverage": null
@@ -211,23 +211,23 @@
         {
           "id": "encheres",
           "label": "Ventes aux enchères",
-          "targets": 1010,
-          "estimated": 45,
-          "abstentionRate": 0.9554,
+          "targets": 1028,
+          "estimated": 46,
+          "abstentionRate": 0.9553,
           "measurable": true,
-          "medianAbsPctError": 0.0774,
-          "p25p75Coverage": 0.2889
+          "medianAbsPctError": 0.0793,
+          "p25p75Coverage": 0.2826
         }
       ],
       "byConfidence": [
         {
           "level": "faible",
-          "targets": 39,
-          "estimated": 39,
+          "targets": 40,
+          "estimated": 40,
           "abstentionRate": 0,
           "measurable": true,
-          "medianAbsPctError": 0.0774,
-          "p25p75Coverage": 0.3077
+          "medianAbsPctError": 0.0793,
+          "p25p75Coverage": 0.3
         },
         {
           "level": "moyen",
@@ -251,7 +251,7 @@
       "byDecision": [
         {
           "decision": "abstention",
-          "targets": 965,
+          "targets": 982,
           "estimated": 0,
           "abstentionRate": 1,
           "measurable": false,
@@ -260,12 +260,12 @@
         },
         {
           "decision": "indicatif",
-          "targets": 45,
-          "estimated": 45,
+          "targets": 46,
+          "estimated": 46,
           "abstentionRate": 0,
           "measurable": true,
-          "medianAbsPctError": 0.0774,
-          "p25p75Coverage": 0.2889
+          "medianAbsPctError": 0.0793,
+          "p25p75Coverage": 0.2826
         },
         {
           "decision": "confirmee",
@@ -285,12 +285,12 @@
         {
           "id": "tous",
           "label": "Tous les vins",
-          "targets": 1010,
-          "estimated": 40,
-          "abstentionRate": 0.9604,
+          "targets": 1028,
+          "estimated": 41,
+          "abstentionRate": 0.9601,
           "measurable": true,
-          "medianAbsPctError": 0.0842,
-          "p25p75Coverage": 0.325
+          "medianAbsPctError": 0.0855,
+          "p25p75Coverage": 0.3171
         },
         {
           "id": "espagne",
@@ -305,12 +305,12 @@
         {
           "id": "france",
           "label": "Vins français",
-          "targets": 822,
-          "estimated": 25,
-          "abstentionRate": 0.9696,
+          "targets": 840,
+          "estimated": 26,
+          "abstentionRate": 0.969,
           "measurable": true,
-          "medianAbsPctError": 0.0771,
-          "p25p75Coverage": 0.28
+          "medianAbsPctError": 0.0799,
+          "p25p75Coverage": 0.2692
         },
         {
           "id": "italie",
@@ -335,9 +335,9 @@
         {
           "id": "champagne",
           "label": "Champagnes",
-          "targets": 120,
-          "estimated": 7,
-          "abstentionRate": 0.9417,
+          "targets": 123,
+          "estimated": 8,
+          "abstentionRate": 0.935,
           "measurable": false,
           "medianAbsPctError": null,
           "p25p75Coverage": null
@@ -345,23 +345,23 @@
         {
           "id": "encheres",
           "label": "Ventes aux enchères",
-          "targets": 1010,
-          "estimated": 40,
-          "abstentionRate": 0.9604,
+          "targets": 1028,
+          "estimated": 41,
+          "abstentionRate": 0.9601,
           "measurable": true,
-          "medianAbsPctError": 0.0842,
-          "p25p75Coverage": 0.325
+          "medianAbsPctError": 0.0855,
+          "p25p75Coverage": 0.3171
         }
       ],
       "byConfidence": [
         {
           "level": "faible",
-          "targets": 34,
-          "estimated": 34,
+          "targets": 35,
+          "estimated": 35,
           "abstentionRate": 0,
           "measurable": true,
-          "medianAbsPctError": 0.0842,
-          "p25p75Coverage": 0.3529
+          "medianAbsPctError": 0.0855,
+          "p25p75Coverage": 0.3429
         },
         {
           "level": "moyen",
@@ -385,7 +385,7 @@
       "byDecision": [
         {
           "decision": "abstention",
-          "targets": 970,
+          "targets": 987,
           "estimated": 0,
           "abstentionRate": 1,
           "measurable": false,
@@ -394,12 +394,12 @@
         },
         {
           "decision": "indicatif",
-          "targets": 40,
-          "estimated": 40,
+          "targets": 41,
+          "estimated": 41,
           "abstentionRate": 0,
           "measurable": true,
-          "medianAbsPctError": 0.0842,
-          "p25p75Coverage": 0.325
+          "medianAbsPctError": 0.0855,
+          "p25p75Coverage": 0.3171
         },
         {
           "decision": "confirmee",
@@ -419,12 +419,12 @@
         {
           "id": "tous",
           "label": "Tous les vins",
-          "targets": 1010,
-          "estimated": 24,
-          "abstentionRate": 0.9762,
+          "targets": 1028,
+          "estimated": 25,
+          "abstentionRate": 0.9757,
           "measurable": true,
-          "medianAbsPctError": 0.0772,
-          "p25p75Coverage": 0.25
+          "medianAbsPctError": 0.0773,
+          "p25p75Coverage": 0.24
         },
         {
           "id": "espagne",
@@ -439,9 +439,9 @@
         {
           "id": "france",
           "label": "Vins français",
-          "targets": 822,
-          "estimated": 14,
-          "abstentionRate": 0.983,
+          "targets": 840,
+          "estimated": 15,
+          "abstentionRate": 0.9821,
           "measurable": false,
           "medianAbsPctError": null,
           "p25p75Coverage": null
@@ -469,9 +469,9 @@
         {
           "id": "champagne",
           "label": "Champagnes",
-          "targets": 120,
-          "estimated": 1,
-          "abstentionRate": 0.9917,
+          "targets": 123,
+          "estimated": 2,
+          "abstentionRate": 0.9837,
           "measurable": false,
           "medianAbsPctError": null,
           "p25p75Coverage": null
@@ -479,23 +479,23 @@
         {
           "id": "encheres",
           "label": "Ventes aux enchères",
-          "targets": 1010,
-          "estimated": 24,
-          "abstentionRate": 0.9762,
+          "targets": 1028,
+          "estimated": 25,
+          "abstentionRate": 0.9757,
           "measurable": true,
-          "medianAbsPctError": 0.0772,
-          "p25p75Coverage": 0.25
+          "medianAbsPctError": 0.0773,
+          "p25p75Coverage": 0.24
         }
       ],
       "byConfidence": [
         {
           "level": "faible",
-          "targets": 19,
-          "estimated": 19,
+          "targets": 20,
+          "estimated": 20,
           "abstentionRate": 0,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
+          "measurable": true,
+          "medianAbsPctError": 0.0801,
+          "p25p75Coverage": 0.25
         },
         {
           "level": "moyen",
@@ -519,7 +519,7 @@
       "byDecision": [
         {
           "decision": "abstention",
-          "targets": 986,
+          "targets": 1003,
           "estimated": 0,
           "abstentionRate": 1,
           "measurable": false,
@@ -528,12 +528,12 @@
         },
         {
           "decision": "indicatif",
-          "targets": 24,
-          "estimated": 24,
+          "targets": 25,
+          "estimated": 25,
           "abstentionRate": 0,
           "measurable": true,
-          "medianAbsPctError": 0.0772,
-          "p25p75Coverage": 0.25
+          "medianAbsPctError": 0.0773,
+          "p25p75Coverage": 0.24
         },
         {
           "decision": "confirmee",
@@ -553,12 +553,12 @@
         {
           "id": "tous",
           "label": "Tous les vins",
-          "targets": 1010,
-          "estimated": 24,
-          "abstentionRate": 0.9762,
+          "targets": 1028,
+          "estimated": 25,
+          "abstentionRate": 0.9757,
           "measurable": true,
-          "medianAbsPctError": 0.0842,
-          "p25p75Coverage": 0.25
+          "medianAbsPctError": 0.0855,
+          "p25p75Coverage": 0.24
         },
         {
           "id": "espagne",
@@ -573,9 +573,9 @@
         {
           "id": "france",
           "label": "Vins français",
-          "targets": 822,
-          "estimated": 14,
-          "abstentionRate": 0.983,
+          "targets": 840,
+          "estimated": 15,
+          "abstentionRate": 0.9821,
           "measurable": false,
           "medianAbsPctError": null,
           "p25p75Coverage": null
@@ -603,9 +603,9 @@
         {
           "id": "champagne",
           "label": "Champagnes",
-          "targets": 120,
-          "estimated": 1,
-          "abstentionRate": 0.9917,
+          "targets": 123,
+          "estimated": 2,
+          "abstentionRate": 0.9837,
           "measurable": false,
           "medianAbsPctError": null,
           "p25p75Coverage": null
@@ -613,23 +613,23 @@
         {
           "id": "encheres",
           "label": "Ventes aux enchères",
-          "targets": 1010,
-          "estimated": 24,
-          "abstentionRate": 0.9762,
+          "targets": 1028,
+          "estimated": 25,
+          "abstentionRate": 0.9757,
           "measurable": true,
-          "medianAbsPctError": 0.0842,
-          "p25p75Coverage": 0.25
+          "medianAbsPctError": 0.0855,
+          "p25p75Coverage": 0.24
         }
       ],
       "byConfidence": [
         {
           "level": "faible",
-          "targets": 19,
-          "estimated": 19,
+          "targets": 20,
+          "estimated": 20,
           "abstentionRate": 0,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
+          "measurable": true,
+          "medianAbsPctError": 0.0857,
+          "p25p75Coverage": 0.3
         },
         {
           "level": "moyen",
@@ -653,7 +653,7 @@
       "byDecision": [
         {
           "decision": "abstention",
-          "targets": 986,
+          "targets": 1003,
           "estimated": 0,
           "abstentionRate": 1,
           "measurable": false,
@@ -662,12 +662,12 @@
         },
         {
           "decision": "indicatif",
-          "targets": 24,
-          "estimated": 24,
+          "targets": 25,
+          "estimated": 25,
           "abstentionRate": 0,
           "measurable": true,
-          "medianAbsPctError": 0.0842,
-          "p25p75Coverage": 0.25
+          "medianAbsPctError": 0.0855,
+          "p25p75Coverage": 0.24
         },
         {
           "decision": "confirmee",
@@ -687,12 +687,12 @@
         {
           "id": "tous",
           "label": "Tous les vins",
-          "targets": 1010,
-          "estimated": 24,
-          "abstentionRate": 0.9762,
+          "targets": 1028,
+          "estimated": 25,
+          "abstentionRate": 0.9757,
           "measurable": true,
-          "medianAbsPctError": 0.0801,
-          "p25p75Coverage": 0.375
+          "medianAbsPctError": 0.0828,
+          "p25p75Coverage": 0.36
         },
         {
           "id": "espagne",
@@ -707,9 +707,9 @@
         {
           "id": "france",
           "label": "Vins français",
-          "targets": 822,
-          "estimated": 14,
-          "abstentionRate": 0.983,
+          "targets": 840,
+          "estimated": 15,
+          "abstentionRate": 0.9821,
           "measurable": false,
           "medianAbsPctError": null,
           "p25p75Coverage": null
@@ -737,9 +737,9 @@
         {
           "id": "champagne",
           "label": "Champagnes",
-          "targets": 120,
-          "estimated": 1,
-          "abstentionRate": 0.9917,
+          "targets": 123,
+          "estimated": 2,
+          "abstentionRate": 0.9837,
           "measurable": false,
           "medianAbsPctError": null,
           "p25p75Coverage": null
@@ -747,23 +747,23 @@
         {
           "id": "encheres",
           "label": "Ventes aux enchères",
-          "targets": 1010,
-          "estimated": 24,
-          "abstentionRate": 0.9762,
+          "targets": 1028,
+          "estimated": 25,
+          "abstentionRate": 0.9757,
           "measurable": true,
-          "medianAbsPctError": 0.0801,
-          "p25p75Coverage": 0.375
+          "medianAbsPctError": 0.0828,
+          "p25p75Coverage": 0.36
         }
       ],
       "byConfidence": [
         {
           "level": "faible",
-          "targets": 19,
-          "estimated": 19,
+          "targets": 20,
+          "estimated": 20,
           "abstentionRate": 0,
-          "measurable": false,
-          "medianAbsPctError": null,
-          "p25p75Coverage": null
+          "measurable": true,
+          "medianAbsPctError": 0.0842,
+          "p25p75Coverage": 0.35
         },
         {
           "level": "moyen",
@@ -787,7 +787,7 @@
       "byDecision": [
         {
           "decision": "abstention",
-          "targets": 986,
+          "targets": 1003,
           "estimated": 0,
           "abstentionRate": 1,
           "measurable": false,
@@ -796,12 +796,12 @@
         },
         {
           "decision": "indicatif",
-          "targets": 24,
-          "estimated": 24,
+          "targets": 25,
+          "estimated": 25,
           "abstentionRate": 0,
           "measurable": true,
-          "medianAbsPctError": 0.0801,
-          "p25p75Coverage": 0.375
+          "medianAbsPctError": 0.0828,
+          "p25p75Coverage": 0.36
         },
         {
           "decision": "confirmee",
@@ -1317,6 +1317,25 @@
       "day": "2025-07-15",
       "house": "Bonhams",
       "actual": 130.97,
+      "basis": "donnees-insuffisantes",
+      "low": null,
+      "mid": null,
+      "high": null,
+      "priorLots": 0,
+      "priorSales": 0,
+      "confidenceScore": 0,
+      "confidenceLevel": "faible",
+      "decision": "abstention",
+      "absPctError": null,
+      "covered": null
+    },
+    {
+      "saleKey": "enchere:hotel-des-ventes-de-lyon:2025-10-08:vente-arts-de-la-table",
+      "vintageKey": "Carruades de Lafite 1985",
+      "label": "Carruades de Lafite 1985",
+      "day": "2025-10-08",
+      "house": "Hôtel des Ventes de Lyon",
+      "actual": 114.3,
       "basis": "donnees-insuffisantes",
       "low": null,
       "mid": null,
@@ -2109,6 +2128,25 @@
       "covered": null
     },
     {
+      "saleKey": "enchere:hotel-des-ventes-de-lyon:2024-12-05:collections-asie-militaria-jouets-vins",
+      "vintageKey": "Château d'Yquem 1986",
+      "label": "Château d'Yquem 1986",
+      "day": "2024-12-05",
+      "house": "Hôtel des Ventes de Lyon",
+      "actual": 237.88,
+      "basis": "donnees-insuffisantes",
+      "low": null,
+      "mid": null,
+      "high": null,
+      "priorLots": 0,
+      "priorSales": 0,
+      "confidenceScore": 0,
+      "confidenceLevel": "faible",
+      "decision": "abstention",
+      "absPctError": null,
+      "covered": null
+    },
+    {
       "saleKey": "enchere:hotel-des-ventes-de-lyon:2025-06-18:arts-de-la-table-vins",
       "vintageKey": "Château d'Yquem 1988",
       "label": "Château d'Yquem 1988",
@@ -2191,6 +2229,25 @@
       "day": "2025-02-17",
       "house": "Bonhams",
       "actual": 136.73,
+      "basis": "donnees-insuffisantes",
+      "low": null,
+      "mid": null,
+      "high": null,
+      "priorLots": 0,
+      "priorSales": 0,
+      "confidenceScore": 0,
+      "confidenceLevel": "faible",
+      "decision": "abstention",
+      "absPctError": null,
+      "covered": null
+    },
+    {
+      "saleKey": "enchere:hotel-des-ventes-de-lyon:2025-10-08:vente-arts-de-la-table",
+      "vintageKey": "Château Ducru-Beaucaillou 1968",
+      "label": "Château Ducru-Beaucaillou 1968",
+      "day": "2025-10-08",
+      "house": "Hôtel des Ventes de Lyon",
+      "actual": 63.5,
       "basis": "donnees-insuffisantes",
       "low": null,
       "mid": null,
@@ -2318,6 +2375,25 @@
       "covered": null
     },
     {
+      "saleKey": "enchere:hotel-des-ventes-de-lyon:2025-06-18:arts-de-la-table-vins",
+      "vintageKey": "Château Haut-Brion 1955",
+      "label": "Château Haut-Brion 1955",
+      "day": "2025-06-18",
+      "house": "Hôtel des Ventes de Lyon",
+      "actual": 626,
+      "basis": "donnees-insuffisantes",
+      "low": null,
+      "mid": null,
+      "high": null,
+      "priorLots": 0,
+      "priorSales": 0,
+      "confidenceScore": 0,
+      "confidenceLevel": "faible",
+      "decision": "abstention",
+      "absPctError": null,
+      "covered": null
+    },
+    {
       "saleKey": "enchere:hotel-des-ventes-d-avignon:2024-05-24:vins-et-spiritueux",
       "vintageKey": "Château Haut-Brion 1967",
       "label": "Château Haut-Brion 1967",
@@ -2419,6 +2495,25 @@
       "day": "2026-09-28",
       "house": "Bonhams",
       "actual": 1684.54,
+      "basis": "donnees-insuffisantes",
+      "low": null,
+      "mid": null,
+      "high": null,
+      "priorLots": 0,
+      "priorSales": 0,
+      "confidenceScore": 0,
+      "confidenceLevel": "faible",
+      "decision": "abstention",
+      "absPctError": null,
+      "covered": null
+    },
+    {
+      "saleKey": "enchere:hotel-des-ventes-de-lyon:2025-06-18:arts-de-la-table-vins",
+      "vintageKey": "Château Haut-Brion 1993",
+      "label": "Château Haut-Brion 1993",
+      "day": "2025-06-18",
+      "house": "Hôtel des Ventes de Lyon",
+      "actual": 262.92,
       "basis": "donnees-insuffisantes",
       "low": null,
       "mid": null,
@@ -6061,6 +6156,25 @@
       "covered": null
     },
     {
+      "saleKey": "enchere:hotel-des-ventes-de-lyon:2025-06-18:arts-de-la-table-vins",
+      "vintageKey": "Château Mouton Rothschild 1970",
+      "label": "Château Mouton Rothschild 1970",
+      "day": "2025-06-18",
+      "house": "Hôtel des Ventes de Lyon",
+      "actual": 250.4,
+      "basis": "donnees-insuffisantes",
+      "low": null,
+      "mid": null,
+      "high": null,
+      "priorLots": 1,
+      "priorSales": 1,
+      "confidenceScore": 18,
+      "confidenceLevel": "faible",
+      "decision": "abstention",
+      "absPctError": null,
+      "covered": null
+    },
+    {
       "saleKey": "enchere:bonhams:2024-09-25:timeless-wine-treasures-multidimensional-journey",
       "vintageKey": "Château Mouton Rothschild 1971",
       "label": "Château Mouton Rothschild 1971",
@@ -6378,6 +6492,44 @@
       "priorLots": 1,
       "priorSales": 1,
       "confidenceScore": 8,
+      "confidenceLevel": "faible",
+      "decision": "abstention",
+      "absPctError": null,
+      "covered": null
+    },
+    {
+      "saleKey": "enchere:hotel-des-ventes-de-lyon:2025-06-18:arts-de-la-table-vins",
+      "vintageKey": "Château Mouton Rothschild 1991",
+      "label": "Château Mouton Rothschild 1991",
+      "day": "2025-06-18",
+      "house": "Hôtel des Ventes de Lyon",
+      "actual": 250.4,
+      "basis": "donnees-insuffisantes",
+      "low": null,
+      "mid": null,
+      "high": null,
+      "priorLots": 0,
+      "priorSales": 0,
+      "confidenceScore": 0,
+      "confidenceLevel": "faible",
+      "decision": "abstention",
+      "absPctError": null,
+      "covered": null
+    },
+    {
+      "saleKey": "enchere:hotel-des-ventes-de-lyon:2025-06-18:arts-de-la-table-vins",
+      "vintageKey": "Château Mouton Rothschild 1992",
+      "label": "Château Mouton Rothschild 1992",
+      "day": "2025-06-18",
+      "house": "Hôtel des Ventes de Lyon",
+      "actual": 325.52,
+      "basis": "donnees-insuffisantes",
+      "low": null,
+      "mid": null,
+      "high": null,
+      "priorLots": 0,
+      "priorSales": 0,
+      "confidenceScore": 0,
       "confidenceLevel": "faible",
       "decision": "abstention",
       "absPctError": null,
@@ -6745,6 +6897,44 @@
       "covered": null
     },
     {
+      "saleKey": "enchere:hotel-des-ventes-de-lyon:2025-06-18:arts-de-la-table-vins",
+      "vintageKey": "Château Pavie 1967",
+      "label": "Château Pavie 1967",
+      "day": "2025-06-18",
+      "house": "Hôtel des Ventes de Lyon",
+      "actual": 187.8,
+      "basis": "donnees-insuffisantes",
+      "low": null,
+      "mid": null,
+      "high": null,
+      "priorLots": 0,
+      "priorSales": 0,
+      "confidenceScore": 0,
+      "confidenceLevel": "faible",
+      "decision": "abstention",
+      "absPctError": null,
+      "covered": null
+    },
+    {
+      "saleKey": "enchere:hotel-des-ventes-de-lyon:2025-10-08:vente-arts-de-la-table",
+      "vintageKey": "Château Pavie 1982",
+      "label": "Château Pavie 1982",
+      "day": "2025-10-08",
+      "house": "Hôtel des Ventes de Lyon",
+      "actual": 63.5,
+      "basis": "donnees-insuffisantes",
+      "low": null,
+      "mid": null,
+      "high": null,
+      "priorLots": 0,
+      "priorSales": 0,
+      "confidenceScore": 0,
+      "confidenceLevel": "faible",
+      "decision": "abstention",
+      "absPctError": null,
+      "covered": null
+    },
+    {
       "saleKey": "enchere:bonhams:2025-02-17:distinguished-vineyards-classic-wines-from-private-cellars",
       "vintageKey": "Château Pavie 1989",
       "label": "Château Pavie 1989",
@@ -7055,6 +7245,25 @@
       "day": "2024-05-24",
       "house": "Hôtel des ventes d'Avignon",
       "actual": 682,
+      "basis": "donnees-insuffisantes",
+      "low": null,
+      "mid": null,
+      "high": null,
+      "priorLots": 0,
+      "priorSales": 0,
+      "confidenceScore": 0,
+      "confidenceLevel": "faible",
+      "decision": "abstention",
+      "absPctError": null,
+      "covered": null
+    },
+    {
+      "saleKey": "enchere:hotel-des-ventes-de-lyon:2025-10-08:vente-arts-de-la-table",
+      "vintageKey": "Château Rayas Châteauneuf-du-Pape 2003",
+      "label": "Château Rayas Châteauneuf-du-Pape 2003",
+      "day": "2025-10-08",
+      "house": "Hôtel des Ventes de Lyon",
+      "actual": 635,
       "basis": "donnees-insuffisantes",
       "low": null,
       "mid": null,
@@ -8056,6 +8265,25 @@
       "covered": null
     },
     {
+      "saleKey": "enchere:hotel-des-ventes-de-lyon:2025-06-18:arts-de-la-table-vins",
+      "vintageKey": "Dom Pérignon 1969",
+      "label": "Dom Pérignon 1969",
+      "day": "2025-06-18",
+      "house": "Hôtel des Ventes de Lyon",
+      "actual": 200.32,
+      "basis": "donnees-insuffisantes",
+      "low": null,
+      "mid": null,
+      "high": null,
+      "priorLots": 0,
+      "priorSales": 0,
+      "confidenceScore": 0,
+      "confidenceLevel": "faible",
+      "decision": "abstention",
+      "absPctError": null,
+      "covered": null
+    },
+    {
       "saleKey": "enchere:bonhams:2023-12-12:christmas-online-unboxing-fine-and-rare-wines",
       "vintageKey": "Dom Pérignon 1971",
       "label": "Dom Pérignon 1971",
@@ -8453,6 +8681,25 @@
       "decision": "abstention",
       "absPctError": null,
       "covered": null
+    },
+    {
+      "saleKey": "enchere:hotel-des-ventes-de-lyon:2026-06-02:vente-arts-de-la-table-argenterie-vins-spiritueux",
+      "vintageKey": "Dom Pérignon 2000",
+      "label": "Dom Pérignon 2000",
+      "day": "2026-06-02",
+      "house": "Hôtel des Ventes de Lyon",
+      "actual": 152.4,
+      "basis": "ventes-conclues",
+      "low": 190.49,
+      "mid": 204.64,
+      "high": 204.64,
+      "priorLots": 4,
+      "priorSales": 3,
+      "confidenceScore": 35,
+      "confidenceLevel": "faible",
+      "decision": "indicatif",
+      "absPctError": 0.3428,
+      "covered": false
     },
     {
       "saleKey": "enchere:bonhams:2023-12-12:fine-wines-bonhams-skinner",
@@ -15466,6 +15713,44 @@
       "covered": null
     },
     {
+      "saleKey": "enchere:hotel-des-ventes-de-lyon:2025-10-08:vente-arts-de-la-table",
+      "vintageKey": "Guigal Côte-Rôtie La Mouline 1994",
+      "label": "Guigal Côte-Rôtie La Mouline 1994",
+      "day": "2025-10-08",
+      "house": "Hôtel des Ventes de Lyon",
+      "actual": 190.5,
+      "basis": "donnees-insuffisantes",
+      "low": null,
+      "mid": null,
+      "high": null,
+      "priorLots": 0,
+      "priorSales": 0,
+      "confidenceScore": 0,
+      "confidenceLevel": "faible",
+      "decision": "abstention",
+      "absPctError": null,
+      "covered": null
+    },
+    {
+      "saleKey": "enchere:hotel-des-ventes-de-lyon:2026-03-04:arts-de-la-table-corbas",
+      "vintageKey": "Guigal Côte-Rôtie La Mouline 1995",
+      "label": "Guigal Côte-Rôtie La Mouline 1995",
+      "day": "2026-03-04",
+      "house": "Hôtel des Ventes de Lyon",
+      "actual": 241.3,
+      "basis": "donnees-insuffisantes",
+      "low": null,
+      "mid": null,
+      "high": null,
+      "priorLots": 0,
+      "priorSales": 0,
+      "confidenceScore": 0,
+      "confidenceLevel": "faible",
+      "decision": "abstention",
+      "absPctError": null,
+      "covered": null
+    },
+    {
       "saleKey": "enchere:hotel-des-ventes-de-lyon:2023-12-05:vente-vins-classique",
       "vintageKey": "Guigal Côte-Rôtie La Mouline 1997",
       "label": "Guigal Côte-Rôtie La Mouline 1997",
@@ -15656,12 +15941,50 @@
       "covered": null
     },
     {
+      "saleKey": "enchere:hotel-des-ventes-de-lyon:2026-03-04:arts-de-la-table-corbas",
+      "vintageKey": "Guigal Côte-Rôtie La Turque 2007",
+      "label": "Guigal Côte-Rôtie La Turque 2007",
+      "day": "2026-03-04",
+      "house": "Hôtel des Ventes de Lyon",
+      "actual": 190.5,
+      "basis": "donnees-insuffisantes",
+      "low": null,
+      "mid": null,
+      "high": null,
+      "priorLots": 0,
+      "priorSales": 0,
+      "confidenceScore": 0,
+      "confidenceLevel": "faible",
+      "decision": "abstention",
+      "absPctError": null,
+      "covered": null
+    },
+    {
       "saleKey": "enchere:hotel-des-ventes-d-avignon:2025-05-17:grands-vins-alcools",
       "vintageKey": "Guigal Côte-Rôtie La Turque 2012",
       "label": "Guigal Côte-Rôtie La Turque 2012",
       "day": "2025-05-17",
       "house": "Hôtel des ventes d'Avignon",
       "actual": 208.34,
+      "basis": "donnees-insuffisantes",
+      "low": null,
+      "mid": null,
+      "high": null,
+      "priorLots": 0,
+      "priorSales": 0,
+      "confidenceScore": 0,
+      "confidenceLevel": "faible",
+      "decision": "abstention",
+      "absPctError": null,
+      "covered": null
+    },
+    {
+      "saleKey": "enchere:hotel-des-ventes-de-lyon:2026-03-04:arts-de-la-table-corbas",
+      "vintageKey": "Guigal Côte-Rôtie La Turque 2015",
+      "label": "Guigal Côte-Rôtie La Turque 2015",
+      "day": "2026-03-04",
+      "house": "Hôtel des Ventes de Lyon",
+      "actual": 207.43,
       "basis": "donnees-insuffisantes",
       "low": null,
       "mid": null,
@@ -18227,6 +18550,25 @@
       "day": "2023-12-12",
       "house": "Bonhams",
       "actual": 925.58,
+      "basis": "donnees-insuffisantes",
+      "low": null,
+      "mid": null,
+      "high": null,
+      "priorLots": 0,
+      "priorSales": 0,
+      "confidenceScore": 0,
+      "confidenceLevel": "faible",
+      "decision": "abstention",
+      "absPctError": null,
+      "covered": null
+    },
+    {
+      "saleKey": "enchere:hotel-des-ventes-de-lyon:2026-10-07:vente-arts-de-la-table-argenterie-vins-spiritueux",
+      "vintageKey": "Salon Blanc de Blancs Le Mesnil 2015",
+      "label": "Salon Blanc de Blancs Le Mesnil 2015",
+      "day": "2026-10-07",
+      "house": "Hôtel des Ventes de Lyon",
+      "actual": 723.9,
       "basis": "donnees-insuffisantes",
       "low": null,
       "mid": null,

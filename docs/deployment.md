@@ -129,6 +129,28 @@ stockage est vide ; ce mode reste réservé aux démonstrations (données perdue
 Recommandation à valider par l'équipe : décision écrite ici (option retenue,
 date, responsable) avant l'ouverture du pilote.
 
+## Migration du 2026-12-10 (#258)
+
+Sans ordre imposé avec le code (`supabase db push`), idempotente :
+
+| Migration | Effet | Si le code arrive avant |
+| --- | --- | --- |
+| `20261210000100_liquidite_calculee.sql` | description de `wine_market_summary.liquidity_score` (liquidité sur 36 mois) | aucun effet visible : seule la description SQL reste l'ancienne |
+
+Liquidité et tendance de la synthèse se rafraîchissent progressivement, pas en
+une fois : chaque passage sur les sources dues (`/api/cron/market-sync`, une
+fois par jour, ou `POST /api/market/sync` sans `sourceId`) recalcule les
+millésimes dont des observations ont changé, puis les synthèses de plus de
+20 h, les plus anciennes d'abord, dans la limite de
+`MARKET_RECOMPUTE_STALE_LIMIT` (300 par défaut) ; une source forcée
+(`sourceId`) ne recalcule que ses millésimes. Une base de N synthèses demande
+donc environ N / 300 passages. D'ici là, la page Marché
+garde, pour les millésimes pas encore recalculés, les anciens scores sur 12 mois
+(y compris un score pour une ou deux ventes) ; la cave et la fiche affichent
+déjà les nouveaux. `SUMMARY_METHOD_VERSION` reste `v2` : il n'entre ni dans le
+choix des synthèses à recalculer ni à l'écran, et le changer créerait une ligne
+d'historique `wine_valuations` par millésime sans que la cote change.
+
 ## Migration du 2026-12-07 (#260)
 
 À appliquer avant le code (`supabase db push`) ; idempotente :
@@ -250,6 +272,14 @@ Les appels Next → Nest transmettent une identité signée HMAC, liée au chemi
 Les limites embarquées sont 100 requêtes/minute, 5 connexions ou changements
  de mot de passe/minute, 3 inscriptions/minute, par IP et par instance.
 
+Quelques quotas sont en plus comptés dans Supabase (table `rate_limit_hits`,
+fonction `hit_rate_limit`, #211). Ils tiennent donc entre instances et après un
+démarrage à froid, et sont identiques en mode embarqué et NestJS
+(`SHARED_LIMITS` dans `backend/src/common/shared-rate-limit.ts`) : 10 scans et
+30 requêtes IA par minute et par utilisateur, 5 connexions par minute et par IP.
+Les clés sont des empreintes HMAC, sans IP ni identifiant en clair. Sans base,
+ou si elle ne répond pas, ces quotas sont comptés en mémoire, par instance.
+
 ## Limites à connaître avant de stocker des données
 
 Avec Supabase complet (URL, clé publique **et** `SUPABASE_SECRET_KEY`, migrations
@@ -263,8 +293,9 @@ comme NestJS :
 - les rapports et leurs contre-signatures (`valuation_reports`) ;
 - les paniers (`carts`) et les annonces entre membres (`marketplace_listings`).
 
-Restent en mémoire, par instance : les limiteurs de débit et le verrouillage
-des connexions. Le catalogue est en base dès que la clé secrète est fournie ;
+Restent en mémoire, par instance : la limite globale de 100 requêtes/minute
+et le verrouillage des connexions (les quotas de scan, d'IA et de connexion
+sont partagés, voir plus haut). Le catalogue est en base dès que la clé secrète est fournie ;
 les données personnelles exigent en plus l'authentification Supabase, leurs
 lignes étant rattachées à `auth.users`.
 

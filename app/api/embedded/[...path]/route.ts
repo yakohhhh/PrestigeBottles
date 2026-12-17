@@ -3,6 +3,8 @@ import sharp from 'sharp';
 import { EMBEDDED_CONFIG_ERROR, isEmbeddedBackend } from '@/lib/server/embedded-mode';
 import { readBoundedBody, readJsonBody, validateDto } from '@/lib/server/validation';
 import { limitEmbeddedRequest } from '@/lib/server/embedded-rate-limit';
+import { limitShared } from '@/backend/src/common/shared-rate-limit';
+import { rateLimitKey } from '@/backend/src/common/client-key';
 import { RegisterDto } from '@/backend/src/auth/dto/register.dto';
 import { LoginDto } from '@/backend/src/auth/dto/login.dto';
 import { ChangePasswordDto } from '@/backend/src/auth/dto/change-password.dto';
@@ -156,6 +158,7 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
 
     // ── Auth ─────────────────────────────────────────────────────────────────
     if (method === 'POST' && path === 'auth/login') {
+      await limitShared('auth/login', rateLimitKey(getTrustedClientIp(request)));
       const body = await validateDto(LoginDto, await readJsonBody(request));
       return json(await backend.auth.login(body.email, body.password, getTrustedClientIp(request)));
     }
@@ -411,6 +414,7 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
 
     // IA (#88)
     if (path === 'ai/query' && method === 'POST') {
+      await limitShared('ai/query', ownerId);
       const body = await validateDto(NlQueryDto, await readJsonBody(request));
       return json(await backend.nlQuery.execute(body.question, ownerId));
     }
@@ -453,6 +457,7 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
 
     // Scan (#OCR) — reconnaissance d'étiquette
     if (path === 'ocr/scan' && method === 'POST') {
+      await limitShared('ocr/scan', ownerId);
       const upload = await readImageUpload(request);
       if (upload instanceof NextResponse) return upload;
       const result = await backend.ocr.scanLabel(upload.buffer);

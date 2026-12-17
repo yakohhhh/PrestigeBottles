@@ -226,13 +226,10 @@
   },
   "bottle": {
     "liquidity": {
-      "unavailable": "Índice de liquidez no disponible.",
       "high": "Alta",
-      "highDescription": "Reventa normalmente rápida en el mercado secundario.",
       "medium": "Media",
-      "mediumDescription": "Reventa posible en un plazo de unas semanas a unos meses.",
       "low": "Baja",
-      "lowDescription": "Pocas operaciones observadas: reventa más lenta."
+      "unidentified": "Liquidez desconocida mientras no se identifique la cuvée."
     },
     "level": {
       "eleve": "alta",
@@ -312,14 +309,12 @@
     "declaredValueMissing": "Valor declarado sin indicar",
     "drinkWindow": " · Consumir entre {from} y {to}",
     "marketQuote": "Cotización de mercado (75 cl)",
-    "months12": "12 meses",
     "asOf": "· A {date}",
     "estimateUnavailable": "Estimación no disponible",
     "range": "Horquilla estimada",
     "to": "a",
     "basedOn": "Basada en {count, plural, one {# venta comparable} other {# ventas comparables}}",
     "noComparable": "Ninguna venta comparable",
-    "liquidityIndex": "Índice de liquidez",
     "confidenceScore": "Índice de confianza",
     "outOf100": "sobre 100",
     "confidenceLevel": " · confianza {level}",
@@ -356,7 +351,10 @@
     "listingsPrice": "Precio pedido",
     "listingsLoading": "Cargando los anuncios…",
     "listingsEmpty": "Ningún anuncio activo",
-    "listingsEmptyDescription": "No se ha registrado ningún anuncio activo para esta referencia."
+    "listingsEmptyDescription": "No se ha registrado ningún anuncio activo para esta referencia.",
+    "months12Sales": "12 meses · ventas",
+    "liquiditySales": "Liquidez (ventas en 36 meses)",
+    "trendUnidentified": "Tendencia desconocida mientras no se identifique la cuvée."
   },
   "bottleFields": {
     "format": {
@@ -453,7 +451,7 @@
       "tendance": "Tendencia a 12 meses"
     },
     "csvFile": "mi-bodega",
-    "scoreUnknown": "{label}: sin datos",
+    "scoreUnknown": "{label}: desconocido",
     "scoreValue": "{label}: {score} sobre 100",
     "eyebrow": "Inventario",
     "title": "Mi bodega",
@@ -566,31 +564,21 @@
         "label": "Alta",
         "lower": "alta",
         "title": "Liquidez alta",
-        "delay": "< 30 d",
-        "resale": "Reventa rápida (< 30 d)",
-        "description": "Fuerte demanda, numerosas ventas recientes, presencia habitual en subastas.",
-        "example": "grandes crus classés de Burdeos, cuvées de prestigio de Champagne, premiers y grands crus de Borgoña"
+        "description": "Ventas numerosas y frecuentes, en varias casas de subastas."
       },
       "moyenne": {
         "label": "Media",
         "lower": "media",
         "title": "Liquidez media",
-        "delay": "1 – 3 meses",
-        "resale": "Reventa en 1 – 3 meses",
-        "description": "Demanda real pero menos frecuente, cotizaciones disponibles, volumen moderado.",
-        "example": "crus bourgeois, Ródano de gama alta, vinos de nicho reconocidos"
+        "description": "Ventas regulares pero más espaciadas, o en pocas casas de subastas."
       },
       "basse": {
         "label": "Baja",
         "lower": "baja",
         "title": "Liquidez baja",
-        "delay": "> 3 meses",
-        "resale": "Reventa incierta (> 3 meses)",
-        "description": "Pocas ventas recientes, mercado estrecho, precios de referencia limitados.",
-        "example": "denominaciones poco comercializadas, añadas flojas, bodegas poco conocidas"
+        "description": "Pocas ventas conocidas en 36 meses: la reventa podría ser lenta."
       }
     },
-    "levelHint": "{description} Por ejemplo: {example}.",
     "scoreLabel": "Índice de liquidez",
     "scoreRange": "Índice {range}",
     "bottlesCount": "{count, plural, one {# botella} other {# botellas}}",
@@ -601,16 +589,14 @@
     "back": "Volver al panel de control",
     "eyebrow": "Análisis · bodega",
     "title": "Índice de liquidez",
-    "intro": "La facilidad de reventa de tu bodega, botella a botella.",
-    "unratedTitle": "{count, plural, one {# referencia sin dato de liquidez} other {# referencias sin dato de liquidez}}",
-    "unratedDescription": "Se excluyen del índice, de la distribución y de la clasificación, en lugar de contarse como «baja».",
+    "intro": "La facilidad de reventa de tu bodega, calculada a partir de las ventas cerradas de cada vino.",
+    "unratedTitle": "{count, plural, one {# referencia sin liquidez calculada} other {# referencias sin liquidez calculada}}",
+    "unratedDescription": "Menos de 3 ventas cerradas en 36 meses, o correspondencia pendiente de confirmar: liquidez desconocida, excluida del índice, de la distribución y de la clasificación en lugar de contarse como «baja». Se calcula a partir de las ventas del vino y no se introduce a mano.",
     "emptyTitle": "Tu bodega está vacía",
-    "emptyDescription": "El índice de liquidez se calcula a partir de tus botellas.",
+    "emptyDescription": "El índice de liquidez se calcula a partir de las ventas de los vinos de tu bodega.",
     "addBottle": "Añadir una botella",
     "globalScore": "Índice global de liquidez",
-    "valueWeighted": "ponderado por el valor",
-    "scoreExplained": "El índice mide la rapidez de reventa al precio de mercado: volumen de ventas recientes, demanda activa, profundidad de las cotizaciones.",
-    "valueShare": "{share} del valor",
+    "scoreExplained": "Para cada vino, sobre sus ventas cerradas de los últimos 36 meses: número de ventas distintas (50 puntos, máximo con 12 ventas), número de casas de subastas (20 puntos, máximo con 4) e intervalo medio entre dos ventas (30 puntos con una venta al mes o más).",
     "selectLevel": "Selecciona un nivel para filtrar la clasificación",
     "distributionTitle": "Distribución por índice",
     "distributionSubtitle": "Botellas por tramo",
@@ -619,12 +605,12 @@
     "distributionEmptyTitle": "Ninguna botella que distribuir",
     "distributionEmptyDescription": "La distribución aparece en cuanto añadas botellas.",
     "regionTitle": "Liquidez por región",
-    "regionSubtitle": "Índice medio ponderado por el valor",
+    "regionSubtitle": "Índice medio por botella",
     "regionLabel": "Índice de liquidez por región: {items}",
     "bottlesShort": "{count} bot.",
     "liquidityOf": "Liquidez {name}",
     "regionEmptyTitle": "Ninguna región que mostrar",
-    "regionEmptyDescription": "La liquidez por región aparece en cuanto añadas botellas.",
+    "regionEmptyDescription": "La liquidez por región aparece en cuanto un vino de la bodega tiene ventas conocidas.",
     "rankingTitle": "Clasificación por liquidez",
     "rankingSubtitle": "Índice decreciente",
     "removeFilterOf": "Quitar el filtro «{level}»",
@@ -634,8 +620,9 @@
       "bottle": "Botella",
       "score": "Índice",
       "trend": "Tendencia 12 m",
-      "delay": "Plazo estimado",
-      "value": "Valor declarado"
+      "value": "Valor declarado",
+      "sales": "Ventas 36 meses",
+      "interval": "Intervalo medio"
     },
     "showLess": "Mostrar menos",
     "showAll": "Mostrar las {count} referencias",
@@ -646,20 +633,28 @@
     "adviceTitle": "Consejo patrimonial",
     "adviceSummary": "Tu bodega presenta un índice de liquidez global de <strong>{score}/100</strong> (liquidez {level}).",
     "adviceLevel": {
-      "haute": "Una gran parte puede revenderse rápidamente al precio de mercado.",
-      "moyenne": "La reventa de una parte puede requerir de 1 a 3 meses.",
-      "basse": "La reventa de una parte importante podría llevar más de 3 meses."
+      "haute": "Sus vinos se venden a menudo, en varias casas de subastas.",
+      "moyenne": "Sus vinos se venden con regularidad, pero de forma más espaciada.",
+      "basse": "Pocas ventas conocidas: la reventa de una parte importante podría ser lenta."
     },
     "computing": "Calculando…",
-    "adviceEmpty": "El consejo se basa en el índice de liquidez de tus botellas. Añade botellas a tu bodega para obtenerlo.",
-    "highShare": "{share} del valor tiene liquidez alta",
+    "adviceEmpty": "El consejo se basa en la liquidez de los vinos de tu bodega. Añade botellas para obtenerlo.",
+    "highShare": "{share} de las botellas con liquidez conocida tienen liquidez alta",
     "lowShare": ", {share} liquidez baja",
     "tips": {
       "diversify": "Diversifica hacia denominaciones muy líquidas",
       "quoted": "Prioriza las añadas cotizadas",
       "volume": "Sigue el volumen de transacciones antes de comprar"
     },
-    "footer": "Índice ponderado por el valor · recalculado con cada cambio en tu bodega"
+    "footer": "Calculado a partir de las ventas cerradas de los últimos 36 meses · recalculado en cada sincronización del mercado",
+    "perBottle": "media por botella",
+    "bottleShare": "{share} de las botellas con liquidez conocida",
+    "distributionNoneTitle": "Ninguna liquidez conocida",
+    "distributionNoneDescription": "Ningún vino de tu bodega tiene al menos 3 ventas cerradas conocidas en 36 meses.",
+    "housesCount": "{count, plural, one {# casa} other {# casas}}",
+    "interval": "1 venta / {days} d",
+    "noneRated": "Ninguna botella con liquidez conocida",
+    "adviceNone": "Ningún vino de tu bodega tiene al menos 3 ventas cerradas conocidas en 36 meses: no se puede calcular la liquidez."
   },
   "locale": {
     "label": "Idioma",
@@ -838,7 +833,7 @@
     "retry": "Reintentar"
   },
   "overview": {
-    "scoreUnknown": "{label}: sin datos",
+    "scoreUnknown": "{label}: desconocida",
     "severity": {
       "critique": "Crítica",
       "attention": "Atención",
@@ -856,9 +851,9 @@
     "toConfirm": "{count, plural, one {# botella por confirmar} other {# botellas por confirmar}} (fuera del valor de mercado)",
     "confidenceNone": "Ninguna venta comparable: confianza baja",
     "confidenceBased": "Basada en ventas comparables",
-    "liquidityMissing": "Sin datos (ningún dato de liquidez)",
-    "liquidityExcluding": "Sin contar {count, plural, one {# referencia sin datos} other {# referencias sin datos}}",
-    "liquidityWeighted": "Media ponderada por el valor",
+    "liquidityMissing": "Desconocida: menos de 3 ventas conocidas en 36 meses",
+    "liquidityExcluding": "Sin contar {count, plural, one {# referencia sin liquidez calculada} other {# referencias sin liquidez calculada}}",
+    "liquidityWeighted": "Ventas de los últimos 36 meses, por botella",
     "latentGainQuoted": "plusvalía latente (botellas cotizadas)",
     "latentGain": "plusvalía latente",
     "searchLabel": "Buscar una botella en mi bodega",

@@ -78,6 +78,8 @@ PrestigeBottles/
 - [Données de marché : connecteurs, synchronisation, imports](docs/market-data.md)
 - [Pipeline de données : sources, schéma canonique, journal, estimation explicable, démonstration](docs/pipeline-donnees.md)
 - [Business model et offres](docs/offres.md)
+- [Registre de conformité Espagne (non validé)](docs/conformite/espagne.md)
+- [Registre des activités de traitement RGPD (non validé)](docs/conformite/registre-traitements.md)
 
 ## CI/CD et GitHub Projects
 

@@ -10,6 +10,8 @@ import { AuthenticatedRequest, JwtAuthGuard, SESSION_COOKIE_NAME, extractToken }
 import { UsersService } from './users.service';
 import { usesSupabaseAuth, updateSupabaseProfile, changeSupabasePassword } from './supabase-auth';
 import { TrackEvent } from '../metrics/track-event.decorator';
+import { limitShared } from '../common/shared-rate-limit';
+import { rateLimitKey } from '../common/client-key';
 
 /** Même durée que le cookie posé par Next (7 jours, TTL du JWT). */
 const SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -37,6 +39,7 @@ export class AuthController {
   @HttpCode(200)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   async login(@Body() dto: LoginDto, @Ip() ip: string) {
+    await limitShared('auth/login', rateLimitKey(ip ?? 'unknown'));
     return this.authService.login(dto.email, dto.password, ip ?? 'unknown');
   }
 
