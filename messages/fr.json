@@ -87,7 +87,6 @@
           "name": "Professionnel",
           "price": "89 €/mois",
           "features": [
-            "Marketplace",
             "API & export",
             "Multi-utilisateurs"
           ]
@@ -510,6 +509,15 @@
     "shown": "{count, plural, one {# vin affiché} other {# vins affichés}}",
     "filterActive": " (filtre actif)",
     "shownValue": "Valeur déclarée affichée :"
+  },
+  "cookieConsent": {
+    "region": "Information sur les cookies",
+    "title": "Cookies :",
+    "body": "nous n'utilisons que des cookies essentiels au fonctionnement du site (session, langue, déclaration de majorité et ce choix). Aucun cookie de mesure d'audience ni de publicité.",
+    "policy": "Politique de cookies",
+    "acknowledge": "J'ai compris",
+    "reopen": "Préférences cookies",
+    "reopenLabel": "Préférences cookies : réafficher l'information sur les cookies"
   },
   "labels": {
     "wineType": {
@@ -1185,7 +1193,7 @@
     "regionsEmptyTitle": "Aucune région à afficher",
     "regionsEmptyDescription": "La répartition apparaît dès l'ajout de bouteilles.",
     "methodTitle": "Méthode de valorisation",
-    "methodNote": "Cinq étapes, de la vente conclue au rapport",
+    "methodNote": "De la vente conclue à la cote, étape par étape",
     "sourcesTitle": "Sources de données",
     "sourcesNote": "Configuration · synchronisation · volume importé",
     "wines": "Vins au référentiel",
@@ -1259,5 +1267,14 @@
     "flavorProfile": "Profil gustatif",
     "noFlavorProfile": "Profil gustatif non publié pour ce vin.",
     "pairings": "Accords mets-vins"
+  },
+  "errorPage": {
+    "brand": "Prestige <em>Bottles</em>",
+    "eyebrow": "Erreur",
+    "title": "Une erreur inattendue <em>s'est produite</em>",
+    "hint": "Réessayez dans un instant ; si le problème persiste, contactez-nous.",
+    "retry": "Réessayer",
+    "home": "Retour à l'accueil",
+    "reference": "Référence : {digest}"
   }
 }

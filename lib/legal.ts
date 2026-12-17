@@ -16,7 +16,7 @@ export function legalTitle(href: LegalHref, locale: Locale): string {
 }
 
 /** Date de la version publiée des textes : à changer à chaque modification de fond. */
-export const LEGAL_VERSION = "2026-12-07";
+export const LEGAL_VERSION = "2026-12-12";
 
 /**
  * Adresse de contact publiée (LSSI art. 10.1 a), RGPD art. 13). Aucune boîte n'existe
