@@ -23,6 +23,7 @@ import {
 } from "@/lib/catalog/products";
 import { toCatalogResult } from "@/lib/catalog/query";
 import { fetchCatalogPage, fetchCatalogProduct } from "@/lib/catalog/server";
+import { formatEur, openGraphLocale } from "@/components/dashboard/format";
 
 /**
  * Fiche produit publique (#28), lue dans l'API produits à chaque requête :
@@ -54,12 +55,6 @@ async function loadSimilar(product: Product, limit = 4): Promise<Product[]> {
     return [];
   }
 }
-
-const euro = new Intl.NumberFormat("fr-FR", {
-  style: "currency",
-  currency: "EUR",
-  maximumFractionDigits: 0,
-});
 
 function buildBreadcrumb(product: Product) {
   const category = getProductCategory(product);
@@ -95,7 +90,7 @@ export async function generateMetadata({
       title,
       description,
       siteName: "PrestigeBottles",
-      locale: "fr_FR",
+      locale: openGraphLocale("fr"),
       images: product.images.slice(0, 1).map((image) => ({
         url: image.src,
         alt: image.alt,
@@ -178,11 +173,11 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
 
               <div className="mt-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-t border-line pt-6">
                 <p className="flex items-baseline gap-3">
-                  <span className="figure font-display text-5xl text-ink">{euro.format(product.prix)}</span>
+                  <span className="figure font-display text-5xl text-ink">{formatEur(product.prix)}</span>
                   {product.prixBarre && (
                     <span className="font-mono text-sm tabular-nums text-slate line-through">
                       <span className="sr-only">au lieu de </span>
-                      {euro.format(product.prixBarre)}
+                      {formatEur(product.prixBarre)}
                     </span>
                   )}
                 </p>
