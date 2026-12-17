@@ -142,7 +142,7 @@ describe("ScanBottleDialog — décision du scan (#209)", () => {
     fetchScanQuote.mockResolvedValueOnce(quoted(420, "vega-sicilia-valbuena-5"));
     const { onBottleAdded } = await scan(VEGA_SICILIA);
     fireEvent.click(screen.getByRole("radio", { name: /Valbuena/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Ajouter a ma cave/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Ajouter à ma cave/ }));
     await waitFor(() => expect(onBottleAdded).toHaveBeenCalled());
     expect(createBottle).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -162,7 +162,7 @@ describe("ScanBottleDialog — décision du scan (#209)", () => {
     expect(screen.getByTestId("scan-decision")).toHaveTextContent("Non identifié");
     expect(screen.getByText(/mentions légales seulement/)).toBeInTheDocument();
     expect(screen.getByPlaceholderText("Château, domaine ou cuvée")).toHaveValue("");
-    expect(screen.getByRole("button", { name: /Ajouter a ma cave/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Ajouter à ma cave/ })).toBeDisabled();
     expect(screen.queryByDisplayValue(/sulfitos/i)).not.toBeInTheDocument();
   });
 
@@ -183,7 +183,7 @@ describe("ScanBottleDialog — décision du scan (#209)", () => {
     fireEvent.change(screen.getByPlaceholderText("Château, domaine ou cuvée"), { target: { value: "Hennessy XO" } });
     fireEvent.change(screen.getByPlaceholderText("2018 ou NV"), { target: { value: "NV" } });
     fireEvent.change(screen.getByPlaceholderText("Optionnel — ex. 25"), { target: { value: "200" } });
-    expect(screen.getByRole("button", { name: /Ajouter a ma cave/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Ajouter à ma cave/ })).toBeDisabled();
     expect(createBottle).not.toHaveBeenCalled();
   });
 
@@ -206,7 +206,7 @@ describe("ScanBottleDialog — décision du scan (#209)", () => {
     fireEvent.change(screen.getByPlaceholderText("Château, domaine ou cuvée"), { target: { value: "Vin saisi" } });
     fireEvent.change(screen.getByPlaceholderText("2018 ou NV"), { target: { value: "NV" } });
     expect(screen.getByPlaceholderText("2018 ou NV")).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByRole("button", { name: /Ajouter a ma cave/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Ajouter à ma cave/ })).toBeDisabled();
   });
 
   it.each(["Joven", "Roble"])("mention « %s » : pas de millésime imposé, « NV » accepté", async (mention) => {
@@ -229,11 +229,11 @@ describe("ScanBottleDialog — saisie à la main (#256)", () => {
     expect(screen.getByLabelText("Région")).toHaveValue("");
     fireEvent.change(screen.getByPlaceholderText("Château, domaine ou cuvée"), { target: { value: "Mon Pauillac" } });
     fireEvent.change(screen.getByPlaceholderText("2018 ou NV"), { target: { value: "2015" } });
-    expect(screen.getByRole("button", { name: /Ajouter a ma cave/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Ajouter à ma cave/ })).toBeDisabled();
 
     fireEvent.change(screen.getByLabelText("Pays"), { target: { value: "FR" } });
     fireEvent.change(screen.getByLabelText("Région"), { target: { value: "Bordeaux" } });
-    fireEvent.click(screen.getByRole("button", { name: /Ajouter a ma cave/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Ajouter à ma cave/ }));
     await waitFor(() => expect(createBottle).toHaveBeenCalledWith(expect.objectContaining({ nom: "Mon Pauillac", region: "Bordeaux" })));
   });
 
@@ -244,10 +244,10 @@ describe("ScanBottleDialog — saisie à la main (#256)", () => {
     fireEvent.click(screen.getByRole("radio", { name: /Valbuena/ }));
     fireEvent.change(screen.getByLabelText(/Nombre de bouteilles/), { target: { value: "20000" } });
     expect(screen.getByText("999 bouteilles au plus par ligne de cave.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Ajouter a ma cave/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Ajouter à ma cave/ })).toBeDisabled();
 
     fireEvent.change(screen.getByLabelText(/Nombre de bouteilles/), { target: { value: "12" } });
-    fireEvent.click(screen.getByRole("button", { name: /Ajouter a ma cave/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Ajouter à ma cave/ }));
     expect(await screen.findByRole("alert")).toHaveTextContent("quantite ne peut pas dépasser 999 bouteilles");
     expect(createBottle).toHaveBeenCalledWith(expect.objectContaining({ quantite: 12, region: "RiberaDelDuero" }));
   });
@@ -262,7 +262,7 @@ describe("ScanBottleDialog — saisie à la main (#256)", () => {
     await waitFor(() => expect(screen.getByLabelText("Région")).toHaveValue("Bordeaux"));
     expect(screen.getByText(/appellation reconnue/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Format"), { target: { value: "magnum" } });
-    fireEvent.click(screen.getByRole("button", { name: /Ajouter a ma cave/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Ajouter à ma cave/ }));
     await waitFor(() => expect(onBottleAdded).toHaveBeenCalled());
     expect(createBottle).toHaveBeenCalledWith(
       expect.objectContaining({ nom: "Cuvée du château", appellation: "Pauillac", region: "Bordeaux", millesime: "2016", format: "magnum", quantite: 1 }),

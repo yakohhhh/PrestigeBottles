@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { ArrowLeft, ArrowDownRight, ArrowUpRight, Droplets, Minus, Wine } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -10,7 +11,7 @@ import type { Bottle, PositionAnalytics } from "@/lib/api";
 import { useCellar, usePortfolioAnalytics } from "@/lib/realtime";
 import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
 import { ChartPlaceholder, DataNotice, EmptyState } from "@/components/dashboard/template-state";
-import { PLACEHOLDER, formatEur, formatNumber, formatPct, regionLabel } from "@/components/dashboard/format";
+import { PLACEHOLDER, useFormat } from "@/components/dashboard/format";
 import { bottleValue } from "@/components/dashboard/portfolio-history";
 import {
   LIQUIDITY_HIGH,
@@ -21,45 +22,38 @@ import {
 
 /* ─── Niveaux de liquidité (seuils partagés avec la fiche et les analyses, #258) ─── */
 
+// Libellés et descriptions : espace `liquidity.levels` des catalogues (#203).
 const liquidityLevels: {
   id: LiquidityLevel;
-  label: string;
   range: string;
   text: string;
   bar: string;
   fill: string;
   pill: string;
-  description: string;
 }[] = [
   {
     id: "haute",
-    label: "Haute",
     range: `${LIQUIDITY_HIGH} – 100`,
     text: "text-status-good",
     bar: "bg-status-good",
     fill: "fill-status-good",
     pill: "bg-status-good/10 text-status-good",
-    description: "Ventes nombreuses et rapprochées, dans plusieurs maisons.",
   },
   {
     id: "moyenne",
-    label: "Moyenne",
     range: `${LIQUIDITY_MEDIUM} – ${LIQUIDITY_HIGH - 1}`,
     text: "text-status-amber",
     bar: "bg-status-amber",
     fill: "fill-status-amber",
     pill: "bg-status-amber/10 text-status-amber",
-    description: "Ventes régulières mais plus espacées, ou dans peu de maisons.",
   },
   {
     id: "basse",
-    label: "Basse",
     range: `0 – ${LIQUIDITY_MEDIUM - 1}`,
     text: "text-status-sell",
     bar: "bg-status-sell",
     fill: "fill-status-sell",
     pill: "bg-status-sell/10 text-status-sell",
-    description: "Peu de ventes connues sur 36 mois : la revente risque d'être lente.",
   },
 ];
 
@@ -112,13 +106,14 @@ function PanelHeader({
 }
 
 function ScoreBar({ score, label, wide = false }: { score: number; label?: string; wide?: boolean }) {
+  const t = useTranslations("liquidity");
   const clamped = Math.max(0, Math.min(100, Math.round(score)));
   return (
     <div className="flex items-center gap-3">
       <div
         className={cn("h-1 overflow-hidden rounded-full bg-paper-deep", wide ? "flex-1" : "w-20")}
         role="meter"
-        aria-label={label ?? "Score de liquidité"}
+        aria-label={label ?? t("scoreLabel")}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={clamped}
@@ -137,20 +132,21 @@ function DistributionTooltip({
   active?: boolean;
   payload?: Array<{ payload: { range: string; count: number } }>;
 }) {
+  const t = useTranslations("liquidity");
   if (!active || !payload || payload.length === 0) return null;
   const { range, count } = payload[0].payload;
   return (
     <div className="rounded-md border border-line bg-card px-3 py-2 shadow-[0_12px_26px_-12px_rgba(16,12,11,0.45)]">
-      <p className="label text-slate">Score {range}</p>
-      <p className="mt-1 text-sm font-semibold tabular-nums text-ink">
-        {formatNumber(count)} bouteille{count > 1 ? "s" : ""}
-      </p>
+      <p className="label text-slate">{t("scoreRange", { range })}</p>
+      <p className="mt-1 text-sm font-semibold tabular-nums text-ink">{t("bottlesCount", { count })}</p>
     </div>
   );
 }
 
 /** Tendance des ventes (#258) : « — » quand elle n'est pas calculable, jamais une saisie. */
 function TrendCell({ value, explanation }: { value: number | null; explanation: string }) {
+  const t = useTranslations("liquidity");
+  const { formatPct } = useFormat();
   if (value === null || !Number.isFinite(value)) {
     return (
       <span className="text-xs text-slate" title={explanation}>
@@ -166,7 +162,7 @@ function TrendCell({ value, explanation }: { value: number | null; explanation: 
         className="inline-flex items-center gap-1 rounded-full bg-status-good/10 px-2 py-0.5 text-xs font-medium tabular-nums text-status-good"
       >
         <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-        <span>Hausse {formatPct(value)}</span>
+        <span>{t("rise", { value: formatPct(value) })}</span>
       </span>
     );
   }
@@ -177,7 +173,7 @@ function TrendCell({ value, explanation }: { value: number | null; explanation: 
         className="inline-flex items-center gap-1 rounded-full bg-status-sell/10 px-2 py-0.5 text-xs font-medium tabular-nums text-status-sell"
       >
         <ArrowDownRight className="h-3 w-3" aria-hidden="true" />
-        <span>Baisse {formatPct(value)}</span>
+        <span>{t("fall", { value: formatPct(value) })}</span>
       </span>
     );
   }
@@ -187,12 +183,14 @@ function TrendCell({ value, explanation }: { value: number | null; explanation: 
       className="inline-flex items-center gap-1 rounded-full bg-status-stable/10 px-2 py-0.5 text-xs font-medium text-status-stable"
     >
       <Minus className="h-3 w-3" aria-hidden="true" />
-      <span>Stable</span>
+      <span>{t("stable")}</span>
     </span>
   );
 }
 
 export default function LiquiditePage() {
+  const t = useTranslations("liquidity");
+  const { formatEur, formatNumber, formatPct, regionLabel } = useFormat();
   const [selectedLevel, setSelectedLevel] = useState<LiquidityLevel | null>(null);
   const [showAll, setShowAll] = useState(false);
 
@@ -261,7 +259,7 @@ export default function LiquiditePage() {
         bottles: group.bottles,
       }))
       .sort((a, b) => b.score - a.score);
-  }, [rated]);
+  }, [rated, regionLabel]);
 
   /* Classement. */
   const ranking = useMemo(
@@ -293,15 +291,13 @@ export default function LiquiditePage() {
               className="label inline-flex items-center gap-2 text-slate transition-colors hover:text-wine"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              Retour au tableau de bord
+              {t("back")}
             </Link>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p className="label text-gold-ink">Analyse · cave</p>
-                <h2 className="display mt-3 text-4xl text-ink sm:text-5xl">Indice de liquidité</h2>
-                <p className="mt-3 text-sm text-slate">
-                  La facilité de revente de votre cave, calculée sur les ventes conclues de chaque vin.
-                </p>
+                <p className="label text-gold-ink">{t("eyebrow")}</p>
+                <h2 className="display mt-3 text-4xl text-ink sm:text-5xl">{t("title")}</h2>
+                <p className="mt-3 text-sm text-slate">{t("intro")}</p>
               </div>
               <RealtimeIndicator status={cellar.status} updatedAt={cellar.updatedAt} />
             </div>
@@ -315,8 +311,8 @@ export default function LiquiditePage() {
           {hasBottles && unratedCount > 0 && (
             <DataNotice
               kind="insufficient"
-              title={`${unratedCount} référence${unratedCount > 1 ? "s" : ""} sans liquidité calculée`}
-              description="Moins de 3 ventes conclues sur 36 mois, ou rapprochement à confirmer : liquidité inconnue, exclue du score, de la distribution et du classement plutôt que comptée comme « basse ». Elle se calcule sur les ventes du vin et ne se saisit pas."
+              title={t("unratedTitle", { count: unratedCount })}
+              description={t("unratedDescription")}
             />
           )}
 
@@ -324,9 +320,9 @@ export default function LiquiditePage() {
             <Card className={PANEL}>
               <EmptyState
                 icon={Wine}
-                title="Votre cave est vide"
-                description="Le score de liquidité se calcule à partir des ventes des vins de votre cave."
-                action={{ label: "Ajouter une bouteille", href: "/dashboard/cave" }}
+                title={t("emptyTitle")}
+                description={t("emptyDescription")}
+                action={{ label: t("addBottle"), href: "/dashboard/cave" }}
                 compact
               />
             </Card>
@@ -336,7 +332,7 @@ export default function LiquiditePage() {
           <Card className={PANEL} aria-busy={pending}>
             <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
               <div className="px-5 py-7 sm:px-8 sm:py-9">
-                <p className="label text-slate">Score global de liquidité</p>
+                <p className="label text-slate">{t("globalScore")}</p>
                 <p className="mt-4 flex items-baseline gap-2">
                   <span className="figure text-[clamp(4rem,10vw,7rem)] text-ink">
                     {globalScore !== null ? Math.round(globalScore) : PLACEHOLDER}
@@ -346,10 +342,10 @@ export default function LiquiditePage() {
                 <div className="mt-4 flex flex-wrap items-center gap-2.5">
                   {globalLevelDef && (
                     <span className={cn("rounded-full px-2.5 py-1 text-xs font-medium", globalLevelDef.pill)}>
-                      {globalLevelDef.label}
+                      {t(`levels.${globalLevelDef.id}.label`)}
                     </span>
                   )}
-                  <span className="label text-slate">moyenne par bouteille</span>
+                  <span className="label text-slate">{t("perBottle")}</span>
                 </div>
               </div>
 
@@ -373,22 +369,18 @@ export default function LiquiditePage() {
                 </div>
                 <div className="label mt-3 flex text-slate" aria-hidden="true">
                   <span style={{ flexBasis: `${LIQUIDITY_MEDIUM}%` }}>
-                    0<span className="mt-1 block">Basse</span>
+                    0<span className="mt-1 block">{t("levels.basse.label")}</span>
                   </span>
                   <span style={{ flexBasis: `${LIQUIDITY_HIGH - LIQUIDITY_MEDIUM}%` }}>
                     {LIQUIDITY_MEDIUM}
-                    <span className="mt-1 block">Moyenne</span>
+                    <span className="mt-1 block">{t("levels.moyenne.label")}</span>
                   </span>
                   <span style={{ flexBasis: `${100 - LIQUIDITY_HIGH}%` }}>
                     {LIQUIDITY_HIGH}
-                    <span className="mt-1 block">Haute</span>
+                    <span className="mt-1 block">{t("levels.haute.label")}</span>
                   </span>
                 </div>
-                <p className="mt-6 max-w-md text-xs leading-relaxed text-slate">
-                  Pour chaque vin, sur ses ventes conclues des 36 derniers mois : nombre de ventes distinctes
-                  (50 points, maximum à 12 ventes), nombre de maisons de ventes (20 points, maximum à 4) et délai
-                  moyen entre deux ventes (30 points si une vente par mois ou plus).
-                </p>
+                <p className="mt-6 max-w-md text-xs leading-relaxed text-slate">{t("scoreExplained")}</p>
               </div>
             </div>
 
@@ -402,7 +394,7 @@ export default function LiquiditePage() {
                     key={level.id}
                     type="button"
                     aria-pressed={selected}
-                    title={level.description}
+                    title={t(`levels.${level.id}.description`)}
                     onClick={() => setSelectedLevel(selected ? null : level.id)}
                     className={cn(
                       "group relative px-5 py-5 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-wine sm:px-8",
@@ -413,41 +405,39 @@ export default function LiquiditePage() {
                     <div className="flex items-center justify-between gap-3">
                       <p className="label flex items-center gap-2 text-slate">
                         <span className={cn("h-2 w-2 rounded-full", level.bar)} aria-hidden="true" />
-                        Liquidité {level.label.toLowerCase()}
+                        {t(`levels.${level.id}.title`)}
                       </p>
                       <span className="label tabular-nums text-slate">{level.range}</span>
                     </div>
                     <p className="mt-3 text-2xl font-semibold tabular-nums tracking-tight text-ink">
                       {hasBottles && analytics.data ? formatNumber(levelStats[level.id]) : PLACEHOLDER}{" "}
                       <span className="text-sm font-normal tracking-normal text-slate">
-                        bouteille{hasBottles && levelStats[level.id] > 1 ? "s" : ""}
+                        {t("bottlesUnit", { count: hasBottles ? levelStats[level.id] : 1 })}
                       </span>
                     </p>
-                    <p className={cn("mt-1.5 text-xs font-medium", level.text)}>{level.description}</p>
+                    <p className={cn("mt-1.5 text-xs font-medium", level.text)}>{t(`levels.${level.id}.description`)}</p>
                     {hasBottles && share !== null && (
                       <p className="mt-1 text-xs text-slate">
-                        {formatPct(share, { signed: false })} des bouteilles à liquidité connue
+                        {t("bottleShare", { share: formatPct(share, { signed: false }) })}
                       </p>
                     )}
                   </button>
                 );
               })}
             </div>
-            <p className="label border-t border-line px-5 py-3 text-slate sm:px-8">
-              Sélectionnez un niveau pour filtrer le classement
-            </p>
+            <p className="label border-t border-line px-5 py-3 text-slate sm:px-8">{t("selectLevel")}</p>
           </Card>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
             {/* ─── Distribution ─── */}
             <Card className={PANEL}>
-              <PanelHeader title="Distribution par score" subtitle="Bouteilles par tranche" />
+              <PanelHeader title={t("distributionTitle")} subtitle={t("distributionSubtitle")} />
               <div className="p-5 sm:p-6">
                 {rated.length > 0 ? (
                   <div
                     className="h-64"
                     role="img"
-                    aria-label={`Nombre de bouteilles par tranche de score : ${distributionData.map((d) => `${d.range} : ${d.count}`).join(", ")}`}
+                    aria-label={t("distributionLabel", { items: distributionData.map((d) => `${d.range}: ${d.count}`).join(", ") })}
                   >
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={distributionData} margin={{ top: 8, right: 4, bottom: 0, left: -16 }}>
@@ -466,15 +456,15 @@ export default function LiquiditePage() {
                 ) : (
                   <ChartPlaceholder
                     height={256}
-                    title={pending ? "Chargement…" : hasBottles ? "Aucune liquidité connue" : "Aucune bouteille à répartir"}
+                    title={pending ? t("loading") : hasBottles ? t("distributionNoneTitle") : t("distributionEmptyTitle")}
                     description={
                       pending
                         ? undefined
                         : hasBottles
-                          ? "Aucun vin de votre cave n'a au moins 3 ventes conclues connues sur 36 mois."
-                          : "La distribution apparaît dès l'ajout de bouteilles."
+                          ? t("distributionNoneDescription")
+                          : t("distributionEmptyDescription")
                     }
-                    action={isEmpty ? { label: "Ajouter une bouteille", href: "/dashboard/cave" } : undefined}
+                    action={isEmpty ? { label: t("addBottle"), href: "/dashboard/cave" } : undefined}
                   />
                 )}
               </div>
@@ -482,20 +472,20 @@ export default function LiquiditePage() {
 
             {/* ─── Liquidité par région ─── */}
             <Card className={PANEL}>
-              <PanelHeader title="Liquidité par région" subtitle="Score moyen par bouteille" />
+              <PanelHeader title={t("regionTitle")} subtitle={t("regionSubtitle")} />
               {regionData.length > 0 ? (
                 <ul
                   className="divide-y divide-line"
-                  aria-label={`Score de liquidité par région : ${regionData.map((r) => `${r.name} ${r.score}/100`).join(", ")}`}
+                  aria-label={t("regionLabel", { items: regionData.map((r) => `${r.name} ${r.score}/100`).join(", ") })}
                 >
                   {regionData.map((r) => (
                     <li key={r.region} className="px-5 py-3.5 sm:px-6">
                       <div className="flex items-baseline justify-between gap-3">
                         <span className="truncate text-sm font-medium text-ink">{r.name}</span>
-                        <span className="label shrink-0 tabular-nums text-slate">{formatNumber(r.bottles)} btl</span>
+                        <span className="label shrink-0 tabular-nums text-slate">{t("bottlesShort", { count: formatNumber(r.bottles) })}</span>
                       </div>
                       <div className="mt-2">
-                        <ScoreBar score={r.score} label={`Liquidité ${r.name}`} wide />
+                        <ScoreBar score={r.score} label={t("liquidityOf", { name: r.name })} wide />
                       </div>
                     </li>
                   ))}
@@ -504,10 +494,8 @@ export default function LiquiditePage() {
                 <div className="p-5 sm:p-6">
                   <ChartPlaceholder
                     height={256}
-                    title={pending ? "Chargement…" : "Aucune région à afficher"}
-                    description={
-                      pending ? undefined : "La liquidité par région apparaît dès qu'un vin de la cave a des ventes connues."
-                    }
+                    title={pending ? t("loading") : t("regionEmptyTitle")}
+                    description={pending ? undefined : t("regionEmptyDescription")}
                   />
                 </div>
               )}
@@ -516,18 +504,18 @@ export default function LiquiditePage() {
 
           {/* ─── Classement ─── */}
           <Card className={PANEL}>
-            <PanelHeader title="Classement par liquidité" subtitle="Score décroissant">
+            <PanelHeader title={t("rankingTitle")} subtitle={t("rankingSubtitle")}>
               {selectedLevel && (
                 <button
                   type="button"
                   onClick={() => setSelectedLevel(null)}
                   className="text-xs font-medium text-wine underline-offset-2 hover:underline"
                 >
-                  Retirer le filtre « {liquidityLevels.find((l) => l.id === selectedLevel)?.label} »
+                  {t("removeFilterOf", { level: t(`levels.${selectedLevel}.label`) })}
                 </button>
               )}
               <span className="label text-slate">
-                {hasBottles && analytics.data ? `${ranking.length} référence${ranking.length > 1 ? "s" : ""}` : PLACEHOLDER}
+                {hasBottles && analytics.data ? t("references", { count: ranking.length }) : PLACEHOLDER}
               </span>
             </PanelHeader>
 
@@ -535,28 +523,26 @@ export default function LiquiditePage() {
               <>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[820px]">
-                    <caption className="sr-only">
-                      Bouteilles de votre cave classées par score de liquidité décroissant
-                    </caption>
+                    <caption className="sr-only">{t("rankingCaption")}</caption>
                     <thead>
                       <tr className="border-b border-line">
                         <th scope="col" className={cn(TH, "text-left")}>
-                          Bouteille
+                          {t("col.bottle")}
                         </th>
                         <th scope="col" className={cn(TH, "text-left")}>
-                          Score
+                          {t("col.score")}
                         </th>
                         <th scope="col" className={cn(TH, "text-left")}>
-                          Tendance 12 m
+                          {t("col.trend")}
                         </th>
                         <th scope="col" className={cn(TH, "text-right")}>
-                          Ventes 36 mois
+                          {t("col.sales")}
                         </th>
                         <th scope="col" className={cn(TH, "text-right")}>
-                          Délai moyen
+                          {t("col.interval")}
                         </th>
                         <th scope="col" className={cn(TH, "text-right")}>
-                          Valeur déclarée
+                          {t("col.value")}
                         </th>
                       </tr>
                     </thead>
@@ -573,12 +559,12 @@ export default function LiquiditePage() {
                                 </span>
                                 <span className="mt-0.5 block text-xs text-slate">
                                   {position.bottle?.appellation || regionLabel(position.region)}
-                                  {position.quantite > 1 ? ` · ${position.quantite} bouteilles` : ""}
+                                  {position.quantite > 1 ? ` · ${t("bottlesCount", { count: position.quantite })}` : ""}
                                 </span>
                               </Link>
                             </td>
                             <td className={TD} title={liquidity.explanation}>
-                              <ScoreBar score={position.score} label={`Liquidité ${position.nom}`} />
+                              <ScoreBar score={position.score} label={t("liquidityOf", { name: position.nom })} />
                             </td>
                             <td className={TD}>
                               <TrendCell value={position.trend12m.pct} explanation={position.trend12m.explanation} />
@@ -586,13 +572,13 @@ export default function LiquiditePage() {
                             <td className={cn(TD, "whitespace-nowrap text-right text-sm tabular-nums text-ink")}>
                               {formatNumber(liquidity.salesCount)}
                               <span className="mt-0.5 block text-xs text-slate">
-                                {formatNumber(liquidity.housesCount)} maison{liquidity.housesCount > 1 ? "s" : ""}
+                                {t("housesCount", { count: liquidity.housesCount })}
                               </span>
                             </td>
                             <td className={cn(TD, "whitespace-nowrap text-right")}>
                               <span className={cn("text-xs font-medium tabular-nums", level.text)}>
                                 {liquidity.averageIntervalDays !== null
-                                  ? `1 vente / ${formatNumber(liquidity.averageIntervalDays)} j`
+                                  ? t("interval", { days: formatNumber(liquidity.averageIntervalDays) })
                                   : PLACEHOLDER}
                               </span>
                             </td>
@@ -617,7 +603,7 @@ export default function LiquiditePage() {
                       aria-expanded={showAll}
                       className="text-xs font-medium text-wine underline-offset-2 hover:underline"
                     >
-                      {showAll ? "Afficher moins" : `Afficher les ${ranking.length} références`}
+                      {showAll ? t("showLess") : t("showAll", { count: ranking.length })}
                     </button>
                   </div>
                 )}
@@ -627,18 +613,18 @@ export default function LiquiditePage() {
                 icon={Droplets}
                 title={
                   pending
-                    ? "Chargement de la cave…"
+                    ? t("cellarLoading")
                     : hasBottles
                       ? selectedLevel
-                        ? "Aucune bouteille à ce niveau de liquidité"
-                        : "Aucune bouteille à liquidité connue"
-                      : "Aucune bouteille à classer"
+                        ? t("noneAtLevel")
+                        : t("noneRated")
+                      : t("noneToRank")
                 }
                 action={
                   isEmpty
-                    ? { label: "Ajouter une bouteille", href: "/dashboard/cave" }
+                    ? { label: t("addBottle"), href: "/dashboard/cave" }
                     : hasBottles && selectedLevel
-                      ? { label: "Retirer le filtre", onClick: () => setSelectedLevel(null) }
+                      ? { label: t("removeFilter"), onClick: () => setSelectedLevel(null) }
                       : undefined
                 }
                 compact
@@ -648,52 +634,40 @@ export default function LiquiditePage() {
 
           {/* ─── Conseil patrimonial ─── */}
           <section className="rounded-md bg-oxblood px-5 py-7 text-paper sm:px-8 sm:py-8">
-            <h3 className="label text-gold">Conseil patrimonial</h3>
+            <h3 className="label text-gold">{t("adviceTitle")}</h3>
             {globalScore !== null && globalLevel ? (
               <p className="display mt-4 max-w-3xl text-2xl leading-[1.15] sm:text-3xl">
-                Votre cave présente un score de liquidité global de{" "}
-                <strong className="font-normal text-gold">{Math.round(globalScore)}/100</strong> (niveau{" "}
-                {globalLevelDef?.label.toLowerCase()}).{" "}
-                <em>
-                  {globalLevel === "haute" && "Ses vins se vendent souvent, dans plusieurs maisons."}
-                  {globalLevel === "moyenne" && "Ses vins se vendent régulièrement, mais de façon plus espacée."}
-                  {globalLevel === "basse" && "Peu de ventes connues : la revente d'une part importante risque d'être lente."}
-                </em>
+                {t.rich("adviceSummary", {
+                  score: Math.round(globalScore),
+                  level: t(`levels.${globalLevel}.lower`),
+                  strong: (chunks) => <strong className="font-normal text-gold">{chunks}</strong>,
+                })}{" "}
+                <em>{t(`adviceLevel.${globalLevel}`)}</em>
               </p>
             ) : (
               <p className="mt-4 max-w-2xl text-sm leading-relaxed text-paper/75">
-                {pending
-                  ? "Calcul en cours…"
-                  : hasBottles
-                    ? "Aucun vin de votre cave n'a au moins 3 ventes conclues connues sur 36 mois : la liquidité ne peut pas être calculée."
-                    : "Le conseil s'appuie sur la liquidité des vins de votre cave. Ajoutez des bouteilles pour l'obtenir."}
+                {pending ? t("computing") : hasBottles ? t("adviceNone") : t("adviceEmpty")}
               </p>
             )}
             {globalScore !== null && globalLevel && highShare !== null && (
               <p className="mt-4 text-sm text-paper/75">
-                {formatPct(highShare, { signed: false })} des bouteilles à liquidité connue sont en liquidité haute
-                {lowShare !== null && lowShare > 0 && <>, {formatPct(lowShare, { signed: false })} en liquidité basse</>}.
+                {t("highShare", { share: formatPct(highShare, { signed: false }) })}
+                {lowShare !== null && lowShare > 0 && t("lowShare", { share: formatPct(lowShare, { signed: false }) })}.
               </p>
             )}
             <ul className="mt-6 grid gap-x-8 gap-y-3 border-t border-paper/15 pt-5 sm:grid-cols-3">
-              {[
-                "Diversifiez vers des appellations très liquides",
-                "Privilégiez les millésimes cotés",
-                "Suivez le volume de transactions avant d'acheter",
-              ].map((tip, index) => (
+              {(["diversify", "quoted", "volume"] as const).map((tip, index) => (
                 <li key={tip} className="flex gap-3 text-sm text-paper/85">
                   <span className="label mt-0.5 text-gold" aria-hidden="true">
                     {String(index + 1).padStart(2, "0")}
                   </span>
-                  <span>{tip}</span>
+                  <span>{t(`tips.${tip}`)}</span>
                 </li>
               ))}
             </ul>
           </section>
 
-          <p className="label pb-2 text-center text-slate">
-            Calculé sur les ventes conclues des 36 derniers mois · recalculé à chaque synchronisation du marché
-          </p>
+          <p className="label pb-2 text-center text-slate">{t("footer")}</p>
         </div>
       </main>
     </div>

@@ -8,6 +8,7 @@ import os from 'node:os';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/http-exception.filter';
 import { verifiedProxyClientIp } from './common/proxy-client-ip';
+import { LANG_HEADER, langOf, withLang } from './common/lang';
 import { MAX_JSON_BODY_BYTES } from './common/upload.constants';
 import { MetricsService } from './metrics/metrics.service';
 import type { Request, Response, NextFunction } from 'express';
@@ -49,6 +50,11 @@ async function bootstrap() {
     if (ip) Object.defineProperty(request, 'ip', { value: ip, configurable: true });
     next();
   });
+
+  // Langue des textes générés (#203) : en-tête du relais web, sinon français.
+  app.use((request: Request, _response: Response, next: NextFunction) =>
+    withLang(langOf(request.headers[LANG_HEADER]) ?? 'fr', next),
+  );
 
   // Protect API responses at their origin, including external Next.js rewrites.
   app.getHttpAdapter().getInstance().disable('x-powered-by');

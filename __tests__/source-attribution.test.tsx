@@ -47,6 +47,13 @@ describe("attribution LWIN (CC BY 4.0, #274)", () => {
     );
   });
 
+  it("s'affiche en espagnol dans le parcours pilote (#203), avec les mêmes liens", () => {
+    render(<SourceAttribution attribution={LWIN_ATTRIBUTION} lang="es" />);
+    expect(screen.getByText(/licencia CC BY 4\.0; datos adaptados por Prestige Bottles/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Fuente/ })).toHaveAttribute("href", "https://www.liv-ex.com/lwin/");
+    expect(screen.getByRole("link", { name: /Licencia/ })).toHaveAttribute("href", "https://creativecommons.org/licenses/by/4.0/");
+  });
+
   it("figure dans les mentions légales", () => {
     render(<MentionsLegalesPage />);
     expect(screen.getByRole("heading", { name: "Sources de données" })).toBeInTheDocument();

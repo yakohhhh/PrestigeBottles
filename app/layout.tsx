@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import { NextIntlClientProvider } from "next-intl";
 import { Atkinson_Hyperlegible, Fraunces, Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -82,15 +83,18 @@ export default async function RootLayout({
   return (
     <html lang="fr" data-scroll-behavior="smooth">
       <body className={`${fraunces.variable} ${geist.variable} ${geistMono.variable} ${atkinson.variable} font-sans`}>
-        <AccessibilityProvider>
-          <CartProvider>
-            <TooltipProvider>{children}</TooltipProvider>
-            {isFeatureEnabled("cart") && <CartDrawer />}
-          </CartProvider>
-          <AgeVerificationGate />
-          <CookieConsentBanner />
-          <Toaster />
-        </AccessibilityProvider>
+        {/* Langue du parcours pilote (#203) ; `lang` est posé par les sous-arbres traduits. */}
+        <NextIntlClientProvider>
+          <AccessibilityProvider>
+            <CartProvider>
+              <TooltipProvider>{children}</TooltipProvider>
+              {isFeatureEnabled("cart") && <CartDrawer />}
+            </CartProvider>
+            <AgeVerificationGate />
+            <CookieConsentBanner />
+            <Toaster />
+          </AccessibilityProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

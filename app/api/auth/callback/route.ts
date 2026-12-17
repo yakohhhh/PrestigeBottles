@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { usesSupabaseAuth } from '@/backend/src/auth/supabase-auth';
-import { routeSupabase } from '@/lib/supabase/auth-routes';
+import { requestLocale, routeSupabase } from '@/lib/supabase/auth-routes';
+import { isLocale } from '@/i18n/locale';
 import { RESET_PASSWORD_PATH, safeCallbackUrl } from '@/lib/safe-callback-url';
 
 export async function GET(request: NextRequest) {
@@ -29,8 +30,14 @@ export async function GET(request: NextRequest) {
     const code = request.nextUrl.searchParams.get('code');
     if (code && !request.nextUrl.searchParams.has('error')) {
       // PKCE verifies that the callback belongs to the browser that started it.
-      const { error } = await route.client.auth.exchangeCodeForSession(code);
-      if (!error) return finish(NextResponse.redirect(new URL(next, request.url)));
+      const { data, error } = await route.client.auth.exchangeCodeForSession(code);
+      if (!error) {
+        // Compte Google ou antérieur à #203 : la langue de ses e-mails suit celle du navigateur.
+        if (data.user && !isLocale(data.user.user_metadata?.locale)) {
+          await route.client.auth.updateUser({ data: { locale: requestLocale(request) } }).catch(() => undefined);
+        }
+        return finish(NextResponse.redirect(new URL(next, request.url)));
+      }
     }
   } catch { /* Never echo provider errors or authorization codes in the URL. */ }
   return finish(NextResponse.redirect(failure));

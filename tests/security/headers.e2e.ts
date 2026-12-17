@@ -51,6 +51,8 @@ test("hydration, client navigation, camera and API work without CSP violations",
     if (message.type() === "error" && /content security policy|violates|refused to/i.test(message.text())) errors.push(message.text());
   });
   page.on("pageerror", (error) => errors.push(error.message));
+  // Parcours en français (#203 : sans cookie ni Accept-Language reconnu, l'espagnol est la langue par défaut).
+  await page.context().addCookies([{ name: "pb_locale", value: "fr", url: "http://localhost:3000" }]);
   await page.addInitScript(() => {
     localStorage.setItem("prestige-bottles-accessibility-popup-shown", "true");
     localStorage.setItem("prestige-bottles-accessibility-mode", "normal");

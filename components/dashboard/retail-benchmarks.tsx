@@ -1,6 +1,7 @@
 import React from "react";
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
-import { formatDate, formatEur } from "@/components/dashboard/format";
+import { useFormat } from "@/components/dashboard/format";
 import type { RetailBenchmark } from "@/backend/src/market-data/contract";
 
 /**
@@ -9,10 +10,12 @@ import type { RetailBenchmark } from "@/backend/src/market-data/contract";
  * signalé (TVA, accises et marges d'un autre pays : jamais un prix français).
  */
 export function RetailBenchmarks({ benchmarks }: { benchmarks: RetailBenchmark[] | undefined }) {
+  const t = useTranslations("shared.retail");
+  const { formatDate, formatEur } = useFormat();
   if (!benchmarks?.length) return null;
   return (
     <div className="mt-4 border-t border-line pt-3">
-      <h4 className="label mb-1 text-slate">Repères de prix de détail</h4>
+      <h4 className="label mb-1 text-slate">{t("title")}</h4>
       <ul className="divide-y divide-line text-xs text-slate">
         {benchmarks.map((benchmark, index) => (
           <li key={`${benchmark.url ?? benchmark.venue ?? benchmark.sourceId}-${index}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
@@ -24,9 +27,9 @@ export function RetailBenchmarks({ benchmarks }: { benchmarks: RetailBenchmark[]
               <Badge
                 variant="amber"
                 className="rounded-full text-[10px]"
-                title="Prix de détail hors de France : fiscalité, accises et marges d'un autre pays"
+                title={t("foreignHint")}
               >
-                Repère étranger
+                {t("foreign")}
               </Badge>
             )}
           </li>

@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 
 import { usesSupabaseAuth } from "@/backend/src/auth/supabase-auth";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { ResetPasswordForm } from "./reset-password-form";
 
-export const metadata: Metadata = {
-  title: "Nouveau mot de passe | PrestigeBottles",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("auth.meta");
+  return { title: t("resetTitle"), robots: { index: false, follow: false } };
+}
 
 export const dynamic = "force-dynamic";
 

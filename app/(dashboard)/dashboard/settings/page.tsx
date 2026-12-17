@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { ArrowLeft, User, Check, Mail, Eye, Layers, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -22,27 +23,8 @@ type SessionState =
   | { status: "ready"; user: SessionUser | null }
   | { status: "error" };
 
-/** Offres commerciales (aucune facturation en ligne pour l'instant). */
-const plans = [
-  {
-    id: "gratuit",
-    name: "Gratuit",
-    price: "0 €",
-    features: ["Import cave CSV", "Estimation de base", "Score de confiance"],
-  },
-  {
-    id: "premium",
-    name: "Premium",
-    price: "29 €/mois",
-    features: ["Historique des prix", "Indice de liquidité", "Support prioritaire"],
-  },
-  {
-    id: "pro",
-    name: "Professionnel",
-    price: "89 €/mois",
-    features: ["Marketplace", "API & export", "Multi-utilisateurs"],
-  },
-];
+/** Offres commerciales (aucune facturation en ligne pour l'instant) ; textes dans `account.settings.plans`. */
+const PLANS = ["gratuit", "premium", "pro"] as const;
 
 function ReadOnlyField({ id, label, value, icon: Icon }: { id: string; label: string; value: string; icon?: React.ComponentType<{ className?: string }> }) {
   return (
@@ -102,6 +84,7 @@ const choiceOn = "border-wine bg-wine/5";
 const choiceOff = "border-line hover:border-ink";
 
 export default function SettingsPage() {
+  const t = useTranslations("account");
   const { mode, setMode, fontSize, setFontSize } = useAccessibility();
   const [session, setSession] = useState<SessionState>({ status: "loading" });
 
@@ -121,14 +104,14 @@ export default function SettingsPage() {
   }, []);
 
   const fontSizeOptions: { value: FontSize; label: string; description: string }[] = [
-    { value: "normal", label: "Normal", description: "18px" },
-    { value: "large", label: "Grand", description: "20px" },
-    { value: "xlarge", label: "Très grand", description: "22px" },
+    { value: "normal", label: t("settings.fontSize.normal"), description: "18px" },
+    { value: "large", label: t("settings.fontSize.large"), description: "20px" },
+    { value: "xlarge", label: t("settings.fontSize.xlarge"), description: "22px" },
   ];
 
   const user = session.status === "ready" ? session.user : null;
   const sessionValue = (value: string | undefined) =>
-    session.status === "loading" ? "Chargement…" : value || PLACEHOLDER;
+    session.status === "loading" ? t("loading") : value || PLACEHOLDER;
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -139,59 +122,59 @@ export default function SettingsPage() {
             className="label inline-flex items-center gap-2 font-mono text-muted-foreground transition-colors hover:text-ink"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            Retour au tableau de bord
+            {t("settings.back")}
           </Link>
 
           <header className="pb-8 pt-6">
-            <p className="label font-mono text-wine">Compte</p>
+            <p className="label font-mono text-wine">{t("eyebrow")}</p>
             <h2 className="display mt-3 font-display text-4xl text-ink sm:text-5xl">
-              Profil &amp; <span className="italic">Paramètres</span>
+              {t.rich("settings.title", { em: (chunks) => <span className="italic">{chunks}</span> })}
             </h2>
           </header>
 
           {/* Profile info */}
           <Section
             index="01"
-            title="Informations personnelles"
+            title={t("settings.personalInfo")}
             action={
               <Link href="/dashboard/profil" className={quietLink}>
-                Modifier mon profil
+                {t("settings.editProfile")}
               </Link>
             }
           >
             {session.status === "error" && (
               <DataNotice
                 kind="error"
-                title="Impossible de charger votre profil"
-                description="La session n'a pas pu être lue. Rechargez la page ou reconnectez-vous."
+                title={t("settings.profileErrorTitle")}
+                description={t("settings.profileErrorDescription")}
                 className="mb-4"
               />
             )}
             {session.status === "ready" && !user && (
               <DataNotice
                 kind="error"
-                title="Vous n'êtes pas connecté"
-                description="Connectez-vous pour afficher les informations de votre compte."
-                action={{ label: "Se connecter", href: "/login" }}
+                title={t("settings.signedOutTitle")}
+                description={t("settings.signedOutDescription")}
+                action={{ label: t("settings.signIn"), href: "/login" }}
                 className="mb-4"
               />
             )}
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <ReadOnlyField id="settings-name" label="Nom complet" value={sessionValue(user?.name)} icon={User} />
-              <ReadOnlyField id="settings-email" label="Email" value={sessionValue(user?.email)} icon={Mail} />
+              <ReadOnlyField id="settings-name" label={t("settings.fullName")} value={sessionValue(user?.name)} icon={User} />
+              <ReadOnlyField id="settings-email" label={t("settings.email")} value={sessionValue(user?.email)} icon={Mail} />
             </div>
           </Section>
 
           {/* Subscription */}
-          <Section index="02" title="Abonnement" note="La souscription en ligne n'est pas encore ouverte.">
+          <Section index="02" title={t("settings.subscription")} note={t("settings.subscriptionNote")}>
             <div className="grid grid-cols-1 divide-y divide-line overflow-hidden rounded-md border border-line bg-card md:grid-cols-3 md:divide-x md:divide-y-0">
-              {plans.map((plan) => (
-                <div key={plan.id} className="flex flex-col p-5">
-                  <h4 className="label font-mono text-muted-foreground">{plan.name}</h4>
-                  <p className="figure mt-3 font-display text-3xl text-ink">{plan.price}</p>
+              {PLANS.map((plan) => (
+                <div key={plan} className="flex flex-col p-5">
+                  <h4 className="label font-mono text-muted-foreground">{t(`settings.plans.${plan}.name`)}</h4>
+                  <p className="figure mt-3 font-display text-3xl text-ink">{t(`settings.plans.${plan}.price`)}</p>
                   <ul className="mb-5 mt-5 flex-1 space-y-2 border-t border-line pt-4">
-                    {plan.features.map((feature) => (
+                    {(t.raw(`settings.plans.${plan}.features`) as string[]).map((feature) => (
                       <li key={feature} className="flex items-center gap-2 text-[13px] text-ink">
                         <Check className="h-3 w-3 shrink-0 text-wine" aria-hidden="true" />
                         {feature}
@@ -199,7 +182,7 @@ export default function SettingsPage() {
                     ))}
                   </ul>
                   <Button type="button" variant="outline" size="sm" disabled className="w-full">
-                    Bientôt disponible
+                    {t("settings.comingSoon")}
                   </Button>
                 </div>
               ))}
@@ -207,19 +190,19 @@ export default function SettingsPage() {
           </Section>
 
           {/* Billing */}
-          <Section index="03" title="Facturation">
+          <Section index="03" title={t("settings.billing")}>
             <div className="rounded-md border border-line bg-card">
               <EmptyState
                 compact
                 icon={Receipt}
-                title="Aucune facture"
-                description="Vos factures apparaîtront ici à l'ouverture de la souscription en ligne."
+                title={t("settings.invoicesEmptyTitle")}
+                description={t("settings.invoicesEmptyDescription")}
               />
             </div>
           </Section>
 
           {/* Accessibility */}
-          <Section index="04" title="Accessibilité" note="Textes plus grands, contraste élevé, navigation simplifiée.">
+          <Section index="04" title={t("settings.accessibility")} note={t("settings.accessibilityNote")}>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {/* Version normale */}
               <button
@@ -234,14 +217,12 @@ export default function SettingsPage() {
                     aria-hidden="true"
                   />
                   {mode === "normal" && (
-                    <span className="label rounded-full bg-wine/10 px-2 py-0.5 font-mono text-wine">Actif</span>
+                    <span className="label rounded-full bg-wine/10 px-2 py-0.5 font-mono text-wine">{t("settings.active")}</span>
                   )}
                 </div>
                 <div>
-                  <p className="text-[15px] font-semibold text-ink">Version classique</p>
-                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                    Interface complète avec toutes les fonctionnalités.
-                  </p>
+                  <p className="text-[15px] font-semibold text-ink">{t("settings.classic")}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t("settings.classicDescription")}</p>
                 </div>
               </button>
 
@@ -258,14 +239,12 @@ export default function SettingsPage() {
                     aria-hidden="true"
                   />
                   {mode === "accessible" && (
-                    <span className="label rounded-full bg-wine/10 px-2 py-0.5 font-mono text-wine">Actif</span>
+                    <span className="label rounded-full bg-wine/10 px-2 py-0.5 font-mono text-wine">{t("settings.active")}</span>
                   )}
                 </div>
                 <div>
-                  <p className="text-[15px] font-semibold text-ink">Version accessible</p>
-                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                    Textes plus grands, contraste élevé, navigation simplifiée.
-                  </p>
+                  <p className="text-[15px] font-semibold text-ink">{t("settings.accessible")}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t("settings.accessibleDescription")}</p>
                 </div>
               </button>
             </div>
@@ -274,7 +253,7 @@ export default function SettingsPage() {
             {mode === "accessible" && (
               <div className="mt-6 border-t border-line pt-6">
                 <div className="mb-3 flex items-center justify-between">
-                  <p className="text-[15px] font-semibold text-ink">Taille des textes</p>
+                  <p className="text-[15px] font-semibold text-ink">{t("settings.textSize")}</p>
                   <span className="label rounded-full bg-wine/10 px-2.5 py-1 font-mono text-wine">
                     {fontSizeOptions.find((o) => o.value === fontSize)?.label}
                   </span>
