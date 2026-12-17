@@ -88,7 +88,7 @@ function initials(user: SessionUser): string {
 function ScoreBar({ score, label }: { score: number | null | undefined; label: string }) {
   if (typeof score !== "number" || !Number.isFinite(score) || score <= 0) {
     return (
-      <span className="font-mono text-xs text-slate" aria-label={`${label} : non renseigné`}>
+      <span className="font-mono text-xs text-slate" aria-label={`${label} : inconnue`}>
         {PLACEHOLDER}
       </span>
     );
@@ -319,8 +319,10 @@ export default function Dashboard() {
   const portfolio = hasBottles ? analytics.data : undefined;
   const roi = portfolio?.roi;
   const coverage = portfolio?.coverage;
-  // Liquidité : uniquement renseignée ; jamais complétée par une valeur par défaut.
+  // Liquidité calculée sur les ventes des vins (#258) ; jamais une saisie ni une valeur par défaut.
   const liquidityScore = portfolio ? portfolio.liquidity.weightedScore : null;
+  // Confiance et liquidité par bouteille : celles de l'analyse, comme sur la fiche (#258).
+  const positionsById = new Map((portfolio?.positions ?? []).map((position) => [position.bottleId, position]));
   const marketValueHints: string[] = [];
   if (hasBottles && totals) {
     marketValueHints.push(
@@ -345,10 +347,10 @@ export default function Dashboard() {
   const liquidityHint = !portfolio
     ? undefined
     : liquidityScore === null
-      ? "Non renseignée (aucune donnée de liquidité)"
+      ? "Inconnue : moins de 3 ventes connues sur 36 mois"
       : withoutLiquidity > 0
-        ? `Hors ${withoutLiquidity} référence${withoutLiquidity > 1 ? "s" : ""} non renseignée${withoutLiquidity > 1 ? "s" : ""}`
-        : "Moyenne pondérée par la valeur";
+        ? `Hors ${withoutLiquidity} référence${withoutLiquidity > 1 ? "s" : ""} sans liquidité calculée`
+        : "Ventes des 36 derniers mois, par bouteille";
   const user = session.data;
 
   function handleSearch(event: React.FormEvent<HTMLFormElement>) {
@@ -838,10 +840,10 @@ export default function Dashboard() {
                         </span>
                       </td>
                       <td className="hidden text-right md:table-cell">
-                        <ScoreBar score={bottle.confiance} label={`Confiance ${bottle.nom}`} />
+                        <ScoreBar score={positionsById.get(bottle.id)?.confidenceScore} label={`Confiance ${bottle.nom}`} />
                       </td>
                       <td className="hidden text-right md:table-cell">
-                        <ScoreBar score={bottle.liquidite} label={`Liquidité ${bottle.nom}`} />
+                        <ScoreBar score={positionsById.get(bottle.id)?.liquidity.score} label={`Liquidité ${bottle.nom}`} />
                       </td>
                       <td className="text-right">
                         <Button asChild variant="ghost" size="icon" className="-mr-2 h-9 w-9 text-wine hover:bg-wine/10">

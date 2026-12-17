@@ -8,6 +8,7 @@ import {
   ArrowUpDown,
   ArrowDownRight,
   ArrowUpRight,
+  Minus,
   Eye,
   Download,
   ChevronDown,
@@ -23,9 +24,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { deleteBottle as apiDeleteBottle, Bottle, Region } from "@/lib/api";
+import { deleteBottle as apiDeleteBottle, Bottle, Region, type PositionAnalytics } from "@/lib/api";
 import { COUNTRY_LABELS, REGION_COUNTRIES, regionCountry, regionsOfCountry, type RegionCountry } from "@/backend/src/shared/regions";
-import { useCellar } from "@/lib/realtime";
+import { useCellar, usePortfolioAnalytics } from "@/lib/realtime";
 import { ScanBottleDialog } from "@/components/dashboard/ScanBottleDialog";
 import { EditBottleDialog } from "@/components/dashboard/edit-bottle-dialog";
 import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
@@ -64,22 +65,22 @@ const sortOptions: { value: SortField; label: string }[] = [
 // Export CSV
 // ---------------------------------------------------------------------------
 
-const CSV_COLUMNS: (keyof Bottle)[] = [
-  "nom",
-  "appellation",
-  "region",
-  "millesime",
-  "quantite",
-  "valeurUnitaire",
-  "confiance",
-  "liquidite",
-  "tendance12m",
-];
+const CSV_COLUMNS: (keyof Bottle)[] = ["nom", "appellation", "region", "millesime", "quantite", "valeurUnitaire"];
 
-function downloadCsv(bottles: Bottle[]) {
+/**
+ * Scores calculés (#258) : confiance sur les données, liquidité et tendance
+ * sur les ventes du vin ; cellule vide si inconnus, jamais une saisie.
+ */
+const CSV_COMPUTED_COLUMNS = ["confiance_donnees", "liquidite_ventes_36m", "tendance_12m_ventes_pct"] as const;
+
+function downloadCsv(bottles: Bottle[], positions: ReadonlyMap<string, PositionAnalytics>) {
   const rows = [
-    CSV_COLUMNS.join(","),
-    ...bottles.map((bottle) => CSV_COLUMNS.map((column) => csvCell(bottle[column])).join(",")),
+    [...CSV_COLUMNS, ...CSV_COMPUTED_COLUMNS].join(","),
+    ...bottles.map((bottle) => {
+      const position = positions.get(bottle.id);
+      const computed = [position?.confidenceScore ?? "", position?.liquidity.score ?? "", position?.trend12m.pct ?? ""];
+      return [...CSV_COLUMNS.map((column) => csvCell(bottle[column])), ...computed.map((value) => csvCell(value))].join(",");
+    }),
   ];
   // BOM UTF-8 : les accents s'affichent correctement à l'ouverture dans un tableur.
   const blob = new Blob(["﻿" + rows.join("\r\n")], { type: "text/csv;charset=utf-8" });
@@ -98,10 +99,10 @@ function downloadCsv(bottles: Bottle[]) {
 // ---------------------------------------------------------------------------
 
 function ScoreBar({ score, label }: { score: number; label: string }) {
-  // 0 = score non renseigné (bouteille scannée) : « — » plutôt qu'une note nulle.
+  // 0 = score inconnu (moins de 3 ventes, analyse en cours) : « — » plutôt qu'une note nulle.
   if (!(score > 0)) {
     return (
-      <span className="font-mono text-xs text-slate" aria-label={`${label} : non renseigné`}>
+      <span className="font-mono text-xs text-slate" aria-label={`${label} : inconnu`}>
         {PLACEHOLDER}
       </span>
     );
@@ -138,6 +139,29 @@ function FilterChip({ active, onClick, children }: { active: boolean; onClick: (
     >
       {children}
     </button>
+  );
+}
+
+/** Valeur connue pour le tri ; inconnue = −∞ (toujours après les valeurs connues en ordre décroissant). */
+function known(value: number | null | undefined): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : Number.NEGATIVE_INFINITY;
+}
+
+/** Tendance 12 mois des ventes (#258) ; « — » si trop peu de ventes. */
+function TrendValue({ value }: { value: number | null }) {
+  // Seul null est inconnu : une tendance calculée de 0 % (médianes égales) s'affiche.
+  if (value === null) return <span className="font-mono text-xs text-slate">{PLACEHOLDER}</span>;
+  const Icon = value < 0 ? ArrowDownRight : value > 0 ? ArrowUpRight : Minus;
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center justify-end gap-1 whitespace-nowrap text-[13px] font-medium tabular-nums",
+        trendColor(value),
+      )}
+    >
+      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+      {formatPct(value)}
+    </span>
   );
 }
 
@@ -219,6 +243,12 @@ function CaveFallback() {
 function CaveContent() {
   const searchParams = useSearchParams();
   const { data, error, loading, status, updatedAt, refresh, mutate } = useCellar();
+  // Confiance, liquidité et tendance calculées (#258), les mêmes que sur la fiche et la page Liquidité.
+  const analytics = usePortfolioAnalytics();
+  const positions = useMemo(
+    () => new Map((analytics.data?.positions ?? []).map((position) => [position.bottleId, position])),
+    [analytics.data],
+  );
   const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const [activeCountry, setActiveCountry] = useState<RegionCountry | null | "Tous">("Tous");
   const [activeRegion, setActiveRegion] = useState<Region | "Toutes">("Toutes");
@@ -293,21 +323,22 @@ function CaveContent() {
         case "valeur":
           cmp = a.valeurUnitaire - b.valeurUnitaire;
           break;
+        // Valeur inconnue (null) : classée après toutes les valeurs connues.
         case "confiance":
-          cmp = a.confiance - b.confiance;
+          cmp = known(positions.get(a.id)?.confidenceScore) - known(positions.get(b.id)?.confidenceScore);
           break;
         case "liquidite":
-          cmp = a.liquidite - b.liquidite;
+          cmp = known(positions.get(a.id)?.liquidity.score) - known(positions.get(b.id)?.liquidity.score);
           break;
         case "tendance":
-          cmp = a.tendance12m - b.tendance12m;
+          cmp = known(positions.get(a.id)?.trend12m.pct) - known(positions.get(b.id)?.trend12m.pct);
           break;
       }
       return sortDirection === "asc" ? cmp : -cmp;
     });
 
     return result;
-  }, [bottles, search, activeCountry, activeRegion, sortField, sortDirection]);
+  }, [bottles, positions, search, activeCountry, activeRegion, sortField, sortDirection]);
 
   function handleSort(field: SortField) {
     if (sortField === field) {
@@ -322,14 +353,10 @@ function CaveContent() {
   const totalQty = bottles.reduce((s, b) => s + b.quantite, 0);
   const totalRefs = bottles.length;
   const totalValue = bottles.reduce((s, b) => s + b.valeurUnitaire * b.quantite, 0);
-  // Moyennes sur les seuls scores renseignés (> 0) ; « — » si aucun.
-  const rated = (key: "confiance" | "liquidite") => bottles.filter((b) => b[key] > 0);
-  const average = (key: "confiance" | "liquidite") => {
-    const list = rated(key);
-    return list.length > 0 ? Math.round(list.reduce((s, b) => s + b[key], 0) / list.length) : null;
-  };
-  const avgConfiance = average("confiance");
-  const avgLiquidite = average("liquidite");
+  // Moyennes de l'analyse (#258), les mêmes que le tableau de bord ; « — » si inconnues.
+  const averageOf = (value: number | null | undefined) => (typeof value === "number" ? Math.round(value) : null);
+  const avgConfiance = averageOf(analytics.data?.confidence.averageScore);
+  const avgLiquidite = averageOf(analytics.data?.liquidity.weightedScore);
 
   const statValue = (value: string) => (pending ? "…" : isEmpty ? PLACEHOLDER : value);
 
@@ -495,7 +522,7 @@ function CaveContent() {
             <Button
               type="button"
               variant="outline"
-              onClick={() => downloadCsv(filteredBottles)}
+              onClick={() => downloadCsv(filteredBottles, positions)}
               disabled={filteredBottles.length === 0}
               className="flex-1 sm:flex-none"
             >
@@ -599,29 +626,19 @@ function CaveContent() {
                         </span>
                       </td>
                       <td className={cn(cellClass, "hidden text-right lg:table-cell")}>
-                        <ScoreBar score={bottle.confiance} label="Confiance" />
+                        <ScoreBar score={positions.get(bottle.id)?.confidenceScore ?? 0} label="Confiance" />
                       </td>
-                      <td className={cn(cellClass, "hidden text-right lg:table-cell")}>
-                        <ScoreBar score={bottle.liquidite} label="Liquidité" />
+                      <td
+                        className={cn(cellClass, "hidden text-right lg:table-cell")}
+                        title={positions.get(bottle.id)?.liquidity.explanation}
+                      >
+                        <ScoreBar score={positions.get(bottle.id)?.liquidity.score ?? 0} label="Liquidité" />
                       </td>
-                      <td className={cn(cellClass, "hidden text-right sm:table-cell")}>
-                        {bottle.tendance12m !== 0 ? (
-                          <span
-                            className={cn(
-                              "inline-flex items-center justify-end gap-1 whitespace-nowrap text-[13px] font-medium tabular-nums",
-                              trendColor(bottle.tendance12m),
-                            )}
-                          >
-                            {bottle.tendance12m < 0 ? (
-                              <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />
-                            ) : (
-                              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                            )}
-                            {formatPct(bottle.tendance12m)}
-                          </span>
-                        ) : (
-                          <span className="font-mono text-xs text-slate">{PLACEHOLDER}</span>
-                        )}
+                      <td
+                        className={cn(cellClass, "hidden text-right sm:table-cell")}
+                        title={positions.get(bottle.id)?.trend12m.explanation}
+                      >
+                        <TrendValue value={positions.get(bottle.id)?.trend12m.pct ?? null} />
                       </td>
                       <td className={cellClass}>
                         <div className="-mr-2 flex items-center justify-end">

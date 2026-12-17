@@ -166,7 +166,9 @@ describe('synchronisation faits-publics dans le budget du cron (base Supabase si
     expect(next.result[0]).toMatchObject({ status: 'succes', itemsInserted: 410, itemsUpdated: 0, itemsRejected: 0 });
     expect(next.requests.length).toBeLessThan(90);
     expect(next.elapsedMs).toBeLessThan(10_000);
-  });
+    // Délai du test (temps réel) : ~2 à 3,5 s seul, au-delà de 5 s quand toute la suite
+    // tourne en parallèle. Le budget mesuré (`elapsedMs`, horloge simulée) reste vérifié ci-dessus.
+  }, 30_000);
 
   it('passe du 2 décembre : le référentiel LWIN (~100 requêtes) puis 1 600 lignes tiennent dans 50 s à 80 ms par requête', async () => {
     const { sync, advance, measure, source } = scenario({ latencyMs: 80 });
