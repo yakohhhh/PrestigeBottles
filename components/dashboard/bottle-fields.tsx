@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { MAX_AMOUNT, useFormat, type ParsedAmount } from "@/components/dashboard/format";
 import { fetchRegionHint, type RegionHint } from "@/lib/api";
 import {
   COUNTRY_LABELS,
@@ -61,6 +62,20 @@ export function parseQuantity(raw: string): { value: number } | { error: "intege
 export function useQuantityError() {
   const t = useTranslations("bottleFields.quantity");
   return (error: "integer" | "min" | "max") => t(error, { max: MAX_BOTTLE_QUANTITY });
+}
+
+/**
+ * Retour d'un montant saisi (#202) : l'erreur explicite, ou la valeur retenue
+ * avant validation (« 1.250 » → « Valeur retenue : 1 250 € »). Champ vide : rien.
+ */
+export function useAmountFeedback() {
+  const t = useTranslations("bottleFields.amount");
+  const { formatEur } = useFormat();
+  return (parsed: ParsedAmount): { tone: "slate" | "error"; text: string } | null => {
+    if (!parsed.ok) return { tone: "error", text: t(parsed.error, { max: formatEur(MAX_AMOUNT) }) };
+    if (parsed.empty) return null;
+    return { tone: "slate", text: t("retained", { amount: formatEur(parsed.value, { precise: !Number.isInteger(parsed.value) }) }) };
+  };
 }
 
 /** Libellé d'un format (« bouteille », « magnum »…), y compris ceux des ventes du marché ; un format inconnu reste tel quel. */
@@ -174,9 +189,9 @@ export function useRegionHint(nom: string, appellation: string, enabled = true):
 }
 
 /** Petit libellé d'aide sous un champ. */
-export function FieldHint({ children, tone = "slate" }: { children: React.ReactNode; tone?: "slate" | "error" }) {
+export function FieldHint({ children, tone = "slate", id }: { children: React.ReactNode; tone?: "slate" | "error"; id?: string }) {
   return (
-    <p className={cn("mt-1.5 font-sans text-xs normal-case leading-snug tracking-normal", tone === "error" ? "text-status-sell" : "text-slate")} role={tone === "error" ? "alert" : undefined}>
+    <p id={id} className={cn("mt-1.5 font-sans text-xs normal-case leading-snug tracking-normal", tone === "error" ? "text-status-sell" : "text-slate")} role={tone === "error" ? "alert" : undefined}>
       {children}
     </p>
   );
