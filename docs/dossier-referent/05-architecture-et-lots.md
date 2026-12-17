@@ -118,7 +118,7 @@ Responsables **pressentis**, à confirmer en réunion d'équipe. Ils sont propos
 | Périmètre | Vente d'alcool, majorité, RGPD, licences de données, mentions légales, CGV. |
 | Existant (preuve) | Vérification d'âge (`lib/age-verification.ts`), bannière de consentement (`components/cookie-consent-banner.tsx`), pages CGV et mentions légales, licence portée par chaque observation, règle « aucun scraping » documentée. |
 | Difficultés | Juridiques autant que techniques : qui vend, qui facture, qui transporte, accises. |
-| Dépendances | Avis professionnel externe (non obtenu). |
+| Dépendances | Avis professionnel externe (non obtenu). Obligations espagnoles relevées article par article, non validées : `docs/conformite/espagne.md`, avec le registre des traitements `docs/conformite/registre-traitements.md` (#207). |
 | Risques | Lancer une vente réelle sans cadre ; réutiliser une base protégée (CGU iDealwine). |
 | Critères d'acceptation | Liste des droits obtenus par source, avec date et preuve écrite ; aucune transaction réelle avant validation juridique. |
 | Pressenti | Paul (@paullz57) — vérification d'âge ; Gabin (@Gvbin) — CGV et mentions légales ; Adrien (@niedraa) — consentement cookies. |

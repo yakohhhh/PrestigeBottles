@@ -314,8 +314,10 @@ export default function Dashboard() {
   const portfolio = hasBottles ? analytics.data : undefined;
   const roi = portfolio?.roi;
   const coverage = portfolio?.coverage;
-  // Liquidité : uniquement renseignée ; jamais complétée par une valeur par défaut.
+  // Liquidité calculée sur les ventes des vins (#258) ; jamais une saisie ni une valeur par défaut.
   const liquidityScore = portfolio ? portfolio.liquidity.weightedScore : null;
+  // Confiance et liquidité par bouteille : celles de l'analyse, comme sur la fiche (#258).
+  const positionsById = new Map((portfolio?.positions ?? []).map((position) => [position.bottleId, position]));
   const marketValueHints: string[] = [];
   if (hasBottles && totals) {
     marketValueHints.push(
@@ -831,10 +833,10 @@ export default function Dashboard() {
                         </span>
                       </td>
                       <td className="hidden text-right md:table-cell">
-                        <ScoreBar score={bottle.confiance} label={t("confidenceOf", { name: bottle.nom })} />
+                        <ScoreBar score={positionsById.get(bottle.id)?.confidenceScore} label={t("confidenceOf", { name: bottle.nom })} />
                       </td>
                       <td className="hidden text-right md:table-cell">
-                        <ScoreBar score={bottle.liquidite} label={t("liquidityOf", { name: bottle.nom })} />
+                        <ScoreBar score={positionsById.get(bottle.id)?.liquidity.score} label={t("liquidityOf", { name: bottle.nom })} />
                       </td>
                       <td className="text-right">
                         <Button asChild variant="ghost" size="icon" className="-mr-2 h-9 w-9 text-wine hover:bg-wine/10">

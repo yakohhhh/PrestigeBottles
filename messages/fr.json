@@ -228,13 +228,10 @@
   },
   "bottle": {
     "liquidity": {
-      "unavailable": "Score de liquidité indisponible.",
       "high": "Élevée",
-      "highDescription": "Revente généralement rapide sur le marché secondaire.",
       "medium": "Moyenne",
-      "mediumDescription": "Revente possible dans un délai de quelques semaines à quelques mois.",
       "low": "Faible",
-      "lowDescription": "Peu de transactions observées : revente plus lente."
+      "unidentified": "Liquidité inconnue tant que la cuvée n'est pas identifiée."
     },
     "level": {
       "eleve": "élevée",
@@ -314,14 +311,12 @@
     "declaredValueMissing": "Valeur déclarée non renseignée",
     "drinkWindow": " · À boire {from}–{to}",
     "marketQuote": "Cote de marché (75 cl)",
-    "months12": "12 mois",
     "asOf": "· Au {date}",
     "estimateUnavailable": "Estimation indisponible",
     "range": "Fourchette estimée",
     "to": "à",
     "basedOn": "Basé sur {count, plural, one {# vente comparable} other {# ventes comparables}}",
     "noComparable": "Aucune vente comparable",
-    "liquidityIndex": "Indice de liquidité",
     "confidenceScore": "Score de confiance",
     "outOf100": "sur 100",
     "confidenceLevel": " · confiance {level}",
@@ -358,7 +353,10 @@
     "listingsPrice": "Prix demandé",
     "listingsLoading": "Chargement des annonces…",
     "listingsEmpty": "Aucune annonce en cours",
-    "listingsEmptyDescription": "Aucune annonce active n'a été relevée pour cette référence."
+    "listingsEmptyDescription": "Aucune annonce active n'a été relevée pour cette référence.",
+    "months12Sales": "12 mois · ventes",
+    "liquiditySales": "Liquidité (ventes sur 36 mois)",
+    "trendUnidentified": "Tendance inconnue tant que la cuvée n'est pas identifiée."
   },
   "bottleFields": {
     "format": {
@@ -455,7 +453,7 @@
       "tendance": "Tendance 12 mois"
     },
     "csvFile": "ma-cave",
-    "scoreUnknown": "{label} : non renseigné",
+    "scoreUnknown": "{label} : inconnu",
     "scoreValue": "{label} : {score} sur 100",
     "eyebrow": "Inventaire",
     "title": "Ma cave",
@@ -568,31 +566,21 @@
         "label": "Haute",
         "lower": "haute",
         "title": "Liquidité haute",
-        "delay": "< 30 j",
-        "resale": "Revente rapide (< 30 j)",
-        "description": "Forte demande, ventes récentes nombreuses, présence régulière aux enchères.",
-        "example": "grands crus classés de Bordeaux, cuvées de prestige de Champagne, premiers et grands crus de Bourgogne"
+        "description": "Ventes nombreuses et rapprochées, dans plusieurs maisons."
       },
       "moyenne": {
         "label": "Moyenne",
         "lower": "moyenne",
         "title": "Liquidité moyenne",
-        "delay": "1 – 3 mois",
-        "resale": "Revente en 1 – 3 mois",
-        "description": "Demande réelle mais moins fréquente, cotes disponibles, volume modéré.",
-        "example": "crus bourgeois, Rhône haut de gamme, vins de niche reconnus"
+        "description": "Ventes régulières mais plus espacées, ou dans peu de maisons."
       },
       "basse": {
         "label": "Basse",
         "lower": "basse",
         "title": "Liquidité basse",
-        "delay": "> 3 mois",
-        "resale": "Revente incertaine (> 3 mois)",
-        "description": "Peu de ventes récentes, marché étroit, prix de référence limités.",
-        "example": "appellations peu commercialisées, millésimes faibles, domaines confidentiels"
+        "description": "Peu de ventes connues sur 36 mois : la revente risque d'être lente."
       }
     },
-    "levelHint": "{description} Typiquement : {example}.",
     "scoreLabel": "Score de liquidité",
     "scoreRange": "Score {range}",
     "bottlesCount": "{count, plural, one {# bouteille} other {# bouteilles}}",
@@ -603,16 +591,14 @@
     "back": "Retour au tableau de bord",
     "eyebrow": "Analyse · cave",
     "title": "Indice de liquidité",
-    "intro": "La facilité de revente de votre cave, bouteille par bouteille.",
-    "unratedTitle": "{count, plural, one {# référence sans liquidité renseignée} other {# références sans liquidité renseignée}}",
-    "unratedDescription": "Exclues du score, de la distribution et du classement, plutôt que comptées comme « basse ».",
+    "intro": "La facilité de revente de votre cave, calculée sur les ventes conclues de chaque vin.",
+    "unratedTitle": "{count, plural, one {# référence sans liquidité calculée} other {# références sans liquidité calculée}}",
+    "unratedDescription": "Moins de 3 ventes conclues sur 36 mois, ou rapprochement à confirmer : liquidité inconnue, exclue du score, de la distribution et du classement plutôt que comptée comme « basse ». Elle se calcule sur les ventes du vin et ne se saisit pas.",
     "emptyTitle": "Votre cave est vide",
-    "emptyDescription": "Le score de liquidité se calcule à partir de vos bouteilles.",
+    "emptyDescription": "Le score de liquidité se calcule à partir des ventes des vins de votre cave.",
     "addBottle": "Ajouter une bouteille",
     "globalScore": "Score global de liquidité",
-    "valueWeighted": "pondéré par la valeur",
-    "scoreExplained": "Le score mesure la rapidité de revente au prix du marché : volume de ventes récentes, demande active, profondeur des cotations.",
-    "valueShare": "{share} de la valeur",
+    "scoreExplained": "Pour chaque vin, sur ses ventes conclues des 36 derniers mois : nombre de ventes distinctes (50 points, maximum à 12 ventes), nombre de maisons de ventes (20 points, maximum à 4) et délai moyen entre deux ventes (30 points si une vente par mois ou plus).",
     "selectLevel": "Sélectionnez un niveau pour filtrer le classement",
     "distributionTitle": "Distribution par score",
     "distributionSubtitle": "Bouteilles par tranche",
@@ -621,12 +607,12 @@
     "distributionEmptyTitle": "Aucune bouteille à répartir",
     "distributionEmptyDescription": "La distribution apparaît dès l'ajout de bouteilles.",
     "regionTitle": "Liquidité par région",
-    "regionSubtitle": "Score moyen pondéré par la valeur",
+    "regionSubtitle": "Score moyen par bouteille",
     "regionLabel": "Score de liquidité par région : {items}",
     "bottlesShort": "{count} btl",
     "liquidityOf": "Liquidité {name}",
     "regionEmptyTitle": "Aucune région à afficher",
-    "regionEmptyDescription": "La liquidité par région apparaît dès l'ajout de bouteilles.",
+    "regionEmptyDescription": "La liquidité par région apparaît dès qu'un vin de la cave a des ventes connues.",
     "rankingTitle": "Classement par liquidité",
     "rankingSubtitle": "Score décroissant",
     "removeFilterOf": "Retirer le filtre « {level} »",
@@ -636,8 +622,9 @@
       "bottle": "Bouteille",
       "score": "Score",
       "trend": "Tendance 12 m",
-      "delay": "Délai estimé",
-      "value": "Valeur déclarée"
+      "value": "Valeur déclarée",
+      "sales": "Ventes 36 mois",
+      "interval": "Délai moyen"
     },
     "showLess": "Afficher moins",
     "showAll": "Afficher les {count} références",
@@ -648,20 +635,28 @@
     "adviceTitle": "Conseil patrimonial",
     "adviceSummary": "Votre cave présente un score de liquidité global de <strong>{score}/100</strong> (niveau {level}).",
     "adviceLevel": {
-      "haute": "Une large part peut être revendue rapidement au prix du marché.",
-      "moyenne": "La revente d'une partie peut demander de 1 à 3 mois.",
-      "basse": "La revente d'une part importante pourrait prendre plus de 3 mois."
+      "haute": "Ses vins se vendent souvent, dans plusieurs maisons.",
+      "moyenne": "Ses vins se vendent régulièrement, mais de façon plus espacée.",
+      "basse": "Peu de ventes connues : la revente d'une part importante risque d'être lente."
     },
     "computing": "Calcul en cours…",
-    "adviceEmpty": "Le conseil s'appuie sur le score de liquidité de vos bouteilles. Ajoutez des bouteilles à votre cave pour l'obtenir.",
-    "highShare": "{share} de la valeur est en liquidité haute",
+    "adviceEmpty": "Le conseil s'appuie sur la liquidité des vins de votre cave. Ajoutez des bouteilles pour l'obtenir.",
+    "highShare": "{share} des bouteilles à liquidité connue sont en liquidité haute",
     "lowShare": ", {share} en liquidité basse",
     "tips": {
       "diversify": "Diversifiez vers des appellations très liquides",
       "quoted": "Privilégiez les millésimes cotés",
       "volume": "Suivez le volume de transactions avant d'acheter"
     },
-    "footer": "Score pondéré par la valeur · recalculé à chaque modification de votre cave"
+    "footer": "Calculé sur les ventes conclues des 36 derniers mois · recalculé à chaque synchronisation du marché",
+    "perBottle": "moyenne par bouteille",
+    "bottleShare": "{share} des bouteilles à liquidité connue",
+    "distributionNoneTitle": "Aucune liquidité connue",
+    "distributionNoneDescription": "Aucun vin de votre cave n'a au moins 3 ventes conclues connues sur 36 mois.",
+    "housesCount": "{count, plural, one {# maison} other {# maisons}}",
+    "interval": "1 vente / {days} j",
+    "noneRated": "Aucune bouteille à liquidité connue",
+    "adviceNone": "Aucun vin de votre cave n'a au moins 3 ventes conclues connues sur 36 mois : la liquidité ne peut pas être calculée."
   },
   "locale": {
     "label": "Langue",
@@ -841,7 +836,7 @@
     "retry": "Réessayer"
   },
   "overview": {
-    "scoreUnknown": "{label} : non renseigné",
+    "scoreUnknown": "{label} : inconnue",
     "severity": {
       "critique": "Critique",
       "attention": "Attention",
@@ -859,9 +854,9 @@
     "toConfirm": "{count, plural, one {# bouteille à confirmer} other {# bouteilles à confirmer}} (hors valeur de marché)",
     "confidenceNone": "Aucune vente comparable : confiance faible",
     "confidenceBased": "Fondée sur les ventes comparables",
-    "liquidityMissing": "Non renseignée (aucune donnée de liquidité)",
-    "liquidityExcluding": "Hors {count, plural, one {# référence non renseignée} other {# références non renseignées}}",
-    "liquidityWeighted": "Moyenne pondérée par la valeur",
+    "liquidityMissing": "Inconnue : moins de 3 ventes connues sur 36 mois",
+    "liquidityExcluding": "Hors {count, plural, one {# référence sans liquidité calculée} other {# références sans liquidité calculée}}",
+    "liquidityWeighted": "Ventes des 36 derniers mois, par bouteille",
     "latentGainQuoted": "plus-value latente (bouteilles cotées)",
     "latentGain": "plus-value latente",
     "searchLabel": "Rechercher une bouteille dans ma cave",

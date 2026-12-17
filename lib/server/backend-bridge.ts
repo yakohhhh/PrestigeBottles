@@ -1,6 +1,8 @@
 import { proxyClientHeaders } from '@/backend/src/common/proxy-client-ip';
 import { validateDto } from './validation';
 import { limitEmbeddedRequest } from './embedded-rate-limit';
+import { limitShared } from '@/backend/src/common/shared-rate-limit';
+import { rateLimitKey } from '@/backend/src/common/client-key';
 import { RegisterDto } from '@/backend/src/auth/dto/register.dto';
 import { LoginDto } from '@/backend/src/auth/dto/login.dto';
 import { ChangePasswordDto } from '@/backend/src/auth/dto/change-password.dto';
@@ -89,6 +91,7 @@ export async function bridgeLogin(email: string, password: string, clientIp: str
   }
   try {
     limitEmbeddedRequest(clientIp, 'auth/login');
+    await limitShared('auth/login', rateLimitKey(clientIp));
     await validateDto(LoginDto, { email, password });
     const backend = await embedded();
     return { status: 200, data: (await backend.auth.login(email, password, clientIp)) as never };
