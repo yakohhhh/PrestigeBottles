@@ -51,6 +51,8 @@ test("hydration, client navigation, camera and API work without CSP violations",
     if (message.type() === "error" && /content security policy|violates|refused to/i.test(message.text())) errors.push(message.text());
   });
   page.on("pageerror", (error) => errors.push(error.message));
+  // Parcours en français (#203 : sans cookie ni Accept-Language reconnu, l'espagnol est la langue par défaut).
+  await page.context().addCookies([{ name: "pb_locale", value: "fr", url: "http://localhost:3000" }]);
   await page.addInitScript(() => {
     localStorage.setItem("prestige-bottles-accessibility-popup-shown", "true");
     localStorage.setItem("prestige-bottles-accessibility-mode", "normal");
@@ -63,7 +65,7 @@ test("hydration, client navigation, camera and API work without CSP violations",
   await page.getByLabel("Mot de passe", { exact: true }).fill("BrowserTest123!");
   await page.getByLabel("Confirmer le mot de passe", { exact: true }).fill("BrowserTest123!");
   await page.getByRole("checkbox", { name: /conditions d'utilisation/ }).check();
-  await page.getByRole("checkbox", { name: "Declaro ser mayor de 18 años." }).check();
+  await page.getByRole("checkbox", { name: "Je déclare avoir 18 ans ou plus." }).check();
   await page.getByRole("button", { name: "Créer mon compte", exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard\/cave$/);
   expect((await page.context().cookies()).find(cookie => cookie.name === "pb_session")?.httpOnly).toBe(true);

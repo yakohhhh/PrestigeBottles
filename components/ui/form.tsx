@@ -3,6 +3,8 @@
 import * as React from "react"
 import * as LabelPrimitive from "@radix-ui/react-label"
 import { Slot } from "@radix-ui/react-slot"
+import { useTranslations } from "next-intl"
+import type messages from "@/messages/fr.json"
 import {
   Controller,
   FormProvider,
@@ -134,7 +136,11 @@ function FormDescription({ className, ...props }: React.ComponentProps<"p">) {
 
 function FormMessage({ className, ...props }: React.ComponentProps<"p">) {
   const { error, formMessageId } = useFormField()
-  const body = error ? String(error?.message ?? "") : props.children
+  const t = useTranslations("validation")
+  // Les schémas portent des clés de l'espace `validation` (#203) ; tout autre texte passe tel quel.
+  const message = String(error?.message ?? "")
+  const key = message as keyof typeof messages.validation
+  const body = error ? (t.has(key) ? t(key) : message) : props.children
 
   if (!body) return null
 

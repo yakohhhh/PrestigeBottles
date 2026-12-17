@@ -1,6 +1,8 @@
 import { z } from "zod";
 
-// Source de vérité de la validation côté client.
+// Source de vérité de la validation côté client. Les messages sont des clés de
+// l'espace `validation` des catalogues (messages/{fr,es}.json), traduites par
+// <FormMessage> (#203).
 // ⚠️ Ces règles doivent rester alignées sur celles de backend/src/auth/dto/register.dto.ts
 // (MIN_PASSWORD_LENGTH = 8). Une divergence produirait des erreurs 400 que le
 // formulaire n'aurait pas anticipées.
@@ -17,15 +19,15 @@ const email = z
   .string()
   .trim()
   .toLowerCase()
-  .min(1, "L'adresse email est requise.")
-  .max(254, "L'adresse email est trop longue.")
-  .email("Format d'adresse email invalide.");
+  .min(1, "emailRequired")
+  .max(254, "emailTooLong")
+  .email("emailInvalid");
 
 export const loginSchema = z.object({
   email,
   // Pas de contrainte de longueur à la connexion : un compte créé avant un
   // durcissement de la règle doit toujours pouvoir se connecter.
-  password: z.string().min(1, "Le mot de passe est requis.").max(72, "Le mot de passe est trop long."),
+  password: z.string().min(1, "passwordRequired").max(72, "passwordTooLong"),
 });
 
 export const registerSchema = z
@@ -33,35 +35,32 @@ export const registerSchema = z
     name: z
       .string()
       .trim()
-      .min(1, "Le nom est requis.")
-      .max(100, "Le nom ne peut pas dépasser 100 caractères."),
+      .min(1, "nameRequired")
+      .max(100, "nameTooLong"),
     email,
     password: z
       .string()
-      .min(
-        MIN_PASSWORD_LENGTH,
-        `Le mot de passe doit contenir au moins ${MIN_PASSWORD_LENGTH} caractères.`,
-      )
-      .max(72, "Le mot de passe ne peut pas dépasser 72 caractères."),
-    confirmPassword: z.string().min(1, "Veuillez confirmer votre mot de passe."),
+      .min(MIN_PASSWORD_LENGTH, "passwordTooShort")
+      .max(72, "passwordTooLong"),
+    confirmPassword: z.string().min(1, "confirmPasswordRequired"),
     // boolean + refine plutôt que z.literal(true) : le type inféré reste
     // `boolean`, ce qui permet d'avoir `false` en valeur par défaut du
     // formulaire sans erreur de typage.
     acceptTerms: z
       .boolean()
       .refine((checked) => checked === true, {
-        message: "Vous devez accepter les conditions d'utilisation.",
+        message: "termsRequired",
       }),
     // #206 : aligné sur RegisterDto (@Equals(true)).
     adultDeclaration: z
       .boolean()
       .refine((checked) => checked === true, {
-        message: "Vous devez déclarer avoir 18 ans ou plus.",
+        message: "adultRequired",
       }),
     marketingConsent: z.boolean(),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "Les mots de passe ne correspondent pas.",
+    message: "passwordsMismatch",
     // Rattache l'erreur au champ de confirmation plutôt qu'au formulaire,
     // pour que le message s'affiche sous le bon input.
     path: ["confirmPassword"],
@@ -73,15 +72,12 @@ export const resetPasswordSchema = z
   .object({
     password: z
       .string()
-      .min(
-        MIN_PASSWORD_LENGTH,
-        `Le mot de passe doit contenir au moins ${MIN_PASSWORD_LENGTH} caractères.`,
-      )
-      .max(72, "Le mot de passe ne peut pas dépasser 72 caractères."),
-    confirmPassword: z.string().min(1, "Veuillez confirmer votre mot de passe."),
+      .min(MIN_PASSWORD_LENGTH, "passwordTooShort")
+      .max(72, "passwordTooLong"),
+    confirmPassword: z.string().min(1, "confirmPasswordRequired"),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "Les mots de passe ne correspondent pas.",
+    message: "passwordsMismatch",
     path: ["confirmPassword"],
   });
 

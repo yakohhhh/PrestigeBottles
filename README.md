@@ -37,6 +37,14 @@ npm run dev
 
 Ouvrir [http://localhost:3000](http://localhost:3000) dans le navigateur.
 
+`npm run dev` (et `npm run mobile`) arrête d'abord les serveurs restés sur les
+ports 3000/3001 **seulement s'ils ont été lancés depuis ce dossier** (Next à la
+racine, NestJS dans `backend/`). Si un autre processus occupe un de ces ports,
+le script l'indique (PID et dossier) et s'arrête sans le tuer.
+
+`npm run mobile` exige `npm --prefix mobile ci` : sans les dépendances mobiles,
+il s'arrête en indiquant cette commande au lieu de se relancer.
+
 ### Application Mobile (React Native / Expo)
 
 ```bash

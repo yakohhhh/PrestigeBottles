@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import { NextIntlClientProvider } from "next-intl";
 import { Atkinson_Hyperlegible, Fraunces, Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -12,6 +13,7 @@ import { AgeVerificationGate } from "@/components/age-verification-gate";
 import { CookieConsentBanner } from "@/components/cookie-consent-banner";
 import { DEFAULT_OG_IMAGE, SITE_DESCRIPTION, SITE_NAME } from "@/lib/site-config";
 import "./globals.css";
+import { openGraphLocale } from "@/i18n/intl";
 
 // Trois voix (DIRECTION.md) : Fraunces pour les titres et chiffres clés, Geist pour
 // l'interface, Geist Mono pour les étiquettes. Auto-hébergées par next/font.
@@ -57,7 +59,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    locale: "fr_FR",
+    locale: openGraphLocale("fr"),
     siteName: SITE_NAME,
     title: `${SITE_NAME} | Valorisation de caves à vin`,
     description: SITE_DESCRIPTION,
@@ -82,15 +84,18 @@ export default async function RootLayout({
   return (
     <html lang="fr" data-scroll-behavior="smooth">
       <body className={`${fraunces.variable} ${geist.variable} ${geistMono.variable} ${atkinson.variable} font-sans`}>
-        <AccessibilityProvider>
-          <CartProvider>
-            <TooltipProvider>{children}</TooltipProvider>
-            {isFeatureEnabled("cart") && <CartDrawer />}
-          </CartProvider>
-          <AgeVerificationGate />
-          <CookieConsentBanner />
-          <Toaster />
-        </AccessibilityProvider>
+        {/* Langue du parcours pilote (#203) ; `lang` est posé par les sous-arbres traduits. */}
+        <NextIntlClientProvider>
+          <AccessibilityProvider>
+            <CartProvider>
+              <TooltipProvider>{children}</TooltipProvider>
+              {isFeatureEnabled("cart") && <CartDrawer />}
+            </CartProvider>
+            <AgeVerificationGate />
+            <CookieConsentBanner />
+            <Toaster />
+          </AccessibilityProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

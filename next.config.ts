@@ -1,5 +1,6 @@
 import os from "node:os";
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
 import { securityHeaders } from "./lib/security-headers";
 
 function getAllowedDevOrigins() {
@@ -22,6 +23,14 @@ function getAllowedDevOrigins() {
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   allowedDevOrigins: getAllowedDevOrigins(),
+  // Anciennes pages légales en droit français (#37) : les CGV laissent place aux conditions d'utilisation.
+  async redirects() {
+    return [
+      { source: "/mentions-legales", destination: "/aviso-legal", permanent: true },
+      { source: "/confidentialite", destination: "/privacidad", permanent: true },
+      { source: "/cgv", destination: "/terminos-de-uso", permanent: true },
+    ];
+  },
   async headers() {
     return [{
       source: "/:path*",
@@ -48,4 +57,5 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["tesseract.js", "sharp", "heic-decode", "libheif-js", "@nestjs/mapped-types", "class-transformer", "class-validator"],
 };
 
-export default nextConfig;
+// Langue sans routage par URL (#203) : voir i18n/request.ts.
+export default createNextIntlPlugin("./i18n/request.ts")(nextConfig);

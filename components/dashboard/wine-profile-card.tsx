@@ -2,6 +2,7 @@
 
 import React, { useId, useState } from "react";
 import { BookOpen, ExternalLink, Grape, Hourglass, RefreshCw, SearchX, UtensilsCrossed } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DataNotice, EmptyState } from "@/components/dashboard/template-state";
@@ -35,60 +36,41 @@ export function userWineProfileLanguage(): WineProfileLanguage {
   return (PROFILE_LANGUAGES as readonly string[]).includes(code) ? (code as WineProfileLanguage) : "fr";
 }
 
-const COLOR_LABELS: Record<string, string> = {
-  red: "Rouge",
-  white: "Blanc",
-  rose: "Rosé",
-  "rosé": "Rosé",
-  orange: "Orange",
-};
+// Libellés : espace `wineProfile` des catalogues (#203) ; un code inconnu s'affiche tel quel.
+const COLORS = ["red", "white", "rose", "orange"] as const;
+const SUB_TYPES = ["still", "sparkling", "fortified", "sweet"] as const;
+const FLAVORS: (keyof WineFlavorProfile)[] = ["sweetness", "acidity", "tannins", "alcohol", "body", "finish"];
 
-const SUB_TYPE_LABELS: Record<string, string> = {
-  still: "tranquille",
-  sparkling: "effervescent",
-  fortified: "muté",
-  sweet: "liquoreux",
-};
-
-const FLAVOR_LABELS: { key: keyof WineFlavorProfile; label: string }[] = [
-  { key: "sweetness", label: "Sucrosité" },
-  { key: "acidity", label: "Acidité" },
-  { key: "tannins", label: "Tanins" },
-  { key: "alcohol", label: "Alcool" },
-  { key: "body", label: "Corps" },
-  { key: "finish", label: "Longueur" },
-];
+type Translate = ReturnType<typeof useTranslations<"wineProfile">>;
 
 /** Échelle observée dans les réponses grapeminds : 1 à 10. */
 const FLAVOR_SCALE = 10;
 
-const STATE_TITLES: Record<Exclude<WineProfile["status"], "ok">, string> = {
-  "non-configure": "Fiche du vin non activée",
-  introuvable: "Vin introuvable chez grapeminds",
-  "quota-epuise": "Quota de consultations atteint",
-  "non-autorise": "Accès grapeminds refusé",
-  indisponible: "grapeminds momentanément indisponible",
-};
-
-function colorLabel(color: string | null): string | null {
+function colorLabel(t: Translate, color: string | null): string | null {
   if (!color) return null;
-  return COLOR_LABELS[color.toLowerCase()] ?? color;
+  const code = color.toLowerCase() === "rosé" ? "rose" : color.toLowerCase();
+  return (COLORS as readonly string[]).includes(code) ? t(`color.${code as (typeof COLORS)[number]}`) : color;
 }
 
-function wineKind(profile: WineProfile): string | null {
+function wineKind(t: Translate, profile: WineProfile): string | null {
   const match = profile.match;
   if (!match) return null;
-  const color = colorLabel(match.color);
-  const subType = match.subType ? (SUB_TYPE_LABELS[match.subType] ?? match.subType) : null;
+  const color = colorLabel(t, match.color);
+  const subType = match.subType
+    ? (SUB_TYPES as readonly string[]).includes(match.subType)
+      ? t(`subType.${match.subType as (typeof SUB_TYPES)[number]}`)
+      : match.subType
+    : null;
   return [color, subType].filter(Boolean).join(" ") || null;
 }
 
-function candidateLabel(candidate: WineProfileCandidate): string {
-  const color = colorLabel(candidate.color);
+function candidateLabel(t: Translate, candidate: WineProfileCandidate): string {
+  const color = colorLabel(t, candidate.color);
   return color ? `${candidate.displayName} (${color.toLowerCase()})` : candidate.displayName;
 }
 
 function Attribution({ profile }: { profile: WineProfile | null }) {
+  const t = useTranslations("wineProfile");
   const remaining = profile?.quota?.monthlyRemaining;
   return (
     <p className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-xs text-slate">
@@ -98,21 +80,18 @@ function Attribution({ profile }: { profile: WineProfile | null }) {
         rel="noopener noreferrer"
         className="inline-flex items-center gap-1 font-medium text-wine underline-offset-2 hover:underline"
       >
-        {profile?.attribution.label ?? "Données grapeminds"}
+        {profile?.attribution.label ?? t("attribution")}
         <ExternalLink className="h-3 w-3" aria-hidden="true" />
-        <span className="sr-only">(nouvel onglet)</span>
+        <span className="sr-only">{t("newTab")}</span>
       </a>
-      {typeof remaining === "number" && (
-        <span className="label">
-          {remaining} consultation{remaining > 1 ? "s" : ""} grapeminds restante{remaining > 1 ? "s" : ""} ce mois-ci
-        </span>
-      )}
+      {typeof remaining === "number" && <span className="label">{t("remaining", { count: remaining })}</span>}
     </p>
   );
 }
 
 function FlavorBars({ profile }: { profile: WineFlavorProfile }) {
-  const values = FLAVOR_LABELS.map((item) => ({ ...item, value: profile[item.key] }));
+  const t = useTranslations("wineProfile");
+  const values = FLAVORS.map((key) => ({ key, label: t(`flavor.${key}`), value: profile[key] }));
   // Échelle inattendue : valeurs brutes, sans barre trompeuse.
   const scaled = values.every((item) => item.value === null || (item.value >= 0 && item.value <= FLAVOR_SCALE));
   return (
@@ -155,39 +134,40 @@ function DrinkWindowBlock({
   genericWindow?: DrinkWindow | null;
   onRetry: () => void;
 }) {
+  const t = useTranslations("wineProfile");
   const drink = profile.drinkWindow;
   return (
     <div>
       <h4 className="label mb-2.5 flex items-center gap-1.5 text-slate">
         <Hourglass className="h-3.5 w-3.5" aria-hidden="true" />
-        Fenêtre de dégustation
+        {t("drinkWindow")}
       </h4>
       {drink && !drink.generating && (drink.fromYear !== null || drink.toYear !== null) ? (
         <>
           <p className="figure text-3xl text-ink">
             {drink.fromYear ?? "?"} – {drink.toYear ?? "?"}
-            <span className="label ml-2 align-middle text-slate">source grapeminds</span>
+            <span className="label ml-2 align-middle text-slate">{t("sourceGrapeminds")}</span>
           </p>
           {drink.statement && <p className="mt-1 text-xs leading-relaxed text-slate">{drink.statement}</p>}
         </>
       ) : drink?.generating ? (
         <div className="flex flex-wrap items-center gap-3">
-          <p className="text-xs text-slate">Fenêtre en cours de génération, réessayez dans 30 s.</p>
+          <p className="text-xs text-slate">{t("generating")}</p>
           <button
             type="button"
             onClick={onRetry}
             className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-line px-3 text-xs font-medium text-ink transition-colors hover:border-ink"
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-            Réessayer
+            {t("retry")}
           </button>
         </div>
       ) : (
-        <p className="text-xs text-slate">{profile.drinkWindowNote ?? "Aucune fenêtre de dégustation publiée pour ce vin."}</p>
+        <p className="text-xs text-slate">{profile.drinkWindowNote ?? t("noWindow")}</p>
       )}
       {genericWindow && (
         <p className="mt-3 border-t border-line pt-2 text-xs text-slate">
-          Estimation générique (par région, sans source) : {genericWindow.from} – {genericWindow.to}
+          {t("genericWindow", { from: genericWindow.from, to: genericWindow.to })}
         </p>
       )}
     </div>
@@ -204,6 +184,7 @@ export function WineProfileCard({
   /** Langue des textes grapeminds ; par défaut celle du document (`fr`). */
   lang?: WineProfileLanguage;
 }) {
+  const t = useTranslations("wineProfile");
   const selectId = useId();
   // Vin choisi par le membre et candidats de la recherche initiale (conservés pour pouvoir revenir).
   const [choice, setChoice] = useState<{ id: number; candidates: WineProfileCandidate[] } | null>(null);
@@ -247,7 +228,7 @@ export function WineProfileCard({
     candidates.length > 1 || (candidates.length === 1 && candidates[0].id !== match?.id) ? (
       <div className="mt-3">
         <label htmlFor={selectId} className="label mb-1.5 block text-slate">
-          {match ? "Ce n'est pas ce vin ?" : "Choisissez le bon vin"}
+          {match ? t("notThisWine") : t("chooseWine")}
         </label>
         <select
           id={selectId}
@@ -256,13 +237,13 @@ export function WineProfileCard({
           disabled={query.loading}
           className="h-10 w-full max-w-md rounded-md border border-input bg-card px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine disabled:opacity-60"
         >
-          {!match && <option value="">Sélectionner un vin…</option>}
+          {!match && <option value="">{t("selectWine")}</option>}
           {match && !candidates.some((candidate) => candidate.id === match.id) && (
             <option value={String(match.id)}>{match.displayName}</option>
           )}
           {candidates.map((candidate) => (
             <option key={candidate.id} value={String(candidate.id)}>
-              {candidateLabel(candidate)}
+              {candidateLabel(t, candidate)}
             </option>
           ))}
         </select>
@@ -273,22 +254,22 @@ export function WineProfileCard({
     <Card className="gap-0 rounded-md border-line bg-card p-5 shadow-none sm:p-6" aria-busy={query.loading}>
       <div className="mb-5 flex items-center justify-between gap-3 border-b border-line pb-4">
         <div>
-          <h3 className="text-[15px] font-semibold text-ink">Fiche du vin</h3>
-          <p className="label mt-1 text-slate">Cépages · profil · apogée</p>
+          <h3 className="text-[15px] font-semibold text-ink">{t("title")}</h3>
+          <p className="label mt-1 text-slate">{t("subtitle")}</p>
         </div>
         <BookOpen className="h-4 w-4 text-slate" aria-hidden="true" />
       </div>
 
       {error && <DataNotice kind="error" description={error} onRetry={() => void query.refresh()} />}
 
-      {!profile && !error && <EmptyState compact icon={Grape} title="Recherche de la fiche du vin…" />}
+      {!profile && !error && <EmptyState compact icon={Grape} title={t("searching")} />}
 
       {profile && profile.status !== "ok" && (
         <>
           <EmptyState
             compact
             icon={profile.status === "quota-epuise" ? Hourglass : SearchX}
-            title={STATE_TITLES[profile.status]}
+            title={t(`state.${profile.status}`)}
             description={profile.message ?? undefined}
           />
           {picker}
@@ -298,15 +279,13 @@ export function WineProfileCard({
       {profile && profile.status === "ok" && match && toConfirm && (
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="amber" className="rounded-full">À confirmer</Badge>
+            <Badge variant="amber" className="rounded-full">{t("toConfirm")}</Badge>
             <p className="text-sm text-ink">
-              Vin proposé : <span className="font-semibold">{match.displayName}</span>
+              {t.rich("proposed", { name: match.displayName, strong: (chunks) => <span className="font-semibold">{chunks}</span> })}
             </p>
           </div>
           <p className="mt-1 text-xs leading-relaxed text-slate">
-            {profile.message ??
-              "Rapprochement à confirmer : ce vin n'est peut-être pas celui de votre bouteille."}{" "}
-            Sa fiche n&apos;est affichée qu&apos;après votre confirmation.
+            {profile.message ?? t("toConfirmDefault")} {t("afterConfirmation")}
           </p>
           <button
             type="button"
@@ -314,7 +293,7 @@ export function WineProfileCard({
             disabled={query.loading}
             className="mt-3 inline-flex min-h-10 items-center justify-center rounded-md bg-wine px-4 text-sm font-medium text-paper-hi transition-colors hover:bg-wine-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wine disabled:opacity-60"
           >
-            C&apos;est bien ce vin
+            {t("confirm")}
           </button>
           {picker}
         </div>
@@ -326,11 +305,11 @@ export function WineProfileCard({
             <div className="flex flex-wrap items-center gap-2">
               <p className="display text-2xl text-ink sm:text-[1.75rem]">{match.displayName}</p>
               <Badge className="rounded-full border-transparent bg-status-good/10 text-status-good">
-                {match.confidence === "choisi" ? "Vin choisi" : "Rapprochement probable"}
+                {match.confidence === "choisi" ? t("chosen") : t("probable")}
               </Badge>
             </div>
             <p className="label mt-2 text-slate">
-              {[match.producer, wineKind(profile), match.region, match.country?.toUpperCase()].filter(Boolean).join(" · ")}
+              {[match.producer, wineKind(t, profile), match.region, match.country?.toUpperCase()].filter(Boolean).join(" · ")}
             </p>
             {picker}
           </div>
@@ -339,7 +318,7 @@ export function WineProfileCard({
             <div>
               <h4 className="label mb-2.5 flex items-center gap-1.5 text-slate">
                 <Grape className="h-3.5 w-3.5" aria-hidden="true" />
-                Cépages
+                {t("grapes")}
               </h4>
               <ul className="flex flex-wrap gap-1.5">
                 {profile.grapes.map((grape) => (
@@ -356,10 +335,7 @@ export function WineProfileCard({
               <p className="max-w-[68ch] text-sm leading-relaxed text-ink">{profile.description}</p>
               {profile.contentLanguage && profile.contentLanguage !== lang && (
                 <p className="mt-1 text-xs text-slate">
-                  {lang === "fr"
-                    ? "Texte pas encore traduit en français par grapeminds"
-                    : `Texte pas encore traduit dans votre langue (${lang}) par grapeminds`}
-                  {" "}: la traduction sera proposée lors d&apos;une prochaine consultation.
+                  {lang === "fr" ? t("notTranslatedFr") : t("notTranslated", { lang })}
                 </p>
               )}
             </div>
@@ -367,18 +343,18 @@ export function WineProfileCard({
 
           {profile.tastingNotes && (
             <details>
-              <summary className="label cursor-pointer text-ink hover:text-wine">Notes de dégustation</summary>
+              <summary className="label cursor-pointer text-ink hover:text-wine">{t("tastingNotes")}</summary>
               <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-slate">{profile.tastingNotes}</p>
             </details>
           )}
 
           <div className="grid grid-cols-1 gap-6 border-t border-line pt-5 md:grid-cols-2 md:gap-8">
             <div>
-              <h4 className="label mb-2.5 text-slate">Profil gustatif</h4>
+              <h4 className="label mb-2.5 text-slate">{t("flavorProfile")}</h4>
               {profile.flavorProfile ? (
                 <FlavorBars profile={profile.flavorProfile} />
               ) : (
-                <p className="text-xs text-slate">Profil gustatif non publié pour ce vin.</p>
+                <p className="text-xs text-slate">{t("noFlavorProfile")}</p>
               )}
             </div>
             <DrinkWindowBlock profile={profile} genericWindow={genericWindow} onRetry={() => void query.refresh()} />
@@ -388,7 +364,7 @@ export function WineProfileCard({
             <div>
               <h4 className="label mb-2.5 flex items-center gap-1.5 text-slate">
                 <UtensilsCrossed className="h-3.5 w-3.5" aria-hidden="true" />
-                Accords mets-vins
+                {t("pairings")}
               </h4>
               <ul className="divide-y divide-line text-sm leading-relaxed text-ink [&>li]:py-2">
                 {profile.pairings.map((pairing) => (

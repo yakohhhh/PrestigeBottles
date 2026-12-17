@@ -1,8 +1,9 @@
-import { ConflictException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { createHmac } from 'node:crypto';
 import { AUTH_SECRET } from '../auth/constants';
 import { v4 as uuidv4 } from 'uuid';
 import { AuthenticatedUser } from '../auth/constants';
+import { say } from '../common/lang';
 import { BottlesService } from '../bottles/bottles.service';
 import { InsightsService } from '../insights/insights.service';
 import { ExpertReview, ReportLine, ValuationReport } from './report.types';
@@ -36,6 +37,13 @@ export class ReportsService {
    */
   async createReport(requestedBy: AuthenticatedUser): Promise<ValuationReport> {
     const bottles = await this.bottlesService.getAllBottles(requestedBy.id);
+    // Un rapport d'une cave vide ne valorise rien : refusé plutôt que publié à 0 € (#266).
+    if (bottles.length === 0) {
+      throw new BadRequestException(say(
+        'Votre cave est vide : ajoutez au moins une bouteille pour générer un rapport.',
+        'Tu bodega está vacía: añade al menos una botella para generar un informe.',
+      ));
+    }
     const lines: ReportLine[] = [];
 
     for (const bottle of bottles) {

@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 
 import { safeCallbackUrl } from "@/lib/safe-callback-url";
 import { LoginForm } from "./login-form";
 import { googleAvailable } from '@/lib/supabase/server';
 
-export const metadata: Metadata = {
-  title: "Connexion",
-  description: "Connectez-vous pour accéder à la valorisation de votre cave.",
-  alternates: { canonical: "/login" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("auth.meta");
+  return { title: t("loginTitle"), description: t("loginDescription"), alternates: { canonical: "/login" } };
+}
 
 // Les searchParams sont lus côté serveur puis passés en props : ça évite
 // useSearchParams() côté client, qui imposerait une frontière <Suspense>.

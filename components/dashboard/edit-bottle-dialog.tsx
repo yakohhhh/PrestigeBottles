@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Loader2, Pencil, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { updateBottle, type Bottle } from "@/lib/api";
@@ -15,23 +16,20 @@ import {
   type StorageHistory,
   type UllageLevel,
 } from "@/backend/src/shared/types";
-import { parseDeclaredValue } from "@/components/dashboard/ScanBottleDialog";
+import { useFormat } from "@/components/dashboard/format";
 import {
   BOTTLE_FORMAT_CODES,
   CAPSULE_CONDITIONS,
-  CAPSULE_LABELS,
   FieldHint,
-  FORMAT_LABELS,
-  LABEL_CONDITION_LABELS,
   LABEL_CONDITIONS,
   MAX_BOTTLE_QUANTITY,
   parseQuantity,
   RegionSelect,
   selectClassName,
   STORAGE_HISTORIES,
-  STORAGE_HISTORY_LABELS,
-  ULLAGE_LABELS,
   ULLAGE_LEVELS,
+  useAmountFeedback,
+  useQuantityError,
 } from "@/components/dashboard/bottle-fields";
 
 /**
@@ -58,7 +56,8 @@ interface Form {
   owc: boolean;
 }
 
-function formOf(bottle: Bottle): Form {
+/** Fiche pré-remplie ; le montant s'écrit dans la langue de la saisie (es 1250.5 → « 1250,5 », #202). */
+function formOf(bottle: Bottle, formatAmountInput: (value: number) => string): Form {
   const condition = bottle.condition ?? {};
   return {
     nom: bottle.nom,
@@ -66,7 +65,7 @@ function formOf(bottle: Bottle): Form {
     region: bottle.region,
     millesime: bottle.millesime,
     quantite: String(bottle.quantite),
-    valeur: bottle.valeurUnitaire > 0 ? String(bottle.valeurUnitaire) : "",
+    valeur: bottle.valeurUnitaire > 0 ? formatAmountInput(bottle.valeurUnitaire) : "",
     format: bottle.format ?? "",
     emplacement: bottle.emplacement ?? "",
     ullage: condition.ullage ?? "",
@@ -100,13 +99,20 @@ export function EditBottleDialog({
   onClose: () => void;
   onSaved: (bottle: Bottle) => void;
 }) {
-  const [form, setForm] = useState<Form>(() => formOf(bottle));
+  const t = useTranslations("bottleFields");
+  const quantityError = useQuantityError();
+  const amountFeedback = useAmountFeedback();
+  const { parseAmount, formatAmountInput } = useFormat();
+  const [form, setForm] = useState<Form>(() => formOf(bottle, formatAmountInput));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((current) => ({ ...current, [key]: value }));
 
   const quantity = parseQuantity(form.quantite);
-  const declared = parseDeclaredValue(form.valeur);
+  // Montant lu selon la langue (#202) : la valeur retenue s'affiche avant l'enregistrement.
+  const declaredParsed = parseAmount(form.valeur);
+  const declared = declaredParsed.ok ? declaredParsed.value : null;
+  const declaredFeedback = amountFeedback(declaredParsed);
   const millesimeValid = MILLESIME.test(form.millesime.trim());
   const valid =
     form.nom.trim().length > 0 && form.region !== "" && millesimeValid && "value" in quantity && declared !== null;
@@ -133,7 +139,7 @@ export function EditBottleDialog({
       onSaved(saved);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "La modification n'a pas pu être enregistrée.");
+      setError(err instanceof Error ? err.message : t("edit.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -157,13 +163,13 @@ export function EditBottleDialog({
           <div className="flex items-center gap-3">
             <Pencil className="h-4 w-4 shrink-0 text-wine" aria-hidden="true" />
             <h2 id="edit-bottle-title" className="display text-2xl text-ink">
-              Modifier la bouteille
+              {t("edit.title")}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fermer"
+            aria-label={t("edit.close")}
             className="rounded-md p-2 text-slate transition-colors hover:bg-paper-deep hover:text-ink"
           >
             <X className="h-4 w-4" />
@@ -178,24 +184,24 @@ export function EditBottleDialog({
           }}
         >
           <div>
-            {label("edit-nom", "Nom du vin")}
+            {label("edit-nom", t("edit.name"))}
             <Input id="edit-nom" value={form.nom} maxLength={200} onChange={(e) => set("nom", e.target.value)} />
           </div>
           <div>
-            {label("edit-appellation", "Appellation")}
+            {label("edit-appellation", t("edit.appellation"))}
             <Input id="edit-appellation" value={form.appellation} maxLength={200} onChange={(e) => set("appellation", e.target.value)} />
           </div>
           <RegionSelect idPrefix="edit" value={form.region} onChange={(region) => set("region", region)} />
-          {form.region === "" && <FieldHint>Choisissez le pays puis la région.</FieldHint>}
+          {form.region === "" && <FieldHint>{t("edit.regionHint")}</FieldHint>}
 
           <div className="grid grid-cols-2 items-end gap-3">
             <div>
-              {label("edit-millesime", "Millésime")}
-              <Input id="edit-millesime" value={form.millesime} maxLength={4} placeholder="2015 ou NV" onChange={(e) => set("millesime", e.target.value)} />
-              {!millesimeValid && <FieldHint tone="error">Année à 4 chiffres ou « NV ».</FieldHint>}
+              {label("edit-millesime", t("edit.vintage"))}
+              <Input id="edit-millesime" value={form.millesime} maxLength={4} placeholder={t("edit.vintagePlaceholder")} onChange={(e) => set("millesime", e.target.value)} />
+              {!millesimeValid && <FieldHint tone="error">{t("edit.vintageInvalid")}</FieldHint>}
             </div>
             <div>
-              {label("edit-quantite", "Quantité")}
+              {label("edit-quantite", t("edit.quantity"))}
               <Input
                 id="edit-quantite"
                 type="number"
@@ -205,83 +211,95 @@ export function EditBottleDialog({
                 value={form.quantite}
                 onChange={(e) => set("quantite", e.target.value)}
               />
-              {"error" in quantity && <FieldHint tone="error">{quantity.error}</FieldHint>}
+              {"error" in quantity && <FieldHint tone="error">{quantityError(quantity.error)}</FieldHint>}
             </div>
           </div>
 
           <div className="grid grid-cols-2 items-end gap-3">
             <div>
-              {label("edit-format", "Format")}
+              {label("edit-format", t("edit.format"))}
               <select id="edit-format" className={selectClassName} value={form.format} onChange={(e) => set("format", e.target.value as Form["format"])}>
-                <option value="">Bouteille (75 cl)</option>
+                <option value="">{t("format.bouteille")}</option>
                 {BOTTLE_FORMAT_CODES.filter((code) => code !== "bouteille").map((code) => (
                   <option key={code} value={code}>
-                    {FORMAT_LABELS[code]}
+                    {t(`format.${code}`)}
                   </option>
                 ))}
               </select>
             </div>
             <div>
-              {label("edit-valeur", "Valeur déclarée (€ / bouteille)")}
-              <Input id="edit-valeur" inputMode="decimal" value={form.valeur} placeholder="Facultatif" onChange={(e) => set("valeur", e.target.value)} />
-              {declared === null && <FieldHint tone="error">Montant invalide.</FieldHint>}
+              {label("edit-valeur", t("edit.declaredValue"))}
+              <Input
+                id="edit-valeur"
+                inputMode="decimal"
+                value={form.valeur}
+                placeholder={t("edit.optional")}
+                onChange={(e) => set("valeur", e.target.value)}
+                aria-invalid={declared === null}
+                aria-describedby={declaredFeedback ? "edit-valeur-aide" : undefined}
+              />
+              {declaredFeedback && (
+                <FieldHint id="edit-valeur-aide" tone={declaredFeedback.tone}>
+                  {declaredFeedback.text}
+                </FieldHint>
+              )}
             </div>
           </div>
 
           <div>
-            {label("edit-emplacement", "Emplacement")}
+            {label("edit-emplacement", t("edit.location"))}
             <Input
               id="edit-emplacement"
               value={form.emplacement}
               maxLength={MAX_EMPLACEMENT_LENGTH}
-              placeholder="Cave, casier B3"
+              placeholder={t("edit.locationPlaceholder")}
               onChange={(e) => set("emplacement", e.target.value)}
             />
           </div>
 
           <fieldset className="space-y-3 rounded-md border border-line p-4">
-            <legend className="label px-1.5 text-slate">État et provenance</legend>
+            <legend className="label px-1.5 text-slate">{t("edit.condition")}</legend>
             <div className="grid grid-cols-2 items-end gap-3">
               <div>
-                {label("edit-ullage", "Niveau")}
+                {label("edit-ullage", t("edit.ullage"))}
                 <select id="edit-ullage" className={selectClassName} value={form.ullage} onChange={(e) => set("ullage", e.target.value as Form["ullage"])}>
-                  <option value="">Non renseigné</option>
+                  <option value="">{t("edit.notSetMasculine")}</option>
                   {ULLAGE_LEVELS.map((code) => (
                     <option key={code} value={code}>
-                      {ULLAGE_LABELS[code]}
+                      {t(`ullage.${code}`)}
                     </option>
                   ))}
                 </select>
               </div>
               <div>
-                {label("edit-etiquette", "Étiquette")}
+                {label("edit-etiquette", t("edit.label"))}
                 <select id="edit-etiquette" className={selectClassName} value={form.labelCondition} onChange={(e) => set("labelCondition", e.target.value as Form["labelCondition"])}>
-                  <option value="">Non renseignée</option>
+                  <option value="">{t("edit.notSet")}</option>
                   {LABEL_CONDITIONS.map((code) => (
                     <option key={code} value={code}>
-                      {LABEL_CONDITION_LABELS[code]}
+                      {t(`labelCondition.${code}`)}
                     </option>
                   ))}
                 </select>
               </div>
               <div>
-                {label("edit-capsule", "Capsule")}
+                {label("edit-capsule", t("edit.capsule"))}
                 <select id="edit-capsule" className={selectClassName} value={form.capsuleCondition} onChange={(e) => set("capsuleCondition", e.target.value as Form["capsuleCondition"])}>
-                  <option value="">Non renseignée</option>
+                  <option value="">{t("edit.notSet")}</option>
                   {CAPSULE_CONDITIONS.map((code) => (
                     <option key={code} value={code}>
-                      {CAPSULE_LABELS[code]}
+                      {t(`capsule.${code}`)}
                     </option>
                   ))}
                 </select>
               </div>
               <div>
-                {label("edit-provenance", "Conservation")}
+                {label("edit-provenance", t("edit.storage"))}
                 <select id="edit-provenance" className={selectClassName} value={form.storageHistory} onChange={(e) => set("storageHistory", e.target.value as Form["storageHistory"])}>
-                  <option value="">Non renseignée</option>
+                  <option value="">{t("edit.notSet")}</option>
                   {STORAGE_HISTORIES.map((code) => (
                     <option key={code} value={code}>
-                      {STORAGE_HISTORY_LABELS[code]}
+                      {t(`storage.${code}`)}
                     </option>
                   ))}
                 </select>
@@ -289,7 +307,7 @@ export function EditBottleDialog({
             </div>
             <label className="flex items-center gap-2 text-sm text-ink">
               <input type="checkbox" className="accent-wine" checked={form.owc} onChange={(e) => set("owc", e.target.checked)} />
-              Caisse bois d&apos;origine
+              {t("edit.owc")}
             </label>
           </fieldset>
 
@@ -301,11 +319,11 @@ export function EditBottleDialog({
 
           <div className="flex justify-end gap-2 border-t border-line pt-4">
             <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
-              Annuler
+              {t("edit.cancel")}
             </Button>
             <Button type="submit" disabled={!valid || saving}>
               {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
-              Enregistrer
+              {t("edit.save")}
             </Button>
           </div>
         </form>

@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 
 import { usesSupabaseAuth } from "@/backend/src/auth/supabase-auth";
 import { ForgotPasswordForm } from "./forgot-password-form";
 
-export const metadata: Metadata = {
-  title: "Mot de passe oublié",
-  description: "Réinitialisez le mot de passe de votre compte PrestigeBottles.",
-  alternates: { canonical: "/forgot-password" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("auth.meta");
+  return { title: t("forgotTitle"), description: t("forgotDescription"), alternates: { canonical: "/forgot-password" } };
+}
 
 // La disponibilité dépend de la configuration lue à l'exécution (Supabase ou mode démo).
 export const dynamic = "force-dynamic";

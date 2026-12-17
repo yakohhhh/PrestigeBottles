@@ -56,11 +56,12 @@ export async function verifySupabaseToken(token: string): Promise<AuthenticatedU
 }
 
 /** Codes d'erreur Supabase Auth traduits en statuts et messages exploitables par l'interface. */
-const KNOWN_ERRORS: Record<string, { status: number; message: string }> = {
+// `code` : seulement pour les erreurs sans rapport avec l'existence d'un compte ; l'interface le traduit (#203).
+const KNOWN_ERRORS: Record<string, { status: number; message: string; code?: string }> = {
   email_not_confirmed: { status: 403, message: 'Confirmez votre adresse email avant de vous connecter.' },
   invalid_credentials: { status: 401, message: 'Email ou mot de passe incorrect' },
-  weak_password: { status: 400, message: 'Mot de passe trop faible : choisissez un mot de passe plus long et moins courant.' },
-  same_password: { status: 400, message: 'Le nouveau mot de passe doit être différent de l’actuel.' },
+  weak_password: { status: 400, message: 'Mot de passe trop faible : choisissez un mot de passe plus long et moins courant.', code: 'weak_password' },
+  same_password: { status: 400, message: 'Le nouveau mot de passe doit être différent de l’actuel.', code: 'same_password' },
   // Message volontairement neutre : ne pas confirmer qu'un compte existe.
   user_already_exists: { status: 409, message: 'Impossible de créer un compte avec cette adresse.' },
   email_exists: { status: 409, message: 'Impossible de créer un compte avec cette adresse.' },
@@ -74,7 +75,7 @@ export function assertSupabaseSuccess(error: AuthError | null): void {
   const status = known?.status ?? (error.status === 429 ? 429 : !error.status || error.status >= 500 ? 503 : 400);
   const message = known?.message ?? (status === 429 ? 'Trop de tentatives. Veuillez patienter.' :
     status === 503 ? 'Authentification temporairement indisponible' : 'Impossible de terminer cette demande.');
-  throw new HttpException({ statusCode: status, message }, status);
+  throw new HttpException({ statusCode: status, message, ...(known?.code && { code: known.code }) }, status);
 }
 
 /**

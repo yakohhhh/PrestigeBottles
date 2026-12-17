@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeConfidence } from './confidence';
+import { computeConfidence, scanOcrConfidence } from './confidence';
 
 describe('computeConfidence (#70)', () => {
   it('donne un score bas et explicite sans comparables', () => {
@@ -89,5 +89,17 @@ describe('computeConfidence (#70)', () => {
       hasCondition: false,
     });
     expect(result.reasons.join(' ')).toContain('État/provenance non renseignés');
+  });
+});
+
+describe('scanOcrConfidence (#266)', () => {
+  it("ignore la confiance d'une bouteille saisie à la main", () => {
+    expect(scanOcrConfidence({ confiance: 80 })).toBeUndefined();
+  });
+
+  it("retient la confiance d'une bouteille scannée", () => {
+    expect(scanOcrConfidence({ confiance: 80, scanEngine: 'tesseract' })).toBe(80);
+    expect(scanOcrConfidence({ confiance: 72, scanCorrected: false })).toBe(72);
+    expect(scanOcrConfidence({ confiance: 0, scanEngine: 'tesseract' })).toBeUndefined();
   });
 });
