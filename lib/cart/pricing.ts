@@ -15,6 +15,8 @@
  * sont des instantanés pris au moment de l'ajout.
  */
 
+import { euroFormatter } from "@/i18n/intl";
+
 /** Taux de TVA appliqué aux vins et champagnes. */
 export const TVA_RATE = 0.2;
 
@@ -75,10 +77,9 @@ export function computeCartTotals(lines: readonly PricedLine[]): CartTotals {
   };
 }
 
-const euro = new Intl.NumberFormat("fr-FR", {
-  style: "currency",
-  currency: "EUR",
-});
+// Pas `components/dashboard/format` : le panier est monté sur toutes les pages et
+// n'embarque pas le catalogue de messages (#202).
+const euro = euroFormatter("fr", { precise: true });
 
 export function formatEuro(amount: number): string {
   return euro.format(amount);

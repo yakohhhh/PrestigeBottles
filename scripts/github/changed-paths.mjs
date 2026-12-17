@@ -6,7 +6,8 @@ export function classify(paths) {
   const code = paths.filter((path) => !/^(docs\/|.*\.md$|\.github\/(ISSUE_TEMPLATE\/|CODEOWNERS$))/.test(path));
   return {
     app: code.length > 0,
-    mobile: code.some((path) => /^(mobile\/|\.github\/|scripts\/|\.nvmrc$|package(-lock)?\.json$)/.test(path)),
+    // Le mobile importe backend/src/shared/regions.ts (codes et libellés des régions).
+    mobile: code.some((path) => /^(mobile\/|\.github\/|scripts\/|\.nvmrc$|package(-lock)?\.json$|backend\/src\/shared\/regions\.ts$)/.test(path)),
   };
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

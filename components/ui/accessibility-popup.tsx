@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Eye, Layers, X } from "lucide-react";
 import { useAccessibility } from "@/context/accessibility-context";
+import { useAgeVerified } from "@/components/age-verification-gate";
 
 const POPUP_SHOWN_KEY = "prestige-bottles-accessibility-popup-shown";
 
@@ -11,8 +12,11 @@ export function AccessibilityPopup() {
   const { setMode } = useAccessibility();
   const panelRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  // La question d'âge passe avant tout : le popup ne la recouvre jamais (#251).
+  const ageVerified = useAgeVerified();
 
   useEffect(() => {
+    if (ageVerified !== true) return;
     // N'afficher le popup que si l'utilisateur n'a pas déjà fait un choix
     const alreadyChosen = localStorage.getItem("prestige-bottles-accessibility-mode");
     const popupShown = sessionStorage.getItem(POPUP_SHOWN_KEY);
@@ -21,7 +25,7 @@ export function AccessibilityPopup() {
       const timer = setTimeout(() => setVisible(true), 5000);
       return () => clearTimeout(timer);
     }
-  }, []);
+  }, [ageVerified]);
 
   // Focus initial dans la boîte de dialogue + restauration à la fermeture (#67).
   useEffect(() => {
@@ -81,7 +85,7 @@ export function AccessibilityPopup() {
     }
   };
 
-  if (!visible) return null;
+  if (!visible || ageVerified !== true) return null;
 
   return (
     <div

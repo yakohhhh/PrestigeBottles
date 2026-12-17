@@ -27,9 +27,16 @@ La suite Vitest couvre à la fois le frontend (`__tests__/`) et le backend NestJ
 
 ## Baseline de couverture
 
-Relevé initial (2026-09-20, `npm run test:coverage`, 72 tests) :
+Relevé du 2026-12-12 (`npx vitest run --coverage`, 157 fichiers, 3 658 tests
+dont 2 ignorés) :
 
-- **Global : 12,5 % statements** — la masse non couverte est constituée des pages
+- **Global : 76,07 % statements**, 68,11 % branches, 72,08 % fonctions,
+  77,4 % lignes.
+
+Relevé initial (2026-09-20, `npm run test:coverage`, 72 tests), conservé pour
+l'historique :
+
+- **Global : 12,5 % statements** — la masse non couverte était constituée des pages
   dashboard (gros composants UI non testés à ce stade).
 - Modules ciblés par cette itération :
   - `context/accessibility-context.tsx` : 100 % statements

@@ -13,7 +13,9 @@ tous les sous-domaines.
 `next.config.ts` fournit les en-têtes sur toutes les routes, assets et proxy API
 inclus. NestJS applique aussi une politique restrictive sur ses réponses JSON
 pour que les réponses réécrites et l'accès direct à l'API soient protégés ;
-Express ne publie plus X-Powered-By. `proxy.ts` remplace la CSP des pages par une politique avec un nonce
+sa Permissions-Policy couvre les mêmes fonctionnalités que celle des pages,
+toutes refusées, caméra comprise (`backend/src/common/api-security-headers.ts`,
+#265). Express ne publie plus X-Powered-By. `proxy.ts` remplace la CSP des pages par une politique avec un nonce
 aléatoire de 128 bits généré à chaque requête. Le nonce et la CSP entrants sont
 écrasés ; Next.js reçoit la même politique que le navigateur pour apposer le
 nonce aux scripts d'hydratation. Les scripts inline sans nonce et les attributs
@@ -58,17 +60,16 @@ base et intégration de l'application dans une iframe.
 ## Intégrations autorisées
 
 - Images : même origine, data/blob pour les scans, Unsplash, Aceternity,
-  GitHub/avatars pour la page Design System et images Stripe.
-- API : même origine via `/backend-api`, API Stripe et Checkout. Si
+  GitHub/avatars pour la page Design System.
+- API : même origine via `/backend-api`. Si
   `NEXT_PUBLIC_API_BASE_URL` est défini, seule son origine est ajoutée :
   HTTPS sans identifiants en production, chemin relatif accepté. Le réglage
   étant public et intégré au bundle, le modifier demande un nouveau build.
-- Stripe.js et Checkout : scripts et frames documentés, hooks 3D Secure compris.
-  Les futures intégrations utilisant `next/script` doivent lire `x-nonce` via
-  `headers()` et fournir `nonce={nonce}`. Le paiement #30 n'est pas encore
-  implémenté : la présente validation ne constitue pas un test de paiement réel.
-  Google Address Element, Link et Connect demandent une revue des domaines
-  supplémentaires lors de leur ajout.
+- Aucun service tiers de paiement : Stripe a été retiré avec le gel du paiement
+  (#210), aucune origine Stripe n'est autorisée et `frame-src 'none'` interdit
+  tout cadre. Un futur prestataire demandera d'ajouter et de revoir ses
+  domaines (scripts, API, cadres 3D Secure). Les intégrations utilisant
+  `next/script` doivent lire `x-nonce` via `headers()` et fournir `nonce={nonce}`.
 - Caméra : autorisée uniquement pour le site (`camera=(self)`), car le scan
   d'étiquettes l'utilise. Microphone et géolocalisation sont désactivés.
 - Développement : API locale sur 3001, WebSocket HMR et `unsafe-eval` autorisés ;
@@ -90,9 +91,9 @@ Les tests Chromium inspectent les en-têtes des pages, d'une 404, d'une image et
 du proxy API et de l’API directe ; ils contrôlent l'unicité des nonces et leur présence sur les
 scripts du HTML. Ils vérifient la navigation après hydratation, une caméra
 simulée, l'accès API et le refus d'un script inline injecté sans nonce.
-Les origines Unsplash et Stripe (script, API, frame 3D Secure) sont exercées
-avec des réponses simulées pour vérifier que le navigateur les autorise, sans
-clé ni transaction réelle. Les ports 3000/3001 doivent être libres ; Playwright
+Les images Unsplash sont exercées avec des réponses simulées pour vérifier que
+le navigateur les autorise ; les origines Stripe (API, cadre 3D Secure) le sont
+pour vérifier que la CSP les **bloque** (#210), sans clé ni transaction réelle. Les ports 3000/3001 doivent être libres ; Playwright
 lance et arrête les serveurs.
 
 Le job Build exécute ces contrôles avant Lighthouse et conserve les traces
@@ -104,5 +105,4 @@ locale/CI des en-têtes et de l'application effective de la CSP.
 
 Sources :
 [Next.js — CSP](https://nextjs.org/docs/app/guides/content-security-policy),
-[Next.js — headers](https://nextjs.org/docs/app/api-reference/config/next-config-js/headers),
-[Stripe — sécurité](https://docs.stripe.com/security/guide).
+[Next.js — headers](https://nextjs.org/docs/app/api-reference/config/next-config-js/headers).
