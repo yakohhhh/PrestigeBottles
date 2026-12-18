@@ -127,6 +127,17 @@ describe('jeu de données « faits publics »', () => {
     expect(facts.length - new Set(facts).size).toBe(0);
   });
 
+  it('Lyon Enchères : lieu de la salle publié sur la page de la vente, référence de déduplication inchangée (#332)', () => {
+    // Ventes 3905 et 3932 tenues à l'Annexe de Corbas (encadré d'adresse de leur page), relevées « Lyon »
+    // avant #332. Seul le libellé du lieu est corrigé : l'`external_ref` reste celle du relevé, clé de déduplication.
+    const rows = FAITS_PUBLICS.filter((row) => /lyon-encheres\.fr\/fr\/(auction|lot)-(3905|3932)-/.test(row.url));
+    expect(rows).toHaveLength(11);
+    for (const row of rows) expect(row.venue).toMatch(/, Corbas$/);
+    const collecteur = rows.filter((row) => row.venue === 'Lyon Enchères (Hôtel des Ventes de Lyon), Corbas');
+    expect(collecteur).toHaveLength(8);
+    for (const row of collecteur) expect(row.external_ref.startsWith('lyon-encheres-hotel-des-ventes-de-lyon-lyon:')).toBe(true);
+  });
+
   it('désigne exactement un vin du référentiel, de même type, sans appariement approché', async () => {
     const store = MemoryMarketStore.withReferentiel();
     const matcher = new WineMatcher(await store.loadWineIndex(), async () => []);

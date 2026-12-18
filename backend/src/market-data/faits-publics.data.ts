@@ -797,7 +797,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   {
     wine_name: 'Château d\'Yquem', producer: 'Château d\'Yquem', vintage: '1986', wine_type: 'vin_liquoreux',
     kind: 'enchere_marteau', price: 190, currency: 'EUR', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: false, buyer_premium_pct: 25.2, buyer_premium_basis: 'publie',
-    observed_at: '2024-12-05', country: 'FR', venue: 'Lyon Enchères (Hôtel des Ventes de Lyon), Lyon', sale_name: 'COLLECTIONS : ASIE - MILITARIA - JOUETS - VINS', lot_number: '14',
+    observed_at: '2024-12-05', country: 'FR', venue: 'Lyon Enchères (Hôtel des Ventes de Lyon), Corbas', sale_name: 'COLLECTIONS : ASIE - MILITARIA - JOUETS - VINS', lot_number: '14',
     url: 'https://www.lyon-encheres.fr/fr/auction-3905-collections_asie_militaria_jouets_vins',
     external_ref: 'lyon-encheres-hotel-des-ventes-de-lyon-lyon:2024-12-05:lot-14:chateau-d-yquem:1986:bouteille',
     license: 'Fait public publié par Lyon Enchères (page de la vente avec résultats), cité avec sa source',
@@ -807,7 +807,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   {
     wine_name: 'Château d\'Yquem', producer: 'Château d\'Yquem', vintage: '1988', wine_type: 'vin_liquoreux',
     kind: 'enchere_marteau', price: 260, currency: 'EUR', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: false, buyer_premium_pct: 25.2, buyer_premium_basis: 'publie',
-    observed_at: '2025-06-18', country: 'FR', venue: 'Hôtel des Ventes de Lyon – Bérard-Jeanroy-Rousselot (Lyon Enchères, ex-Bérard Péron), Lyon', sale_name: 'Arts de la Table & Vins (vente n° 3932)', lot_number: '99,4',
+    observed_at: '2025-06-18', country: 'FR', venue: 'Hôtel des Ventes de Lyon – Bérard-Jeanroy-Rousselot (Lyon Enchères, ex-Bérard Péron), Corbas', sale_name: 'Arts de la Table & Vins (vente n° 3932)', lot_number: '99,4',
     url: 'https://www.lyon-encheres.fr/fr/auction-3932-arts_table_vins',
     external_ref: 'hotel-des-ventes-de-lyon-berard-jeanroy-rousselot-lyon-encheres-ex-berard-peron-lyon:2025-06-18:lot-99-4:chateau-d-yquem:1988:bouteille',
     license: 'Fait public publié par Lyon Enchères – Bérard-Jeanroy-Rousselot (catalogue / page du lot avec résultat), cité avec sa source',
@@ -927,7 +927,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   {
     wine_name: 'Château Haut-Brion', producer: 'Château Haut-Brion', vintage: '1955', wine_type: 'vin_rouge',
     kind: 'enchere_marteau', price: 500, currency: 'EUR', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: false, buyer_premium_pct: 25.2, buyer_premium_basis: 'publie',
-    observed_at: '2025-06-18', country: 'FR', venue: 'Lyon Enchères (Hôtel des Ventes de Lyon), Lyon', sale_name: 'ARTS DE LA TABLE & VINS', lot_number: '106,2',
+    observed_at: '2025-06-18', country: 'FR', venue: 'Lyon Enchères (Hôtel des Ventes de Lyon), Corbas', sale_name: 'ARTS DE LA TABLE & VINS', lot_number: '106,2',
     url: 'https://www.lyon-encheres.fr/fr/auction-3932-arts_table_vins',
     external_ref: 'lyon-encheres-hotel-des-ventes-de-lyon-lyon:2025-06-18:lot-106-2:chateau-haut-brion:1955:bouteille',
     license: 'Fait public publié par Lyon Enchères (page de la vente avec résultats), cité avec sa source',
@@ -997,7 +997,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   {
     wine_name: 'Château Haut-Brion', producer: 'Château Haut-Brion', vintage: '1993', wine_type: 'vin_rouge',
     kind: 'enchere_marteau', price: 210, currency: 'EUR', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: false, buyer_premium_pct: 25.2, buyer_premium_basis: 'publie',
-    observed_at: '2025-06-18', country: 'FR', venue: 'Lyon Enchères (Hôtel des Ventes de Lyon), Lyon', sale_name: 'ARTS DE LA TABLE & VINS', lot_number: '112,2',
+    observed_at: '2025-06-18', country: 'FR', venue: 'Lyon Enchères (Hôtel des Ventes de Lyon), Corbas', sale_name: 'ARTS DE LA TABLE & VINS', lot_number: '112,2',
     url: 'https://www.lyon-encheres.fr/fr/auction-3932-arts_table_vins?r=2',
     external_ref: 'lyon-encheres-hotel-des-ventes-de-lyon-lyon:2025-06-18:lot-112-2:chateau-haut-brion:1993:bouteille',
     license: 'Fait public publié par Lyon Enchères (page de la vente avec résultats), cité avec sa source',
@@ -3267,7 +3267,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   {
     wine_name: 'Château Mouton Rothschild', producer: 'Château Mouton Rothschild', vintage: '1970', wine_type: 'vin_rouge',
     kind: 'enchere_marteau', price: 200, currency: 'EUR', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: false, buyer_premium_pct: 25.2, buyer_premium_basis: 'publie',
-    observed_at: '2025-06-18', country: 'FR', venue: 'Lyon Enchères (Hôtel des Ventes de Lyon), Lyon', sale_name: 'ARTS DE LA TABLE & VINS', lot_number: '130,2',
+    observed_at: '2025-06-18', country: 'FR', venue: 'Lyon Enchères (Hôtel des Ventes de Lyon), Corbas', sale_name: 'ARTS DE LA TABLE & VINS', lot_number: '130,2',
     url: 'https://www.lyon-encheres.fr/fr/auction-3932-arts_table_vins?r=2',
     external_ref: 'lyon-encheres-hotel-des-ventes-de-lyon-lyon:2025-06-18:lot-130-2:chateau-mouton-rothschild:1970:bouteille',
     license: 'Fait public publié par Lyon Enchères (page de la vente avec résultats), cité avec sa source',
@@ -3487,7 +3487,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   {
     wine_name: 'Château Mouton Rothschild', producer: 'Château Mouton Rothschild', vintage: '1991', wine_type: 'vin_rouge',
     kind: 'enchere_marteau', price: 200, currency: 'EUR', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: false, buyer_premium_pct: 25.2, buyer_premium_basis: 'publie',
-    observed_at: '2025-06-18', country: 'FR', venue: 'Lyon Enchères (Hôtel des Ventes de Lyon), Lyon', sale_name: 'ARTS DE LA TABLE & VINS', lot_number: '130,1',
+    observed_at: '2025-06-18', country: 'FR', venue: 'Lyon Enchères (Hôtel des Ventes de Lyon), Corbas', sale_name: 'ARTS DE LA TABLE & VINS', lot_number: '130,1',
     url: 'https://www.lyon-encheres.fr/fr/auction-3932-arts_table_vins?r=2',
     external_ref: 'lyon-encheres-hotel-des-ventes-de-lyon-lyon:2025-06-18:lot-130-1:chateau-mouton-rothschild:1991:bouteille',
     license: 'Fait public publié par Lyon Enchères (page de la vente avec résultats), cité avec sa source',
@@ -3497,7 +3497,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   {
     wine_name: 'Château Mouton Rothschild', producer: 'Château Mouton Rothschild', vintage: '1992', wine_type: 'vin_rouge',
     kind: 'enchere_marteau', price: 260, currency: 'EUR', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: false, buyer_premium_pct: 25.2, buyer_premium_basis: 'publie',
-    observed_at: '2025-06-18', country: 'FR', venue: 'Lyon Enchères (Hôtel des Ventes de Lyon), Lyon', sale_name: 'ARTS DE LA TABLE & VINS', lot_number: '110,2',
+    observed_at: '2025-06-18', country: 'FR', venue: 'Lyon Enchères (Hôtel des Ventes de Lyon), Corbas', sale_name: 'ARTS DE LA TABLE & VINS', lot_number: '110,2',
     url: 'https://www.lyon-encheres.fr/fr/auction-3932-arts_table_vins?r=2',
     external_ref: 'lyon-encheres-hotel-des-ventes-de-lyon-lyon:2025-06-18:lot-110-2:chateau-mouton-rothschild:1992:bouteille',
     license: 'Fait public publié par Lyon Enchères (page de la vente avec résultats), cité avec sa source',
@@ -3727,7 +3727,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   {
     wine_name: 'Château Pavie', producer: 'Château Pavie', vintage: '1967', wine_type: 'vin_rouge',
     kind: 'enchere_marteau', price: 150, currency: 'EUR', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: false, buyer_premium_pct: 25.2, buyer_premium_basis: 'publie',
-    observed_at: '2025-06-18', country: 'FR', venue: 'Lyon Enchères (Hôtel des Ventes de Lyon), Lyon', sale_name: 'ARTS DE LA TABLE & VINS', lot_number: '125',
+    observed_at: '2025-06-18', country: 'FR', venue: 'Lyon Enchères (Hôtel des Ventes de Lyon), Corbas', sale_name: 'ARTS DE LA TABLE & VINS', lot_number: '125',
     url: 'https://www.lyon-encheres.fr/fr/auction-3932-arts_table_vins?r=2',
     external_ref: 'lyon-encheres-hotel-des-ventes-de-lyon-lyon:2025-06-18:lot-125:chateau-pavie:1967:bouteille',
     license: 'Fait public publié par Lyon Enchères (page de la vente avec résultats), cité avec sa source',
@@ -9327,7 +9327,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   {
     wine_name: 'Dom Pérignon', producer: 'Moët & Chandon', vintage: '1969', wine_type: 'champagne',
     kind: 'enchere_marteau', price: 160, currency: 'EUR', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: false, buyer_premium_pct: 25.2, buyer_premium_basis: 'publie',
-    observed_at: '2025-06-18', country: 'FR', venue: 'Lyon Enchères (Hôtel des Ventes de Lyon), Lyon', sale_name: 'ARTS DE LA TABLE & VINS', lot_number: '149',
+    observed_at: '2025-06-18', country: 'FR', venue: 'Lyon Enchères (Hôtel des Ventes de Lyon), Corbas', sale_name: 'ARTS DE LA TABLE & VINS', lot_number: '149',
     url: 'https://www.lyon-encheres.fr/fr/auction-3932-arts_table_vins?r=2',
     external_ref: 'lyon-encheres-hotel-des-ventes-de-lyon-lyon:2025-06-18:lot-149:dom-perignon:1969:bouteille',
     license: 'Fait public publié par Lyon Enchères (page de la vente avec résultats), cité avec sa source',
@@ -10057,7 +10057,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   {
     wine_name: 'Petrus', producer: 'Petrus', vintage: '1945', wine_type: 'vin_rouge',
     kind: 'enchere_marteau', price: 2300, currency: 'EUR', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: false, buyer_premium_pct: 25.2, buyer_premium_basis: 'publie',
-    observed_at: '2024-12-05', country: 'FR', venue: 'Hôtel des Ventes de Lyon – Bérard-Jeanroy-Rousselot (Lyon Enchères, ex-Bérard Péron), Lyon', sale_name: 'Collections : Asie – Militaria – Jouets – Vins (vente n° 3905)', lot_number: '15',
+    observed_at: '2024-12-05', country: 'FR', venue: 'Hôtel des Ventes de Lyon – Bérard-Jeanroy-Rousselot (Lyon Enchères, ex-Bérard Péron), Corbas', sale_name: 'Collections : Asie – Militaria – Jouets – Vins (vente n° 3905)', lot_number: '15',
     url: 'https://www.lyon-encheres.fr/fr/lot-3905-808972-15_bouteille_petrus_pomerol_1945._niveau',
     external_ref: 'hotel-des-ventes-de-lyon-berard-jeanroy-rousselot-lyon-encheres-ex-berard-peron-lyon:2024-12-05:lot-15:petrus:1945:bouteille',
     license: 'Fait public publié par Lyon Enchères – Bérard-Jeanroy-Rousselot (catalogue / page du lot avec résultat), cité avec sa source',
@@ -10127,7 +10127,7 @@ export const FAITS_PUBLICS: readonly FaitPublic[] = [
   {
     wine_name: 'Petrus', producer: 'Petrus', vintage: '1982', wine_type: 'vin_rouge',
     kind: 'enchere_marteau', price: 1950, currency: 'EUR', format: 'bouteille', lot_quantity: 1, includes_buyer_premium: false, buyer_premium_pct: 25.2, buyer_premium_basis: 'publie',
-    observed_at: '2025-06-18', country: 'FR', venue: 'Hôtel des Ventes de Lyon – Bérard-Jeanroy-Rousselot (Lyon Enchères, ex-Bérard Péron), Lyon', sale_name: 'Arts de la Table & Vins (vente n° 3932)', lot_number: '106,1',
+    observed_at: '2025-06-18', country: 'FR', venue: 'Hôtel des Ventes de Lyon – Bérard-Jeanroy-Rousselot (Lyon Enchères, ex-Bérard Péron), Corbas', sale_name: 'Arts de la Table & Vins (vente n° 3932)', lot_number: '106,1',
     url: 'https://www.lyon-encheres.fr/fr/lot-3932-842107-1061_bouteille_chateau_petrus_1982_tres_',
     external_ref: 'hotel-des-ventes-de-lyon-berard-jeanroy-rousselot-lyon-encheres-ex-berard-peron-lyon:2025-06-18:lot-106-1:petrus:1982:bouteille',
     license: 'Fait public publié par Lyon Enchères – Bérard-Jeanroy-Rousselot (catalogue / page du lot avec résultat), cité avec sa source',
