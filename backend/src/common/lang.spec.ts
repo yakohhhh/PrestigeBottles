@@ -26,7 +26,8 @@ describe('langue des textes serveur (#203)', () => {
 
   it('traduit les libellés calculés', () => {
     const year = new Date().getFullYear();
-    expect(withLang('es', () => computeDrinkWindow('Bordeaux', String(year - 2))!.label)).toContain('guarda');
-    expect(computeDrinkWindow('Bordeaux', String(year - 2))!.label).toContain('garde');
+    const range = { fromYear: year + 6, toYear: year + 30, source: 'grapeminds' };
+    expect(withLang('es', () => computeDrinkWindow(range, String(year - 2))!.label)).toContain('guarda');
+    expect(computeDrinkWindow(range, String(year - 2))!.label).toContain('garde');
   });
 });

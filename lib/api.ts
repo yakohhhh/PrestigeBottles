@@ -523,8 +523,8 @@ export interface RecommendationItem {
   action: RecommendationAction;
   horizon: 'ce-trimestre' | '12-mois' | 'long-terme';
   reasons: string[];
+  /** Fenêtre de dégustation sourcée (#79) ; absente quand aucune source ne la publie. */
   drinkWindow?: DrinkWindow;
-  marketplacePath?: string;
 }
 
 export interface DrinkWindow {
@@ -533,6 +533,8 @@ export interface DrinkWindow {
   status: 'en-garde' | 'apogee' | 'a-boire' | 'depassee';
   position: number;
   label: string;
+  /** Source de la fenêtre, toujours citée (#79). */
+  source: string;
 }
 
 export interface CellarRecommendations {
@@ -542,6 +544,8 @@ export interface CellarRecommendations {
     produitVenteEstime: number | null;
     /** Ventes recommandées sans cote (données insuffisantes). */
     ventesSansCote: number;
+    /** Références sans recommandation : fenêtre de dégustation inconnue et aucune règle de marché (#79). */
+    sansRecommandation: number;
   };
   items: RecommendationItem[];
 }
@@ -614,13 +618,13 @@ export interface BottleInsight {
     riskScore: number;
     flags: { code: string; severity: string; message: string }[];
   };
+  /** null : aucune recommandation (fenêtre de dégustation inconnue, #79). */
   recommendation: {
     action: RecommendationAction;
     horizon: 'ce-trimestre' | '12-mois' | 'long-terme';
     reasons: string[];
     drinkWindow?: DrinkWindow;
-    marketplacePath?: string;
-  };
+  } | null;
 }
 
 /** Une page des valorisations de la cave, calculées côté serveur (#257). */
@@ -838,8 +842,6 @@ export function fetchPortfolioAnalytics(): Promise<PortfolioAnalytics> {
 // ─── Alertes de la cave (#82) ────────────────────────────────────────────────
 
 export type AlertType =
-  | 'apogee-atteinte'
-  | 'apogee-depassee'
   | 'pic-de-valeur'
   | 'tendance-baissiere'
   | 'incoherence';

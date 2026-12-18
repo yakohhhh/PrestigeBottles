@@ -61,19 +61,16 @@ describe('AlertsService (#82)', () => {
     expect(result.items.some((a) => /au marché|cote de marché/.test(a.message))).toBe(false);
   });
 
-  it('alerte sur une fenêtre de dégustation dépassée (#79)', async () => {
+  it('aucune alerte d\'apogée sans fenêtre de dégustation sourcée (#79)', async () => {
     const { alerts, bottles } = await makeService(true);
+    // Barème « Provence : 1 à 6 ans » retiré : la bouteille n'est plus « dépassée » faute de source.
     await bottles.createBottle({
       nom: 'Rosé de Provence', appellation: 'Provence', region: 'Provence', millesime: '2015',
       quantite: 3, valeurUnitaire: 15, confiance: 70, liquidite: 40, tendance12m: 0,
     }, TEST_OWNER_ID);
 
     const result = await alerts.getAlerts(TEST_OWNER_ID);
-    const alert = result.items.find((a) => a.type === 'apogee-depassee');
-    expect(alert).toBeDefined();
-    expect(alert!.severity).toBe('attention');
-    // Heuristique explicitée : la fenêtre est indicative (région × millésime).
-    expect(alert!.message).toContain('indicative');
+    expect(result.items.some((a) => /apogée|apogeo|fenêtre de dégustation/i.test(a.message))).toBe(false);
   });
 
   it('alerte sur une tendance baissière des ventes, la même que la fiche (#258)', async () => {
