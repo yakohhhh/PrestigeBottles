@@ -45,6 +45,7 @@ import {
   useNow,
   usePortfolioHistory,
 } from "@/components/dashboard/portfolio-history";
+import { QuoteMeaning } from "@/components/dashboard/quote-meaning";
 
 /* ------------------------------------------------------------------ */
 /*  SESSION                                                            */
@@ -442,6 +443,7 @@ export default function Dashboard() {
             >
               {roi ? formatEur(roi.marketValueEur) : PLACEHOLDER}
             </p>
+            {typeof roi?.marketValueEur === "number" && <QuoteMeaning className="mt-3" />}
             {marketTrend && (
               <div className="mt-5 flex flex-wrap items-center gap-2.5">
                 <TrendPill value={marketTrend.value} />

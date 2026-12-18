@@ -5,17 +5,19 @@ import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS } from '@/lib/auth/session';
 import { bridgeRegister } from '@/lib/server/backend-bridge';
 import { usesSupabaseAuth } from '@/backend/src/auth/supabase-auth';
 import { supabaseAuthRoute } from '@/lib/supabase/auth-routes';
+import { authFailure } from '@/lib/auth/failure';
+import { localized } from '@/lib/server/request-lang';
 
-export async function POST(request: NextRequest) {
+async function handle(request: NextRequest) {
   if (usesSupabaseAuth()) return supabaseAuthRoute(request, 'register');
   let body: { email?: unknown; password?: unknown; name?: unknown; adultDeclaration?: unknown; marketingConsent?: unknown };
   try {
     body = await readJsonBody(request);
   } catch {
-    return NextResponse.json({ message: 'Corps de requête invalide' }, { status: 400 });
+    return authFailure('corps-invalide');
   }
   if (typeof body.email !== 'string' || typeof body.password !== 'string' || typeof body.name !== 'string') {
-    return NextResponse.json({ message: 'email, password et name sont requis' }, { status: 400 });
+    return authFailure('champs-requis', { champs: 'email, password, name' });
   }
 
   const result = await bridgeRegister(body.email, body.password, body.name, body, getTrustedClientIp(request));
@@ -37,3 +39,5 @@ export async function POST(request: NextRequest) {
   });
   return response;
 }
+
+export const POST = localized(handle);

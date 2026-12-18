@@ -45,6 +45,11 @@ test("pages d'authentification et erreur de connexion en espagnol", async ({ pag
   await page.locator('input[name="password"]').fill("MauvaisMotDePasse123!");
   await page.getByRole("button", { name: "Iniciar sesión" }).click();
   await expect(page.getByText("Correo electrónico o contraseña incorrectos.")).toBeVisible();
+
+  // Erreur d'API par le relais : code stable, texte en espagnol (#204).
+  const refused = await page.request.get("/backend-api/bottles");
+  expect(refused.status()).toBe(401);
+  expect(await refused.json()).toMatchObject({ code: "token-manquant", message: "Falta el token de sesión" });
 });
 
 test("parcours connecté en espagnol : cave, fiche, valorisation, marché", async ({ page }) => {

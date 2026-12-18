@@ -67,6 +67,8 @@ describe('InsightsService (#69/#70/#73/#81)', () => {
     expect(insight.valuation.estimatedMid).toBeNull();
     expect(insight.valuation.statusReason).toContain('suspendue');
     expect(insight.confidence.level).toBe('faible');
+    expect(insight.confidence.reasonCodes).toHaveLength(insight.confidence.reasons.length);
+    expect(insight.confidence.reasonCodes.at(-1)).toEqual({ code: 'bouteille.suspendue', params: {} });
   });
 
   it("n'affiche pas de confiance OCR pour une bouteille saisie à la main (#266)", async () => {

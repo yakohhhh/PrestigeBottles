@@ -5,17 +5,19 @@ import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS } from '@/lib/auth/session';
 import { bridgeLogin } from '@/lib/server/backend-bridge';
 import { usesSupabaseAuth } from '@/backend/src/auth/supabase-auth';
 import { supabaseAuthRoute } from '@/lib/supabase/auth-routes';
+import { authFailure } from '@/lib/auth/failure';
+import { localized } from '@/lib/server/request-lang';
 
-export async function POST(request: NextRequest) {
+async function handle(request: NextRequest) {
   if (usesSupabaseAuth()) return supabaseAuthRoute(request, 'login');
   let body: { email?: unknown; password?: unknown };
   try {
     body = await readJsonBody(request);
   } catch {
-    return NextResponse.json({ message: 'Corps de requête invalide' }, { status: 400 });
+    return authFailure('corps-invalide');
   }
   if (typeof body.email !== 'string' || typeof body.password !== 'string') {
-    return NextResponse.json({ message: 'email et password sont requis' }, { status: 400 });
+    return authFailure('champs-requis', { champs: 'email, password' });
   }
 
   // IP posée par la plateforme uniquement — jamais le X-Forwarded-For du
@@ -38,3 +40,5 @@ export async function POST(request: NextRequest) {
   });
   return response;
 }
+
+export const POST = localized(handle);

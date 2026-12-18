@@ -113,6 +113,8 @@ describe("tableau de bord — bouteille sans cote de marché", () => {
     expect(screen.queryByText(/plus-value latente/)).toBeNull();
     expect(screen.queryByText(/45\s?€/)).toBeNull();
     expect(screen.queryByText(/\+80/)).toBeNull();
+    // Pas de cote, donc pas de mention de son sens (#204).
+    expect(screen.queryByText(/Prix payé par l'acheteur/)).toBeNull();
     // Liquidité inconnue (aucune vente) : « — » et explication, pas un score par défaut ni une saisie (#258).
     expect(screen.getByText("Inconnue : moins de 3 ventes connues sur 36 mois")).toBeInTheDocument();
     // Confiance basée données, faible et explicite.
@@ -155,6 +157,7 @@ describe("tableau de bord — bouteille sans cote de marché", () => {
     render(<Dashboard />);
 
     await waitFor(() => expect(screen.getByText(/3\s?450\s?€/)).toBeInTheDocument());
+    expect(screen.getByText("Prix payé par l'acheteur, frais inclus ; pas le montant perçu par un vendeur.")).toBeInTheDocument();
     expect(screen.getByText("plus-value latente (bouteilles cotées)")).toBeInTheDocument();
     expect(screen.getByText("1 bouteille sans cote (données insuffisantes)")).toBeInTheDocument();
   });

@@ -1,9 +1,9 @@
-import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import { apiError } from '../common/api-errors';
 import { createHmac } from 'node:crypto';
 import { AUTH_SECRET } from '../auth/constants';
 import { v4 as uuidv4 } from 'uuid';
 import { AuthenticatedUser } from '../auth/constants';
-import { say } from '../common/lang';
 import { BottlesService } from '../bottles/bottles.service';
 import { InsightsService } from '../insights/insights.service';
 import { ExpertReview, ReportLine, ValuationReport } from './report.types';
@@ -39,10 +39,7 @@ export class ReportsService {
     const bottles = await this.bottlesService.getAllBottles(requestedBy.id);
     // Un rapport d'une cave vide ne valorise rien : refusé plutôt que publié à 0 € (#266).
     if (bottles.length === 0) {
-      throw new BadRequestException(say(
-        'Votre cave est vide : ajoutez au moins une bouteille pour générer un rapport.',
-        'Tu bodega está vacía: añade al menos una botella para generar un informe.',
-      ));
+      throw apiError('rapport-cave-vide');
     }
     const lines: ReportLine[] = [];
 
@@ -96,7 +93,7 @@ export class ReportsService {
     const report = await this.repository.findById(id);
     // Un rapport d'un autre utilisateur est indistinguable d'un rapport inexistant.
     if (!report || (user && user.role !== 'admin' && report.requestedById !== user.id)) {
-      throw new NotFoundException(`Report ${id} not found`);
+      throw apiError('rapport-introuvable');
     }
     return report;
   }
@@ -111,9 +108,7 @@ export class ReportsService {
   ): Promise<ValuationReport> {
     const report = await this.getReport(id);
     if (report.status !== 'en-attente-expert') {
-      throw new ConflictException(
-        `Le rapport est en statut "${report.status}" : seul un rapport en attente d'expert peut être contre-signé`,
-      );
+      throw apiError('rapport-non-signable', { statut: report.status });
     }
 
     const signedAt = new Date().toISOString();
@@ -132,7 +127,7 @@ export class ReportsService {
     review.signatureHash = this.computeSignatureHash({ ...report, status, review });
     const saved = await this.repository.saveReview(id, 'en-attente-expert', status, review);
     if (!saved) {
-      throw new ConflictException('Le rapport vient d’être contre-signé par un autre expert');
+      throw apiError('rapport-deja-signe');
     }
     return saved;
   }

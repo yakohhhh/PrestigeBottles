@@ -1,4 +1,5 @@
-import { Body, Controller, Get, HttpCode, NotFoundException, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { apiError } from '../common/api-errors';
 import { isFeatureEnabled } from '../common/features';
 import { Throttle } from '@nestjs/throttler';
 import { AuthenticatedRequest, JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -25,7 +26,7 @@ export class AiController {
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   async query(@Body() dto: NlQueryDto, @Req() req: AuthenticatedRequest) {
     // Module gelé (#210).
-    if (!isFeatureEnabled('aiQuery')) throw new NotFoundException('Cannot POST /api/ai/query');
+    if (!isFeatureEnabled('aiQuery')) throw apiError('route-introuvable', { methode: 'POST', chemin: '/api/ai/query' });
     await limitShared('ai/query', req.user.id);
     return this.nlQueryService.execute(dto.question, req.user.id);
   }
@@ -35,7 +36,7 @@ export class AiController {
   @TrackEvent('ai', 'succession_narrative')
   async getSuccessionNarrative(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
     // Gelé avec les rapports (#189).
-    if (!isFeatureEnabled('reports')) throw new NotFoundException(`Cannot GET /api/ai/reports/${id}/succession-narrative`);
+    if (!isFeatureEnabled('reports')) throw apiError('route-introuvable', { methode: 'GET', chemin: `/api/ai/reports/${id}/succession-narrative` });
     const report = await this.reportsService.getReport(id, req.user);
     return this.narrativeService.generate(report);
   }
