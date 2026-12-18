@@ -141,7 +141,7 @@ describe('InsightsService (#69/#70/#73/#81)', () => {
     const view = await insights.getCellarRecommendations(TEST_OWNER_ID);
 
     // Chaque bouteille a un conseil ou est comptée « sans conseil » (fenêtre inconnue, #79).
-    expect(view.items.length + view.summary.sansRecommandation).toBe(all.length);
+    expect(view.items.length + view.summary.sansRecommandation + view.summary.aVerifier).toBe(all.length);
     expect(view.items.every((i) => i.reasons.length > 0)).toBe(true);
     expect(view.items.every((i) => !('marketplacePath' in i))).toBe(true);
 
@@ -174,6 +174,33 @@ describe('InsightsService (#69/#70/#73/#81)', () => {
     expect(view.items.filter((i) => i.action === 'vendre' && i.horizon === 'ce-trimestre')).toHaveLength(view.summary.vendre);
     expect(view.summary.vendre).toBe(0);
     expect(view.summary.produitVenteEstime).toBeNull();
+  });
+
+  it('bouteille suspecte : aucun conseil et comptée « à vérifier », même si ses ventes baissent (#73, #79)', async () => {
+    const day = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+    const houses = ["Christie's", "Sotheby's", 'Bonhams', 'Artcurial'];
+    const sales = Array.from({ length: 20 }, (_, i) => {
+      const days = 10 + i * 30;
+      const price = days <= 365 ? 900 : 1000;
+      return {
+        source: houses[i % 4], sourceId: 'test', kind: 'enchere_frais_inclus' as const, wine: 'petrus', millesime: '2031',
+        priceEur: price, priceEur75cl: price, saleDate: day(days), format: 'bouteille' as const, venue: houses[i % 4],
+      };
+    });
+    const bottles = new BottlesService();
+    const market = new MarketValuationService([{ name: 'test', findComparables: async () => sales }]);
+    const insights = new InsightsService(bottles, market, new ValuationHistoryService());
+    const input = { nom: 'Petrus', appellation: 'Pomerol', region: 'Bordeaux' as const, quantite: 1, valeurUnitaire: 0, confiance: 0, liquidite: 0, tendance12m: 0 };
+    // Millésime 2031, cas du ticket : impossible, donc suspecte.
+    const suspect = await bottles.createBottle({ ...input, millesime: '2031' }, TEST_OWNER_ID);
+    const sound = await bottles.createBottle({ ...input, millesime: '2010' }, TEST_OWNER_ID);
+
+    const insight = await insights.getBottleInsight(suspect.id, TEST_OWNER_ID);
+    expect(insight.authenticity.verdict).toBe('suspect');
+    expect(insight.recommendation).toBeNull();
+    const view = await insights.getCellarRecommendations(TEST_OWNER_ID);
+    expect(view.items.map((i) => [i.bottleId, i.action])).toEqual([[sound.id, 'vendre']]);
+    expect(view.summary).toMatchObject({ vendre: 1, aVerifier: 1, sansRecommandation: 0 });
   });
 
   it('renvoie 404 pour une bouteille inconnue', async () => {

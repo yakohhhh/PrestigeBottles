@@ -246,6 +246,11 @@ compte ces références dans `summary.sansRecommandation`. La fiche grapeminds
 `summary.vendre` (« à vendre ce trimestre ») ne compte que les ventes à
 l'horizon `ce-trimestre`. Aucun lien vers la marketplace (gelée, #210).
 
+Bouteille suspecte (#73) : aucun conseil, même si les ventes du vin baissent
+et qu'il est liquide. `recommend()` renvoie `null`, la vue cave la compte dans
+`summary.aVerifier` (à part de `sansRecommandation`), et les alertes ne gardent
+que « faire vérifier avant toute vente », sans alerte de tendance.
+
 ## Rapports & contre-signature expert (#78)
 
 - `POST /api/reports` (authentifié) : snapshot valorisé de la cave.

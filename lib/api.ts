@@ -546,6 +546,8 @@ export interface CellarRecommendations {
     ventesSansCote: number;
     /** Références sans recommandation : fenêtre de dégustation inconnue et aucune règle de marché (#79). */
     sansRecommandation: number;
+    /** Références suspectes, à faire vérifier : aucun conseil (#73, #79). */
+    aVerifier: number;
   };
   items: RecommendationItem[];
 }
@@ -618,7 +620,7 @@ export interface BottleInsight {
     riskScore: number;
     flags: { code: string; severity: string; message: string }[];
   };
-  /** null : aucune recommandation (fenêtre de dégustation inconnue, #79). */
+  /** null : aucune recommandation (bouteille suspecte ou fenêtre de dégustation inconnue, #79). */
   recommendation: {
     action: RecommendationAction;
     horizon: 'ce-trimestre' | '12-mois' | 'long-terme';
