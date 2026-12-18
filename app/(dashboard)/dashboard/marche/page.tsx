@@ -22,6 +22,7 @@ import { ChartPlaceholder, DataNotice, EmptyState } from "@/components/dashboard
 import { SourceAttribution } from "@/components/source-attribution";
 import { useFormatLabel } from "@/components/dashboard/bottle-fields";
 import { PLACEHOLDER, useFormat } from "@/components/dashboard/format";
+import { QuoteMeaning } from "@/components/dashboard/quote-meaning";
 import {
   COUNTRY_LABELS,
   REGION_COUNTRIES,
@@ -698,6 +699,7 @@ export default function MarchePage() {
 
               <div>
                 <h4 className="label border-b border-line px-5 py-3 text-slate sm:px-6">{t("changes12m")}</h4>
+                {moversUp.length + moversDown.length > 0 && <QuoteMeaning className="border-b border-line px-5 py-2.5 sm:px-6" />}
                 {moversUp.length + moversDown.length > 0 ? (
                   <ul className="divide-y divide-line">
                     {[
@@ -912,6 +914,7 @@ export default function MarchePage() {
             <p className="border-t border-line px-5 py-3 text-xs text-slate sm:px-6">
               {t("winesFootnote")}
             </p>
+            <QuoteMeaning className="px-5 pb-3 sm:px-6" />
           </Card>
 
           {indices.length === 0 && indicesSection}

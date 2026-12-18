@@ -55,9 +55,9 @@ describe('mode démo : serveur Nest arrêté (#267)', () => {
   ])('répond 503 avec un message et sans session : %s', async (_label, route, path, body) => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')));
-    const response = await route(request(path, {}, body));
+    const response = await route(request(path, { 'accept-language': 'fr' }, body));
     expect(response.status).toBe(503);
-    expect((await response.json()).message).toMatch(/temporairement indisponible/);
+    expect(await response.json()).toMatchObject({ code: 'service-indisponible', message: expect.stringMatching(/temporairement indisponible/) });
     expect(response.cookies.getAll()).toEqual([]);
   });
 });

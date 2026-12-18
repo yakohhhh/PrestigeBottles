@@ -1,4 +1,5 @@
-import { ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { apiError } from '../common/api-errors';
 import { v4 as uuidv4 } from 'uuid';
 import bcrypt from 'bcryptjs';
 import { UserRole } from './constants';
@@ -63,7 +64,7 @@ export class UsersService {
   updateName(id: string, name: string): User {
     const user = this.findById(id);
     if (!user) {
-      throw new NotFoundException('Utilisateur introuvable');
+      throw apiError('utilisateur-introuvable');
     }
     user.name = name.trim();
     return user;
@@ -73,11 +74,11 @@ export class UsersService {
   async verifyPasswordById(id: string, password: string): Promise<User> {
     const user = this.findById(id);
     if (!user) {
-      throw new NotFoundException('Utilisateur introuvable');
+      throw apiError('utilisateur-introuvable');
     }
     const valid = await bcrypt.compare(password, user.passwordHash);
     if (!valid) {
-      throw new UnauthorizedException('Mot de passe actuel incorrect');
+      throw apiError('mot-de-passe-actuel-incorrect');
     }
     return user;
   }
@@ -86,7 +87,7 @@ export class UsersService {
   exportData(id: string): Omit<User, 'passwordHash'> {
     const user = this.findById(id);
     if (!user) {
-      throw new NotFoundException('Utilisateur introuvable');
+      throw apiError('utilisateur-introuvable');
     }
     const data: Partial<User> = { ...user };
     delete data.passwordHash;
@@ -114,7 +115,7 @@ export class UsersService {
     const normalized = email.trim().toLowerCase();
     if (this.users.has(normalized)) {
       // Même message neutre qu'avec Supabase (KNOWN_ERRORS).
-      throw new ConflictException('Impossible de créer un compte avec cette adresse.');
+      throw apiError('compte-impossible');
     }
 
     const user: User = {
@@ -128,7 +129,7 @@ export class UsersService {
     };
     // Hashing yields to concurrent requests; check again before inserting.
     if (this.users.has(normalized)) {
-      throw new ConflictException('Impossible de créer un compte avec cette adresse.');
+      throw apiError('compte-impossible');
     }
     this.users.set(normalized, user);
     return user;

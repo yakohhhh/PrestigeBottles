@@ -10,6 +10,7 @@ import {
   type CoteDecision,
   type CoteLot,
 } from './cote';
+import type { CodedReason } from './reason-codes';
 import { computeLiquidity, computeTrend12m, type MarketLiquidity, type MarketTrend } from './liquidity';
 import {
   BOTTLE_FORMATS,
@@ -84,6 +85,8 @@ export interface MarketValuation {
   decision: CoteDecision;
   /** Étapes du calcul de la cote, en clair. */
   explanation: string[];
+  /** Code et paramètres de chaque étape, même ordre que `explanation` (#204). */
+  explanationCodes: CodedReason[];
   methodVersion: string;
   /**
    * Liquidité calculée sur les ventes retenues (36 mois, #258) : la seule
@@ -94,6 +97,7 @@ export interface MarketValuation {
   trend12m: MarketTrend;
   /** Présent uniquement si données insuffisantes : pourquoi aucune cote n'est publiée. */
   insufficientReason?: string;
+  insufficientReasonCode?: CodedReason;
 }
 
 /** Vrai quand la valorisation porte une cote de marché chiffrée (ventes comparables). */
@@ -193,10 +197,12 @@ export function valuationFromComparables(collected: ComparableSale[], options: {
     marketConfidence: cote.confidence,
     decision: quoted ? cote.decision : 'abstention',
     explanation: cote.explanation,
+    explanationCodes: cote.explanationCodes,
     liquidity: computeLiquidity(sales, options.asOf),
     trend12m: computeTrend12m(sales, options.asOf),
     methodVersion: cote.methodVersion,
     ...(cote.insufficientReason ? { insufficientReason: cote.insufficientReason } : {}),
+    ...(cote.insufficientReasonCode ? { insufficientReasonCode: cote.insufficientReasonCode } : {}),
   };
 }
 

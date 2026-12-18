@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 
-export type CronAuthorization = { ok: true } | { ok: false; status: 401 | 503; message: string };
+export type CronAuthorization = { ok: true } | { ok: false; code: 'cron-non-configure' | 'cron-non-autorise' };
 
 function digest(value: string): Buffer {
   return createHash('sha256').update(value).digest();
@@ -16,11 +16,11 @@ function digest(value: string): Buffer {
 export function authorizeCron(header: string | null | undefined, secret: string | undefined, production: boolean): CronAuthorization {
   const expected = secret?.trim();
   if (!expected) {
-    return production ? { ok: false, status: 503, message: 'CRON_SECRET non configuré' } : { ok: true };
+    return production ? { ok: false, code: 'cron-non-configure' } : { ok: true };
   }
   const provided = header?.startsWith('Bearer ') ? header.slice('Bearer '.length).trim() : '';
   if (!provided || !timingSafeEqual(digest(provided), digest(expected))) {
-    return { ok: false, status: 401, message: 'Non autorisé' };
+    return { ok: false, code: 'cron-non-autorise' };
   }
   return { ok: true };
 }

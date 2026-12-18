@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { apiError } from '../common/api-errors';
 
 /**
  * #206 : déclaration de majorité simple et horodatée, sans date de naissance.
@@ -16,7 +16,7 @@ export interface RegistrationChoices {
 
 export function registrationConsent(choices: RegistrationChoices, now = new Date()): RegistrationConsent {
   // Le DTO le refuse déjà ; ce contrôle protège les appels internes.
-  if (choices.adultDeclaration !== true) throw new BadRequestException('La déclaration de majorité est requise');
+  if (choices.adultDeclaration !== true) throw apiError('majorite-requise');
   const at = now.toISOString();
   return { adultDeclaredAt: at, marketingConsentAt: choices.marketingConsent === true ? at : null };
 }

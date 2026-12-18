@@ -39,6 +39,7 @@ import { MarketMatchNotice, marketMatchView, type MarketMatchDecision } from "@/
 import { EditBottleDialog } from "@/components/dashboard/edit-bottle-dialog";
 import { useFormatLabel } from "@/components/dashboard/bottle-fields";
 import { PLACEHOLDER, useFormat } from "@/components/dashboard/format";
+import { QuoteMeaning } from "@/components/dashboard/quote-meaning";
 import {
   useBottle,
   useBottleInsight,
@@ -331,6 +332,8 @@ function ExplainableEstimateCard({ estimate }: { estimate: ExplainableEstimate }
           {hasRange ? t("estimate.rangeNote") : t("estimate.noFigure")}
         </span>
       </p>
+      {/* Un repère de prix de détail n'est pas une cote : sa base est dite au-dessus. */}
+      {basis === "ventes-conclues" && hasRange && <QuoteMeaning className="-mt-3 mb-5" />}
 
       <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line/70 py-4 text-sm md:grid-cols-4 [&_dd]:mt-1 [&_dd]:tabular-nums [&_dt]:text-[13px]">
         <div>
@@ -750,6 +753,7 @@ export default function BottleDetailPage() {
             <p className="figure mt-3 text-[clamp(3.25rem,2rem+4.4vw,5.75rem)] font-normal text-paper">
               {formatEur(estimateMid)}
             </p>
+            {estimateMid !== null && <QuoteMeaning className="mt-3 text-paper/60" />}
             <div className="mt-5 flex flex-wrap items-center gap-2.5">
               <span
                 className={cn(

@@ -1,16 +1,5 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Put,
-  Delete,
-  Body,
-  Param,
-  Query,
-  Req,
-  NotFoundException,
-  UseGuards,
-} from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, Req, UseGuards } from '@nestjs/common';
+import { apiError } from '../common/api-errors';
 import { BottlesService, PaginatedBottles } from './bottles.service';
 import { CreateBottleDto } from './dto/create-bottle.dto';
 import { UpdateBottleDto } from './dto/update-bottle.dto';
@@ -69,7 +58,7 @@ export class BottlesController {
   ): Promise<Bottle> {
     const bottle = await this.bottlesService.getBottleById(id, req.user.id);
     if (!bottle) {
-      throw new NotFoundException(`Bottle with id ${id} not found`);
+      throw apiError('bouteille-introuvable');
     }
     return bottle;
   }
@@ -83,7 +72,7 @@ export class BottlesController {
   ): Promise<Bottle> {
     const updatedBottle = await this.bottlesService.updateBottle(id, updateBottleDto, req.user.id);
     if (!updatedBottle) {
-      throw new NotFoundException(`Bottle with id ${id} not found`);
+      throw apiError('bouteille-introuvable');
     }
     return updatedBottle;
   }
@@ -96,7 +85,7 @@ export class BottlesController {
   ): Promise<{ message: string }> {
     const deleted = await this.bottlesService.deleteBottle(id, req.user.id);
     if (!deleted) {
-      throw new NotFoundException(`Bottle with id ${id} not found`);
+      throw apiError('bouteille-introuvable');
     }
     return { message: `Bottle ${id} deleted successfully` };
   }
