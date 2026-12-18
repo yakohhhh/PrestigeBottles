@@ -152,7 +152,7 @@ jobs:
           fs.writeFileSync('/tmp/lighthouserc.local.json', JSON.stringify(config));
           JS
       - name: Audit production build performance and accessibility
-        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # v12
+        uses: treosh/lighthouse-ci-action@f7e634c1119b73c70851271c2182a2be93d762a1 # v13.8.0
         with:
           configPath: /tmp/lighthouserc.local.json
           uploadArtifacts: true
