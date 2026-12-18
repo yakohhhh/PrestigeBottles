@@ -41,7 +41,25 @@ const BASE = 'https://www.lyon-encheres.fr';
 const LISTE = `${BASE}/fr/resultats/resultats_ventes/`;
 const MAX_PAGES_LISTE = 120;
 const MAX_PAGES_VENTE = 20;
-export const lieuDeVente = (titre, descriptif = '') => `Lyon Enchères (Hôtel des Ventes de Lyon), ${/corbas|annexe/i.test(`${titre} ${descriptif}`) ? 'Corbas' : 'Lyon'}`;
+/**
+ * Lieu de la vente (#332). La page de chaque vente publie l'adresse de la salle
+ * dans son encadré (« Hôtel des ventes L'Annexe, 18, boulevard des Nations,
+ * 69960 Corbas ») : la ville est lue là, et non déduite de la maison, dont les
+ * bureaux sont à Lyon. À défaut d'encadré lisible, le titre ou le descriptif
+ * qui nomment Corbas ou l'Annexe, sinon Lyon.
+ */
+export const lieuDeVente = (titre, descriptif = '', villePubliee = null) =>
+  `Lyon Enchères (Hôtel des Ventes de Lyon), ${villePubliee ?? (/corbas|annexe/i.test(`${titre} ${descriptif}`) ? 'Corbas' : 'Lyon')}`;
+
+/** Ville de la salle publiée dans l'encadré d'adresse de la page d'une vente (« 69960 Corbas » → « Corbas »), null si absente. */
+export function villeDeLaVente(html) {
+  const encadre = String(html ?? '').match(/<div id="aside"><div><b>[^<]*<\/b>(.*?)T[ée]l[ée]phone/s)?.[1];
+  const ligne = (encadre ?? '').split(/<br\s*\/?>/).map(texteBrut).find((texte) => /^\d{5}\s+\p{L}/u.test(texte));
+  // « 69007 Lyon 7e » : l'arrondissement n'est pas gardé.
+  const ville = ligne?.replace(/^\d{5}\s+/, '').replace(/\s+\d+\s*(?:e|er|ème|eme)$/i, '').trim();
+  if (!ville) return null;
+  return ville.toLowerCase().replace(/(^|[\s-])\p{L}/gu, (lettre) => lettre.toUpperCase());
+}
 
 const absolue = (href) => (href?.startsWith('http') ? href : `${BASE}${href ?? ''}`).replace(/[?#].*$/, '');
 const avecPage = (url, page) => (page > 1 ? `${url}?r=${page}` : url);
@@ -210,7 +228,7 @@ export async function collecter(ctx) {
       continue;
     }
     const titre = page1.titre || vente.titre;
-    const lieu = lieuDeVente(titre, vente.descriptif);
+    const lieu = lieuDeVente(titre, vente.descriptif, villeDeLaVente(premiere));
     if (page1.frais.volontaire === null) notes.push(`${titre} (${page1.date}) : aucun taux de frais publié, aucune ligne du référentiel produite (${vente.url}).`);
     const fraisTexte = page1.frais.volontaire !== null
       ? `la page de la vente indique « frais de vente : ${String(page1.frais.volontaire).replace('.', ',')} % »${page1.frais.judiciaire !== null ? ` et « frais judiciaires de ${String(page1.frais.judiciaire).replace('.', ',')} % TTC » pour les lots précédés d'un astérisque` : ''}`
