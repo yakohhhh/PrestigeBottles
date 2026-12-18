@@ -991,7 +991,9 @@
     "windowSource": "source : {source}",
     "withoutRecommendation": "{count, plural, one {# référence sans conseil} other {# références sans conseil}} : fenêtre de dégustation inconnue (aucune source publiée) et aucune vente récente qui justifie d'agir.",
     "noWindowTitle": "Aucun conseil pour le moment",
-    "noWindowDescription": "Aucune fenêtre de dégustation sourcée n'est disponible pour vos bouteilles : nous ne conseillons ni de boire ni de garder sans source, et aucune vente récente ne justifie de vendre."
+    "noWindowDescription": "Aucune fenêtre de dégustation sourcée n'est disponible pour vos bouteilles : nous ne conseillons ni de boire ni de garder sans source, et aucune vente récente ne justifie de vendre.",
+    "toVerify": "{count, plural, one {# référence à faire vérifier} other {# références à faire vérifier}} : incohérence détectée, aucun conseil avant vérification.",
+    "toVerifyDescription": "Une incohérence a été détectée sur vos bouteilles : nous ne conseillons ni de boire, ni de garder, ni de vendre avant vérification. Les alertes du tableau de bord donnent le détail."
   },
   "scan": {
     "title": "Scanner une étiquette",
