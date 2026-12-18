@@ -61,7 +61,7 @@ export interface BottleInsight {
   marketMatch: BottleMarketMatch | null;
   confidence: ConfidenceResult;
   authenticity: AuthenticityResult;
-  /** null : aucune recommandation (fenêtre de dégustation inconnue et aucune règle de marché, #79). */
+  /** null : aucune recommandation (bouteille suspecte, ou fenêtre de dégustation inconnue et aucune règle de marché, #79). */
   recommendation: Recommendation | null;
 }
 
@@ -94,6 +94,8 @@ export interface CellarRecommendations {
     ventesSansCote: number;
     /** Références sans recommandation : fenêtre de dégustation inconnue et aucune règle de marché (#79). */
     sansRecommandation: number;
+    /** Références suspectes (#73), à faire vérifier : aucun conseil, comptées à part de `sansRecommandation`. */
+    aVerifier: number;
   };
   items: RecommendationItem[];
 }
@@ -197,12 +199,19 @@ export class InsightsService {
     const bottles = await this.bottlesService.getAllBottles(ownerId);
     const items: RecommendationItem[] = [];
     let withoutRecommendation = 0;
+    let toVerify = 0;
 
     for (const bottle of bottles) {
       const { valuation, attributable } = await this.assess(bottle);
-      const authenticity = checkAuthenticity(bottle, valuation.estimatedMid);
-      // Rapprochement à confirmer ou infirmé (#254) : la cote du vin proposé n'est pas celle de la bouteille.
-      const marketMidEur = authenticity.verdict === 'suspect' || !attributable ? null : valuation.estimatedMid;
+      // Rapprochement à confirmer ou infirmé (#254) : la cote du vin proposé n'est pas celle de la bouteille,
+      // ni pour le conseil, ni pour le contrôle d'authenticité (même règle que la fiche et les alertes).
+      const authenticity = checkAuthenticity(bottle, attributable ? valuation.estimatedMid : null);
+      // Suspecte (#73) : ni boire, ni garder, ni vendre avant vérification (#79).
+      if (authenticity.verdict === 'suspect') {
+        toVerify += 1;
+        continue;
+      }
+      const marketMidEur = attributable ? valuation.estimatedMid : null;
       // Liquidité et tendance des ventes du vin (#258) : seulement si le vin est bien celui de la bouteille.
       const recommendation = recommend(bottle, {
         marketMidEur,
@@ -247,6 +256,7 @@ export class InsightsService {
         : null,
       ventesSansCote: toSell.length - quoted.length,
       sansRecommandation: withoutRecommendation,
+      aVerifier: toVerify,
     };
 
     return { asOf: new Date().toISOString(), summary, items };
@@ -308,9 +318,10 @@ export class InsightsService {
     }
 
     const recommendation = recommend(bottle, {
-      marketMidEur: suspect ? null : marketValuation.estimatedMid,
+      marketMidEur: marketValuation.estimatedMid,
       liquidityScore: marketValuation.liquidity.score,
       trend12mPct: marketValuation.trend12m.pct,
+      suspect,
     });
 
     return { bottle, valuation, marketMatch, confidence, authenticity, recommendation };
@@ -352,7 +363,7 @@ export class InsightsService {
       authenticityRiskScore: authenticity.riskScore,
       hasCondition: !!bottle.condition,
     });
-    const recommendation = recommend(bottle, { marketMidEur: null });
+    const recommendation = recommend(bottle, { marketMidEur: null, suspect: authenticity.verdict === 'suspect' });
     return { bottle, valuation, marketMatch, confidence, authenticity, recommendation };
   }
 }

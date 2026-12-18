@@ -83,6 +83,16 @@ describe('NlQueryService — exécution (#88)', () => {
     expect(result.answer.length).toBeGreaterThan(0);
   });
 
+  it('« à boire » sans fenêtre sourcée : inconnu, et non « aucune bouteille » (#79)', async () => {
+    const { service } = await makeService();
+    const result = await service.execute('que dois-je boire cette annee ?', TEST_OWNER_ID);
+    expect(result.items).toHaveLength(0);
+    expect(result.answer).toContain("la fenêtre de dégustation n'est pas connue");
+    // Aucune bouteille dans le périmètre demandé : c'est bien « aucune bouteille ».
+    const none = await service.execute('que dois-je boire en alsace de plus de 90000 € ?', TEST_OWNER_ID);
+    expect(none.answer).toContain('Aucune bouteille');
+  });
+
   it('répond proprement quand rien ne correspond', async () => {
     const { service } = await makeService();
     const result = await service.execute('mes vins d\'alsace de plus de 90000 €', TEST_OWNER_ID);
