@@ -32,7 +32,7 @@ function runtimeGraph(entry: string): Set<string> {
       if (target) pending.push(target);
     }
   }
-  return new Set([...seen].map((file) => path.relative(ROOT, file)));
+  return new Set([...seen].map((file) => path.relative(ROOT, file).replaceAll(path.sep, "/")));
 }
 
 describe("locales Intl hors du catalogue de messages (#202)", () => {
