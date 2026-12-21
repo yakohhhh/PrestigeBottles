@@ -12,6 +12,7 @@ import { useRecommendations } from "@/lib/realtime";
 import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
 import { DataNotice, EmptyState } from "@/components/dashboard/template-state";
 import { PLACEHOLDER, useFormat } from "@/components/dashboard/format";
+import { QuoteMeaning } from "@/components/dashboard/quote-meaning";
 import { isFeatureEnabled } from "@/lib/features";
 
 const ACTION_BADGES: Record<RecommendationAction, "sell" | "amber" | "stable"> = {
@@ -43,6 +44,7 @@ export default function RecommandationsPage() {
           <p className="label text-gold-ink">{t("eyebrow")}</p>
           <h1 className="display mt-3 text-4xl text-ink sm:text-5xl">{t("title")}</h1>
           <p className="mt-3 text-sm text-slate">{t("intro")}</p>
+          {items.some((item) => item.marketMidEur !== null) && <QuoteMeaning className="mt-2" />}
         </div>
         <RealtimeIndicator status={status} updatedAt={updatedAt} />
       </header>

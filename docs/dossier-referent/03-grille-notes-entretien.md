@@ -34,7 +34,7 @@ Intervieweur : __ · Preneur de notes : __
 | Hypothèse | Signal observé | Sens (soutient / contredit / neutre) | Fait(s) |
 | --- | --- | --- | --- |
 | H1 seuil 50 € | | | |
-| H2 France | | | |
+| H2 Espagne | | | |
 | H3 transparence vs offre | | | |
 
 ## Réaction au prototype

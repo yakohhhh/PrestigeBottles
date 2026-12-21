@@ -3,6 +3,7 @@
  */
 
 import type { Region } from '@/backend/src/shared/regions';
+import { clientError, statusError } from '@/lib/client-errors';
 import type { BottleCondition, BottleFormatCode } from '@/backend/src/shared/types';
 import { getApiBase } from './api-base';
 import { notifyDataChanged } from './realtime/invalidation';
@@ -78,9 +79,17 @@ export class ApiError extends Error {
     message: string,
     /** Corps JSON de l'erreur quand il existe (ex. erreurs de validation). */
     readonly body?: unknown,
+    /** Vrai si `message` n'explique rien de précis (réponse sans texte du serveur). */
+    readonly generic = false,
   ) {
     super(message);
     this.name = 'ApiError';
+  }
+
+  /** Code stable de l'erreur (`api-error-catalog.ts`, #204), indépendant de la langue. */
+  get code(): string | undefined {
+    const code = (this.body as { code?: unknown } | null | undefined)?.code;
+    return typeof code === 'string' ? code : undefined;
   }
 }
 
@@ -93,10 +102,11 @@ function errorMessage(body: unknown, fallback: string): string {
   return fallback;
 }
 
-/** Erreur typée à partir d'une réponse en échec (message du backend s'il existe). */
-async function toApiError(res: Response, fallback: string): Promise<ApiError> {
+/** Erreur typée à partir d'une réponse en échec : message du serveur (déjà traduit), sinon texte du statut. */
+async function toApiError(res: Response): Promise<ApiError> {
   const body = await res.json().catch(() => undefined);
-  return new ApiError(res.status, errorMessage(body, fallback), body);
+  const message = errorMessage(body, '');
+  return new ApiError(res.status, message || statusError(res.status), body, !message);
 }
 
 /** Appel JSON vers le backend (proxy same-origin, cookie de session HttpOnly). */
@@ -107,7 +117,7 @@ async function requestJson<T>(path: string, init: RequestInit & { json?: unknown
     headers: json === undefined ? headers : { 'Content-Type': 'application/json', ...headers },
     body: json === undefined ? rest.body : JSON.stringify(json),
   });
-  if (!res.ok) throw await toApiError(res, `Requête ${path} refusée (${res.status})`);
+  if (!res.ok) throw await toApiError(res);
   if (res.status === 204) return undefined as T;
   const text = await res.text();
   return (text ? JSON.parse(text) : undefined) as T;
@@ -291,7 +301,7 @@ export async function fetchBottlesPage(params: ListBottlesParams = {}): Promise<
   const serialized = query.toString();
   const suffix = serialized ? `?${serialized}` : '';
   const res = await fetch(`${API_BASE}/bottles${suffix}`);
-  if (!res.ok) throw await toApiError(res, `Failed to fetch bottles: ${res.status}`);
+  if (!res.ok) throw await toApiError(res);
   return res.json();
 }
 
@@ -308,7 +318,7 @@ export async function fetchBottles(): Promise<Bottle[]> {
 
 export async function fetchBottleById(id: string): Promise<Bottle> {
   const res = await fetch(`${API_BASE}/bottles/${id}`);
-  if (!res.ok) throw await toApiError(res, `Failed to fetch bottle: ${res.status}`);
+  if (!res.ok) throw await toApiError(res);
   return res.json();
 }
 
@@ -321,7 +331,7 @@ export async function updateBottle(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!res.ok) throw await toApiError(res, `Failed to update bottle: ${res.status}`);
+  if (!res.ok) throw await toApiError(res);
   const bottle: Bottle = await res.json();
   notifyDataChanged('cellar');
   return bottle;
@@ -329,13 +339,13 @@ export async function updateBottle(
 
 export async function fetchCellarStats(): Promise<CellarStats> {
   const res = await fetch(`${API_BASE}/bottles/stats`);
-  if (!res.ok) throw await toApiError(res, `Failed to fetch stats: ${res.status}`);
+  if (!res.ok) throw await toApiError(res);
   return res.json();
 }
 
 export async function deleteBottle(id: string): Promise<void> {
   const res = await fetch(`${API_BASE}/bottles/${id}`, { method: 'DELETE' });
-  if (!res.ok) throw await toApiError(res, `Failed to delete bottle: ${res.status}`);
+  if (!res.ok) throw await toApiError(res);
   notifyDataChanged('cellar');
 }
 
@@ -357,7 +367,7 @@ export async function createBottle(data: Omit<Bottle, 'id' | 'addedAt'>): Promis
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!res.ok) throw await toApiError(res, `Failed to create bottle: ${res.status}`);
+  if (!res.ok) throw await toApiError(res);
   const bottle: Bottle = await res.json();
   notifyDataChanged('cellar');
   return bottle;
@@ -449,33 +459,33 @@ export function queryString(params: object): string {
 /** Catalogue public : références actives, paginées, filtrées et triées côté serveur. */
 export async function fetchProducts(params: ListProductsParams = {}): Promise<PaginatedProducts> {
   const res = await fetch(`${API_BASE}/products${queryString(params)}`);
-  if (!res.ok) throw await toApiError(res, `Failed to fetch products: ${res.status}`);
+  if (!res.ok) throw await toApiError(res);
   return res.json();
 }
 
 /** Fiche produit par slug (ou par id). */
 export async function fetchProduct(idOrSlug: string): Promise<Product> {
   const res = await fetch(`${API_BASE}/products/${encodeURIComponent(idOrSlug)}`);
-  if (!res.ok) throw await toApiError(res, `Failed to fetch product: ${res.status}`);
+  if (!res.ok) throw await toApiError(res);
   return res.json();
 }
 
 export async function fetchProductCategories(): Promise<ProductCategory[]> {
   const res = await fetch(`${API_BASE}/categories`);
-  if (!res.ok) throw await toApiError(res, `Failed to fetch categories: ${res.status}`);
+  if (!res.ok) throw await toApiError(res);
   return res.json();
 }
 
 /** Administration : catalogue complet, références inactives comprises. */
 export async function fetchAdminProducts(params: ListProductsParams = {}): Promise<PaginatedProducts> {
   const res = await fetch(`${API_BASE}/admin/products${queryString(params)}`);
-  if (!res.ok) throw await toApiError(res, `Failed to fetch admin products: ${res.status}`);
+  if (!res.ok) throw await toApiError(res);
   return res.json();
 }
 
 function assertEligiblePrice(price: number | undefined) {
   if (price !== undefined && !(price >= MIN_PRICE_EUR)) {
-    throw new ApiError(400, `Le prix doit être d'au moins ${MIN_PRICE_EUR} €.`);
+    throw new ApiError(400, clientError('minPrice', { min: MIN_PRICE_EUR }));
   }
 }
 
@@ -486,7 +496,7 @@ export async function createProduct(data: ProductInput): Promise<Product> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!res.ok) throw await toApiError(res, `Failed to create product: ${res.status}`);
+  if (!res.ok) throw await toApiError(res);
   return res.json();
 }
 
@@ -497,13 +507,13 @@ export async function updateProduct(id: string, data: ProductUpdate): Promise<Pr
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!res.ok) throw await toApiError(res, `Failed to update product: ${res.status}`);
+  if (!res.ok) throw await toApiError(res);
   return res.json();
 }
 
 export async function deleteProduct(id: string): Promise<void> {
   const res = await fetch(`${API_BASE}/products/${encodeURIComponent(id)}`, { method: 'DELETE' });
-  if (!res.ok) throw await toApiError(res, `Failed to delete product: ${res.status}`);
+  if (!res.ok) throw await toApiError(res);
 }
 
 // ─── Insights (valorisation marché, confiance, authenticité, reco) ───────────
@@ -664,34 +674,31 @@ export async function decideMarketMatch(
 
 export async function fetchBottleInsight(id: string): Promise<BottleInsight> {
   const res = await fetch(`${API_BASE}/insights/bottles/${id}`);
-  if (!res.ok) throw await toApiError(res, `Failed to fetch insight: ${res.status}`);
+  if (!res.ok) throw await toApiError(res);
   return res.json();
 }
 
 export async function fetchRecommendations(): Promise<CellarRecommendations> {
   const res = await fetch(`${API_BASE}/insights/recommendations`);
-  if (!res.ok) throw await toApiError(res, `Failed to fetch recommendations: ${res.status}`);
+  if (!res.ok) throw await toApiError(res);
   return res.json();
 }
 
 // ─── OCR / Scan ───────────────────────────────────────────────────────────────
 
 /**
- * Message en français d'un scan refusé (#255). 413 : refus de taille, parfois
- * émis par la plateforme avant le serveur, en anglais (« Payload Too Large »).
- * Les messages du serveur en français sont gardés (HEIC illisible…), pas ceux
- * des validateurs Nest en anglais.
+ * Texte d'un scan refusé (#255), dans la langue de l'interface (#204). 413 :
+ * refus de taille, parfois émis par la plateforme avant le serveur, en anglais
+ * (« Payload Too Large »). Le message du serveur est gardé (HEIC illisible,
+ * limite de débit…), sauf celui d'un validateur en anglais.
  */
 async function scanErrorMessage(res: Response): Promise<string> {
-  if (res.status === 413) {
-    return "Photo trop lourde pour l'envoi : reprenez-la en plus basse résolution ou faites une capture d'écran de l'étiquette.";
-  }
-  const body = await res.json().catch(() => undefined);
-  const message = errorMessage(body, '');
-  if (res.status === 400 && message && !/^validation failed/i.test(message)) return message;
-  if (res.status === 400) return "Photo refusée : envoyez une image JPG, PNG, WebP ou HEIC de moins de 4 Mo.";
-  if (res.status === 401 || res.status === 403) return 'Session expirée : reconnectez-vous, puis relancez le scan.';
-  return `Le scan a échoué (erreur ${res.status}) : réessayez dans un instant.`;
+  if (res.status === 413) return clientError('scanTooHeavy');
+  if (res.status === 401 || res.status === 403) return clientError('scanSession');
+  const message = errorMessage(await res.json().catch(() => undefined), '');
+  const framework = /^validation failed/i.test(message);
+  if ((res.status === 400 || res.status === 429) && message && !framework) return message;
+  return res.status === 400 ? clientError('scanRefused') : clientError('scanFailed', { status: res.status });
 }
 
 /**
@@ -706,7 +713,7 @@ export async function scanLabel(imageFile: File): Promise<ScanResult> {
   // Le backend (Nest et embarqué) enveloppe le résultat : { success, message, scanResult, timestamp }.
   const body = (await res.json()) as { scanResult?: ScanResult } & Partial<ScanResult>;
   const result = body.scanResult ?? (body.scanData && body.valuation ? (body as ScanResult) : undefined);
-  if (!result?.scanData || !result.valuation) throw new Error('Réponse du scan invalide : aucune étiquette exploitable');
+  if (!result?.scanData || !result.valuation) throw new Error(clientError('scanUnreadable'));
   return result;
 }
 
@@ -718,7 +725,7 @@ export async function fetchScanQuote(wineId: string, millesime: string, format?:
   const params = new URLSearchParams({ wineId, millesime });
   if (format) params.set('format', format);
   const res = await fetch(`${API_BASE}/ocr/cote?${params.toString()}`);
-  if (!res.ok) throw await toApiError(res, `Cote indisponible (${res.status})`);
+  if (!res.ok) throw await toApiError(res);
   return res.json();
 }
 
@@ -1097,7 +1104,7 @@ export async function fetchMyListings(): Promise<Listing[]> {
 
 export async function createListing(input: CreateListingInput): Promise<Listing> {
   if (!(input.priceEur >= MIN_PRICE_EUR)) {
-    throw new ApiError(400, `Le prix de vente doit être d'au moins ${MIN_PRICE_EUR} €.`);
+    throw new ApiError(400, clientError('minPrice', { min: MIN_PRICE_EUR }));
   }
   const listing = await requestJson<Listing>('/listings', { method: 'POST', json: input });
   notifyDataChanged('listings');
@@ -1106,7 +1113,7 @@ export async function createListing(input: CreateListingInput): Promise<Listing>
 
 export async function updateListing(id: string, input: UpdateListingInput): Promise<Listing> {
   if (input.priceEur !== undefined && !(input.priceEur >= MIN_PRICE_EUR)) {
-    throw new ApiError(400, `Le prix de vente doit être d'au moins ${MIN_PRICE_EUR} €.`);
+    throw new ApiError(400, clientError('minPrice', { min: MIN_PRICE_EUR }));
   }
   const listing = await requestJson<Listing>(`/listings/${encodeURIComponent(id)}`, { method: 'PATCH', json: input });
   notifyDataChanged('listings');

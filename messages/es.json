@@ -1083,6 +1083,7 @@
     }
   },
   "shared": {
+    "quoteMeaning": "Precio pagado por el comprador, comisiones incluidas; no es el importe que recibe un vendedor.",
     "realtime": {
       "live": {
         "label": "Tiempo real",

@@ -6,22 +6,24 @@ import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS } from '@/lib/auth/session';
 import { bridgeUpdateProfile } from '@/lib/server/backend-bridge';
 import { usesSupabaseAuth } from '@/backend/src/auth/supabase-auth';
 import { supabaseAuthRoute } from '@/lib/supabase/auth-routes';
+import { authFailure } from '@/lib/auth/failure';
+import { localized } from '@/lib/server/request-lang';
 
-export async function PATCH(request: NextRequest) {
+async function handle(request: NextRequest) {
   if (usesSupabaseAuth()) return supabaseAuthRoute(request, 'profile');
   const token = await getSessionToken();
   if (!token) {
-    return NextResponse.json({ message: 'Non authentifié' }, { status: 401 });
+    return authFailure('non-authentifie');
   }
 
   let body: { name?: unknown };
   try {
     body = await readJsonBody(request);
   } catch {
-    return NextResponse.json({ message: 'Corps de requête invalide' }, { status: 400 });
+    return authFailure('corps-invalide');
   }
   if (typeof body.name !== 'string') {
-    return NextResponse.json({ message: 'name est requis' }, { status: 400 });
+    return authFailure('champs-requis', { champs: 'name' });
   }
 
   const result = await bridgeUpdateProfile(token, body.name, getTrustedClientIp(request));
@@ -45,3 +47,5 @@ export async function PATCH(request: NextRequest) {
   });
   return response;
 }
+
+export const PATCH = localized(handle);
