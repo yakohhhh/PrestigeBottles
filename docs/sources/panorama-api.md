@@ -2,6 +2,8 @@
 
 Pour chaque source : ce qu'elle apporte réellement, son mode d'accès, son coût, ce que ses conditions autorisent, et son état dans le projet. Les informations ont été vérifiées le 19 octobre 2026 (pages citées) ou mesurées par des appels réels (signalés « mesuré »).
 
+État des données et des sources pour la France, au 21 décembre 2026 : [panorama-france.md](panorama-france.md).
+
 ## À retenir
 
 - **Aucune API gratuite ne fournit des résultats d'enchères ou des ventes conclues.** Les sources gratuites donnent un référentiel (vins, producteurs, cépages) ou des prix de détail.
