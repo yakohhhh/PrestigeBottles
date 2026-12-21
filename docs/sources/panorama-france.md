@@ -95,7 +95,7 @@ Deux constats :
    française du jeu (179 lignes sur 263). Le 12/12/2026, le site a refusé
    les deux requêtes de la veille (403). Nous ne contournons pas un refus :
    il faut soit écrire à Bonhams, soit relever les prochaines ventes à la
-   main. Tant que ce n'est pas réglé, les ventes parisiennes de Bonhams ne
+   main (#359). Tant que ce n'est pas réglé, les ventes parisiennes de Bonhams ne
    sont plus mises à jour.
 2. **Le frein principal est le référentiel, pas la collecte.** À Lyon et à
    Avignon, les collecteurs lisent près de 5 000 lots et n'en gardent que
@@ -119,7 +119,7 @@ ont été publiés entre-temps : 341 lots sans résultat au lieu de 837, et 120
 lignes retenues au lieu de 87.
 Ils se répartissent en trois cas.
 
-**a. Vins du référentiel mal rapprochés : 83 lots, corrigé.** Le
+**a. Vins du référentiel mal rapprochés : 83 lots, corrigé par #358.** Le
 rapprochement exact ne reconnaissait pas un nom suivi ou précédé de sa
 propre appellation et de son classement, sans virgule : « Château Mouton
 Rothschild Pauillac », « Saint-Emilion GCC Château Figeac », « Château
@@ -334,14 +334,14 @@ encore de registre de conformité pour la France.
 
 Dans l'ordre, du plus rapide au plus long.
 
-1. **Fusionner la correction du rapprochement** (PR séparée, scripts de
+1. **Fusionner la correction du rapprochement** (#358, scripts de
    collecte : approbation d'un responsable des données). Effet à la veille
    du 1er janvier 2027.
-2. **Référentiel** (responsable des données) : les cinq alias du tableau b,
-   l'alias « Petrvs » de Petrus (graphie de l'étiquette, vue à l'essai du
-   scan), puis les vins du tableau c.
-3. **Bonhams** : décider entre écrire à Bonhams et relever à la main ses
-   ventes parisiennes ; ticket à ouvrir.
+2. **Référentiel** (#360, responsable des données) : les cinq alias du
+   tableau b, l'alias « Petrvs » de Petrus (graphie de l'étiquette, vue à
+   l'essai du scan), puis les vins du tableau c.
+3. **Bonhams** (#359) : décider entre écrire à Bonhams et relever à la main
+   ses ventes parisiennes.
 4. **Envoyer les demandes françaises** : les sept en attente, puis une
    lettre commune aux maisons à clause type, en commençant par celles qui
    vendent le plus de vin et publient leurs prix (Vasari, Alexandre Landre,
