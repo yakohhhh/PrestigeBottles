@@ -64,7 +64,7 @@ des iPhone).
 | Variable | Rôle |
 | --- | --- |
 | `OCR_LANGS` | Langues Tesseract, défaut `spa+fra+eng`. Valeur invalide : défaut. |
-| `TESSDATA_PATH` | Dossier ou URL des modèles `.traineddata` : choix explicite de la source. Production : `https://tessdata.projectnaptha.com/4.0.0` (spa, fra, eng) ; une URL met les modèles en cache dans `os.tmpdir()` (`/tmp` sur Vercel). |
+| `TESSDATA_PATH` | Dossier ou URL des modèles `.traineddata` : choix explicite de la source. Production : `https://tessdata.projectnaptha.com/4.0.0` (spa, fra, eng) ; depuis une URL, chaque modèle est contrôlé par son empreinte puis mis en cache dans `os.tmpdir()` (`/tmp` sur Vercel). |
 | `OLLAMA_SCAN_MODEL` / `OLLAMA_MODEL` | Modèle Ollama du scan. **Sans l'une de ces variables, aucun appel Ollama.** Il n'y a plus de modèle par défaut (`kimi-k2.5:cloud`, retiré le 31/07/2026). |
 | `OLLAMA_URL` | Adresse Ollama ; obligatoire sur Vercel pour utiliser Ollama. |
 
@@ -79,6 +79,33 @@ production), chaque modèle est téléchargé une fois par instance puis lu dans
 `/tmp`, et sans ce cache tesseract.js retéléchargerait les modèles à chaque
 scan (`tesseract-config.ts`, tests `tesseract-config.spec.ts` et
 `ocr.tesseract.spec.ts`).
+
+### Intégrité des modèles
+
+Les modèles viennent d'un hôte tiers. Avant usage, chaque modèle téléchargé
+est décompressé et comparé à l'empreinte SHA-256 du modèle officiel
+(`TESSDATA_SHA256`, `tessdata-integrity.ts` : dépôt `tesseract-ocr/tessdata`,
+étiquette `4.0.0`, relevées le 21/12/2026, identiques ce jour-là aux
+fichiers de `tessdata.projectnaptha.com/4.0.0`) :
+
+- empreinte différente, fichier tronqué, trop gros (40 Mo compressé, 80 Mo
+  décompressé) ou téléchargement de plus de 30 s : le modèle est refusé,
+  Tesseract est déclaré indisponible (journal d'erreur avec l'empreinte
+  reçue) et le scan s'abstient (`ocr-indisponible`) ;
+- les modèles vérifiés sont écrits dans
+  `<dossier temporaire>/prestige-bottles-tessdata-4.0.0` (dossier `0700`,
+  écriture atomique) et Tesseract ne lit que ce dossier : il ne télécharge
+  plus rien lui-même ; un fichier déjà présent n'est repris que si son
+  empreinte est la bonne ;
+- une langue sans empreinte connue (`OCR_LANGS` hors spa, fra, eng) est
+  refusée depuis une URL : la déployer dans un dossier local ou ajouter son
+  empreinte ;
+- un dossier local (`TESSDATA_PATH` ou `backend/`) est utilisé tel quel :
+  c'est un choix explicite du déploiement ; un modèle spa, fra ou eng dont
+  l'empreinte diffère y est signalé par un avertissement.
+
+Changer de version de modèles demande donc de changer l'URL **et** les
+empreintes. Tests : `tessdata-integrity.spec.ts`.
 
 ## Étiquettes espagnoles (#208)
 
@@ -155,7 +182,7 @@ Chaque scan rend une décision et sa raison, affichées avant l'ajout
 | --- | --- | --- |
 | **confirmer** | cuvée lue exactement avec une preuve (libellé fort, producteur ou appellation compatible), ou code-barres de l'index local | calculée sur ce vin (id du référentiel) |
 | **corriger** | producteur multi-cuvées (« Vega Sicilia » → 3 cuvées proposées), cuvée ambiguë, appellation contraire, nom court sans preuve, code-barres contredit par l'étiquette | aucune avant le choix de l'utilisateur |
-| **s'abstenir** | mentions légales seules (« Contiene Sulfitos »), texte illisible, OCR indisponible, spiritueux (code-barres ou étiquette) | aucune |
+| **s'abstenir** | mentions légales seules (« Contiene Sulfitos »), texte illisible, photo peu lisible (lecture réduite à des fragments), OCR indisponible, spiritueux (code-barres ou étiquette) | aucune |
 
 **Spiritueux (#255)** : refusés au code-barres (Open Food Facts) comme à
 l'étiquette (`spiritOnLabel`, `shared/eligibility.ts`). Sur le texte lu, deux
@@ -169,6 +196,17 @@ n'est refusé quand une cuvée du référentiel est lue exactement. Décision
 (… lu sur l'étiquette) » ; `scanData.outOfScope` bloque l'ajout dans la
 fenêtre de scan, même après saisie manuelle.
 
+**Photo peu lisible** (`photo-peu-lisible`) : quand la lecture ne rend que
+des fragments (« a Y v E 4 y a NS Um »), aucun nom n'en est tiré. Mesure :
+`legibleShare`, part des caractères lus qui appartiennent à un mot de 4
+lettres ou plus, ou à une année. Un texte d'au moins 8 mots sous 0,38, sans
+vin du référentiel reconnu ni code-barres, donne « s'abstenir » avec un
+conseil de prise de vue (se rapprocher, de face, bien éclairé). Avant cette
+règle, une photo ratée, ou sans bouteille, rendait « corriger » avec un
+producteur inventé (« Crs Ea Y »). La règle passe après la recherche dans
+le référentiel : un vin reconnu dans une lecture bruitée reste proposé ou
+confirmé.
+
 La bouteille n'est enregistrée qu'après validation dans le formulaire ;
 l'ajout direct `/scan-and-add` a été retiré. La décision, sa raison, le vin
 retenu, le moteur de lecture et le fait que l'utilisateur a corrigé la
@@ -178,31 +216,64 @@ sur des scans réels.
 
 ### Calibrage provisoire (corpus synthétique)
 
-Seuils `DECISION_THRESHOLDS`, version `synthetique-2026-11-12`. Corpus
-généré de façon déterministe depuis le référentiel
-(`ocr/testing/decision-corpus.ts`, 1 075 textes), mesuré par
-`scan-decision.corpus.spec.ts`. Mesure du 12/11/2026 :
+Seuils `DECISION_THRESHOLDS`, version `synthetique-2026-12-21` (seuil de
+lisibilité ajouté ; les autres seuils sont ceux de la version
+`synthetique-2026-11-12`). Corpus généré de façon déterministe depuis le
+référentiel (`ocr/testing/decision-corpus.ts`, 2 056 textes pour 284 vins),
+mesuré par `scan-decision.corpus.spec.ts`. Mesure du 21/12/2026 :
 
 | Famille | Textes | confirmer | corriger | s'abstenir | Mauvais vin confirmé | Bon vin proposé |
 | --- | --- | --- | --- | --- | --- | --- |
-| propre | 155 | 155 | 0 | 0 | 0 | 155 |
-| sans accents | 155 | 155 | 0 | 0 | 0 | 155 |
-| alias | 169 | 169 | 0 | 0 | 0 | 169 |
-| erreurs OCR ≈ 10 % | 155 | 45 | 103 | 7 | 0 | 136 |
-| erreurs OCR ≈ 20 % | 155 | 17 | 112 | 26 | 0 | 93 |
-| producteur seul | 119 | 45 | 74 | 0 | 0 | 45 |
-| producteur + appellation | 119 | 66 | 53 | 0 | 0 | 66 |
+| propre | 284 | 284 | 0 | 0 | 0 | 284 |
+| sans accents | 284 | 284 | 0 | 0 | 0 | 284 |
+| alias | 494 | 494 | 0 | 0 | 0 | 494 |
+| erreurs OCR ≈ 10 % | 284 | 91 | 182 | 11 | 0 | 250 |
+| erreurs OCR ≈ 20 % | 284 | 30 | 217 | 37 | 0 | 180 |
+| producteur seul | 181 | 66 | 115 | 0 | 0 | 66 |
+| producteur + appellation | 181 | 87 | 94 | 0 | 0 | 87 |
 | mentions légales seules | 8 | 0 | 0 | 8 | 0 | — |
 | producteurs inventés | 16 | 0 | 16 | 0 | 0 | — |
 | noms composés hors référentiel | 16 | 0 | 16 | 0 | 0 | — |
 | autre cuvée d'un producteur connu | 8 | 0 | 8 | 0 | 0 | — |
+| spiritueux (#255) | 16 | 0 | 0 | 16 | 0 | — |
 
-Famille ajoutée le 24/11/2026 (#255) : 16 étiquettes de **spiritueux**,
-toutes « s'abstenir » (`hors-perimetre`), et aucun des autres textes du
-corpus pris pour un spiritueux.
+Les 16 étiquettes de spiritueux donnent toutes « s'abstenir »
+(`hors-perimetre`), et aucun des autres textes du corpus n'est pris pour un
+spiritueux. Le seuil de lisibilité ne change aucune de ces décisions : les
+mêmes chiffres sortent avec et sans lui, et aucun texte du corpus n'est jugé
+peu lisible (part lisible minimale 0,45 pour les textes de 8 mots ou plus).
 
 Objectif fixé : au plus 2 % de mauvais vins parmi les « confirmer » ;
-mesuré : 0 sur 652. Ce corpus est synthétique : les erreurs OCR y sont
+mesuré : 0 sur 1 336. Ce corpus est synthétique : les erreurs OCR y sont
 simulées et les textes sortent du référentiel lui-même. Le chiffre ne
 garantit rien sur des photos réelles ; le calibrage réel attend le corpus
 #86, puis les décisions enregistrées sur les bouteilles.
+
+### Essai sur photos réelles (21/12/2026)
+
+Essai exploratoire, hors protocole #86 (15 photos de Wikimedia Commons, 10
+bouteilles françaises) : [rapport](mesures/scan-essai-moteurs-2026-12-21.md).
+À retenir :
+
+- Tesseract, moteur de production : 1 vin confirmé sur 10 en photo entière,
+  2 sur 10 étiquette cadrée, aucun millésime lu sur étiquette cadrée ;
+- même étiquette cadrée, même décision, texte lu par Apple Vision : 4 vins
+  confirmés sur 10, 10 millésimes sur 10 ;
+- aucun mauvais vin confirmé, quel que soit le moteur : la décision est
+  prudente, c'est la lecture qui limite ;
+- le choix d'un meilleur moteur (lecture sur le téléphone, modèle de vision
+  auto-hébergé, PP-OCR) reste à décider : pistes et limites dans le rapport.
+
+## Sécurité du scan : état
+
+| Risque | Protection en place |
+| --- | --- |
+| Appels anonymes ou en rafale | `POST /api/ocr/scan` exige une session (`JwtAuthGuard`) ; limite de débit partagée par utilisateur (`limitShared('ocr/scan')`) |
+| Fichier piégé ou démesuré | Type et poids contrôlés à l'envoi, un seul fichier ; image redécodée par sharp, 40 Mpx au plus, bornée à 3 000 px, réencodée en JPEG : seul ce réencodage atteint les moteurs |
+| Fuite de données personnelles par la photo | Métadonnées retirées dès réception (EXIF dont GPS, XMP, IPTC, ICC) ; la photo est traitée en mémoire, jamais enregistrée ; seuls la décision, sa raison, le vin retenu, le moteur et le fait que la proposition a été corrigée sont gardés sur la bouteille |
+| Envoi de la photo à un tiers | Aucun par défaut : Tesseract tourne dans notre fonction. Ollama n'est appelé que s'il est explicitement configuré (`OLLAMA_SCAN_MODEL`, `OLLAMA_URL`) ; Open Food Facts ne reçoit qu'un code-barres, jamais l'image |
+| Modèle OCR altéré chez l'hébergeur tiers | Empreinte SHA-256 contrôlée avant usage ([Intégrité des modèles](#intégrité-des-modèles)) |
+| Faux vin, donc faux prix, présenté comme sûr | Décision confirmer / corriger / s'abstenir ; rien n'est enregistré sans validation dans le formulaire ; photo peu lisible : abstention plutôt qu'un nom inventé |
+
+Reste ouvert : la qualité de lecture de Tesseract sur photos réelles (essai
+ci-dessus) et la mesure de référence sur le corpus #86.
