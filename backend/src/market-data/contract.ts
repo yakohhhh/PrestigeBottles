@@ -19,6 +19,8 @@
  * | GET     | /api/cron/market-sync (Next only)  | cron   | SyncRunSummary[]            |
  */
 
+import type { CodedReason } from '../market/reason-codes';
+
 export type WineTypeCode =
   | 'vin_rouge'
   | 'vin_blanc'
@@ -179,7 +181,7 @@ export interface ExplainableEstimate {
   /** Date de la dernière observation retenue (AAAA-MM-JJ). */
   updatedAt: string | null;
   computedAt: string;
-  confidence: { score: number; level: EstimateConfidenceLevel; reasons: string[] };
+  confidence: { score: number; level: EstimateConfidenceLevel; reasons: string[]; reasonCodes: CodedReason[] };
   /** Décision sur la cote (#70) ; `abstention` pour un repère de détail ou sans données. */
   decision?: EstimateDecision;
   /**
@@ -188,8 +190,10 @@ export interface ExplainableEstimate {
    * autre pays : jamais un prix français). Vide pour une cote.
    */
   benchmarks?: RetailBenchmark[];
-  /** Étapes du calcul, en clair, avec les chiffres. */
+  /** Étapes du calcul, en clair, avec les chiffres (langue de la requête). */
   explanation: string[];
+  /** Code et paramètres de chaque étape, même ordre que `explanation` (#204). */
+  explanationCodes: CodedReason[];
   methodVersion: string;
 }
 

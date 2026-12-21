@@ -12,6 +12,7 @@ import { useRecommendations } from "@/lib/realtime";
 import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
 import { DataNotice, EmptyState } from "@/components/dashboard/template-state";
 import { PLACEHOLDER, useFormat } from "@/components/dashboard/format";
+import { QuoteMeaning } from "@/components/dashboard/quote-meaning";
 import { isFeatureEnabled } from "@/lib/features";
 
 const ACTION_BADGES: Record<RecommendationAction, "sell" | "amber" | "stable"> = {
@@ -43,6 +44,7 @@ export default function RecommandationsPage() {
           <p className="label text-gold-ink">{t("eyebrow")}</p>
           <h1 className="display mt-3 text-4xl text-ink sm:text-5xl">{t("title")}</h1>
           <p className="mt-3 text-sm text-slate">{t("intro")}</p>
+          {items.some((item) => item.marketMidEur !== null) && <QuoteMeaning className="mt-2" />}
         </div>
         <RealtimeIndicator status={status} updatedAt={updatedAt} />
       </header>
@@ -113,18 +115,30 @@ export default function RecommandationsPage() {
           {summary && summary.sansRecommandation > 0 && items.length > 0 && (
             <p className="text-sm text-slate">{t("withoutRecommendation", { count: summary.sansRecommandation })}</p>
           )}
+          {/* Bouteilles suspectes (#73) : aucun conseil avant vérification. */}
+          {summary && summary.aVerifier > 0 && (
+            <p className="text-sm text-status-sell">{t("toVerify", { count: summary.aVerifier })}</p>
+          )}
 
           {items.length === 0 ? (
             <Card className={PANEL}>
               <EmptyState
                 icon={IconBulb}
-                title={error ? t("unavailableTitle") : summary && summary.sansRecommandation > 0 ? t("noWindowTitle") : t("emptyTitle")}
+                title={
+                  error
+                    ? t("unavailableTitle")
+                    : summary && summary.sansRecommandation + summary.aVerifier > 0
+                      ? t("noWindowTitle")
+                      : t("emptyTitle")
+                }
                 description={
                   error
                     ? t("unavailableDescription")
                     : summary && summary.sansRecommandation > 0
                       ? t("noWindowDescription")
-                      : t("emptyDescription")
+                      : summary && summary.aVerifier > 0
+                        ? t("toVerifyDescription")
+                        : t("emptyDescription")
                 }
                 action={{ label: t("manageCellar"), href: "/dashboard/cave" }}
               />

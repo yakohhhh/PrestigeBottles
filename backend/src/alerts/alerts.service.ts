@@ -45,12 +45,12 @@ const SEVERITY_ORDER: Record<AlertSeverity, number> = {
 };
 
 /**
- * Alertes avancées (#82) : apogée atteinte/dépassée (#79), pic de valeur vs
- * marché (#69), tendance baissière, incohérences (#73). Règles déterministes,
- * chaque alerte porte un message et une action suggérée. Le pic de valeur
- * n'est émis qu'avec une cote issue de ventes comparables (jamais sur
- * « données insuffisantes ») ; les alertes d'apogée reposent sur des
- * fenêtres de dégustation indicatives (région × millésime) et le disent.
+ * Alertes avancées (#82) : pic de valeur vs marché (#69), tendance baissière,
+ * incohérences (#73). Règles déterministes, chaque alerte porte un message et
+ * une action suggérée. Le pic de valeur n'est émis qu'avec une cote issue de
+ * ventes comparables (jamais sur « données insuffisantes »). Aucune alerte
+ * d'apogée sans fenêtre de dégustation sourcée (#79). Une bouteille suspecte
+ * ne reçoit que l'alerte d'incohérence : jamais un conseil de vente.
  */
 @Injectable()
 export class AlertsService {
@@ -115,7 +115,8 @@ export class AlertsService {
       }
 
       // Tendance des ventes du vin (#258), la même que celle de la fiche ; jamais une tendance saisie.
-      const trend = attributable ? valuation.trend12m.pct : null;
+      // Bouteille suspecte (#73) : pas de « vendre » à côté de « faire vérifier avant toute vente » (#79).
+      const trend = attributable && authenticity.verdict !== 'suspect' ? valuation.trend12m.pct : null;
       const liquidity = attributable ? valuation.liquidity.score : null;
       if (trend !== null && trend <= DOWNTREND_THRESHOLD) {
         items.push({

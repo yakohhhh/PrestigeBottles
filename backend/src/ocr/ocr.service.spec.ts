@@ -191,6 +191,7 @@ describe('OcrService — étiquettes espagnoles (#208)', () => {
     expect(valuation).toMatchObject({ estimatedMid: null, pending: true, wineId: 'muga-prado-enea-gran-reserva' });
     expect(valuation.insufficientReason).toContain('Gran Reserva');
     expect(valuation.insufficientReason).not.toMatch(/\bNV\b/);
+    expect(valuation.insufficientReasonCode).toEqual({ code: 'scan.millesime-a-saisir', params: { mention: 'Gran Reserva' } });
   });
 
   it.each(['JOVEN', 'ROBLE'])('mention « %s » sans millésime : pas de millésime imposé, « NV » possible (revue de #225)', async (mention) => {
@@ -243,6 +244,7 @@ describe('OcrService — identification sur le référentiel et décision (#209)
     expect(estimate).not.toHaveBeenCalled();
     expect(valuation).toMatchObject({ pending: true, estimatedLow: null, estimatedMid: null, estimatedHigh: null });
     expect(valuation.insufficientReason).toContain('Choisissez la cuvée');
+    expect(valuation.insufficientReasonCode).toEqual({ code: 'scan.cuvee-a-choisir', params: { candidats: 3 } });
   });
 
   it('cote d’une cuvée choisie, par son identifiant', async () => {
@@ -330,12 +332,13 @@ describe('OcrService — identification sur le référentiel et décision (#209)
     expect(scanData.confidence).toBe(0);
     expect(estimate).not.toHaveBeenCalled();
     expect(valuation.pending).toBe(true);
+    expect(valuation.insufficientReasonCode).toEqual({ code: 'scan.non-identifiee', params: {} });
   });
 
   it('millésime non lu sur une cuvée confirmée : cote en attente, jamais cherchée en NV', async () => {
     const { market, estimate } = stubMarket(100);
     const { valuation } = await ocrWithText(market, 'CHÂTEAU MARGAUX\nMARGAUX').scanLabel(await photoWithGps());
     expect(estimate).not.toHaveBeenCalled();
-    expect(valuation).toMatchObject({ pending: true, wineId: 'chateau-margaux' });
+    expect(valuation).toMatchObject({ pending: true, wineId: 'chateau-margaux', insufficientReasonCode: { code: 'scan.millesime-a-saisir', params: { mention: null } } });
   });
 });

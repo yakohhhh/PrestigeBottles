@@ -1,4 +1,6 @@
 import { intlLocale } from "@/i18n/intl";
+import { clientError } from "@/lib/client-errors";
+import { clientLocale } from "@/lib/client-locale";
 
 /**
  * Préparation d'une photo d'étiquette avant l'envoi au scan (#255).
@@ -22,7 +24,7 @@ export const SCAN_UPLOAD_MAX_BYTES = 4 * 1024 * 1024;
 /** Qualités JPEG essayées tour à tour jusqu'à passer sous `SCAN_TARGET_BYTES`. */
 const JPEG_QUALITIES = [0.85, 0.75, 0.65, 0.55] as const;
 
-/** Photo refusée avant l'envoi, avec un message en français pour l'utilisateur. */
+/** Photo refusée avant l'envoi, avec un message pour l'utilisateur dans sa langue. */
 export class ScanImageError extends Error {}
 
 const ACCEPTED_TYPES = /^image\/(jpe?g|png|webp|heic|heif)$/i;
@@ -40,7 +42,8 @@ export function isAcceptedScanImage(file: Pick<File, "name" | "type">): boolean 
 }
 
 export function formatMegabytes(bytes: number): string {
-  return `${(bytes / (1024 * 1024)).toLocaleString(intlLocale("fr"), { maximumFractionDigits: 1 })} Mo`;
+  const locale = clientLocale();
+  return `${(bytes / (1024 * 1024)).toLocaleString(intlLocale(locale), { maximumFractionDigits: 1 })} ${locale === "es" ? "MB" : "Mo"}`;
 }
 
 /** Dimensions réduites pour que le plus grand côté tienne dans `max`, proportions gardées. */
@@ -102,8 +105,8 @@ function jpegName(name: string): string {
 function tooHeavy(file: Blob, heic: boolean): ScanImageError {
   return new ScanImageError(
     heic
-      ? `Photo iPhone trop lourde (${formatMegabytes(file.size)}) et illisible par ce navigateur : réglez l'appareil photo sur «\u00a0Le plus compatible\u00a0» (Réglages > Appareil photo > Formats), ou ouvrez le site dans Safari.`
-      : `Photo trop lourde (${formatMegabytes(file.size)}) : ${formatMegabytes(SCAN_UPLOAD_MAX_BYTES)} au maximum. Reprenez la photo en plus basse résolution ou faites une capture d'écran de l'étiquette.`,
+      ? clientError("photoHeicTooHeavy", { size: formatMegabytes(file.size) })
+      : clientError("photoTooHeavy", { size: formatMegabytes(file.size), max: formatMegabytes(SCAN_UPLOAD_MAX_BYTES) }),
   );
 }
 
@@ -115,7 +118,7 @@ function tooHeavy(file: Blob, heic: boolean): ScanImageError {
  */
 export async function prepareScanImage(file: File, pipeline: ImagePipeline = browserImagePipeline): Promise<File> {
   if (!isAcceptedScanImage(file)) {
-    throw new ScanImageError("Choisissez une photo au format JPG, PNG, WebP ou HEIC (iPhone).");
+    throw new ScanImageError(clientError("photoFormat"));
   }
   const heic = isHeicFile(file);
   const image = await pipeline.decode(file);

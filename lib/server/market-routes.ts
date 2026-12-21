@@ -16,6 +16,8 @@ import { ImportRequestDto, TriggerSyncDto } from '@/backend/src/market-data/dto/
 import { ListAuctionsQueryDto, ListMarketWinesQueryDto, ListSyncRunsQueryDto } from '@/backend/src/market-data/dto/market-query.dto';
 import { toWineProfileRequest, WineProfileQueryDto } from '@/backend/src/market-data/dto/wine-profile.dto';
 import { publicSourceStatus } from '@/backend/src/market-data/market-query.service';
+import { apiErrorBody, type ApiErrorArgs, type ApiErrorCode } from '@/backend/src/common/api-error-catalog';
+import { httpErrorBody } from '@/backend/src/common/api-errors';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -33,21 +35,18 @@ export function apiJson(body: unknown, status = 200): NextResponse {
   return secureApiResponse(NextResponse.json(body, { status }));
 }
 
-interface NestLikeException {
-  getStatus?: () => number;
-  getResponse?: () => unknown;
+/** Réponse d'une erreur du catalogue (#204). */
+export function apiFailure<C extends ApiErrorCode>(code: C, ...args: ApiErrorArgs<C>): NextResponse {
+  const body = apiErrorBody(code, ...args);
+  return apiJson(body, body.statusCode);
 }
 
-/** Exception Nest (`BadRequestException`…) → réponse JSON ; le reste → 500 sans détail. */
+/** Exception Nest (`BadRequestException`…) → réponse JSON codée ; le reste → 500 sans détail. */
 export function apiError(error: unknown): NextResponse {
-  const nestError = error as NestLikeException;
-  if (typeof nestError?.getStatus === 'function' && typeof nestError?.getResponse === 'function') {
-    const status = nestError.getStatus();
-    const body = nestError.getResponse();
-    return apiJson(typeof body === 'string' ? { statusCode: status, message: body } : body, status);
-  }
+  const body = httpErrorBody(error);
+  if (body) return apiJson(body, body.statusCode);
   console.error('[market-routes] erreur :', error instanceof Error ? error.message : error);
-  return apiJson({ statusCode: 500, message: 'Internal server error' }, 500);
+  return apiFailure('erreur-interne');
 }
 
 function searchParams(request: NextRequest): Record<string, string> {
@@ -65,8 +64,8 @@ export async function handleMarketRoute(request: NextRequest, path: string, user
   const method = request.method.toUpperCase();
 
   const requireAdmin = (): NextResponse | null => {
-    if (!user) return apiJson({ statusCode: 401, message: 'Token manquant' }, 401);
-    if (user.role !== 'admin') return apiJson({ statusCode: 403, message: 'Accès réservé' }, 403);
+    if (!user) return apiFailure('token-manquant');
+    if (user.role !== 'admin') return apiFailure('acces-reserve');
     return null;
   };
 
@@ -94,7 +93,7 @@ export async function handleMarketRoute(request: NextRequest, path: string, user
       }
       const wineMatch = route.match(/^wines\/([^/]+)$/);
       if (wineMatch) {
-        if (!UUID_PATTERN.test(wineMatch[1])) return apiJson({ statusCode: 400, message: 'Validation failed (uuid is expected)' }, 400);
+        if (!UUID_PATTERN.test(wineMatch[1])) return apiFailure('identifiant-invalide');
         return apiJson(await services.query.wineDetail(wineMatch[1]));
       }
       if (route === 'auctions') {
@@ -103,7 +102,7 @@ export async function handleMarketRoute(request: NextRequest, path: string, user
       }
       if (route === 'wine-profile') {
         // Fiche grapeminds : consomme du quota, réservée aux membres connectés.
-        if (!user) return apiJson({ statusCode: 401, message: 'Token manquant' }, 401);
+        if (!user) return apiFailure('token-manquant');
         const query = await validateDto(WineProfileQueryDto, searchParams(request));
         return apiJson(await services.profile.profile(toWineProfileRequest(query)));
       }
@@ -118,7 +117,7 @@ export async function handleMarketRoute(request: NextRequest, path: string, user
     }
 
     if (method === 'POST' && route === 'lookup') {
-      if (!user) return apiJson({ statusCode: 401, message: 'Token manquant' }, 401);
+      if (!user) return apiFailure('token-manquant');
       const body = await validateDto(BottleLookupDto, await readJsonBody(request));
       return apiJson(await services.lookup.lookup(body));
     }
@@ -135,7 +134,7 @@ export async function handleMarketRoute(request: NextRequest, path: string, user
       return apiJson(await services.sync.importFile(body), 201);
     }
 
-    return apiJson({ statusCode: 404, message: `Cannot ${method} /api/${path}` }, 404);
+    return apiFailure('route-introuvable', { methode: method, chemin: `/api/${path}` });
   } catch (error) {
     return apiError(error);
   }

@@ -1,8 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
 import { usesSupabaseAuth } from '@/backend/src/auth/supabase-auth';
 import { supabaseAuthRoute } from '@/lib/supabase/auth-routes';
+import { authFailure } from '@/lib/auth/failure';
+import { localized } from '@/lib/server/request-lang';
 
-export async function POST(request: NextRequest) {
-  if (!usesSupabaseAuth()) return NextResponse.json({ message: 'Connexion Google indisponible' }, { status: 503 });
+async function handle(request: NextRequest) {
+  if (!usesSupabaseAuth()) return authFailure('google-indisponible');
   return supabaseAuthRoute(request, 'google');
 }
+
+export const POST = localized(handle);

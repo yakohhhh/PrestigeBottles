@@ -1,4 +1,5 @@
-import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, Optional } from '@nestjs/common';
+import { apiError } from '../common/api-errors';
 import { v4 as uuidv4 } from 'uuid';
 import { isUuid } from '../database/postgrest';
 import { ELIGIBLE_ROOT_CATEGORIES, looksLikeSpirit, MIN_BOTTLE_PRICE_EUR } from '../shared/eligibility';
@@ -55,7 +56,7 @@ export class ProductsService {
   async listProducts(query: ListProductsQueryDto, options: ListProductsOptions = {}): Promise<PaginatedProducts> {
     const { page = 1, pageSize = 20, priceMin, priceMax } = query;
     if (priceMin !== undefined && priceMax !== undefined && priceMin > priceMax) {
-      throw new BadRequestException('priceMin doit être inférieur ou égal à priceMax');
+      throw apiError('prix-min-max');
     }
     const resolved: ProductListQuery = {
       page,
@@ -118,7 +119,7 @@ export class ProductsService {
 
     if (input.slug) {
       // Contrôle préalable pour un message clair ; la contrainte d'unicité tranche les courses.
-      if (await this.repository.findBySlug(input.slug)) throw new ConflictException(`Le slug ${input.slug} est déjà utilisé`);
+      if (await this.repository.findBySlug(input.slug)) throw apiError('slug-deja-utilise', { slug: input.slug });
       return this.repository.insert(product);
     }
     const base = slugify(`${input.name} ${input.vintage}`) || 'produit';
@@ -135,13 +136,13 @@ export class ProductsService {
 
   async updateProduct(id: string, input: UpdateProductDto): Promise<Product> {
     const current = isUuid(id) ? await this.repository.findById(id) : null;
-    if (!current) throw new NotFoundException(`Product with id ${id} not found`);
+    if (!current) throw apiError('produit-introuvable');
     const next: Product = { ...current, images: [...current.images] };
     for (const [key, value] of Object.entries(input) as [keyof Product, unknown][]) {
       if (value === undefined) continue;
       if (value === null) {
         // Seuls les champs facultatifs peuvent être retirés.
-        if (!CLEARABLE_FIELDS.has(key)) throw new BadRequestException(`${key} ne peut pas être vide`);
+        if (!CLEARABLE_FIELDS.has(key)) throw apiError('champ-vide', { champ: key });
         delete (next as Partial<Product>)[key];
         continue;
       }
@@ -150,16 +151,16 @@ export class ProductsService {
     await this.assertConsistent(next);
     if (next.slug !== current.slug) {
       const owner = await this.repository.findBySlug(next.slug);
-      if (owner && owner.id !== id) throw new ConflictException(`Le slug ${next.slug} est déjà utilisé`);
+      if (owner && owner.id !== id) throw apiError('slug-deja-utilise', { slug: next.slug });
     }
     next.updatedAt = laterTimestamp(current.updatedAt);
     const saved = await this.repository.update(next);
-    if (!saved) throw new NotFoundException(`Product with id ${id} not found`);
+    if (!saved) throw apiError('produit-introuvable');
     return saved;
   }
 
   async deleteProduct(id: string): Promise<void> {
-    if (!(await this.repository.delete(id))) throw new NotFoundException(`Product with id ${id} not found`);
+    if (!(await this.repository.delete(id))) throw apiError('produit-introuvable');
   }
 
   /**
@@ -168,35 +169,33 @@ export class ProductsService {
    */
   private async assertConsistent(product: Product): Promise<void> {
     if (!(ELIGIBLE_ROOT_CATEGORIES as readonly string[]).includes(product.category)) {
-      throw new BadRequestException(
-        `Catégorie non autorisée : ${product.category}. Le catalogue ne propose que des vins et des champagnes (${ELIGIBLE_ROOT_CATEGORIES.join(', ')}).`,
-      );
+      throw apiError('categorie-non-autorisee', { categorie: product.category, autorisees: ELIGIBLE_ROOT_CATEGORIES.join(', ') });
     }
     const categories = await this.repository.listCategories();
     const category = categories.find((candidate) => candidate.slug === product.category);
     if (!category || category.parentId !== null) {
-      throw new BadRequestException(`Catégorie inconnue : ${product.category}`);
+      throw apiError('categorie-inconnue', { categorie: product.category });
     }
     if (product.subcategory !== undefined) {
       const subcategory = categories.find((candidate) => candidate.slug === product.subcategory);
       if (!subcategory || subcategory.parentId !== category.id) {
-        throw new BadRequestException(`Sous-catégorie inconnue pour ${product.category} : ${product.subcategory}`);
+        throw apiError('sous-categorie-inconnue', { categorie: product.category, sousCategorie: product.subcategory });
       }
     }
     if (!(product.price >= MIN_BOTTLE_PRICE_EUR)) {
-      throw new BadRequestException(`Le prix doit être d'au moins ${MIN_BOTTLE_PRICE_EUR} € : le site ne vend pas de bouteille en dessous de ce seuil.`);
+      throw apiError('prix-trop-bas', { min: MIN_BOTTLE_PRICE_EUR });
     }
     if (product.compareAtPrice !== undefined && product.compareAtPrice <= product.price) {
-      throw new BadRequestException('compareAtPrice doit être supérieur au prix');
+      throw apiError('prix-barre-invalide');
     }
     if (product.alcoholPercentage > MAX_WINE_ALCOHOL_PERCENTAGE) {
-      throw new BadRequestException(`Degré d'alcool trop élevé pour un vin (${MAX_WINE_ALCOHOL_PERCENTAGE} % vol. maximum) : les spiritueux ne sont pas vendus.`);
+      throw apiError('alcool-trop-eleve', { max: MAX_WINE_ALCOHOL_PERCENTAGE });
     }
     if (product.volume < MIN_PRODUCT_VOLUME_ML || product.volume > MAX_PRODUCT_VOLUME_ML) {
-      throw new BadRequestException(`La contenance doit être comprise entre ${MIN_PRODUCT_VOLUME_ML} et ${MAX_PRODUCT_VOLUME_ML} mL.`);
+      throw apiError('contenance-invalide', { min: MIN_PRODUCT_VOLUME_ML, max: MAX_PRODUCT_VOLUME_ML });
     }
     if (looksLikeSpirit(`${product.name} ${product.brand}`)) {
-      throw new BadRequestException('Les spiritueux ne sont pas vendus : le catalogue est réservé aux vins et aux champagnes.');
+      throw apiError('spiritueux-refuses');
     }
   }
 }

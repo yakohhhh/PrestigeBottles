@@ -1,6 +1,7 @@
 import { MarketValuationService } from '../market/market-valuation.service';
+import { apiError } from '../common/api-errors';
 import { say } from '../common/lang';
-import { BadRequestException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { MetricsService } from '../metrics/metrics.service';
 import axios from 'axios';
 import sharp from 'sharp';
@@ -127,12 +128,12 @@ export class OcrService {
   private readonly ollamaEnabled = !!this.ollamaModel && (!!process.env.OLLAMA_URL || !process.env.VERCEL);
 
   async scanLabel(input: Buffer): Promise<ScanResult> {
-    if (!Buffer.isBuffer(input)) throw new BadRequestException('Image invalide');
+    if (!Buffer.isBuffer(input)) throw apiError('image-illisible');
     // Normalisation dès réception (#208) : orientation appliquée, EXIF/GPS et
     // toutes les métadonnées retirés avant l'OCR, le code-barres et Ollama.
     const image = await normalizeScanImage(input).catch((error: unknown) => {
-      // Message en français prévu pour l'utilisateur (HEIC illisible, photo trop grande).
-      throw new BadRequestException(error instanceof ScanImageError ? error.message : 'Image illisible ou format non supporté');
+      // Cause prévue pour l'utilisateur (HEIC illisible, photo trop grande), sinon message générique.
+      throw error instanceof ScanImageError ? error.toApiError() : apiError('image-illisible');
     });
 
     // Le code-barres est lu en parallèle de l'OCR : index local d'abord, puis
@@ -218,18 +219,20 @@ export class OcrService {
     const { agingMention } = scanData;
     const { wine, confirmed, decision, candidates } = identification;
     if (!confirmed || !wine) {
-      const reason =
-        decision.outcome === "s'abstenir"
-          ? say("Aucune cote : la bouteille n'est pas identifiée.", 'Sin cotización: la botella no está identificada.')
-          : candidates.length > 1
-          ? say("Choisissez la cuvée : aucune cote n'est calculée avant votre choix.", 'Elige la cuvée: no se calcula ninguna cotización antes de tu elección.')
-          : candidates.length === 1
-          ? say('Vérifiez la cuvée proposée : la cote sera calculée après votre validation.', 'Verifica la cuvée propuesta: la cotización se calculará tras tu validación.')
-          : say("Vin absent du référentiel : aucune cote n'est disponible.", 'Vino ausente del catálogo de referencias: no hay cotización disponible.');
-      return pendingScanValuation(reason, format);
+      if (decision.outcome === "s'abstenir") {
+        return pendingScanValuation({ code: 'scan.non-identifiee', params: {} }, say("Aucune cote : la bouteille n'est pas identifiée.", 'Sin cotización: la botella no está identificada.'), format);
+      }
+      if (candidates.length > 1) {
+        return pendingScanValuation({ code: 'scan.cuvee-a-choisir', params: { candidats: candidates.length } }, say("Choisissez la cuvée : aucune cote n'est calculée avant votre choix.", 'Elige la cuvée: no se calcula ninguna cotización antes de tu elección.'), format);
+      }
+      if (candidates.length === 1) {
+        return pendingScanValuation({ code: 'scan.cuvee-a-verifier', params: {} }, say('Vérifiez la cuvée proposée : la cote sera calculée après votre validation.', 'Verifica la cuvée propuesta: la cotización se calculará tras tu validación.'), format);
+      }
+      return pendingScanValuation({ code: 'scan.vin-absent', params: {} }, say("Vin absent du référentiel : aucune cote n'est disponible.", 'Vino ausente del catálogo de referencias: no hay cotización disponible.'), format);
     }
     if (scanData.detectedVintage === null) {
       return pendingScanValuation(
+        { code: 'scan.millesime-a-saisir', params: { mention: mentionRequiresVintage(agingMention) ? agingMention! : null } },
         mentionRequiresVintage(agingMention)
           ? say(
               `Mention « ${agingMention} » sans millésime lisible : saisissez le millésime pour obtenir la cote (un vin ${agingMention!.toLowerCase()} n'est jamais non millésimé).`,
@@ -257,14 +260,14 @@ export class OcrService {
    * et le format.
    */
   async quoteWine(wineId: string, millesime: string, format?: string | null): Promise<ScanValuation> {
-    if (!/^(\d{4}|NV)$/.test(millesime)) throw new BadRequestException('millesime doit être une année à 4 chiffres ou « NV »');
+    if (!/^(\d{4}|NV)$/.test(millesime)) throw apiError('millesime-invalide');
     let volumeMl: number | null = null;
     if (format) {
       volumeMl = volumeForFormat(format);
-      if (volumeMl === null) throw new BadRequestException(`Format inconnu : ${format}`);
+      if (volumeMl === null) throw apiError('format-inconnu', { format });
     }
     const wine = referentielIndex().wines.get(wineId) ?? (await this.localBarcodeIndex().findWine(wineId));
-    if (!wine) throw new NotFoundException(`Vin ${wineId} absent du référentiel`);
+    if (!wine) throw apiError('vin-absent-du-referentiel', { vin: wineId });
     return this.valuationFor(wine, millesime, format && volumeMl !== null ? { format, volumeMl } : null);
   }
 
