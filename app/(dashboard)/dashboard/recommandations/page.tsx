@@ -115,18 +115,30 @@ export default function RecommandationsPage() {
           {summary && summary.sansRecommandation > 0 && items.length > 0 && (
             <p className="text-sm text-slate">{t("withoutRecommendation", { count: summary.sansRecommandation })}</p>
           )}
+          {/* Bouteilles suspectes (#73) : aucun conseil avant vérification. */}
+          {summary && summary.aVerifier > 0 && (
+            <p className="text-sm text-status-sell">{t("toVerify", { count: summary.aVerifier })}</p>
+          )}
 
           {items.length === 0 ? (
             <Card className={PANEL}>
               <EmptyState
                 icon={IconBulb}
-                title={error ? t("unavailableTitle") : summary && summary.sansRecommandation > 0 ? t("noWindowTitle") : t("emptyTitle")}
+                title={
+                  error
+                    ? t("unavailableTitle")
+                    : summary && summary.sansRecommandation + summary.aVerifier > 0
+                      ? t("noWindowTitle")
+                      : t("emptyTitle")
+                }
                 description={
                   error
                     ? t("unavailableDescription")
                     : summary && summary.sansRecommandation > 0
                       ? t("noWindowDescription")
-                      : t("emptyDescription")
+                      : summary && summary.aVerifier > 0
+                        ? t("toVerifyDescription")
+                        : t("emptyDescription")
                 }
                 action={{ label: t("manageCellar"), href: "/dashboard/cave" }}
               />

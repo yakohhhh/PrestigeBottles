@@ -129,11 +129,14 @@ export class NlQueryService {
       bottles = bottles.filter((b) => /^\d{4}$/.test(b.millesime) && Number(b.millesime) <= filters.millesimeMax!);
     }
 
+    // Boire / garder sans fenêtre de dégustation sourcée : « inconnu », pas « aucune bouteille » (#79).
+    let windowUnknown = false;
     if (interpretation.intent === 'recommandation' && filters.action) {
       const recommendations = await this.insightsService.getCellarRecommendations(ownerId);
       const matching = new Set(
         recommendations.items.filter((i) => i.action === filters.action).map((i) => i.bottleId),
       );
+      windowUnknown = bottles.length > 0 && filters.action !== 'vendre' && recommendations.summary.sansRecommandation > 0;
       bottles = bottles.filter((b) => matching.has(b.id));
     }
 
@@ -155,7 +158,9 @@ export class NlQueryService {
       case 'recommandation':
         answer =
           bottles.length === 0
-            ? `Aucune bouteille à ${filters.action}${scope} pour le moment.`
+            ? windowUnknown
+              ? `Aucun conseil pour ${filters.action}${scope} : la fenêtre de dégustation n'est pas connue, aucune source ne la publie.`
+              : `Aucune bouteille à ${filters.action}${scope} pour le moment.`
             : `${bottles.length} référence${bottles.length > 1 ? 's' : ''} à ${filters.action}${scope} : ${bottles
                 .slice(0, 5)
                 .map((b) => `${b.nom} ${b.millesime !== 'NV' ? b.millesime : ''}`.trim())
