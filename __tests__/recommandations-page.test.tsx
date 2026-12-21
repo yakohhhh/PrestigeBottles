@@ -9,7 +9,7 @@ vi.mock("@/lib/realtime", () => ({
 
 const { default: RecommandationsPage } = await import("@/app/(dashboard)/dashboard/recommandations/page");
 
-const SUMMARY = { vendre: 0, boire: 0, garder: 0, produitVenteEstime: null, ventesSansCote: 0, sansRecommandation: 0 };
+const SUMMARY = { vendre: 0, boire: 0, garder: 0, produitVenteEstime: null, ventesSansCote: 0, sansRecommandation: 0, aVerifier: 0 };
 
 describe("page Recommandations (#79)", () => {
   it("dit que les conseils sont indicatifs et cite la source de la fenêtre", () => {
@@ -33,5 +33,15 @@ describe("page Recommandations (#79)", () => {
     render(<RecommandationsPage />);
     expect(screen.getByText("Aucun conseil pour le moment")).toBeInTheDocument();
     expect(screen.getByText(/nous ne conseillons ni de boire ni de garder sans source/)).toBeInTheDocument();
+    expect(screen.queryByText(/à faire vérifier/)).toBeNull();
+  });
+
+  it("bouteilles suspectes : annoncées à faire vérifier, sans conseil ni invitation à ajouter des bouteilles (#73)", () => {
+    state.data = { asOf: "2026-12-18T00:00:00.000Z", summary: { ...SUMMARY, aVerifier: 2 }, items: [] };
+    render(<RecommandationsPage />);
+    expect(screen.getByText(/2 références à faire vérifier : incohérence détectée/)).toBeInTheDocument();
+    expect(screen.getByText("Aucun conseil pour le moment")).toBeInTheDocument();
+    expect(screen.getByText(/ni de vendre avant vérification/)).toBeInTheDocument();
+    expect(screen.queryByText(/fenêtre de dégustation inconnue/)).toBeNull();
   });
 });

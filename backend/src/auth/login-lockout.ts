@@ -1,4 +1,5 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
+import { apiErrorBody } from '../common/api-error-catalog';
 import { rateLimitKey } from '../common/client-key';
 
 /** Nombre d'échecs autorisés avant verrouillage temporaire. */
@@ -23,14 +24,7 @@ export const MAX_TRACKED = 10_000;
  */
 export class AccountLockedException extends HttpException {
   constructor(public readonly retryAfterSeconds: number) {
-    super(
-      {
-        statusCode: HttpStatus.TOO_MANY_REQUESTS,
-        message: `Trop de tentatives échouées. Réessayez dans ${Math.ceil(retryAfterSeconds / 60)} minute(s).`,
-        retryAfter: retryAfterSeconds,
-      },
-      HttpStatus.TOO_MANY_REQUESTS,
-    );
+    super(apiErrorBody('compte-verrouille', { minutes: Math.ceil(retryAfterSeconds / 60) }, { retryAfter: retryAfterSeconds }), HttpStatus.TOO_MANY_REQUESTS);
   }
 }
 
