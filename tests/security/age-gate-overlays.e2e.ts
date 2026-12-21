@@ -17,8 +17,8 @@ test("after 6 s without an answer, only the age question is visible and focusabl
 
   await expect(page.getByRole("dialog")).toHaveCount(1);
   await expect(ageDialog).toBeVisible();
-  await expect(page.getByText("Version classique")).toHaveCount(0);
-  await expect(page.getByText("Version accessible")).toHaveCount(0);
+  await expect(page.getByText("Versión clásica")).toHaveCount(0);
+  await expect(page.getByText("Versión accesible")).toHaveCount(0);
   // Radix masque le reste de la page (aria-hidden) : une fenêtre affichée par-dessus y serait
   // invisible pour getByRole, d'où `includeHidden` et les recherches par texte.
   await expect(page.getByRole("region", { name: "Información sobre cookies", includeHidden: true })).toHaveCount(0);

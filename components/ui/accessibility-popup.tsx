@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Eye, Layers, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useAccessibility } from "@/context/accessibility-context";
 import { useAgeVerified } from "@/components/age-verification-gate";
 
@@ -9,6 +10,7 @@ const POPUP_SHOWN_KEY = "prestige-bottles-accessibility-popup-shown";
 
 export function AccessibilityPopup() {
   const [visible, setVisible] = useState(false);
+  const t = useTranslations("accessibilityPopup");
   const { setMode } = useAccessibility();
   const panelRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -104,20 +106,19 @@ export function AccessibilityPopup() {
         {/* Bouton fermer */}
         <button
           onClick={handleDismiss}
-          aria-label="Fermer ce message"
+          aria-label={t("close")}
           className="absolute right-3 top-3 flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-paper-deep hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine"
         >
           <X className="size-4" aria-hidden="true" />
         </button>
 
         {/* Entête */}
-        <p className="label font-mono mb-4 text-wine">Accessibilité</p>
+        <p className="label font-mono mb-4 text-wine">{t("label")}</p>
         <h2 id="accessibility-popup-title" className="display font-display pr-8 text-3xl text-ink sm:text-4xl">
-          Choisissez votre <span className="italic">expérience</span>
+          {t.rich("title", { em: (chunks) => <span className="italic">{chunks}</span> })}
         </h2>
         <p id="accessibility-popup-desc" className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          Nous proposons une version simplifiée du site, conçue pour être
-          plus facile à lire et à utiliser. Quelle version préférez-vous ?
+          {t("description")}
         </p>
 
         {/* Choix */}
@@ -131,9 +132,9 @@ export function AccessibilityPopup() {
               <Layers className="size-5 text-muted-foreground transition-colors group-hover:text-ink" aria-hidden="true" />
             </span>
             <span>
-              <span className="block text-[15px] font-semibold text-ink">Version classique</span>
+              <span className="block text-[15px] font-semibold text-ink">{t("classic")}</span>
               <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
-                Interface complète avec toutes les fonctionnalités.
+                {t("classicDescription")}
               </span>
             </span>
           </button>
@@ -145,19 +146,19 @@ export function AccessibilityPopup() {
           >
             <span className="flex items-center justify-between">
               <Eye className="size-5 text-wine" aria-hidden="true" />
-              <span className="label font-mono rounded-full bg-wine/10 px-2 py-0.5 text-wine">Recommandé</span>
+              <span className="label font-mono rounded-full bg-wine/10 px-2 py-0.5 text-wine">{t("recommended")}</span>
             </span>
             <span>
-              <span className="block text-[15px] font-semibold text-wine">Version accessible</span>
+              <span className="block text-[15px] font-semibold text-wine">{t("accessible")}</span>
               <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
-                Textes plus grands, contraste élevé, navigation simplifiée.
+                {t("accessibleDescription")}
               </span>
             </span>
           </button>
         </div>
 
         <p className="label font-mono mt-6 border-t border-line pt-4 text-muted-foreground">
-          Modifiable à tout moment dans <strong className="font-medium text-ink">Paramètres</strong>
+          {t.rich("footer", { strong: (chunks) => <strong className="font-medium text-ink">{chunks}</strong> })}
         </p>
       </div>
     </div>
