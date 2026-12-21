@@ -54,7 +54,25 @@ const nextConfig: NextConfig = {
     ],
   },
   // Modules natifs / lourds à ne pas bundler (OCR serverless).
-  serverExternalPackages: ["tesseract.js", "sharp", "heic-decode", "libheif-js", "@nestjs/mapped-types", "class-transformer", "class-validator"],
+  serverExternalPackages: ["tesseract.js", "sharp", "heic-decode", "libheif-js", "@gutenye/ocr-node", "@gutenye/ocr-common", "@gutenye/ocr-models", "onnxruntime-node", "@techstark/opencv-js", "@nestjs/mapped-types", "class-transformer", "class-validator"],
+  // Moteur PP-OCR (OCR_ENGINE=ppocr, docs/scan.md). onnxruntime-node livre ses binaires
+  // pour toutes les plateformes (293 Mo) : seule la version Linux x64 (46 Mo) part dans
+  // les fonctions Vercel (limite de 250 Mo). Les modèles et le binaire sont chargés par
+  // un chemin calculé à l'exécution, que le traçage ne voit pas : ils sont ajoutés aux
+  // deux routes qui portent le backend.
+  outputFileTracingExcludes: {
+    "*": [
+      "node_modules/onnxruntime-node/bin/napi-v*/darwin/**",
+      "node_modules/onnxruntime-node/bin/napi-v*/win32/**",
+      "node_modules/onnxruntime-node/bin/napi-v*/linux/arm64/**",
+    ],
+  },
+  outputFileTracingIncludes: Object.fromEntries(
+    ["/api/embedded/**", "/backend-api/**"].map((route) => [
+      route,
+      ["node_modules/@gutenye/ocr-models/assets/**", "node_modules/onnxruntime-node/bin/napi-v*/linux/x64/**"],
+    ]),
+  ),
 };
 
 // Langue sans routage par URL (#203) : voir i18n/request.ts.

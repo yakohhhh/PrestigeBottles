@@ -48,6 +48,13 @@ L'API `/api/embedded/*` est désactivée quand un backend externe est configuré
 - `OLLAMA_URL` : optionnel ; sinon Tesseract sur Vercel.
 - `OLLAMA_SCAN_MODEL` (ou `OLLAMA_MODEL`) : modèle Ollama du scan ; sans
   modèle explicite, aucun appel Ollama (plus de modèle par défaut).
+- `OCR_ENGINE` : optionnel. `ppocr` active la lecture par PP-OCR
+  ([scan](scan.md#pp-ocr-ocr_engineppocr)), Tesseract restant le repli.
+  **Ordre à respecter : appliquer d'abord la migration
+  `20261221000100_scan_moteur_ppocr.sql`** (`supabase db push`), puis définir
+  la variable. Sans la migration, la base refuse d'enregistrer une bouteille
+  dont la trace de scan porte le moteur `ppocr`. Pour revenir en arrière :
+  retirer la variable (la migration peut rester).
 - `OCR_LANGS` : langues Tesseract, `spa+fra+eng` par défaut.
 - `TESSDATA_PATH` : dossier ou URL des modèles Tesseract. **Production (Vercel) :
   `TESSDATA_PATH=https://tessdata.projectnaptha.com/4.0.0`** (modèles `spa`,
@@ -251,6 +258,7 @@ production avant le déploiement du code** (`supabase db push`, voir
 | `20261123000200_dictionnaire_colonnes.sql` | commentaires de colonnes, notes de licence des sources (aucune colonne) | sans effet sur le code, mais le dictionnaire de la base ne correspond plus à la doc |
 | `20261123000300_cave_decision_scan.sql` | `cellar_bottles.scan_decision`, `scan_decision_reason`, `scan_wine_id`, `scan_engine`, `scan_corrected` et leurs contraintes | l'ajout d'une bouteille scannée à la cave échoue (colonnes inconnues) |
 | `20261123000400_historique_cotes_comparables_prive.sql` | aucune colonne : `wine_valuations.comparables` (copies des ventes retenues : source, prix, date, maison, référence) n'est plus lisible par `anon` ni `authenticated`, les autres colonnes le restent | sans effet sur le code (clé secrète) ; tant qu'elle n'est pas appliquée, le détail des comparables reste lisible avec la clé publique |
+| `20261221000100_scan_moteur_ppocr.sql` | aucune colonne : la contrainte de `cellar_bottles.scan_engine` accepte aussi `ppocr` | sans effet tant que `OCR_ENGINE=ppocr` n'est pas défini ; avec la variable et sans la migration, l'ajout d'une bouteille scannée par PP-OCR échoue |
 
 Elles sont numérotées après `20261117000300_indice_espagne.sql`, dernière
 migration déjà appliquée en production : `supabase db push` refuse une

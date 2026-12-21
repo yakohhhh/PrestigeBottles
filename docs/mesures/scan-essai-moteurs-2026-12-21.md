@@ -186,6 +186,66 @@ Décisions à prendre par l'équipe ; rien de ceci n'est fait.
 4. **Mesure de référence** : constituer le corpus #86 et refaire cette
    comparaison selon le protocole, étiquettes espagnoles comprises.
 
+## PP-OCR branché dans l'application
+
+Fait le même jour, après l'essai ci-dessus : PP-OCRv4 est branché dans la
+chaîne du scan, activable par `OCR_ENGINE=ppocr` (désactivé par défaut,
+Tesseract en repli ; [docs/scan.md](../scan.md#pp-ocr-ocr_engineppocr)).
+Cette fois la photo passe par `OcrService.scanLabel`, le point d'entrée de
+l'application, avec les six alias ajoutés au référentiel (dont « Petrvs »).
+Tesseract est repassé sur la même branche pour comparer à données égales.
+
+### Photos réelles (mêmes 15 photos)
+
+| | Tesseract | PP-OCRv4 |
+| --- | --- | --- |
+| Étiquette cadrée : bon vin confirmé | 2 / 10 | 5 / 10 (Romanée-Conti, Lafite 1983, 1985, 2002, Petrus) |
+| Étiquette cadrée : millésime lu juste | 0 / 10 | 7 / 10 (1 faux : 1955 pour 1935) |
+| Photo entière : bon vin confirmé | 1 / 10 (Lafite 1985) | 3 / 10 (Romanée-Conti, Lafite 2002, Petrus) |
+| Photo entière : bon vin proposé en plus | 0 | 2 (Lafite 1985, Yquem 1986 b) |
+| Photo entière : millésime lu juste | 1 / 10 | 8 / 10 (1 faux : 1955 pour 1935) |
+| Mauvais vin confirmé | 0 | 0 |
+| Photos sans bouteille | 4 abstentions ; les caisses : une cuvée proposée | 4 abstentions ; les caisses : 2 crus proposés, lus sur les caisses |
+| Durée du scan complet par photo (Mac de développement) | 1,8 à 13,6 s | 0,5 à 1,9 s |
+
+Petrus passe de « proposé » à « confirmé » grâce à l'alias « Petrvs », pas
+grâce au moteur. Les trois Yquem restent non confirmés : l'écriture cursive
+de l'étiquette n'est lue par aucun des deux moteurs.
+
+### Étiquettes synthétiques (`testing/synthetic-labels.ts`)
+
+Six étiquettes propres, cinq espagnoles et une française, trois champs
+chacune :
+
+| Moteur | Champs justes | Détail |
+| --- | --- | --- |
+| Tesseract `spa+fra+eng` (mesure du 12/11/2026) | 18 / 18 | |
+| PP-OCRv4 | 12 / 18 | appellation 6 / 6, millésime 6 / 6, **producteur 0 / 6** |
+
+Les six producteurs faux viennent du modèle livré par le paquet (chinois et
+anglais) : pas de « ñ » ni d'accents (« SEÑORÍO » lu « SENORIO »,
+« Denominación » lu « Denominaci6n »), et des mots en capitales collés
+(« BODEGASYVINEDOS », « FINCALAPRUEBA »). Sur un vin du référentiel, le
+rapprochement ignore les accents ; sur un vin hors référentiel, le nom du
+producteur proposé à l'utilisateur sort abîmé.
+
+### Ce que cela change
+
+PP-OCR lit mieux les photos réelles de l'essai et plus vite, Tesseract lit
+mieux les étiquettes propres en espagnol. L'essai ne porte que sur dix
+bouteilles françaises : il ne suffit pas à basculer la production. D'où le
+choix fait : moteur disponible et testé, activation par une variable,
+Tesseract par défaut jusqu'à la mesure sur le corpus #86. Piste pour lever
+la limite espagnole : un modèle de reconnaissance PP-OCR à alphabet latin
+(non livré par le paquet, non essayé).
+
+Non vérifié : le fonctionnement sur Vercel (taille de la fonction, binaire
+Linux d'`onnxruntime-node`, temps de démarrage à froid). Les fichiers
+nécessaires sont déclarés au traçage de Next (`next.config.ts`) : après
+`next build` sur un Mac, la route du backend trace les quatre fichiers de
+modèle et le binaire Linux x64, 122 Mo en tout pour une limite de 250 Mo.
+Mais aucun scan PP-OCR n'a encore tourné sur un déploiement.
+
 ## Limites
 
 - 10 bouteilles, toutes françaises, 6 domaines : aucun pourcentage n'est

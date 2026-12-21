@@ -33,6 +33,7 @@ import {
 } from './label-parsing';
 import { normalizeScanImage, ScanImageError } from './scan-image';
 import { SPANISH_VOCABULARY_VERSION } from './spanish-vocabulary';
+import { configuredOcrEngine, readWithPpOcr } from './ppocr-engine';
 import { prepareTessdata } from './tessdata-integrity';
 import { ocrLangs, resolveTessdata } from './tesseract-config';
 
@@ -281,8 +282,9 @@ export class OcrService {
   }
 
   /**
-   * Texte de l'étiquette : modèle Ollama explicitement configuré, sinon (ou
-   * en cas d'échec) Tesseract. `engine` est null si aucun moteur n'a pu lire.
+   * Texte de l'étiquette : modèle Ollama explicitement configuré, sinon
+   * PP-OCR si `OCR_ENGINE=ppocr`, sinon (ou en cas d'échec) Tesseract.
+   * `engine` est null si aucun moteur n'a pu lire.
    */
   protected async readLabelText(image: Buffer): Promise<{ text: string; engine: ScanEngine | null }> {
     if (this.ollamaEnabled) {
@@ -298,6 +300,18 @@ export class OcrService {
         // ou illisible par le modèle n'est pas une panne de la dépendance.
         if (axios.isAxiosError(error)) this.metrics?.recordDependencyFailure('ollama', 'scan');
         console.warn('⚠️ Ollama unavailable, falling back to Tesseract OCR:', error instanceof Error ? error.message : String(error));
+      }
+    }
+    if (configuredOcrEngine() === 'ppocr') {
+      try {
+        const text = await readWithPpOcr(image);
+        if (text !== null) {
+          console.log(`📄 PP-OCR (${text.length} caractères)`);
+          return { text, engine: 'ppocr' };
+        }
+        console.warn('⚠️ PP-OCR indisponible, repli sur Tesseract');
+      } catch (error) {
+        console.warn('⚠️ PP-OCR a échoué, repli sur Tesseract :', error instanceof Error ? error.message : String(error));
       }
     }
     try {

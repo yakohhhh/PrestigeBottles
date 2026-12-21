@@ -16,8 +16,9 @@ et propose une fiche à vérifier avant l'ajout en cave. Code : `backend/src/ocr
    `@zxing/library` 0.23 sont écartés autour du seul décodage (#224) ; les
    autres journaux passent.
 3. **Lecture du texte** : un modèle Ollama s'il est explicitement configuré,
-   sinon (ou en cas d'échec) Tesseract. Le champ `scanData.engine` indique le
-   moteur (`tesseract` ou `ollama:<modèle>`), `null` si aucun n'a pu lire.
+   sinon PP-OCR si `OCR_ENGINE=ppocr`, sinon (ou en cas d'échec) Tesseract. Le
+   champ `scanData.engine` indique le moteur (`tesseract`, `ppocr` ou
+   `ollama:<modèle>`), `null` si aucun n'a pu lire.
 4. **Analyse de l'étiquette** (`label-parsing.ts`, `spanish-vocabulary.ts`) :
    producteur, appellation et niveau d'origine, millésime, mention de
    vieillissement, contenance.
@@ -63,6 +64,7 @@ des iPhone).
 
 | Variable | Rôle |
 | --- | --- |
+| `OCR_ENGINE` | `ppocr` : lecture par PP-OCRv4 ([ci-dessous](#pp-ocr-ocr_engineppocr)), Tesseract en repli. Absente ou `tesseract` : Tesseract. Autre valeur : Tesseract, avec un avertissement. |
 | `OCR_LANGS` | Langues Tesseract, défaut `spa+fra+eng`. Valeur invalide : défaut. |
 | `TESSDATA_PATH` | Dossier ou URL des modèles `.traineddata` : choix explicite de la source. Production : `https://tessdata.projectnaptha.com/4.0.0` (spa, fra, eng) ; depuis une URL, chaque modèle est contrôlé par son empreinte puis mis en cache dans `os.tmpdir()` (`/tmp` sur Vercel). |
 | `OLLAMA_SCAN_MODEL` / `OLLAMA_MODEL` | Modèle Ollama du scan. **Sans l'une de ces variables, aucun appel Ollama.** Il n'y a plus de modèle par défaut (`kimi-k2.5:cloud`, retiré le 31/07/2026). |
@@ -79,6 +81,38 @@ production), chaque modèle est téléchargé une fois par instance puis lu dans
 `/tmp`, et sans ce cache tesseract.js retéléchargerait les modèles à chaque
 scan (`tesseract-config.ts`, tests `tesseract-config.spec.ts` et
 `ocr.tesseract.spec.ts`).
+
+### PP-OCR (`OCR_ENGINE=ppocr`)
+
+Second moteur de lecture, désactivé par défaut (`ppocr-engine.ts`) :
+PP-OCRv4 (détection des lignes puis reconnaissance), modèles ONNX exécutés
+par `onnxruntime-node` dans notre fonction. Comme Tesseract, la photo ne
+quitte pas notre infrastructure. Paquets `@gutenye/ocr-node` 1.4.9 et
+`@gutenye/ocr-models` 1.4.2 (licence MIT, versions figées) ; les trois
+fichiers de modèle sont dans le paquet npm, rien n'est téléchargé à
+l'exécution, et leur empreinte SHA-256 est contrôlée au chargement
+(`PPOCR_MODELS_SHA256`) : un fichier différent de celui qui a été mesuré
+est refusé. Le reste de la chaîne ne change pas : même analyse, même
+décision, mêmes seuils.
+
+Repli : moteur absent, modèle refusé ou erreur de lecture, le scan passe par
+Tesseract et `scanData.engine` vaut `tesseract`.
+
+Mesuré le 21/12/2026 ([rapport](mesures/scan-essai-moteurs-2026-12-21.md#pp-ocr-branché-dans-lapplication)) :
+
+- photos réelles (10 bouteilles françaises) : plus de vins confirmés que
+  Tesseract et des millésimes lus, en une à deux secondes par photo, sans
+  mauvais vin confirmé ;
+- étiquettes synthétiques propres : appellation et millésime justes sur les
+  six, **producteur faux sur les six**. Le modèle livré est le modèle
+  chinois et anglais : il ne connaît ni « ñ » ni les accents (« SEÑORÍO »
+  lu « SENORIO ») et colle des mots en capitales (« BODEGASYVINEDOS »). Le
+  rapprochement avec le référentiel ignore les accents, mais le nom affiché
+  d'un producteur hors référentiel sort abîmé.
+
+C'est pourquoi Tesseract reste le moteur par défaut tant que le corpus #86
+(étiquettes espagnoles comprises) n'a pas départagé les deux. Mise en
+service : [déploiement](deployment.md).
 
 ### Intégrité des modèles
 
@@ -219,14 +253,14 @@ sur des scans réels.
 Seuils `DECISION_THRESHOLDS`, version `synthetique-2026-12-21` (seuil de
 lisibilité ajouté ; les autres seuils sont ceux de la version
 `synthetique-2026-11-12`). Corpus généré de façon déterministe depuis le
-référentiel (`ocr/testing/decision-corpus.ts`, 2 056 textes pour 284 vins),
+référentiel (`ocr/testing/decision-corpus.ts`, 2 062 textes pour 284 vins),
 mesuré par `scan-decision.corpus.spec.ts`. Mesure du 21/12/2026 :
 
 | Famille | Textes | confirmer | corriger | s'abstenir | Mauvais vin confirmé | Bon vin proposé |
 | --- | --- | --- | --- | --- | --- | --- |
 | propre | 284 | 284 | 0 | 0 | 0 | 284 |
 | sans accents | 284 | 284 | 0 | 0 | 0 | 284 |
-| alias | 494 | 494 | 0 | 0 | 0 | 494 |
+| alias | 500 | 500 | 0 | 0 | 0 | 500 |
 | erreurs OCR ≈ 10 % | 284 | 91 | 182 | 11 | 0 | 250 |
 | erreurs OCR ≈ 20 % | 284 | 30 | 217 | 37 | 0 | 180 |
 | producteur seul | 181 | 66 | 115 | 0 | 0 | 66 |
@@ -244,7 +278,7 @@ mêmes chiffres sortent avec et sans lui, et aucun texte du corpus n'est jugé
 peu lisible (part lisible minimale 0,45 pour les textes de 8 mots ou plus).
 
 Objectif fixé : au plus 2 % de mauvais vins parmi les « confirmer » ;
-mesuré : 0 sur 1 336. Ce corpus est synthétique : les erreurs OCR y sont
+mesuré : 0 sur 1 342. Ce corpus est synthétique : les erreurs OCR y sont
 simulées et les textes sortent du référentiel lui-même. Le chiffre ne
 garantit rien sur des photos réelles ; le calibrage réel attend le corpus
 #86, puis les décisions enregistrées sur les bouteilles.
@@ -261,8 +295,10 @@ bouteilles françaises) : [rapport](mesures/scan-essai-moteurs-2026-12-21.md).
   confirmés sur 10, 10 millésimes sur 10 ;
 - aucun mauvais vin confirmé, quel que soit le moteur : la décision est
   prudente, c'est la lecture qui limite ;
-- le choix d'un meilleur moteur (lecture sur le téléphone, modèle de vision
-  auto-hébergé, PP-OCR) reste à décider : pistes et limites dans le rapport.
+- PP-OCR est depuis branché dans l'application, à activer par
+  `OCR_ENGINE=ppocr` ([ci-dessus](#pp-ocr-ocr_engineppocr)) ; la lecture sur
+  le téléphone et un modèle de vision auto-hébergé restent des pistes,
+  décrites dans le rapport.
 
 ## Sécurité du scan : état
 
@@ -271,9 +307,10 @@ bouteilles françaises) : [rapport](mesures/scan-essai-moteurs-2026-12-21.md).
 | Appels anonymes ou en rafale | `POST /api/ocr/scan` exige une session (`JwtAuthGuard`) ; limite de débit partagée par utilisateur (`limitShared('ocr/scan')`) |
 | Fichier piégé ou démesuré | Type et poids contrôlés à l'envoi, un seul fichier ; image redécodée par sharp, 40 Mpx au plus, bornée à 3 000 px, réencodée en JPEG : seul ce réencodage atteint les moteurs |
 | Fuite de données personnelles par la photo | Métadonnées retirées dès réception (EXIF dont GPS, XMP, IPTC, ICC) ; la photo est traitée en mémoire, jamais enregistrée ; seuls la décision, sa raison, le vin retenu, le moteur et le fait que la proposition a été corrigée sont gardés sur la bouteille |
-| Envoi de la photo à un tiers | Aucun par défaut : Tesseract tourne dans notre fonction. Ollama n'est appelé que s'il est explicitement configuré (`OLLAMA_SCAN_MODEL`, `OLLAMA_URL`) ; Open Food Facts ne reçoit qu'un code-barres, jamais l'image |
-| Modèle OCR altéré chez l'hébergeur tiers | Empreinte SHA-256 contrôlée avant usage ([Intégrité des modèles](#intégrité-des-modèles)) |
+| Envoi de la photo à un tiers | Aucun par défaut : Tesseract et PP-OCR tournent dans notre fonction. Ollama n'est appelé que s'il est explicitement configuré (`OLLAMA_SCAN_MODEL`, `OLLAMA_URL`) ; Open Food Facts ne reçoit qu'un code-barres, jamais l'image |
+| Modèle OCR altéré chez l'hébergeur tiers | Empreinte SHA-256 contrôlée avant usage ([Intégrité des modèles](#intégrité-des-modèles)) ; modèles PP-OCR livrés par le paquet npm figé, empreinte contrôlée au chargement |
 | Faux vin, donc faux prix, présenté comme sûr | Décision confirmer / corriger / s'abstenir ; rien n'est enregistré sans validation dans le formulaire ; photo peu lisible : abstention plutôt qu'un nom inventé |
 
-Reste ouvert : la qualité de lecture de Tesseract sur photos réelles (essai
-ci-dessus) et la mesure de référence sur le corpus #86.
+Reste ouvert : la qualité de lecture sur photos réelles (essai ci-dessus),
+la lecture des « ñ » et des accents par PP-OCR, et la mesure de référence
+sur le corpus #86.

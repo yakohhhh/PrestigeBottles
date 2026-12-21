@@ -102,7 +102,7 @@ export type QualityTier =
  * Moteur qui a lu le texte de l'étiquette : Tesseract (local) ou un modèle
  * Ollama explicitement configuré (`ollama:<modèle>`).
  */
-export type ScanEngine = 'tesseract' | `ollama:${string}`;
+export type ScanEngine = 'tesseract' | 'ppocr' | `ollama:${string}`;
 
 /**
  * Mentions de vieillissement espagnoles lues sur l'étiquette (Ley 24/2003 de
