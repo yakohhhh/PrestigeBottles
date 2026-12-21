@@ -15,7 +15,6 @@
     "@nestjs/platform-express": "^12.7.2",
     "@nestjs/throttler": "^6.8.0",
     "@supabase/supabase-js": "^2.120.1",
-    "@types/sharp": "^0.32.0",
     "@zxing/library": "0.23.0",
     "axios": "^1.22.0",
     "bcryptjs": "^3.0.3",
@@ -34,7 +33,6 @@
     "@types/express": "^5.0.0",
     "@types/multer": "^2.3.0",
     "@types/node": "^22.20.8",
-    "@types/uuid": "^9.0.8",
     "ts-node-dev": "^2.0.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
