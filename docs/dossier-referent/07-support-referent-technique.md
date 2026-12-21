@@ -99,7 +99,7 @@ Détail des risques, dépendances, critères et responsables pressentis : `05-ar
 | Hypothèse | Déjà sourcé | À mesurer |
 | --- | --- | --- |
 | Seuil de 50 € | Prix moyen adjugé 137 € ; Beaujolais 44 € | Seuil cité spontanément |
-| France d'abord | 22,0 Mhl consommés, 2ᵉ marché mondial ([OIV](https://www.oiv.int/sites/default/files/2026-05/OIV_State_of_the_World_Wine_Sector_in_2025_PPT.pdf)) | Besoin vécu dans les 12 derniers mois |
+| France d'abord (remplacée le 20/12/2026 par [« Espagne d'abord »](09-note-espagne-dabord.md)) | 22,0 Mhl consommés, 2ᵉ marché mondial ([OIV](https://www.oiv.int/sites/default/files/2026-05/OIV_State_of_the_World_Wine_Sector_in_2025_PPT.pdf)) | Besoin vécu dans les 12 derniers mois |
 | Transparence ou offre | Les deux modèles existent | Préférence vécue, pas déclarée |
 
 ---

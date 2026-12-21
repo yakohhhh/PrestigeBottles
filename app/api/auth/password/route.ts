@@ -5,22 +5,24 @@ import { getSessionToken } from '@/lib/auth/server';
 import { bridgeChangePassword } from '@/lib/server/backend-bridge';
 import { usesSupabaseAuth } from '@/backend/src/auth/supabase-auth';
 import { supabaseAuthRoute } from '@/lib/supabase/auth-routes';
+import { authFailure } from '@/lib/auth/failure';
+import { localized } from '@/lib/server/request-lang';
 
-export async function POST(request: NextRequest) {
+async function handle(request: NextRequest) {
   if (usesSupabaseAuth()) return supabaseAuthRoute(request, 'password');
   const token = await getSessionToken();
   if (!token) {
-    return NextResponse.json({ message: 'Non authentifié' }, { status: 401 });
+    return authFailure('non-authentifie');
   }
 
   let body: { currentPassword?: unknown; newPassword?: unknown };
   try {
     body = await readJsonBody(request);
   } catch {
-    return NextResponse.json({ message: 'Corps de requête invalide' }, { status: 400 });
+    return authFailure('corps-invalide');
   }
   if (typeof body.currentPassword !== 'string' || typeof body.newPassword !== 'string') {
-    return NextResponse.json({ message: 'currentPassword et newPassword sont requis' }, { status: 400 });
+    return authFailure('champs-requis', { champs: 'currentPassword, newPassword' });
   }
 
   const result = await bridgeChangePassword(
@@ -33,3 +35,5 @@ export async function POST(request: NextRequest) {
   if (result.retryAfter) response.headers.set('Retry-After', result.retryAfter);
   return response;
 }
+
+export const POST = localized(handle);

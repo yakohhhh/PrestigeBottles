@@ -22,6 +22,7 @@ import {
   useNow,
   usePortfolioHistory,
 } from "@/components/dashboard/portfolio-history";
+import { QuoteMeaning } from "@/components/dashboard/quote-meaning";
 
 /* ─── Constantes ─── */
 
@@ -290,6 +291,7 @@ export default function ValorisationPage() {
                 <p className="figure mt-4 text-[clamp(3rem,8vw,5.75rem)] text-ink">
                   {hasValuation ? formatEur(summary.mid) : PLACEHOLDER}
                 </p>
+                {hasValuation && <QuoteMeaning className="mt-3" />}
                 {hasValuation && changePct !== null && history.points.length > 0 && (
                   <div className="mt-5 flex flex-wrap items-center gap-2.5">
                     <span

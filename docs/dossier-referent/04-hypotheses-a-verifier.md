@@ -1,6 +1,6 @@
-# Hypothèses à vérifier : seuil de 50 €, France d'abord, cotation transparente ou offre
+# Hypothèses à vérifier : seuil de 50 €, Espagne d'abord, cotation transparente ou offre
 
-Chaque hypothèse distingue ce qui est **déjà prouvé par une source publique ou une mesure reproductible**, ce qui reste **inconnu**, et ce que les entretiens doivent montrer. Les sources ont été consultées le 19 octobre 2026 ; les liens sont donnés à côté de chaque chiffre.
+Chaque hypothèse distingue ce qui est **déjà prouvé par une source publique ou une mesure reproductible**, ce qui reste **inconnu**, et ce que les entretiens doivent montrer. Les sources ont été consultées le 19 octobre 2026, sauf celles de H2 (20 décembre 2026) ; les liens sont donnés à côté de chaque chiffre.
 
 ## H1 — Le seuil de 50 € par bouteille
 
@@ -37,30 +37,32 @@ curl -s "$B?product__categories_tags__contains=en:wines&currency=EUR&price__gte=
 
 **Critère de décision.** Maintenir 50 € si au moins 6 personnes sur 10 citent spontanément un seuil compris entre 30 et 80 €. Le remonter vers 100 € si la majorité cite au moins 100 €. Dans les deux cas, publier les réponses brutes.
 
-## H2 — La France d'abord
+## H2 — L'Espagne d'abord
 
-**Énoncé.** Le premier pilote cible des collectionneurs et des bouteilles en France métropolitaine.
+**Énoncé.** Des collectionneurs et des vendeurs en Espagne ont un besoin réel d'estimation. Le premier pilote peut donc se tenir à Barcelone, avec les vins espagnols en priorité.
 
-### Ce qui est établi
+Réécrite le 20 décembre 2026 (#214) : elle remplace « La France d'abord ». Aucun entretien n'avait été réalisé, donc aucun résultat n'est perdu. Sources, limites et concurrents : [note « Espagne d'abord »](09-note-espagne-dabord.md).
+
+### Ce qui est établi (sources consultées le 20 décembre 2026)
 
 | Constat | Chiffre | Source |
 | --- | --- | --- |
-| Consommation de vin en France en 2025 | 22,0 Mhl, 2ᵉ marché mondial (11 %) derrière les États-Unis (31,9 Mhl) | [OIV, State of the World Wine Sector in 2025, diapositives](https://www.oiv.int/sites/default/files/2026-05/OIV_State_of_the_World_Wine_Sector_in_2025_PPT.pdf) |
-| Consommation mondiale en 2025 | 208 Mhl, −2,7 % sur un an | [OIV, communiqué du 12 mai 2026](https://www.oiv.int/sites/default/files/2026-05/OIV_FR_Press_release_State-of_the_World-Wine_Sector.pdf) |
-| Exportations françaises en 2025 | 1er exportateur en valeur, avec le prix moyen le plus élevé (8,94 €/L) | [OIV, diapositives 2025](https://www.oiv.int/sites/default/files/2026-05/OIV_State_of_the_World_Wine_Sector_in_2025_PPT.pdf) |
-| Activité d'un opérateur français d'enchères en ligne en 2025 | 297 654 flacons adjugés (309 924 équivalents 75 cl), 33,9 M€ hors frais, 42,4 M€ frais acheteur compris | [Baromètre iDealwine 2026](https://www.idealwine.info/?p=21242) |
-| Vente à distance d'alcool dans l'UE | Accises dues dans le pays de destination, avec formalités avant expédition | [Commission européenne — vente à distance de produits soumis à accise](https://taxation-customs.ec.europa.eu/taxation/excise-duties/common-excise-duty-provisions/distance-selling-excise-goods_en) |
-| Vente d'alcool en ligne en France | Licence adaptée exigée, vente aux mineurs interdite | [Service-Public.fr — vente d'alcool](https://entreprendre.service-public.fr/vosdroits/F22379) |
+| Consommation de vin en Espagne en 2025 | 9,4 Mhl, 6ᵉ pays au monde (France : 22,0 Mhl, 2ᵉ) | [OIV, 12/05/2026, diapositive 15](https://www.oiv.int/sites/default/files/2026-05/OIV_State_of_the_World_Wine_Sector_in_2025_PPT.pdf) |
+| Évolution de cette consommation en 2025 | −5,2 % | [Interempresas, d'après l'OIVE, 14/02/2026](https://www.interempresas.net/Vitivinicola/622298-El-consumo-de-vino-en-Espana-cayo-un-5-2-por-ciento-en-2025-hasta-9-36-millones-de.html) |
+| Prix moyen payé par les ménages espagnols en 2025 | 3,55 €/L | [MAPA, rapport annuel 2025, page 94 du PDF](https://servicio.mapama.gob.es/ca/dam/jcr:021c103a-f584-4d44-bebf-e1b44344ab11/Informe%20comsumo%202025_en%20l%C3%ADnea_.pdf) |
+| Prix moyen des vins espagnols adjugés chez iDealwine en 2025 (chiffre de l'entreprise) | Environ 84 € la bouteille, contre 137 € toutes régions | [Vinetur, 02/10/2026](https://www.vinetur.com/es/20261001108151/idealwine-abre-en-espanol-su-web-de-subastas-de-vino-para-captar-compradores-en-espana.html) |
+| Vente de vins de collection chez Setdart, 16 novembre 2026 (chiffre de l'entreprise) | 367 lots, environ 1 200 bouteilles | [Vinetur, 28/10/2026](https://www.vinetur.com/es/20261028109959/setdart-saca-a-subasta-una-coleccion-privada-con-1200-botellas-de-vinos-franceses-y-espanoles-de-alta-gama.html) |
+| Ventes de vins espagnols que notre méthode sait estimer | 10 sur 152 (abstention : 93,4 %) | [Backtest, jeu du 12/12/2026](../demo/backtest-cotes.md) |
 
 ### Interprétation (à confirmer)
 
-Un marché secondaire actif et observable existe en France, au moins chez un opérateur. Commencer par la France évite au pilote la complexité fiscale de l'expédition transfrontalière. Aucune de ces sources ne mesure en revanche le nombre de collectionneurs ni leur besoin d'estimation.
+Un marché de collection existe en Espagne, mais il est étroit et iDealwine y est déjà, en espagnol. Le marché courant est bon marché et en baisse : il ne justifie pas ce choix. Le point faible est la donnée, car presque toutes les ventes espagnoles restent sans cote. En nombre de litres, la France reste un marché plus grand : elle est la solution de repli.
 
 ### Inconnu, à mesurer
 
-Le nombre de personnes qui ont eu besoin d'une estimation dans les 12 derniers mois (question 3) et les canaux qu'elles utilisent (questions 1 et 2). La part des acheteurs français chez iDealwine n'est pas publiée dans le baromètre consulté.
+Le nombre de collectionneurs en Espagne n'est publié nulle part, à notre connaissance. Restent à mesurer le besoin d'estimation dans les 12 derniers mois (question 3), les canaux utilisés (questions 1 et 2) et la part de vins espagnols dans les caves : près de la moitié des ventes d'iDealwine à ses clients d'Espagne sont des Bordeaux (même article de Vinetur).
 
-**Critère de décision.** Maintenir la France si au moins 5 des personnes interrogées en France décrivent un besoin vécu dans les 12 derniers mois. Sinon, conduire le contre-test prévu en Espagne (dossier de mentorat).
+**Critère de décision.** Maintenir l'Espagne si au moins 5 personnes sur 10 interrogées en Espagne décrivent un besoin vécu et daté dans les 12 derniers mois. Sinon, le premier test passe en France. Revue proposée le 26 février 2027, à confirmer en équipe ; avec moins de 10 entretiens à cette date, aucune décision n'est prise.
 
 ## H3 — Cotation transparente ou mécanisme d'offre
 

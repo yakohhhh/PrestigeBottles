@@ -6,6 +6,7 @@ import { NestFactory } from '@nestjs/core';
 import { ExpressAdapter, NestExpressApplication } from '@nestjs/platform-express';
 import os from 'node:os';
 import { AppModule } from './app.module';
+import { validationError } from './common/api-errors';
 import { API_PERMISSIONS_POLICY } from './common/api-security-headers';
 import { AllExceptionsFilter } from './common/http-exception.filter';
 import { verifiedProxyClientIp } from './common/proxy-client-ip';
@@ -76,6 +77,7 @@ async function bootstrap() {
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
+      exceptionFactory: validationError,
     }),
   );
   app.useGlobalFilters(new AllExceptionsFilter(app.get(MetricsService)));

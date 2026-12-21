@@ -1,5 +1,5 @@
 import { createClient, AuthApiError, type AuthError, type User } from '@supabase/supabase-js';
-import { HttpException } from '@nestjs/common';
+import { apiError } from '../common/api-errors';
 import type { AuthenticatedUser } from './constants';
 
 function runtimeEnv(name: string): string | undefined {
@@ -55,27 +55,25 @@ export async function verifySupabaseToken(token: string): Promise<AuthenticatedU
   } catch { return null; }
 }
 
-/** Codes d'erreur Supabase Auth traduits en statuts et messages exploitables par l'interface. */
-// `code` : seulement pour les erreurs sans rapport avec l'existence d'un compte ; l'interface le traduit (#203).
-const KNOWN_ERRORS: Record<string, { status: number; message: string; code?: string }> = {
-  email_not_confirmed: { status: 403, message: 'Confirmez votre adresse email avant de vous connecter.' },
-  invalid_credentials: { status: 401, message: 'Email ou mot de passe incorrect' },
-  weak_password: { status: 400, message: 'Mot de passe trop faible : choisissez un mot de passe plus long et moins courant.', code: 'weak_password' },
-  same_password: { status: 400, message: 'Le nouveau mot de passe doit être différent de l’actuel.', code: 'same_password' },
-  // Message volontairement neutre : ne pas confirmer qu'un compte existe.
-  user_already_exists: { status: 409, message: 'Impossible de créer un compte avec cette adresse.' },
-  email_exists: { status: 409, message: 'Impossible de créer un compte avec cette adresse.' },
-  over_email_send_rate_limit: { status: 429, message: 'Trop de tentatives. Veuillez patienter.' },
-  over_request_rate_limit: { status: 429, message: 'Trop de tentatives. Veuillez patienter.' },
-};
+/** Codes d'erreur Supabase Auth → erreurs du catalogue (#204). */
+const KNOWN_ERRORS = {
+  email_not_confirmed: 'email-non-confirme',
+  invalid_credentials: 'identifiants-incorrects',
+  weak_password: 'weak_password',
+  same_password: 'same_password',
+  // Erreur volontairement neutre, code compris : ne pas confirmer qu'un compte existe.
+  user_already_exists: 'compte-impossible',
+  email_exists: 'compte-impossible',
+  over_email_send_rate_limit: 'trop-de-tentatives',
+  over_request_rate_limit: 'trop-de-tentatives',
+} as const;
 
 export function assertSupabaseSuccess(error: AuthError | null): void {
   if (!error) return;
-  const known = error.code ? KNOWN_ERRORS[error.code] : undefined;
-  const status = known?.status ?? (error.status === 429 ? 429 : !error.status || error.status >= 500 ? 503 : 400);
-  const message = known?.message ?? (status === 429 ? 'Trop de tentatives. Veuillez patienter.' :
-    status === 503 ? 'Authentification temporairement indisponible' : 'Impossible de terminer cette demande.');
-  throw new HttpException({ statusCode: status, message, ...(known?.code && { code: known.code }) }, status);
+  const known = Object.entries(KNOWN_ERRORS).find(([code]) => code === error.code)?.[1];
+  if (known) throw apiError(known);
+  if (error.status === 429) throw apiError('trop-de-tentatives');
+  throw apiError(!error.status || error.status >= 500 ? 'authentification-indisponible' : 'authentification-refusee');
 }
 
 /**
@@ -130,7 +128,7 @@ export async function supabaseAccountData(token: string) {
 
 export async function changeSupabasePassword(token: string, currentPassword: string, newPassword: string) {
   const user = await verifySupabaseToken(token);
-  if (!user) throw new HttpException('Non authentifié', 401);
+  if (!user) throw apiError('non-authentifie');
   await verifySupabasePassword(user.email, currentPassword);
   await updateSupabaseUser(token, { password: newPassword });
 }

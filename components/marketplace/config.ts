@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import { Archive, CheckCircle, Clock, FileText, ShoppingCart } from "lucide-react";
-import type { Bottle, BottleFormat, ListingStatus, WineTypeCode } from "@/lib/api";
+import { ApiError, type Bottle, type BottleFormat, type ListingStatus, type WineTypeCode } from "@/lib/api";
 
 /**
  * Libellés et styles partagés par la marketplace (onglets « Mes annonces » et
@@ -143,9 +143,9 @@ export function isNewListing(createdAt: string, now: number): boolean {
   return Number.isFinite(time) && now - time < NEW_LISTING_MS;
 }
 
-/** Message d'erreur lisible (l'API renvoie un message en français quand elle en a un). */
+/** Message d'erreur lisible : celui de l'API, sinon `fallback`. */
 export function errorText(error: unknown, fallback: string): string {
-  if (error instanceof Error && error.message && !/^Requête \/|^Failed to/.test(error.message)) {
+  if (error instanceof Error && error.message && !(error instanceof ApiError && error.generic)) {
     return error.message;
   }
   return fallback;

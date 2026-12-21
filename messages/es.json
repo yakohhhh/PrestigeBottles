@@ -991,7 +991,9 @@
     "windowSource": "fuente: {source}",
     "withoutRecommendation": "{count, plural, one {# referencia sin consejo} other {# referencias sin consejo}}: ventana de consumo desconocida (ninguna fuente publicada) y ninguna venta reciente que justifique actuar.",
     "noWindowTitle": "Ningún consejo por ahora",
-    "noWindowDescription": "No hay ninguna ventana de consumo con fuente para tus botellas: no aconsejamos beber ni guardar sin fuente, y ninguna venta reciente justifica vender."
+    "noWindowDescription": "No hay ninguna ventana de consumo con fuente para tus botellas: no aconsejamos beber ni guardar sin fuente, y ninguna venta reciente justifica vender.",
+    "toVerify": "{count, plural, one {# referencia por verificar} other {# referencias por verificar}}: incoherencia detectada, ningún consejo antes de verificar.",
+    "toVerifyDescription": "Se ha detectado una incoherencia en tus botellas: no aconsejamos beber, guardar ni vender antes de verificarlas. Las alertas del panel dan el detalle."
   },
   "scan": {
     "title": "Escanear una etiqueta",
@@ -1081,6 +1083,7 @@
     }
   },
   "shared": {
+    "quoteMeaning": "Precio pagado por el comprador, comisiones incluidas; no es el importe que recibe un vendedor.",
     "realtime": {
       "live": {
         "label": "Tiempo real",
