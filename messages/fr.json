@@ -1081,6 +1081,7 @@
     }
   },
   "shared": {
+    "quoteMeaning": "Prix payé par l'acheteur, frais inclus ; pas le montant perçu par un vendeur.",
     "realtime": {
       "live": {
         "label": "Temps réel",

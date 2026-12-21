@@ -158,7 +158,8 @@ valeur saisie par le propriétaire n'y entre.
   ajoute à la cote ce qui relève de la bouteille : confiance OCR, saisie de
   l'état, signaux d'incohérence. Son entrée `comparablesCount` compte des
   ventes distinctes (#194).
-- Niveaux : `eleve` ≥ 70, `moyen` ≥ 45, sinon `faible` ; raisons lisibles.
+- Niveaux : `eleve` ≥ 70, `moyen` ≥ 45, sinon `faible` ; raisons lisibles, chacune
+  avec son `code` et ses `params` (#204, [erreurs-api.md](erreurs-api.md)).
   Peu ou pas de ventes ⇒ score bas explicite.
 
 ## Base fiscale et repères de détail (#199)

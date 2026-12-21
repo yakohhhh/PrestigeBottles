@@ -1,4 +1,5 @@
-import { ConflictException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import { apiError } from '../common/api-errors';
 import { BottlesService } from '../bottles/bottles.service';
 import { say } from '../common/lang';
 import { Bottle } from '../shared/types';
@@ -114,7 +115,7 @@ export class InsightsService {
   async getValuationHistory(id: string, ownerId: string) {
     const bottle = await this.bottlesService.getBottleById(id, ownerId);
     if (!bottle) {
-      throw new NotFoundException(`Bottle with id ${id} not found`);
+      throw apiError('bouteille-introuvable');
     }
     // Garantit au moins une version : la valorisation courante est archivée.
     const insight = await this.buildInsight(bottle);
@@ -167,18 +168,18 @@ export class InsightsService {
   async decideMarketMatch(id: string, ownerId: string, wineVintageId: string, decision: MarketMatchDecision): Promise<BottleInsight> {
     const bottle = await this.bottlesService.getBottleById(id, ownerId);
     if (!bottle) {
-      throw new NotFoundException(`Bottle with id ${id} not found`);
+      throw apiError('bouteille-introuvable');
     }
     const { match } = await this.assess(bottle);
     if (!match || match.wineVintageId !== wineVintageId) {
-      throw new ConflictException('Le rapprochement proposé pour cette bouteille a changé : rechargez la fiche');
+      throw apiError('rapprochement-change');
     }
     if (match.method !== 'trigram') {
-      throw new ConflictException('Ce rapprochement est certain : aucune confirmation n\'est nécessaire');
+      throw apiError('rapprochement-certain');
     }
     const updated = await this.bottlesService.recordMarketMatchDecision(id, matchDecisionRecord(match, decision), ownerId);
     if (!updated) {
-      throw new NotFoundException(`Bottle with id ${id} not found`);
+      throw apiError('bouteille-introuvable');
     }
     return this.buildInsight(updated);
   }
@@ -187,7 +188,7 @@ export class InsightsService {
   async getBottleInsight(id: string, ownerId: string): Promise<BottleInsight> {
     const bottle = await this.bottlesService.getBottleById(id, ownerId);
     if (!bottle) {
-      throw new NotFoundException(`Bottle with id ${id} not found`);
+      throw apiError('bouteille-introuvable');
     }
     return this.buildInsight(bottle);
   }
@@ -304,6 +305,7 @@ export class InsightsService {
         score: Math.min(confidence.score, 30),
         level: 'faible',
         reasons: [...confidence.reasons, say('Valorisation suspendue : confiance plafonnée', 'Valoración suspendida: confianza limitada')],
+        reasonCodes: [...confidence.reasonCodes, { code: 'bouteille.suspendue', params: {} }],
       };
     }
 

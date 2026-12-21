@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import { apiError } from '../common/api-errors';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { assertDb, supabaseAdmin } from './supabase-admin';
 
@@ -45,11 +45,11 @@ export function unwrap<T>(result: DbResult<T>, context: string): T {
   const code = result.error?.code;
   if (code === '23505') {
     console.warn(`[database] ${context}: conflit d'unicité`, result.error?.details ?? '');
-    throw new ConflictException('Cette valeur est déjà utilisée');
+    throw apiError('valeur-deja-utilisee');
   }
   if (code && ['23502', '23503', '23514', '22001', '22003', '22P02'].includes(code)) {
     console.warn(`[database] ${context}:`, code, result.error?.message);
-    throw new BadRequestException('Données refusées : une contrainte de la base n’est pas respectée');
+    throw apiError('donnees-refusees');
   }
   return assertDb(result as { data: T; error: { message: string; code?: string } | null }, context);
 }

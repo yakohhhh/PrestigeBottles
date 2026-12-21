@@ -2,6 +2,7 @@ import { MarketValuation } from '../market/market-valuation.service';
 import { say } from '../common/lang';
 import { BOTTLE_FORMATS } from '../market/market-source.interface';
 import { ScanFormat, ScanValuation } from '../shared/types';
+import type { CodedReason } from '../market/reason-codes';
 
 /** Facteur d'équivalence 75 cl d'un format du moteur (`magnum` → 2), null s'il est inconnu. */
 export function formatFactor(format: string | null | undefined): number | null {
@@ -41,6 +42,7 @@ export function toScanValuation(market: MarketValuation, scanFormat?: Pick<ScanF
         `Contenance de ${scanFormat.volumeMl / 10} cl non standard : aucune cote n'est estimée pour ce format.`,
         `Capacidad de ${scanFormat.volumeMl / 10} cl no estándar: no se estima ninguna cotización para este formato.`,
       ),
+      insufficientReasonCode: { code: 'scan.contenance-non-standard', params: { volumeMl: scanFormat.volumeMl } },
       formatAssumed: false,
     };
   }
@@ -54,6 +56,7 @@ export function toScanValuation(market: MarketValuation, scanFormat?: Pick<ScanF
     estimatedMid: scale(market.estimatedMid),
     estimatedHigh: scale(market.estimatedHigh),
     ...(market.insufficientReason ? { insufficientReason: market.insufficientReason } : {}),
+    ...(market.insufficientReasonCode ? { insufficientReasonCode: market.insufficientReasonCode } : {}),
     format,
     formatFactor: factor,
     formatAssumed: !scanFormat,
@@ -61,7 +64,7 @@ export function toScanValuation(market: MarketValuation, scanFormat?: Pick<ScanF
 }
 
 /** Cote non calculée (millésime à saisir, cuvée à choisir…) : aucun chiffre, la raison seule. */
-export function pendingScanValuation(reason: string, scanFormat?: ScanFormat | null, wineId?: string): ScanValuation {
+export function pendingScanValuation(reasonCode: CodedReason, reason: string, scanFormat?: ScanFormat | null, wineId?: string): ScanValuation {
   return {
     pending: true,
     ...(wineId ? { wineId } : {}),
@@ -75,6 +78,7 @@ export function pendingScanValuation(reason: string, scanFormat?: ScanFormat | n
     sources: [],
     asOf: new Date().toISOString(),
     insufficientReason: reason,
+    insufficientReasonCode: reasonCode,
     ...(scanFormat?.format ? { format: scanFormat.format, formatFactor: formatFactor(scanFormat.format) ?? 1 } : {}),
     formatAssumed: !scanFormat,
   };

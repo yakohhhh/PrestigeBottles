@@ -18,8 +18,10 @@ import { getServerApiBase } from '@/lib/auth/server';
 import { verifySessionToken } from '@/lib/auth/session';
 // NOTE : ne jamais importer statiquement embedded-backend ici — il charge le
 // backend, qui valide AUTH_SECRET à l'import (casserait `next build`).
-import { EMBEDDED_CONFIG_ERROR, isEmbeddedBackend } from '@/lib/server/embedded-mode';
-import { ServiceUnavailableException } from '@nestjs/common';
+import { isEmbeddedBackend } from '@/lib/server/embedded-mode';
+import { apiErrorBody, type ApiErrorArgs, type ApiErrorCode } from '@/backend/src/common/api-error-catalog';
+import { apiError, httpErrorBody } from '@/backend/src/common/api-errors';
+import { LANG_HEADER, lang } from '@/backend/src/common/lang';
 
 export interface BridgeResult {
   status: number;
@@ -27,30 +29,27 @@ export interface BridgeResult {
   retryAfter?: string;
 }
 
-interface NestLikeException {
-  getStatus?: () => number;
-  getResponse?: () => unknown;
-}
-
 function mapError(error: unknown): BridgeResult {
-  const nestError = error as NestLikeException;
-  if (typeof nestError?.getStatus === 'function' && typeof nestError?.getResponse === 'function') {
-    const status = nestError.getStatus();
-    const body = nestError.getResponse();
-    const data =
-      typeof body === 'string' ? { statusCode: status, message: body } : (body as Record<string, unknown>);
-    const retryAfter = (data as { retryAfter?: unknown }).retryAfter;
-    return { status, data, retryAfter: typeof retryAfter === 'number' ? String(retryAfter) : undefined };
+  const data = httpErrorBody(error);
+  if (data) {
+    return { status: data.statusCode, data: { ...data }, retryAfter: data.retryAfter === undefined ? undefined : String(data.retryAfter) };
   }
   console.error('[backend-bridge] unhandled error:', error);
-  return { status: 500, data: { statusCode: 500, message: 'Internal server error' } };
+  return failure('erreur-interne');
+}
+
+/** Échec codé, dans la langue de la requête (#204). */
+function failure<C extends ApiErrorCode>(code: C, ...args: ApiErrorArgs<C>): BridgeResult {
+  const body = apiErrorBody(code, ...args);
+  return { status: body.statusCode, data: { ...body } };
 }
 
 async function httpRequest(
   path: string,
   init: { method: string; body?: unknown; token?: string; clientIp?: string },
 ): Promise<BridgeResult> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  // Le backend répond dans la langue de l'interface, comme par `/backend-api` (#204).
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', [LANG_HEADER]: lang() };
   if (init.token) headers.Authorization = `Bearer ${init.token}`;
   if (init.clientIp) Object.assign(headers, proxyClientHeaders(init.clientIp, init.method, new URL(getServerApiBase() + path).pathname));
 
@@ -64,7 +63,7 @@ async function httpRequest(
     });
   } catch (error) {
     console.error('[backend-bridge] backend unreachable:', error);
-    return { status: 503, data: { ...EMBEDDED_CONFIG_ERROR } };
+    return failure('service-indisponible');
   }
   const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
   return {
@@ -81,7 +80,7 @@ async function embedded() {
   } catch (error) {
     // Même réponse que /backend-api/* pour les erreurs de chargement ET de construction.
     console.error('[backend-bridge] embedded backend init failed:', error);
-    throw new ServiceUnavailableException({ ...EMBEDDED_CONFIG_ERROR });
+    throw apiError('service-indisponible');
   }
 }
 
@@ -113,7 +112,7 @@ export async function bridgeRegister(
     return httpRequest('/auth/register', { method: 'POST', body: { email, password, name, adultDeclaration, marketingConsent }, clientIp });
   }
   if (typeof password !== 'string' || password.length < 8 || !name?.trim()) {
-    return { status: 400, data: { statusCode: 400, message: 'email, password (8+ caractères) et name sont requis' } };
+    return failure('champs-requis', { champs: 'email, password (8+), name' });
   }
   try {
     limitEmbeddedRequest(clientIp, 'auth/register');
@@ -131,9 +130,9 @@ export async function bridgeUpdateProfile(token: string, name: string, clientIp:
     return httpRequest('/auth/profile', { method: 'PATCH', body: { name }, token, clientIp });
   }
   const user = await verifySessionToken(token);
-  if (!user) return { status: 401, data: { statusCode: 401, message: 'Token invalide ou expiré' } };
+  if (!user) return failure('token-invalide');
   if (!name?.trim() || name.length > 100) {
-    return { status: 400, data: { statusCode: 400, message: 'name est requis (1-100 caractères)' } };
+    return failure('champs-requis', { champs: 'name (1-100)' });
   }
   try {
     limitEmbeddedRequest(clientIp, 'auth/profile');
@@ -160,9 +159,9 @@ export async function bridgeChangePassword(
     });
   }
   const user = await verifySessionToken(token);
-  if (!user) return { status: 401, data: { statusCode: 401, message: 'Token invalide ou expiré' } };
+  if (!user) return failure('token-invalide');
   if (typeof newPassword !== 'string' || newPassword.length < 8) {
-    return { status: 400, data: { statusCode: 400, message: 'newPassword doit faire 8+ caractères' } };
+    return failure('champs-requis', { champs: 'newPassword (8+)' });
   }
   try {
     limitEmbeddedRequest(clientIp, 'auth/change-password');
@@ -182,7 +181,7 @@ export async function bridgeDeleteAccount(token: string, password: string, clien
   try {
     limitEmbeddedRequest(clientIp, 'account/delete');
     const user = await verifySessionToken(token);
-    if (!user) return { status: 401, data: { statusCode: 401, message: 'Token invalide ou expiré' } };
+    if (!user) return failure('token-invalide');
     await validateDto(DeleteAccountDto, { password });
     const backend = await embedded();
     await backend.account.deleteAccount(user, password);
@@ -197,8 +196,8 @@ export async function bridgeAdminStats(token: string, clientIp: string): Promise
     return httpRequest('/admin/stats', { method: 'GET', token, clientIp });
   }
   const user = await verifySessionToken(token);
-  if (!user) return { status: 401, data: { statusCode: 401, message: 'Token invalide ou expiré' } };
-  if (user.role !== 'admin') return { status: 403, data: { statusCode: 403, message: 'Accès réservé' } };
+  if (!user) return failure('token-invalide');
+  if (user.role !== 'admin') return failure('acces-reserve');
   try {
     const backend = await embedded();
     return { status: 200, data: (await backend.admin.getStats()) as never };
