@@ -519,6 +519,18 @@
     "reopen": "Préférences cookies",
     "reopenLabel": "Préférences cookies : réafficher l'information sur les cookies"
   },
+  "accessibilityPopup": {
+    "label": "Accessibilité",
+    "close": "Fermer ce message",
+    "title": "Choisissez votre <em>expérience</em>",
+    "description": "Nous proposons une version simplifiée du site, conçue pour être plus facile à lire et à utiliser. Quelle version préférez-vous ?",
+    "classic": "Version classique",
+    "classicDescription": "Interface complète avec toutes les fonctionnalités.",
+    "recommended": "Recommandé",
+    "accessible": "Version accessible",
+    "accessibleDescription": "Textes plus grands, contraste élevé, navigation simplifiée.",
+    "footer": "Modifiable à tout moment dans <strong>Paramètres</strong>"
+  },
   "labels": {
     "wineType": {
       "vin_rouge": "Rouge",
