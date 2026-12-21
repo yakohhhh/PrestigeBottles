@@ -239,12 +239,18 @@ Tesseract par défaut jusqu'à la mesure sur le corpus #86. Piste pour lever
 la limite espagnole : un modèle de reconnaissance PP-OCR à alphabet latin
 (non livré par le paquet, non essayé).
 
-Non vérifié : le fonctionnement sur Vercel (taille de la fonction, binaire
-Linux d'`onnxruntime-node`, temps de démarrage à froid). Les fichiers
-nécessaires sont déclarés au traçage de Next (`next.config.ts`) : après
-`next build` sur un Mac, la route du backend trace les quatre fichiers de
-modèle et le binaire Linux x64, 122 Mo en tout pour une limite de 250 Mo.
-Mais aucun scan PP-OCR n'a encore tourné sur un déploiement.
+Déploiement : la prévisualisation Vercel de la branche se construit et se
+déploie. Un premier essai a échoué, la fonction du backend pesant 402 Mo
+pour une limite de 250 Mo : sur Linux, l'installation d'`onnxruntime-node`
+télécharge des bibliothèques GPU (environ 280 Mo) à côté du binaire. Le
+traçage de Next (`next.config.ts`) ne nomme plus que les quatre fichiers de
+modèle, le binaire et la bibliothèque du calcul sur processeur ; trace
+locale après `next build` : 122 Mo.
+
+Non vérifié : aucun scan PP-OCR n'a encore tourné sur un déploiement
+(variable non définie sur Vercel), donc ni le chargement du binaire Linux
+ni le temps de démarrage à froid ne sont mesurés. En cas d'échec, le scan
+se replie sur Tesseract.
 
 ## Limites
 
