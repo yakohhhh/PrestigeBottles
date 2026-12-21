@@ -1,5 +1,7 @@
-import { say } from '../common/lang';
+import { lang } from '../common/lang';
 import type { Bottle } from '../shared/types';
+import { reasonList } from './cote';
+import type { CodedReason } from './reason-codes';
 
 export type ConfidenceLevel = 'eleve' | 'moyen' | 'faible';
 
@@ -26,6 +28,8 @@ export interface ConfidenceResult {
   level: ConfidenceLevel;
   /** Justification lisible de chaque composante du score. */
   reasons: string[];
+  /** Code et paramètres de chaque raison, même ordre que `reasons` (#204). */
+  reasonCodes: CodedReason[];
 }
 
 /**
@@ -34,50 +38,50 @@ export interface ConfidenceResult {
  * fraîcheur, de l'OCR et des signaux d'authenticité.
  */
 export function computeConfidence(input: ConfidenceInput): ConfidenceResult {
-  const reasons: string[] = [];
+  const reasons = reasonList(lang());
   let score = 0;
 
   // 1. Volume de comparables — la composante principale.
   const { comparablesCount } = input;
   if (comparablesCount === 0) {
     score += 10;
-    reasons.push(say('Aucune vente comparable conclue : données insuffisantes, aucune cote estimée', 'Ninguna venta comparable cerrada: datos insuficientes, sin cotización estimada'));
+    reasons.add('bouteille.comparables', { nombre: comparablesCount, palier: 'aucun' }, 'Aucune vente comparable conclue : données insuffisantes, aucune cote estimée', 'Ninguna venta comparable cerrada: datos insuficientes, sin cotización estimada');
   } else if (comparablesCount < 3) {
     score += 25;
-    reasons.push(say(`Seulement ${comparablesCount} vente(s) comparable(s) : données insuffisantes, aucune cote estimée`, `Solo ${comparablesCount} venta(s) comparable(s): datos insuficientes, sin cotización estimada`));
+    reasons.add('bouteille.comparables', { nombre: comparablesCount, palier: 'insuffisant' }, `Seulement ${comparablesCount} vente(s) comparable(s) : données insuffisantes, aucune cote estimée`, `Solo ${comparablesCount} venta(s) comparable(s): datos insuficientes, sin cotización estimada`);
   } else if (comparablesCount < 5) {
     score += 40;
-    reasons.push(say(`${comparablesCount} comparables retenus`, `${comparablesCount} ventas comparables seleccionadas`));
+    reasons.add('bouteille.comparables', { nombre: comparablesCount, palier: 'minimal' }, `${comparablesCount} comparables retenus`, `${comparablesCount} ventas comparables seleccionadas`);
   } else if (comparablesCount < 8) {
     score += 50;
-    reasons.push(say(`${comparablesCount} comparables retenus : bon échantillon`, `${comparablesCount} ventas comparables seleccionadas: buena muestra`));
+    reasons.add('bouteille.comparables', { nombre: comparablesCount, palier: 'bon' }, `${comparablesCount} comparables retenus : bon échantillon`, `${comparablesCount} ventas comparables seleccionadas: buena muestra`);
   } else {
     score += 55;
-    reasons.push(say(`${comparablesCount} comparables retenus : échantillon solide`, `${comparablesCount} ventas comparables seleccionadas: muestra sólida`));
+    reasons.add('bouteille.comparables', { nombre: comparablesCount, palier: 'solide' }, `${comparablesCount} comparables retenus : échantillon solide`, `${comparablesCount} ventas comparables seleccionadas: muestra sólida`);
   }
 
   // 2. Concordance inter-sources.
   if (input.sourcesCount >= 2) {
     const bonus = Math.min(15, (input.sourcesCount - 1) * 5);
     score += bonus;
-    reasons.push(say(`${input.sourcesCount} sources indépendantes concordantes`, `${input.sourcesCount} fuentes independientes concordantes`));
+    reasons.add('bouteille.sources', { nombre: input.sourcesCount }, `${input.sourcesCount} sources indépendantes concordantes`, `${input.sourcesCount} fuentes independientes concordantes`);
   } else if (comparablesCount > 0) {
-    reasons.push(say('Une seule source de marché : pas de recoupement', 'Una sola fuente de mercado: sin contraste'));
+    reasons.add('bouteille.sources', { nombre: input.sourcesCount }, 'Une seule source de marché : pas de recoupement', 'Una sola fuente de mercado: sin contraste');
   }
 
   // 3. Fraîcheur des données.
   if (input.medianAgeDays !== null) {
     if (input.medianAgeDays <= 60) {
       score += 10;
-      reasons.push(say('Comparables récents (moins de 2 mois)', 'Ventas comparables recientes (menos de 2 meses)'));
+      reasons.add('bouteille.fraicheur', { palier: 'moins-2-mois', ageMedianJours: input.medianAgeDays }, 'Comparables récents (moins de 2 mois)', 'Ventas comparables recientes (menos de 2 meses)');
     } else if (input.medianAgeDays <= 180) {
       score += 6;
-      reasons.push(say('Comparables de moins de 6 mois', 'Ventas comparables de menos de 6 meses'));
+      reasons.add('bouteille.fraicheur', { palier: 'moins-6-mois', ageMedianJours: input.medianAgeDays }, 'Comparables de moins de 6 mois', 'Ventas comparables de menos de 6 meses');
     } else if (input.medianAgeDays <= 365) {
       score += 3;
-      reasons.push(say('Comparables de moins d\'un an', 'Ventas comparables de menos de un año'));
+      reasons.add('bouteille.fraicheur', { palier: 'moins-1-an', ageMedianJours: input.medianAgeDays }, 'Comparables de moins d\'un an', 'Ventas comparables de menos de un año');
     } else {
-      reasons.push(say('Comparables anciens (plus d\'un an)', 'Ventas comparables antiguas (más de un año)'));
+      reasons.add('bouteille.fraicheur', { palier: 'plus-1-an', ageMedianJours: input.medianAgeDays }, 'Comparables anciens (plus d\'un an)', 'Ventas comparables antiguas (más de un año)');
     }
   }
 
@@ -85,16 +89,16 @@ export function computeConfidence(input: ConfidenceInput): ConfidenceResult {
   if (input.dispersionRatio !== null) {
     if (input.dispersionRatio <= 0.05) {
       score += 12;
-      reasons.push(say('Prix très homogènes entre les ventes', 'Precios muy homogéneos entre las ventas'));
+      reasons.add('bouteille.dispersion', { palier: 'tres-homogene', ratio: input.dispersionRatio }, 'Prix très homogènes entre les ventes', 'Precios muy homogéneos entre las ventas');
     } else if (input.dispersionRatio <= 0.15) {
       score += 8;
-      reasons.push(say('Prix homogènes entre les ventes', 'Precios homogéneos entre las ventas'));
+      reasons.add('bouteille.dispersion', { palier: 'homogene', ratio: input.dispersionRatio }, 'Prix homogènes entre les ventes', 'Precios homogéneos entre las ventas');
     } else if (input.dispersionRatio <= 0.3) {
       score += 4;
-      reasons.push(say('Dispersion de prix modérée', 'Dispersión de precios moderada'));
+      reasons.add('bouteille.dispersion', { palier: 'moderee', ratio: input.dispersionRatio }, 'Dispersion de prix modérée', 'Dispersión de precios moderada');
     } else {
       score -= 5;
-      reasons.push(say('Prix très dispersés entre les ventes : fourchette élargie', 'Precios muy dispersos entre las ventas: horquilla ampliada'));
+      reasons.add('bouteille.dispersion', { palier: 'dispersee', ratio: input.dispersionRatio }, 'Prix très dispersés entre les ventes : fourchette élargie', 'Precios muy dispersos entre las ventas: horquilla ampliada');
     }
   }
 
@@ -102,28 +106,28 @@ export function computeConfidence(input: ConfidenceInput): ConfidenceResult {
   if (input.ocrConfidence !== undefined && input.ocrConfidence > 0) {
     const bonus = Math.round((Math.max(0, Math.min(100, input.ocrConfidence)) / 100) * 8);
     score += bonus;
-    reasons.push(say(`Lecture d'étiquette : confiance OCR ${Math.round(input.ocrConfidence)}%`, `Lectura de etiqueta: confianza OCR ${Math.round(input.ocrConfidence)}%`));
+    reasons.add('bouteille.lecture-etiquette', { confianceOcr: Math.round(input.ocrConfidence) }, `Lecture d'étiquette : confiance OCR ${Math.round(input.ocrConfidence)}%`, `Lectura de etiqueta: confianza OCR ${Math.round(input.ocrConfidence)}%`);
   }
 
   // 6. État/provenance renseignés (#71).
   if (input.hasCondition) {
     score += 5;
-    reasons.push(say('État et provenance renseignés', 'Estado y procedencia indicados'));
+    reasons.add('bouteille.etat-renseigne', {}, 'État et provenance renseignés', 'Estado y procedencia indicados');
   } else {
-    reasons.push(say('État/provenance non renseignés', 'Estado/procedencia sin indicar'));
+    reasons.add('bouteille.etat-non-renseigne', {}, 'État/provenance non renseignés', 'Estado/procedencia sin indicar');
   }
 
   // 7. Signaux d'incohérence (#73).
   if (input.authenticityRiskScore !== undefined && input.authenticityRiskScore > 0) {
     const penalty = Math.round(input.authenticityRiskScore * 0.5);
     score -= penalty;
-    reasons.push(say(`Signaux d'incohérence détectés : -${penalty} points`, `Señales de incoherencia detectadas: -${penalty} puntos`));
+    reasons.add('bouteille.incoherences', { penalite: penalty }, `Signaux d'incohérence détectés : -${penalty} points`, `Señales de incoherencia detectadas: -${penalty} puntos`);
   }
 
   const finalScore = Math.max(0, Math.min(100, Math.round(score)));
   const level: ConfidenceLevel = finalScore >= 70 ? 'eleve' : finalScore >= 45 ? 'moyen' : 'faible';
 
-  return { score: finalScore, level, reasons };
+  return { score: finalScore, level, reasons: reasons.texts, reasonCodes: reasons.codes };
 }
 
 /**

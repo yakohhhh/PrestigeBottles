@@ -7,7 +7,7 @@
 Vérifier, avec des comportements vécus plutôt que des opinions, trois hypothèses du produit (détail et critères dans [04-hypotheses-a-verifier.md](04-hypotheses-a-verifier.md)) :
 
 1. **H1 — seuil de 50 €** : les bouteilles pour lesquelles une estimation a de la valeur coûtent au moins 50 €.
-2. **H2 — France d'abord** : le besoin et les transactions observables sont suffisants en France pour un premier pilote.
+2. **H2 — Espagne d'abord** : le besoin d'estimation est réel en Espagne et suffit pour un premier pilote à Barcelone.
 3. **H3 — cotation transparente ou mécanisme d'offre** : l'utilisateur veut voir les preuves d'une estimation (ventes, dates, frais), ou préfère recevoir une offre ferme.
 
 ## Profils à interroger

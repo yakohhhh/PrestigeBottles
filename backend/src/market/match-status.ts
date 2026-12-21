@@ -1,3 +1,4 @@
+import { say } from '../common/lang';
 import type { Bottle, BottleScanRecord } from '../shared/types';
 import { BOTTLE_FORMATS, matchEngineWine, type EngineWineMatch, type MarketSource } from './market-source.interface';
 import type { MarketValuation, MarketValuationService, ValuationQuery } from './market-valuation.service';
@@ -80,7 +81,8 @@ export function valuationForFormat(valuation: MarketValuation, format: Bottle['f
     estimatedLow: scale(valuation.estimatedLow),
     estimatedMid: scale(valuation.estimatedMid),
     estimatedHigh: scale(valuation.estimatedHigh),
-    explanation: [...valuation.explanation, `Format ${format} : cote 75 cl × ${factor}`],
+    explanation: [...valuation.explanation, say(`Format ${format} : cote 75 cl × ${factor}`, `Formato ${format}: cotización 75 cl × ${factor}`)],
+    explanationCodes: [...valuation.explanationCodes, { code: 'cote.format', params: { format: format!, facteur: factor } }],
   };
 }
 

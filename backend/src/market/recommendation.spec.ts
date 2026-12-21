@@ -30,6 +30,12 @@ function makeBottle(overrides: Partial<Bottle> = {}): Bottle {
 }
 
 describe('recommend (#81, #79)', () => {
+  it('bouteille suspecte : aucun conseil, même si les ventes du vin pousseraient à vendre (#73, #79)', () => {
+    const market = { trend12mPct: -10, liquidityScore: 100, marketMidEur: 2000 };
+    expect(recommend(makeBottle(), market)?.action).toBe('vendre');
+    expect(recommend(makeBottle(), { ...market, suspect: true })).toBeNull();
+  });
+
   it('fenêtre inconnue (aucune source) et aucune règle de marché : aucune recommandation', () => {
     // La Rioja Alta Gran Reserva 904 2010 : « dépassée » avec l'ancien barème « Autre » (3 à 15 ans), sans source.
     const gr904 = makeBottle({ nom: 'La Rioja Alta Gran Reserva 904', appellation: 'Rioja', region: 'Rioja', millesime: '2010' });

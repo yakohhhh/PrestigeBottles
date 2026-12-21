@@ -23,6 +23,9 @@ vi.mock("next-intl", async (importOriginal) => {
   }
 })
 
+// Même langue hors de React (client d'API, photos du scan).
+vi.mock("@/lib/client-locale", () => ({ clientLocale: () => "fr" }))
+
 function makeMemoryStorage(): Storage {
   const store = new Map<string, string>()
   return {

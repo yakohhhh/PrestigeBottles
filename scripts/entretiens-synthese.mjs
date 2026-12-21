@@ -20,7 +20,7 @@ import { estJour } from './faits-publics/dates.mjs';
 export const PROFILS = ['caviste', 'collectionneur', 'vendeur-occasionnel', 'acheteur-regulier', 'professionnel-vente'];
 export const HYPOTHESES = {
   H1: 'Seuil de 50 € par bouteille',
-  H2: 'France d’abord',
+  H2: 'Espagne d’abord',
   H3: 'Cotation transparente plutôt qu’offre ferme',
 };
 const MIN_FAITS = 3;

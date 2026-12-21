@@ -1,4 +1,5 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import { apiError } from '../common/api-errors';
 import { Reflector } from '@nestjs/core';
 import { UserRole } from './constants';
 import { AuthenticatedRequest } from './jwt-auth.guard';
@@ -19,7 +20,7 @@ export class RolesGuard implements CanActivate {
 
     const { user } = context.switchToHttp().getRequest<AuthenticatedRequest>();
     if (!user || !requiredRoles.includes(user.role)) {
-      throw new ForbiddenException('Accès réservé');
+      throw apiError('acces-reserve');
     }
     return true;
   }

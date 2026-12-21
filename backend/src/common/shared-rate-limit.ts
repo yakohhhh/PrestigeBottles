@@ -1,4 +1,5 @@
 import { createHmac } from 'node:crypto';
+import { apiError } from './api-errors';
 import { HttpException } from '@nestjs/common';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { databaseConfigured, databaseSecretKey, supabaseAdmin } from '../database/supabase-admin';
@@ -46,7 +47,7 @@ export function countInMemory(key: string, now = Date.now()): { hits: number; re
 }
 
 export function tooManyRequests(retryAfter: number): HttpException {
-  return new HttpException({ statusCode: 429, message: 'Trop de requêtes', retryAfter }, 429);
+  return apiError('trop-de-requetes', {}, { retryAfter });
 }
 
 /** Au-delà, le compteur partagé est jugé indisponible : repli en mémoire plutôt que d'attendre le délai du client (15 s). */
