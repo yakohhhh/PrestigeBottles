@@ -2,15 +2,13 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import { say } from '../common/lang';
 import { BottlesService } from '../bottles/bottles.service';
 import { checkAuthenticity } from '../market/authenticity';
-import { computeDrinkWindow } from '../market/drink-window';
 import { MARKET_SOURCES, type MarketSource } from '../market/market-source.interface';
 import { MarketValuationService, hasMarketEstimate } from '../market/market-valuation.service';
 import { assessBottle } from '../market/match-status';
 import { liquidityLevel } from '../shared/liquidity-levels';
 
+// Pas d'alerte d'apogée : aucune fenêtre de dégustation n'est publiée sans source (#79).
 export type AlertType =
-  | 'apogee-atteinte'
-  | 'apogee-depassee'
   | 'pic-de-valeur'
   | 'tendance-baissiere'
   | 'incoherence';
@@ -71,7 +69,6 @@ export class AlertsService {
       // Cote ramenée au format (#256) et attribuée seulement si le rapprochement est certain ou confirmé (#254).
       const { valuation, attributable } = await assessBottle(this.marketValuation, this.sources, bottle);
       const authenticity = checkAuthenticity(bottle, attributable ? valuation.estimatedMid : null);
-      const window = computeDrinkWindow(bottle.region, bottle.millesime);
       const label = `${bottle.nom}${bottle.millesime !== 'NV' ? ` ${bottle.millesime}` : ''}`;
 
       if (authenticity.verdict !== 'ok') {
@@ -87,36 +84,6 @@ export class AlertsService {
             `${label}: ${authenticity.flags[0]?.message ?? 'incoherencias detectadas'}`,
           ),
           suggestedAction: say('Faire vérifier la bouteille avant toute vente', 'Hacer verificar la botella antes de cualquier venta'),
-        });
-      }
-
-      if (window?.status === 'apogee') {
-        items.push({
-          id: `${bottle.id}:apogee`,
-          type: 'apogee-atteinte',
-          severity: 'info',
-          bottleId: bottle.id,
-          nom: bottle.nom,
-          millesime: bottle.millesime,
-          message: say(
-            `${label} est à son apogée selon la fenêtre indicative ${window.from}–${window.to} (estimée d'après la région et le millésime)`,
-            `${label} está en su apogeo según la ventana orientativa ${window.from}–${window.to} (estimada según la región y la añada)`,
-          ),
-          suggestedAction: say('À déguster dans les meilleures conditions, ou à vendre au pic', 'Para disfrutar en las mejores condiciones, o para vender en su punto álgido'),
-        });
-      } else if (window?.status === 'depassee') {
-        items.push({
-          id: `${bottle.id}:apogee-depassee`,
-          type: 'apogee-depassee',
-          severity: 'attention',
-          bottleId: bottle.id,
-          nom: bottle.nom,
-          millesime: bottle.millesime,
-          message: say(
-            `${label} a dépassé sa fenêtre de dégustation indicative (${window.from}–${window.to}, estimée d'après la région et le millésime)`,
-            `${label} ha superado su ventana de consumo orientativa (${window.from}–${window.to}, estimada según la región y la añada)`,
-          ),
-          suggestedAction: say('Boire rapidement ou vendre tant que le marché est preneur', 'Beber pronto o vender mientras el mercado lo demande'),
         });
       }
 

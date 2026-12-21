@@ -63,14 +63,9 @@ function profile(overrides: Partial<WineProfile> = {}): WineProfile {
 }
 
 describe("WineProfileCard", () => {
-  it("affiche la fiche : vin, cépages, profil, fenêtre sourcée, estimation générique et attribution", async () => {
+  it("affiche la fiche : vin, cépages, profil, fenêtre sourcée et attribution, sans estimation générique (#79)", async () => {
     const fetchProfile = vi.spyOn(api, "fetchWineProfile").mockResolvedValue(profile());
-    render(
-      <WineProfileCard
-        bottle={bottle}
-        genericWindow={{ from: 2023, to: 2043, status: "apogee", position: 0.2, label: "Apogée" }}
-      />,
-    );
+    render(<WineProfileCard bottle={bottle} />);
 
     expect(await screen.findByText("Domaine du Vallon, Saint-Joseph Terres de Schistes")).toBeInTheDocument();
     expect(fetchProfile).toHaveBeenCalledTimes(1);
@@ -80,7 +75,7 @@ describe("WineProfileCard", () => {
     expect(screen.getByText("Agneau rôti.")).toBeInTheDocument();
     expect(screen.getByRole("progressbar", { name: "Tanins" })).toHaveAttribute("aria-valuenow", "7");
     expect(screen.getByText(/2021 – 2030/)).toBeInTheDocument();
-    expect(screen.getByText(/Estimation générique.*2023 – 2043/)).toBeInTheDocument();
+    expect(screen.queryByText(/Estimation générique/)).toBeNull();
     expect(screen.getByRole("link", { name: /Données grapeminds/ })).toHaveAttribute("href", "https://grapeminds.eu");
     expect(screen.getByText(/200 consultations grapeminds restantes/)).toBeInTheDocument();
   });
