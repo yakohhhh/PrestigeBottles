@@ -33,6 +33,7 @@ import {
 } from './label-parsing';
 import { normalizeScanImage, ScanImageError } from './scan-image';
 import { SPANISH_VOCABULARY_VERSION } from './spanish-vocabulary';
+import { prepareTessdata } from './tessdata-integrity';
 import { ocrLangs, resolveTessdata } from './tesseract-config';
 
 /**
@@ -322,11 +323,17 @@ export class OcrService {
       console.error(`❌ Tesseract indisponible : ${tessdata.reason}`);
       return null;
     }
+    // Modèles distants : téléchargés et comparés à l'empreinte officielle avant usage.
+    const models = await prepareTessdata(langs, tessdata);
+    if (models.available === 'non') {
+      console.error(`❌ Tesseract indisponible : ${models.reason}`);
+      return null;
+    }
     const metadata = await sharp(image).metadata();
     const worker = await createWorker(langs.join('+'), 1, {
-      langPath: tessdata.langPath,
-      ...(tessdata.cachePath ? { cachePath: tessdata.cachePath } : {}),
-      gzip: tessdata.gzip,
+      langPath: models.langPath,
+      ...(models.cachePath ? { cachePath: models.cachePath } : {}),
+      gzip: models.gzip,
       logger: () => {},
       errorHandler: () => {},
     });

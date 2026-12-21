@@ -54,7 +54,9 @@ L'API `/api/embedded/*` est désactivée quand un backend externe est configuré
   `fra`, `eng` de `OCR_LANGS`), dans les environnements Production et Preview.
   Avec une URL, les modèles sont mis en cache dans `os.tmpdir()` (`/tmp`, seul
   dossier inscriptible sur Vercel) : un téléchargement par instance, pas par
-  scan. Sans cette variable ni modèles déployés, l'OCR est indisponible en
+  scan. Chaque modèle téléchargé est comparé à l'empreinte du modèle officiel
+  et refusé si elle diffère ([scan](scan.md#intégrité-des-modèles)) : changer
+  de version demande de changer l'URL et les empreintes. Sans cette variable ni modèles déployés, l'OCR est indisponible en
   production (aucun téléchargement silencieux) et tous les scans s'abstiennent :
   voir [le scan](scan.md) et [les modèles OCR](repository.md#modèles-ocr).
 - `REPORT_EXPERT_THRESHOLD` : seuil de revue des rapports, 10 000 EUR par défaut.
