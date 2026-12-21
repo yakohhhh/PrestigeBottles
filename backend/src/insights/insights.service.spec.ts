@@ -38,7 +38,8 @@ describe('InsightsService (#69/#70/#73/#81)', () => {
     expect(insight.valuation.sources.length).toBeGreaterThanOrEqual(3);
     expect(insight.confidence.score).toBeGreaterThan(0);
     expect(insight.authenticity.verdict).toBe('ok');
-    expect(insight.recommendation.reasons.length).toBeGreaterThan(0);
+    // Aucune fenêtre de dégustation sourcée et aucune règle de marché déclenchée : pas de conseil inventé (#79).
+    expect(insight.recommendation).toBeNull();
     // Liquidité et tendance des ventes (#258), la saisie de la cave de test (liquidite, tendance12m) n'y entre pas.
     expect(insight.valuation.liquidity.salesCount).toBe(insight.valuation.stats.comparablesCount);
     expect(insight.valuation.liquidity.score).not.toBe(petrus.liquidite);
@@ -132,7 +133,7 @@ describe('InsightsService (#69/#70/#73/#81)', () => {
     // Rien à archiver : aucune cote chiffrée.
     expect(await history.getHistory(scanned.id, TEST_OWNER_ID)).toHaveLength(0);
     // Pas de recommandation de vente fondée sur une plus-value inventée.
-    expect(insight.recommendation.reasons.join(' ')).not.toContain('Cote de marché');
+    expect(insight.recommendation?.reasons.join(' ') ?? '').not.toContain('Cote de marché');
   });
 
   it('produit la vue cave "actions recommandées" triée et chiffrée (#81)', async () => {
@@ -141,9 +142,10 @@ describe('InsightsService (#69/#70/#73/#81)', () => {
 
     const view = await insights.getCellarRecommendations(TEST_OWNER_ID);
 
-    expect(view.items).toHaveLength(all.length);
-    expect(view.summary.vendre + view.summary.boire + view.summary.garder).toBe(all.length);
+    // Chaque bouteille a un conseil ou est comptée « sans conseil » (fenêtre inconnue, #79).
+    expect(view.items.length + view.summary.sansRecommandation).toBe(all.length);
     expect(view.items.every((i) => i.reasons.length > 0)).toBe(true);
+    expect(view.items.every((i) => !('marketplacePath' in i))).toBe(true);
 
     // Tri : les actions "vendre" arrivent avant les "garder".
     const firstGarder = view.items.findIndex((i) => i.action === 'garder');
@@ -152,13 +154,28 @@ describe('InsightsService (#69/#70/#73/#81)', () => {
       expect(lastVendre).toBeLessThan(firstGarder);
     }
 
-    const toSell = view.items.filter((i) => i.action === 'vendre');
+    const toSell = view.items.filter((i) => i.action === 'vendre' && i.horizon === 'ce-trimestre');
     const quoted = toSell.filter((i) => i.marketMidEur !== null);
     const expectedProceeds = quoted.length
       ? quoted.reduce((sum, i) => sum + i.marketMidEur! * i.quantite, 0)
       : null;
+    expect(view.summary.vendre).toBe(toSell.length);
     expect(view.summary.produitVenteEstime).toBe(expectedProceeds);
     expect(view.summary.ventesSansCote).toBe(toSell.length - quoted.length);
+  });
+
+  it('synthèse « à vendre ce trimestre » limitée à son horizon : une vente « sous 12 mois » n\'y compte pas (#79)', async () => {
+    const { insights, bottles } = await makeService();
+    const petrus = (await bottles.getAllBottles(TEST_OWNER_ID)).find((b) => b.nom === 'Petrus')!;
+    // Cote très au-dessus de la valeur déclarée, sans tendance : « vendre sous 12 mois » (prise de bénéfice).
+    await bottles.updateBottle(petrus.id, { valeurUnitaire: 100 }, TEST_OWNER_ID);
+
+    const view = await insights.getCellarRecommendations(TEST_OWNER_ID);
+    const item = view.items.find((i) => i.bottleId === petrus.id)!;
+    expect(item).toMatchObject({ action: 'vendre', horizon: '12-mois' });
+    expect(view.items.filter((i) => i.action === 'vendre' && i.horizon === 'ce-trimestre')).toHaveLength(view.summary.vendre);
+    expect(view.summary.vendre).toBe(0);
+    expect(view.summary.produitVenteEstime).toBeNull();
   });
 
   it('renvoie 404 pour une bouteille inconnue', async () => {
@@ -330,7 +347,9 @@ describe('InsightsService : un seul appariement pour la cote et le marché (#220
     let report = await reports.createReport(user);
     expect(report.totalMarketValue).toBe(0);
     expect(report.lines[0]).toMatchObject({ valeurUnitaireMarche: null, basis: 'rapprochement-a-confirmer', matchStatus: 'a-confirmer' });
-    expect((await insights.getCellarRecommendations(TEST_OWNER_ID)).items[0].marketMidEur).toBeNull();
+    const pendingRecos = await insights.getCellarRecommendations(TEST_OWNER_ID);
+    expect(pendingRecos.items.every((i) => i.marketMidEur === null)).toBe(true);
+    expect(pendingRecos.items.length + pendingRecos.summary.sansRecommandation).toBe(1);
 
     // Une page périmée ne confirme jamais un autre vin.
     await expect(

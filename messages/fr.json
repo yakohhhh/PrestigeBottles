@@ -967,7 +967,7 @@
     },
     "eyebrow": "Conseils · par bouteille",
     "title": "Actions recommandées",
-    "intro": "Boire, garder ou vendre — chaque conseil est justifié.",
+    "intro": "Conseils indicatifs : boire, garder ou vendre, chaque conseil est justifié.",
     "toSell": "À vendre ce trimestre",
     "estimatedProceeds": "Produit estimé à la cote :",
     "withoutQuote": "{count, plural, one {# référence sans cote} other {# références sans cote}} (données insuffisantes)",
@@ -987,7 +987,11 @@
     "quotePerBottle": "cote {value}/bt",
     "quoteInsufficient": "cote : données insuffisantes",
     "declaredPerBottle": "valeur déclarée {value}/bt",
-    "sell": "Mettre en vente"
+    "sell": "Mettre en vente",
+    "windowSource": "source : {source}",
+    "withoutRecommendation": "{count, plural, one {# référence sans conseil} other {# références sans conseil}} : fenêtre de dégustation inconnue (aucune source publiée) et aucune vente récente qui justifie d'agir.",
+    "noWindowTitle": "Aucun conseil pour le moment",
+    "noWindowDescription": "Aucune fenêtre de dégustation sourcée n'est disponible pour vos bouteilles : nous ne conseillons ni de boire ni de garder sans source, et aucune vente récente ne justifie de vendre."
   },
   "scan": {
     "title": "Scanner une étiquette",
@@ -1247,7 +1251,6 @@
     "generating": "Fenêtre en cours de génération, réessayez dans 30 s.",
     "retry": "Réessayer",
     "noWindow": "Aucune fenêtre de dégustation publiée pour ce vin.",
-    "genericWindow": "Estimation générique (par région, sans source) : {from} – {to}",
     "notThisWine": "Ce n'est pas ce vin ?",
     "chooseWine": "Choisissez le bon vin",
     "selectWine": "Sélectionner un vin…",

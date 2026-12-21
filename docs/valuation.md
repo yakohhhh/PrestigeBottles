@@ -95,8 +95,8 @@ reports/                       # rapports + contre-signature expert (#78)
   déclarée ; volatilité/liquidité valent null sans donnée. `positions` liste
   chaque référence avec sa liquidité, sa tendance et sa confiance calculées :
   la Cave, le tableau de bord, la page Liquidité et le rapport les lisent. L'alerte « pic de
-  valeur » exige une cote ; les alertes d'apogée sont des fenêtres
-  indicatives (région × millésime) et le disent. L'historique (#72) n'archive
+  valeur » exige une cote ; aucune alerte d'apogée n'est émise sans fenêtre
+  de dégustation sourcée (#79). L'historique (#72) n'archive
   que des cotes issues de ventes comparables.
 
 ## Liquidité et tendance (#258)
@@ -229,11 +229,23 @@ marché, millésime faible survendu (pattern de faux connu). Verdict `suspect`
 
 ## Recommandations (#81)
 
-`recommend()` : fenêtres de dégustation par région, tendance 12 mois et
+`recommend()` : fenêtre de dégustation sourcée (#79), tendance 12 mois et
 liquidité calculées sur les ventes (#258, inconnues = aucune règle
 déclenchée), écart marché/valeur en cave. Chaque action (`boire`/`garder`/
-`vendre`) est justifiée. Vue cave : `GET /api/insights/recommendations`
+`vendre`) est justifiée et indicative. Vue cave : `GET /api/insights/recommendations`
 (+ page `/dashboard/recommandations`).
+
+Fenêtre de dégustation (#79) : uniquement une plage publiée par une source
+citée (`SourcedDrinkRange`, champ `source` de `DrinkWindow`). Le barème
+générique par région (« Autre : 3 à 15 ans ») est retiré : il déclarait
+« dépassé » un Gran Reserva de Rioja de 2010, qui exige 5 ans de
+vieillissement. Sans source, la fenêtre est inconnue et `recommend()` ne
+conseille ni de boire ni de garder : il renvoie `null` (aucune
+recommandation) si aucune règle de marché ne s'applique, et la vue cave
+compte ces références dans `summary.sansRecommandation`. La fiche grapeminds
+(#221, à la demande) reste la seule fenêtre affichée, avec sa source.
+`summary.vendre` (« à vendre ce trimestre ») ne compte que les ventes à
+l'horizon `ce-trimestre`. Aucun lien vers la marketplace (gelée, #210).
 
 ## Rapports & contre-signature expert (#78)
 

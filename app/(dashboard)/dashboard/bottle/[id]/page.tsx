@@ -934,12 +934,11 @@ export default function BottleDetailPage() {
         {/* Estimation explicable (ventes conclues, sinon repère prix de détail) */}
         {market?.explainableEstimate && <ExplainableEstimateCard estimate={market.explainableEstimate} />}
 
-        {/* Fiche du vin (grapeminds, à la demande) : fenêtre sourcée, la fenêtre par région n'est qu'une estimation générique */}
+        {/* Fiche du vin (grapeminds, à la demande) : seule fenêtre de dégustation affichée, avec sa source (#79) */}
         {bottle && (
           <WineProfileCard
             key={`fiche:${bottle.id}`}
             bottle={bottle}
-            genericWindow={insight?.recommendation.drinkWindow ?? null}
             lang={locale}
           />
         )}
