@@ -61,7 +61,8 @@ export interface BottleInsight {
   marketMatch: BottleMarketMatch | null;
   confidence: ConfidenceResult;
   authenticity: AuthenticityResult;
-  recommendation: Recommendation;
+  /** null : aucune recommandation (fenêtre de dégustation inconnue et aucune règle de marché, #79). */
+  recommendation: Recommendation | null;
 }
 
 export interface RecommendationItem {
@@ -77,9 +78,8 @@ export interface RecommendationItem {
   action: RecommendationAction;
   horizon: Recommendation['horizon'];
   reasons: string[];
-  /** Fenêtre de dégustation (#79), absente pour les cuvées NV. */
+  /** Fenêtre de dégustation sourcée (#79) ; absente quand aucune source ne la publie. */
   drinkWindow?: DrinkWindow;
-  marketplacePath?: string;
 }
 
 export interface CellarRecommendations {
@@ -92,6 +92,8 @@ export interface CellarRecommendations {
     produitVenteEstime: number | null;
     /** Ventes recommandées sans cote de marché (données insuffisantes). */
     ventesSansCote: number;
+    /** Références sans recommandation : fenêtre de dégustation inconnue et aucune règle de marché (#79). */
+    sansRecommandation: number;
   };
   items: RecommendationItem[];
 }
@@ -194,6 +196,7 @@ export class InsightsService {
   async getCellarRecommendations(ownerId: string): Promise<CellarRecommendations> {
     const bottles = await this.bottlesService.getAllBottles(ownerId);
     const items: RecommendationItem[] = [];
+    let withoutRecommendation = 0;
 
     for (const bottle of bottles) {
       const { valuation, attributable } = await this.assess(bottle);
@@ -206,6 +209,10 @@ export class InsightsService {
         liquidityScore: attributable ? valuation.liquidity.score : null,
         trend12mPct: attributable ? valuation.trend12m.pct : null,
       });
+      if (!recommendation) {
+        withoutRecommendation += 1;
+        continue;
+      }
       items.push({
         bottleId: bottle.id,
         nom: bottle.nom,
@@ -218,7 +225,6 @@ export class InsightsService {
         horizon: recommendation.horizon,
         reasons: recommendation.reasons,
         drinkWindow: recommendation.drinkWindow,
-        marketplacePath: recommendation.marketplacePath,
       });
     }
 
@@ -229,7 +235,8 @@ export class InsightsService {
         b.valeurUnitaire - a.valeurUnitaire,
     );
 
-    const toSell = items.filter((i) => i.action === 'vendre');
+    // Synthèse « à vendre ce trimestre » : les seules ventes à cet horizon (#79), pas celles « sous 12 mois ».
+    const toSell = items.filter((i) => i.action === 'vendre' && i.horizon === 'ce-trimestre');
     const quoted = toSell.filter((i) => i.marketMidEur !== null);
     const summary = {
       vendre: toSell.length,
@@ -239,6 +246,7 @@ export class InsightsService {
         ? quoted.reduce((sum, i) => sum + (i.marketMidEur ?? 0) * i.quantite, 0)
         : null,
       ventesSansCote: toSell.length - quoted.length,
+      sansRecommandation: withoutRecommendation,
     };
 
     return { asOf: new Date().toISOString(), summary, items };
