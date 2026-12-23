@@ -54,6 +54,12 @@
     "metro-symbolicate": "0.83.8",
     "metro-transform-plugins": "0.83.8",
     "metro-transform-worker": "0.83.8",
-    "postcss": "8.5.23"
+    "postcss": "8.5.23",
+    "simple-plist": {
+      "plist": "5.2.2"
+    },
+    "react-native-svg": {
+      "css-select": "7.0.0"
+    }
   }
 }
