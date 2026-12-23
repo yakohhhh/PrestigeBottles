@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { REFERENTIEL_WINES } from '../market-data/referentiel.data';
 import { slugify } from '../market-data/normalize';
-import { compatibleAppellation, DECISION_THRESHOLDS, identifyWine, sameAppellation, type IdentificationInput } from './scan-decision';
+import { compatibleAppellation, DECISION_THRESHOLDS, identifyWine, isNoisyReading, legibleShare, sameAppellation, type IdentificationInput } from './scan-decision';
 import { decideText } from './testing/decision-corpus';
 
 const SPANISH_WINES = REFERENTIEL_WINES.filter((wine) => wine.country === 'ES');
@@ -226,5 +226,49 @@ describe('compatibleAppellation', () => {
     ['Autres régions', { appellation: 'Barolo', region: 'Autre' }, false],
   ] as const)('%s / %o → %s', (read, wine, expected) => {
     expect(compatibleAppellation(read, wine)).toBe(expected);
+  });
+});
+
+/**
+ * Lecture Tesseract (spa+fra+eng) d'une vraie photo de Petrus 1973, bouteille
+ * entière dans le cadre (Wikimedia Commons, « Petrus 1973 J1.jpg », CC BY-SA
+ * 3.0) : essai du 2026-12-21, docs/mesures/scan-essai-moteurs-2026-12-21.md.
+ * Texte copié tel quel : aucun mot de l'étiquette n'y figure.
+ */
+const NOISY_READING = "a Y\nv\nE\n4\ny\na\nNS\nUm:\nAS\nD:\nre M\na hi >\n7 24 ED\n224 Ue E\nda\nPa Sg 5 € 4;\n: | - f ;\nra\nan\nLe\ne 4 Za D CU 8 :\nCRS EA Y\nYa e FAD NE 3\nWE LHe 00sess: = = : FHL\n\\ UE \\ NIN ani = (3 edad 208 :\nNL E Stn = STEEN NS\n197 SE = N= \\\nUE S ARIES == FY des\n1 == [== Y > —\nE ges 0: == A ==\num NT A y 3) A\nNe e 7 14\n€ 4 V4\n3 Va\n1 ( ;\nHE =\", -\n(D) ef 4 -\nLL Ur / f Es\nAA Y\nGN» |\nNU\nY / “a ú\nsense QE";
+
+describe('lecture trop bruitée : aucun nom tiré du bruit (essai du 2026-12-21)', () => {
+  it('une lecture ratée de photo réelle est reconnue comme du bruit', () => {
+    expect(legibleShare(NOISY_READING).share).toBeLessThan(0.2);
+    expect(isNoisyReading(NOISY_READING)).toBe(true);
+  });
+
+  it('s’abstient en demandant une photo plus proche, au lieu de proposer « Crs Ea Y » comme vin absent du référentiel', () => {
+    const result = decideText(NOISY_READING);
+    expect(result.decision).toMatchObject({ outcome: "s'abstenir", code: 'photo-peu-lisible' });
+    expect(result.decision.reason).toContain('rapprochez-vous');
+    expect(result.displayName).toBeNull();
+    expect(result.candidates).toEqual([]);
+  });
+
+  it.each([
+    ['étiquette lue hors référentiel', 'CONTIENE SULFITOS\nBODEGAS Y VIÑEDOS EJEMPLO\nRIBERA DEL DUERO', 'hors-referentiel'],
+    ['mentions légales seules', 'Contiene sulfitos\nProducto de España', 'rien-de-fiable'],
+    ['nom en mots courts', 'LA VIE EN ROSE\nAOP Bandol\n2019 75 cl', 'hors-referentiel'],
+    ['texte court en fragments (moins de 8 mots)', 'Mas de la Dame', 'hors-referentiel'],
+  ])('un texte lisible garde sa décision : %s', (_cas, text, code) => {
+    expect(isNoisyReading(text)).toBe(false);
+    expect(decideText(text).decision.code).toBe(code);
+  });
+
+  it('un vin du référentiel lu dans une lecture bruitée reste proposé ou confirmé', () => {
+    const result = decideText(`${NOISY_READING}\nCHATEAU LAFITE ROTHSCHILD\nPAUILLAC`);
+    expect(result.decision).toMatchObject({ outcome: 'confirmer', code: 'cuvee-exacte' });
+    expect(result.wine?.wineId).toBe('chateau-lafite-rothschild');
+  });
+
+  it('la fiche du code-barres prime sur un texte bruité', () => {
+    const result = identifyWine(input({ text: NOISY_READING, producerLine: 'Domaine Exemple', barcode: '3760000000000', product: { name: 'Cuvée Exemple', brand: 'Domaine Exemple' } }));
+    expect(result.decision.code).toBe('hors-referentiel');
   });
 });

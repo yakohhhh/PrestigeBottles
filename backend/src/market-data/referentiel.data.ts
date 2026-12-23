@@ -689,7 +689,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         region: 'Bordeaux',
         country: 'FR',
         classification: null,
-        aliases: ['Pétrus', 'Château Petrus', 'Château Pétrus'],
+        aliases: ['Pétrus', 'Château Petrus', 'Château Pétrus', 'Petrvs'],
       },
       {
         producer: 'Château Lafleur',
@@ -1189,7 +1189,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         region: 'Champagne',
         country: 'FR',
         classification: 'Cuvée de prestige',
-        aliases: ['Dom Perignon', 'Moët & Chandon Dom Pérignon'],
+        aliases: ['Dom Perignon', 'Moët & Chandon Dom Pérignon', 'Don Perignon'],
       },
       {
         producer: 'Moët & Chandon',
@@ -1219,7 +1219,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         region: 'Champagne',
         country: 'FR',
         classification: 'Cuvée de prestige',
-        aliases: ['Cristal', 'Roederer Cristal'],
+        aliases: ['Cristal', 'Roederer Cristal', 'Cristal Roederer'],
       },
       {
         producer: 'Louis Roederer',
@@ -1444,7 +1444,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         region: 'Rhone',
         country: 'FR',
         classification: null,
-        aliases: ['Chave Hermitage'],
+        aliases: ['Chave Hermitage', 'Hermitage Jean-Louis Chave'],
       },
       {
         producer: 'Château Rayas',
@@ -1454,7 +1454,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         region: 'Rhone',
         country: 'FR',
         classification: null,
-        aliases: ['Rayas'],
+        aliases: ['Rayas', 'Château Rayas'],
       },
       {
         producer: 'Château de Beaucastel',
@@ -1509,7 +1509,7 @@ export const WINE_GROUPS: ReferentielGroup<ReferentielWine>[] = [
         region: 'Loire',
         country: 'FR',
         classification: null,
-        aliases: ['Dagueneau Silex'],
+        aliases: ['Dagueneau Silex', 'Silex de Dagueneau'],
       },
       {
         producer: 'Clos Rougeard',
