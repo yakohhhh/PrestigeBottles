@@ -121,7 +121,7 @@ export class CreateBottleDto implements CreateBottleInput {
   scanWineId?: string;
 
   @IsOptional()
-  @Matches(/^(tesseract|ollama:[\w.:/-]{1,100})$/, { message: 'scanEngine doit valoir tesseract ou ollama:<modèle>' })
+  @Matches(/^(tesseract|ppocr|ollama:[\w.:/-]{1,100})$/, { message: 'scanEngine doit valoir tesseract, ppocr ou ollama:<modèle>' })
   scanEngine?: string;
 
   /** L'utilisateur a modifié la proposition du scan. */

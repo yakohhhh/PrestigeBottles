@@ -18,8 +18,8 @@
  *     est lue pour la description complète et le prix est recoupé ;
  *  4. description → quantité et format (« 6 B R », « Une BOUTEILLE de »,
  *     « Magnum, … »), millésime, libellé ; lots mixtes écartés ; rapprochement
- *     exact au référentiel, jamais approché ; cuvées espagnoles non rattachées
- *     → `horsReferentiel`.
+ *     exact au référentiel, jamais approché (même règle qu'Avignon :
+ *     `rapprocherFr`) ; cuvées espagnoles non rattachées → `horsReferentiel`.
  *
  * Prix : « Adjugé » = prix marteau → `enchere_marteau`, `buyer_premium_pct`
  * publié (TTC). Les pages sont servies rendues côté serveur : la pagination
@@ -27,7 +27,7 @@
  */
 import { ErreurCollecte, externalRef, indexerReferentiel, nombreDepuisLibelle, normaliserNom, prixParBouteille } from './commun.mjs';
 import { creerLecteur, indicesEspagnols, texteBrut } from './bonhams.mjs';
-import { analyserDescriptionFr, dateFrancaise, rapprocherFr, vinsNommesParAppellation } from './avignon-encheres.mjs';
+import { analyserDescriptionFr, appellationsParVin, dateFrancaise, rapprocherFr, vinsNommesParAppellation } from './avignon-encheres.mjs';
 
 export const source = {
   id: 'lyon-encheres',
@@ -153,6 +153,7 @@ export async function collecter(ctx) {
   if (!http || typeof http.get !== 'function') throw new ErreurCollecte('client http absent');
   const index = indexerReferentiel(referentiel);
   const nomsAppellation = vinsNommesParAppellation(referentiel);
+  const appellations = appellationsParVin(referentiel);
   const aIndice = creerDetecteurIndices(referentiel);
   const nvAutorise = new Map(referentiel.map((v) => [v.name, Boolean(v.nvAllowed) || v.wineType === 'champagne' || v.wineType === 'vin_effervescent']));
   const { lire, etat } = creerLecteur(ctx);
@@ -272,7 +273,7 @@ export async function collecter(ctx) {
           continue;
         }
         const frais = analyse.judiciaire ? pageVente.frais.judiciaire ?? page1.frais.judiciaire : page1.frais.volontaire;
-        const rapprochement = rapprocherFr(index, analyse.libelle, { couleur: analyse.couleur, nomsAppellation });
+        const rapprochement = rapprocherFr(index, analyse.libelle, { couleur: analyse.couleur, nomsAppellation, appellations });
         if (rapprochement.ambigu) {
           compter('écarté : plusieurs vins du référentiel possibles');
           continue;

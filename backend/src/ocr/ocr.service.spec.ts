@@ -8,6 +8,7 @@ import type { OpenFoodFactsClient } from '../market-data/connectors/open-food-fa
 import { decodeBarcode } from './barcode';
 import type { LocalBarcodeIndex } from './barcode-index';
 import { configuredOllamaModel, OcrService } from './ocr.service';
+import { readWithPpOcr } from './ppocr-engine';
 import { SPANISH_VOCABULARY_VERSION } from './spanish-vocabulary';
 import { containsExifTrace, photoWithGps } from './testing/photo';
 import { ocrWithText, stubMarket } from './testing/ocr-stubs';
@@ -18,7 +19,13 @@ vi.mock('./barcode', async (importOriginal) => ({
   decodeBarcode: vi.fn(async () => null),
 }));
 
-const ENV_KEYS = ['OLLAMA_URL', 'OLLAMA_SCAN_MODEL', 'OLLAMA_MODEL', 'VERCEL'] as const;
+// Lecture PP-OCR simulée : aucun modèle chargé (ppocr-engine.spec.ts couvre le vrai moteur).
+vi.mock('./ppocr-engine', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./ppocr-engine')>()),
+  readWithPpOcr: vi.fn(async () => null),
+}));
+
+const ENV_KEYS = ['OLLAMA_URL', 'OLLAMA_SCAN_MODEL', 'OLLAMA_MODEL', 'VERCEL', 'OCR_ENGINE'] as const;
 let savedEnv: Record<string, string | undefined>;
 
 beforeEach(() => {
@@ -33,6 +40,7 @@ afterEach(() => {
   }
   vi.restoreAllMocks();
   vi.mocked(decodeBarcode).mockReset().mockResolvedValue(null);
+  vi.mocked(readWithPpOcr).mockReset().mockResolvedValue(null);
 });
 
 /** Aucun appel réseau : tout appel Ollama passe par ce faux `axios.post`. */
@@ -107,6 +115,37 @@ describe('OcrService — moteur et Ollama (#208)', () => {
     const { market } = stubMarket();
     await ocrWithText(market, 'Rioja').scanLabel(await photoWithGps());
     expect(post).not.toHaveBeenCalled();
+  });
+
+  it("ne lance pas PP-OCR sans OCR_ENGINE=ppocr", async () => {
+    const { market } = stubMarket();
+    const result = await ocrWithText(market, 'CLOS MOGADOR\nPriorat').scanLabel(await photoWithGps());
+    expect(readWithPpOcr).not.toHaveBeenCalled();
+    expect(result.scanData.engine).toBe('tesseract');
+  });
+
+  it('OCR_ENGINE=ppocr : le texte lu par PP-OCR sert à la décision, `engine` vaut ppocr', async () => {
+    process.env.OCR_ENGINE = 'ppocr';
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.mocked(readWithPpOcr).mockResolvedValue('CLOS MOGADOR\nPRIORAT\n2015');
+    const { market } = stubMarket();
+    const result = await ocrWithText(market, 'texte Tesseract ignoré').scanLabel(await photoWithGps());
+    expect(result.scanData.engine).toBe('ppocr');
+    expect(result.scanData.detectedAppellation).toBe('Priorat');
+    expect(result.scanData.rawText).toBe('CLOS MOGADOR\nPRIORAT\n2015');
+  });
+
+  it.each([
+    ['indisponible', () => vi.mocked(readWithPpOcr).mockResolvedValue(null)],
+    ['en échec', () => vi.mocked(readWithPpOcr).mockRejectedValue(new Error('session ONNX'))],
+  ])('OCR_ENGINE=ppocr, moteur %s : repli sur Tesseract', async (_cas, arrange) => {
+    process.env.OCR_ENGINE = 'ppocr';
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    arrange();
+    const { market } = stubMarket();
+    const result = await ocrWithText(market, 'CLOS MOGADOR\nPriorat').scanLabel(await photoWithGps());
+    expect(result.scanData.engine).toBe('tesseract');
+    expect(result.scanData.detectedAppellation).toBe('Priorat');
   });
 
   it('engine vaut null quand aucun moteur ne peut lire (modèles absents)', async () => {

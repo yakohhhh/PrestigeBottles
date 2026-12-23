@@ -178,7 +178,9 @@ test('collecter : prix marteau avec taux publié, page du lot lue quand la liste
   assert.deepEqual(lignes.filter((l) => l.wine_name === 'Guigal Côte-Rôtie La Mouline').map((l) => [l.lot_number, l.price]).sort(), [['17', 216.67], ['19', 330], ['71', 150]]);
   assert.ok(!lignes.some((l) => l.lot_number === '16'), 'invendu');
   assert.ok(!lignes.some((l) => l.lot_number === '1'), 'lot mixte « caisse panachée », page du lot absente');
-  assert.ok(!lignes.some((l) => l.lot_number === '52'), '« COTE ROTIE LA TURQUE » sans virgule : pas de segment exact, jamais approché');
+  const turque95 = lignes.find((l) => l.lot_number === '52');
+  assert.equal(turque95.wine_name, 'Guigal Côte-Rôtie La Turque', '« COTE ROTIE LA TURQUE » sans virgule : appellation du vin accolée à son nom');
+  assert.equal(turque95.price, 175, '350 € ÷ 2');
   assert.ok(!lignes.some((l) => l.lot_number === '126'), 'Mouton Cadet n’est pas Mouton Rothschild');
   assert.ok(!lignes.some((l) => l.lot_number === '149'), '« CHAMPAGNE. Dom Perignon. Vintage 2003. 1 bt. » : quantité en fin de description, refusée');
   assert.equal(horsReferentiel.length, 0, 'aucune cuvée espagnole dans cette vente');
