@@ -7,7 +7,6 @@ import {
   Platform,
   Animated,
   Alert,
-  ActivityIndicator,
   useWindowDimensions,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -19,13 +18,23 @@ import { text } from '../../design-system/helpers';
 import { Screen } from '../../components/ui/Layout';
 import { Button } from '../../components/ui/Button';
 import { ScoreBar } from '../../components/ui/ScoreBar';
-import { useAppStore } from '../../store';
 import { formatCurrency } from '../../utils/format';
 import { Bottle } from '../../types';
 import { regionLabel } from '../../../../backend/src/shared/regions';
 
-// Mock wine database for demo -- simulates barcode lookup
-const WINE_DATABASE: Record<string, Partial<Bottle>> = {
+type RecognizedWine = Pick<
+  Bottle,
+  | 'name'
+  | 'appellation'
+  | 'region'
+  | 'vintage'
+  | 'unitValue'
+  | 'confidenceScore'
+  | 'liquidityScore'
+>;
+
+// Fixed demo data. It is never used as a fallback for an unknown code.
+const WINE_DATABASE: Record<string, RecognizedWine> = {
   '3500610033407': {
     name: 'Chateau Margaux 2015',
     appellation: 'Margaux',
@@ -55,9 +64,9 @@ const WINE_DATABASE: Record<string, Partial<Bottle>> = {
   },
 };
 
-type ScanState = 'scanning' | 'found' | 'not_found' | 'manual';
+type ScanState = 'scanning' | 'found' | 'not_found';
 
-type NavProps = { navigation: { navigate: (screen: string, params?: Record<string, unknown>) => void; goBack: () => void } };
+type NavProps = { navigation: { goBack: () => void } };
 
 export function ScannerScreen({ navigation }: NavProps) {
   const insets = useSafeAreaInsets();
@@ -65,12 +74,10 @@ export function ScannerScreen({ navigation }: NavProps) {
   const frameSize = Math.min(Math.round(width * 0.72), 300);
   const [permission, requestPermission] = useCameraPermissions();
   const [scanState, setScanState] = useState<ScanState>('scanning');
-  const [scannedWine, setScannedWine] = useState<Partial<Bottle> | null>(null);
+  const [scannedWine, setScannedWine] = useState<RecognizedWine | null>(null);
   const [torchOn, setTorchOn] = useState(false);
   const [scanLineAnim] = useState(() => new Animated.Value(0));
   const [resultSlideAnim] = useState(() => new Animated.Value(300));
-  const bottles = useAppStore((s) => s.bottles);
-
   // Scan line animation
   useEffect(() => {
     if (scanState === 'scanning') {
@@ -119,18 +126,8 @@ export function ScannerScreen({ navigation }: NavProps) {
       setScannedWine(wine);
       setScanState('found');
     } else {
-      // Demo: pick a random bottle from the store
-      const demoBottle = bottles[Math.floor(Math.random() * bottles.length)];
-      setScannedWine({
-        name: demoBottle.name,
-        appellation: demoBottle.appellation,
-        region: demoBottle.region,
-        vintage: demoBottle.vintage,
-        unitValue: demoBottle.unitValue,
-        confidenceScore: demoBottle.confidenceScore,
-        liquidityScore: demoBottle.liquidityScore,
-      });
-      setScanState('found');
+      setScannedWine(null);
+      setScanState('not_found');
     }
   };
 
@@ -140,37 +137,23 @@ export function ScannerScreen({ navigation }: NavProps) {
   };
 
   const handleManualEntry = () => {
-    setScanState('manual');
-    // Demo: simulate finding a wine after manual entry
-    setTimeout(() => {
-      const demoBottle = bottles[0];
-      setScannedWine({
-        name: demoBottle.name,
-        appellation: demoBottle.appellation,
-        region: demoBottle.region,
-        vintage: demoBottle.vintage,
-        unitValue: demoBottle.unitValue,
-        confidenceScore: demoBottle.confidenceScore,
-        liquidityScore: demoBottle.liquidityScore,
-      });
-      setScanState('found');
-    }, 1500);
+    Alert.alert(
+      'Saisie manuelle indisponible',
+      'La saisie manuelle sera disponible après le branchement au pilote web.',
+      [{ text: 'Compris' }]
+    );
   };
 
   const handleAddToCellar = () => {
-    if (Platform.OS !== 'web') {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    }
     Alert.alert(
-      'Bouteille ajoutée',
-      `${scannedWine?.name} a été ajoutée à votre cave.`,
-      [{ text: 'Voir ma cave', onPress: () => { handleReset(); navigation.navigate('CaveTab'); } },
-       { text: 'Scanner une autre', onPress: handleReset }]
+      'Ajout indisponible dans la démo',
+      'Aucune bouteille ne sera ajoutée avant le branchement au pilote web.',
+      [{ text: 'Compris' }]
     );
   };
 
   const hasCamera = Boolean(permission?.granted);
-  const showResult = (scanState === 'found' || scanState === 'not_found') && scannedWine !== null;
+  const showResult = scanState === 'found' || scanState === 'not_found';
 
   const scanLineTranslateY = scanLineAnim.interpolate({
     inputRange: [0, 1],
@@ -178,13 +161,11 @@ export function ScannerScreen({ navigation }: NavProps) {
   });
 
   const hint =
-    scanState === 'manual'
-      ? 'Recherche…'
-      : scanState !== 'scanning'
+    scanState !== 'scanning'
       ? ''
       : hasCamera
       ? 'Cadrez l’étiquette ou le code-barres'
-      : 'Autorisez la caméra, ou saisissez la bouteille';
+      : 'Autorisez la caméra, ou utilisez la saisie manuelle lorsqu’elle sera disponible';
 
   return (
     <Screen tone="night" bleed>
@@ -250,7 +231,6 @@ export function ScannerScreen({ navigation }: NavProps) {
           <View style={[styles.maskFill, hasCamera && styles.mask]} />
         </View>
         <View style={[styles.hintArea, hasCamera && styles.mask]}>
-          {scanState === 'manual' && <ActivityIndicator size="small" color={colors.gold} />}
           <Text style={styles.hint}>{hint}</Text>
         </View>
 
@@ -277,23 +257,6 @@ export function ScannerScreen({ navigation }: NavProps) {
                     </View>
                     <Text style={[text.label, styles.controlLabel]}>Saisie</Text>
                   </Pressable>
-
-                  <View style={styles.captureColumn}>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Lancer un scan de démonstration"
-                      style={({ pressed }) => [styles.capture, pressed && styles.capturePressed]}
-                      onPress={() => {
-                        // Démo : simule la lecture d'un code-barres connu.
-                        handleBarCodeScanned({ data: '3500610033407' });
-                      }}
-                    >
-                      <View style={styles.captureInner} />
-                    </Pressable>
-                    <Text style={[text.label, styles.controlLabel]}>Scan démo</Text>
-                  </View>
-
-                  <View style={styles.sideSpacer} />
                 </View>
 
                 {permission && !permission.granted && (
@@ -312,7 +275,7 @@ export function ScannerScreen({ navigation }: NavProps) {
         )}
 
         {/* ---- Feuille de résultat ---- */}
-        {showResult && scannedWine && (
+        {showResult && (
           <Animated.View
             style={[
               styles.sheet,
@@ -321,41 +284,56 @@ export function ScannerScreen({ navigation }: NavProps) {
           >
             <View style={styles.sheetHandle} />
 
-            <Text style={text.label}>
-              {scannedWine.appellation} · {regionLabel(scannedWine.region ?? '')}
-            </Text>
-            <Text style={styles.sheetName} numberOfLines={2}>
-              {scannedWine.name}
-            </Text>
+            {scanState === 'found' && scannedWine ? (
+              <>
+                <Text style={text.label}>
+                  {scannedWine.appellation} · {regionLabel(scannedWine.region)}
+                </Text>
+                <Text style={styles.sheetName} numberOfLines={2}>
+                  {scannedWine.name}
+                </Text>
 
-            <View style={styles.sheetEstimate}>
-              <View>
-                <Text style={text.label}>Estimation</Text>
-                <Text style={styles.sheetFigure}>{formatCurrency(scannedWine.unitValue ?? 0)}</Text>
+                <View style={styles.sheetEstimate}>
+                  <View>
+                    <Text style={text.label}>Estimation</Text>
+                    <Text style={styles.sheetFigure}>{formatCurrency(scannedWine.unitValue)}</Text>
+                  </View>
+                  <Text style={text.label}>Exemple illustratif</Text>
+                </View>
+
+                <View style={styles.sheetScores}>
+                  <ScoreBar score={scannedWine.confidenceScore} label="Confiance" style={styles.sheetScore} />
+                  <ScoreBar
+                    score={scannedWine.liquidityScore}
+                    label="Liquidité"
+                    color={colors.ink}
+                    style={styles.sheetScore}
+                  />
+                </View>
+
+                <View style={styles.sheetActions}>
+                  <Button
+                    title="Ajouter à ma cave"
+                    variant="wine"
+                    fullWidth
+                    onPress={handleAddToCellar}
+                    icon={<Feather name="plus" size={16} color={colors.paper} />}
+                  />
+                  <Button title="Scanner une autre" variant="ghost" fullWidth onPress={handleReset} />
+                </View>
+              </>
+            ) : (
+              <View style={styles.unknownResult}>
+                <View style={styles.unknownResultIcon}>
+                  <Feather name="help-circle" size={24} color={colors.goldInk} />
+                </View>
+                <Text style={styles.sheetName}>Bouteille non reconnue</Text>
+                <Text style={styles.unknownResultText}>
+                  Aucune estimation n’est affichée pour un code inconnu.
+                </Text>
+                <Button title="Scanner une autre" variant="wine" fullWidth onPress={handleReset} />
               </View>
-              <Text style={text.label}>Exemple illustratif</Text>
-            </View>
-
-            <View style={styles.sheetScores}>
-              <ScoreBar score={scannedWine.confidenceScore ?? 0} label="Confiance" style={styles.sheetScore} />
-              <ScoreBar
-                score={scannedWine.liquidityScore ?? 0}
-                label="Liquidité"
-                color={colors.ink}
-                style={styles.sheetScore}
-              />
-            </View>
-
-            <View style={styles.sheetActions}>
-              <Button
-                title="Ajouter à ma cave"
-                variant="wine"
-                fullWidth
-                onPress={handleAddToCellar}
-                icon={<Feather name="plus" size={16} color={colors.paper} />}
-              />
-              <Button title="Scanner une autre" variant="ghost" fullWidth onPress={handleReset} />
-            </View>
+            )}
           </Animated.View>
         )}
       </View>
@@ -367,7 +345,6 @@ export default ScannerScreen;
 
 const CORNER_SIZE = 28;
 const CORNER_WIDTH = 2;
-const CAPTURE_SIZE = 72;
 
 const styles = StyleSheet.create({
   overlay: {
@@ -484,42 +461,17 @@ const styles = StyleSheet.create({
   controlRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
   },
   sideControl: {
     width: 88,
     alignItems: 'center',
     gap: spacing.sm,
-    marginTop: (CAPTURE_SIZE - 44) / 2,
-  },
-  sideSpacer: {
-    width: 88,
-  },
-  captureColumn: {
-    alignItems: 'center',
-    gap: spacing.sm,
+    marginTop: spacing.sm,
   },
   controlLabel: {
     color: colors.onDarkMuted,
     textAlign: 'center',
-  },
-  capture: {
-    width: CAPTURE_SIZE,
-    height: CAPTURE_SIZE,
-    borderRadius: CAPTURE_SIZE / 2,
-    borderWidth: 2,
-    borderColor: colors.gold,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  capturePressed: {
-    opacity: 0.7,
-  },
-  captureInner: {
-    width: CAPTURE_SIZE - 14,
-    height: CAPTURE_SIZE - 14,
-    borderRadius: (CAPTURE_SIZE - 14) / 2,
-    backgroundColor: colors.paper,
   },
   permissionButton: {
     marginTop: spacing.lg,
@@ -574,5 +526,24 @@ const styles = StyleSheet.create({
   sheetActions: {
     gap: spacing.xs,
     marginTop: spacing.xl,
+  },
+  unknownResult: {
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.md,
+  },
+  unknownResultIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.full,
+    backgroundColor: tint(colors.gold, 0.14),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  unknownResultText: {
+    fontFamily: typography.families.sans,
+    fontSize: typography.sizes.small,
+    color: colors.slate,
+    textAlign: 'center',
   },
 });
