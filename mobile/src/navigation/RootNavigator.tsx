@@ -4,6 +4,7 @@ import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Feather } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, typography } from '../design-system/tokens';
 import {
   TAB_BAR_HEIGHT,
@@ -201,14 +202,46 @@ const navigationTheme = {
 };
 
 export function RootNavigator() {
+  const insets = useSafeAreaInsets();
+
   return (
-    <NavigationContainer theme={navigationTheme}>
-      <MainTabs />
-    </NavigationContainer>
+    <View style={styles.root}>
+      <View style={[styles.demoBanner, { paddingTop: insets.top + 5 }]}>
+        <Feather name="alert-triangle" size={14} color={colors.night} />
+        <Text style={styles.demoBannerText}>Démo — données fictives</Text>
+      </View>
+      <View style={styles.navigation}>
+        <NavigationContainer theme={navigationTheme}>
+          <MainTabs />
+        </NavigationContainer>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+  navigation: {
+    flex: 1,
+  },
+  demoBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: colors.gold,
+    paddingHorizontal: 12,
+    paddingBottom: 5,
+  },
+  demoBannerText: {
+    fontFamily: typography.families.monoMedium,
+    fontSize: 10,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    color: colors.night,
+  },
   bar: {
     flexDirection: 'row',
     backgroundColor: colors.night,

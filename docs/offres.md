@@ -21,8 +21,8 @@ L’export de rapports et l’offre destinée aux professionnels du droit sont r
 **2. Offre Patrimoine – 59 €/an**
 - **Cible :** Particuliers qui héritent ou veulent assurer leur cave.
 - **Prix :** 59 €/an.
-- **Inclus :** Bouteilles illimitées dans 1 cave, Scan mobile + OCR, Valorisation multi-sources, Score de confiance, Recommandations, 1 mise à jour / an.
-- **Pourquoi c'est cohérent :** Couvre l'inventaire complet d'une cave héritée ou à assurer, avec une valeur sourcée par bouteille.
+- **Inclus :** Bouteilles illimitées dans 1 cave, Inventaire depuis le pilote web, Valorisation multi-sources, Score de confiance, Recommandations, 1 mise à jour / an.
+- **Pourquoi c'est cohérent :** Couvre l'inventaire complet d'une cave héritée ou à assurer depuis le service web, avec une valeur sourcée par bouteille.
 
 **3. Offre Expert – 149 €/an**
 - **Cible :** Collectionneur / investisseur sérieux.

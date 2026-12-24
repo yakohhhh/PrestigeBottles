@@ -4,7 +4,7 @@ import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, tint, typography, spacing, radius } from '../../design-system/tokens';
 import { text, trendColor } from '../../design-system/helpers';
-import { Screen, SectionHeader, LabelLink, NavRow } from '../../components/ui/Layout';
+import { Screen, SectionHeader, LabelLink } from '../../components/ui/Layout';
 import { KPICard, KPIRow } from '../../components/ui/KPICard';
 import { BottleRow } from '../../components/ui/BottleRow';
 import { Button } from '../../components/ui/Button';
@@ -221,12 +221,6 @@ function DashboardScreen({ navigation }: NavProps) {
                 <Text style={[text.number, styles.regionPercent]}>{item.percentage} %</Text>
               </View>
             ))}
-          </View>
-
-          <View>
-            <SectionHeader title="Transmettre" />
-            <NavRow first icon="file-text" label="Succession" detail="Rapport" onPress={() => navigation.navigate('Succession')} />
-            <NavRow icon="briefcase" label="Espace notaire" detail="B2B" onPress={() => navigation.navigate('Notaire')} />
           </View>
         </View>
       </ScrollView>
