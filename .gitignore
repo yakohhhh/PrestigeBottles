@@ -75,3 +75,11 @@ Desktop.ini
 
 # Fichiers verrous Office (présentation ou document ouvert)
 ~$*
+
+# Outils locaux : agents de code (copies de travail, réglages perso), éditeurs
+.claude/worktrees/
+.claude/settings.local.json
+CLAUDE.local.md
+.context/
+.idea/
+.vscode/
