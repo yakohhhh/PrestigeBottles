@@ -178,6 +178,7 @@ jobs:
           cache-dependency-path: mobile/package-lock.json
       - run: npm ci --no-audit --no-fund
       - run: npm run check:dependencies
+      - run: npm test
       - run: npm run typecheck
       - run: npm run build:check
       - name: Reject high and critical mobile vulnerabilities

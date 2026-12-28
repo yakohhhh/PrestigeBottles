@@ -1,4 +1,4 @@
-import { Bottle, Report, MarketplaceItem, PortfolioSummary, UserProfile, MarketIndex, NotaireClient } from '../types';
+import { Bottle, MarketplaceItem, PortfolioSummary, UserProfile, MarketIndex } from '../types';
 
 export const mockBottles: Bottle[] = [
   {
@@ -160,45 +160,6 @@ export const mockPortfolio: PortfolioSummary = {
   ],
 };
 
-export const mockReports: Report[] = [
-  {
-    id: 'r1',
-    reference: 'PB-2025-SUC-001',
-    type: 'succession',
-    date: '2025-01-15',
-    status: 'genere',
-    bottleCount: 44,
-    totalValue: 34680,
-  },
-  {
-    id: 'r2',
-    reference: 'PB-2025-ASS-002',
-    type: 'assurance',
-    date: '2025-02-20',
-    status: 'genere',
-    bottleCount: 44,
-    totalValue: 34680,
-  },
-  {
-    id: 'r3',
-    reference: 'PB-2024-PAT-005',
-    type: 'patrimoine',
-    date: '2024-11-10',
-    status: 'expire',
-    bottleCount: 38,
-    totalValue: 29800,
-  },
-  {
-    id: 'r4',
-    reference: 'PB-2025-INV-003',
-    type: 'investissement',
-    date: '2025-03-01',
-    status: 'en_cours',
-    bottleCount: 44,
-    totalValue: 34680,
-  },
-];
-
 export const mockMarketplaceItems: MarketplaceItem[] = [
   {
     id: 'm1',
@@ -255,47 +216,4 @@ export const mockMarketIndices: MarketIndex[] = [
   { region: 'Champagne', value: 198.2, change: -0.8, trend: 'down' },
   { region: 'Rhone', value: 156.4, change: 1.2, trend: 'up' },
   { region: 'Global PB', value: 285.3, change: 2.1, trend: 'up' },
-];
-
-export const mockNotaireClients: NotaireClient[] = [
-  {
-    id: 'nc1',
-    name: 'Famille Dupont-Martin',
-    bottleCount: 156,
-    totalValue: 87400,
-    lastReport: '2025-02-15',
-    status: 'actif',
-  },
-  {
-    id: 'nc2',
-    name: 'Succession Lefebvre',
-    bottleCount: 89,
-    totalValue: 42300,
-    lastReport: '2025-01-20',
-    status: 'actif',
-  },
-  {
-    id: 'nc3',
-    name: 'M. Bernard Girard',
-    bottleCount: 234,
-    totalValue: 156800,
-    lastReport: '2024-12-05',
-    status: 'actif',
-  },
-  {
-    id: 'nc4',
-    name: 'Indivision Moreau',
-    bottleCount: 45,
-    totalValue: 23100,
-    lastReport: '2024-11-18',
-    status: 'en_attente',
-  },
-  {
-    id: 'nc5',
-    name: 'SCI Le Clos des Vignes',
-    bottleCount: 312,
-    totalValue: 198500,
-    lastReport: '2024-10-30',
-    status: 'archive',
-  },
 ];
