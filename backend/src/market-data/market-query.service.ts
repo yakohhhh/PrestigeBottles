@@ -224,6 +224,22 @@ export function publicSourceError(error: string | null): string | null {
   return 'erreur de synchronisation';
 }
 
+/**
+ * Échecs d'affilée par source, d'après les passages du plus récent au plus ancien.
+ * Un passage en cours ou ignoré (source non configurée) ne casse pas la série ; un succès ou un partiel la ferme.
+ */
+export function consecutiveFailures(runs: Row[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  const closed = new Set<string>();
+  for (const run of runs) {
+    const id = String(run.source_id);
+    if (closed.has(id) || run.status === 'en_cours' || run.status === 'ignore') continue;
+    if (run.status === 'echec') counts.set(id, (counts.get(id) ?? 0) + 1);
+    else closed.add(id);
+  }
+  return counts;
+}
+
 export function publicSourceStatus(source: MarketSourceStatus): MarketSourceStatus {
   return { ...source, lastError: publicSourceError(source.lastError) };
 }
@@ -373,7 +389,8 @@ export class MarketQueryService implements MarketQueries {
   async sources(): Promise<MarketSourceStatus[]> {
     if (!this.isConfigured()) return this.fallback ? this.fallback.sources() : SOURCE_REGISTRY.map(staticSourceStatus);
     const rows = (assertDb(await this.db.from('market_sources').select('*').order('id'), 'market_sources') ?? []) as Row[];
-    const byId = new Map(rows.map((row) => [String(row.id), mapSourceRow(row)]));
+    const failures = consecutiveFailures((assertDb(await this.db.from('sync_runs').select('source_id, status').order('started_at', { ascending: false }).limit(500), 'sync_runs') ?? []) as Row[]);
+    const byId = new Map(rows.map((row) => [String(row.id), { ...mapSourceRow(row), consecutiveFailures: failures.get(String(row.id)) ?? 0 }]));
     // Ordre du registre (change, référentiel, prix…), sources ajoutées en base à la fin.
     const ordered = SOURCE_REGISTRY.map((def) => byId.get(def.id) ?? staticSourceStatus(def));
     for (const [id, status] of byId) if (!sourceDefinition(id)) ordered.push(status);

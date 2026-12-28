@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { buildIndexSeries, MarketQueryService, mapMarketWine, mapSourceRow } from './market-query.service';
+import { buildIndexSeries, consecutiveFailures, MarketQueryService, mapMarketWine, mapSourceRow } from './market-query.service';
 import { SOURCE_REGISTRY } from './registry';
 
 /** Faux client PostgREST : enregistre la chaîne d'appels et renvoie un résultat fixé par table. */
@@ -175,5 +175,30 @@ describe('séries d\'indices', () => {
     expect(series.map((s) => s.code)).toEqual(['PB-ALL', 'PB-BORDEAUX']);
     expect(series[0]).toMatchObject({ label: 'Indice Prestige Bottles — tout le périmètre', latest: 121, change30dPct: 10, change12mPct: 21 });
     expect(series[1]).toMatchObject({ latest: 100, change30dPct: null, change12mPct: null });
+  });
+});
+
+describe('échecs d\'affilée par source (#161)', () => {
+  const runs = (...rows: [string, string][]) => rows.map(([source_id, status]) => ({ source_id, status }));
+
+  it('compte les échecs récents, un succès ou un partiel ferme la série', () => {
+    const counts = consecutiveFailures(runs(['a', 'echec'], ['a', 'echec'], ['a', 'succes'], ['a', 'echec'], ['b', 'partiel'], ['b', 'echec'], ['c', 'succes']));
+    expect(counts.get('a')).toBe(2);
+    expect(counts.get('b')).toBeUndefined();
+    expect(counts.get('c')).toBeUndefined();
+  });
+
+  it('ignore les passages en cours et ignorés', () => {
+    expect(consecutiveFailures(runs(['a', 'en_cours'], ['a', 'echec'], ['a', 'ignore'], ['a', 'echec'], ['a', 'succes'])).get('a')).toBe(2);
+  });
+
+  it('est renvoyé par sources() avec Supabase, à 0 sans échec', async () => {
+    const { client } = fakeClient({
+      market_sources: { data: [{ id: 'lwin', name: 'LWIN', kind: 'referentiel', access: 'import' }, { id: 'frankfurter-bce', name: 'BCE', kind: 'change', access: 'api' }] },
+      sync_runs: { data: runs(['lwin', 'echec'], ['lwin', 'echec'], ['frankfurter-bce', 'succes']) },
+    });
+    const sources = await new MarketQueryService(() => client, () => true).sources();
+    expect(sources.find((s) => s.id === 'lwin')?.consecutiveFailures).toBe(2);
+    expect(sources.find((s) => s.id === 'frankfurter-bce')?.consecutiveFailures).toBe(0);
   });
 });

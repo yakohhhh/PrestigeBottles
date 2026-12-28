@@ -321,6 +321,39 @@ est préconfiguré, renseigner ensemble `ADMIN_EMAIL` et `ADMIN_PASSWORD`
 (12 caractères minimum). Les limites de persistance ci-dessous restent valables
 même après correction de la configuration.
 
+## Surveillance de la production (#161)
+
+Le workflow `.github/workflows/production-check.yml` lance chaque heure
+`scripts/production-check.mjs` sur `PRODUCTION_URL` et passe au rouge si :
+
+- `GET /backend-api/health` ne répond pas `status: "ok"` ;
+- `GET /backend-api/market/overview` n'annonce pas `storage: "supabase"`
+  (données en mémoire, perdues à chaque démarrage à froid) ou ne compte aucune
+  observation ;
+- aucune source n'a été synchronisée depuis plus de 48 h ;
+- une source a échoué **deux fois de suite** dans `sync_runs`
+  (`consecutiveFailures` dans `sources`, passages en cours et ignorés exclus) ;
+- la page d'accueil n'envoie pas les cinq en-têtes de sécurité attendus (CSP,
+  HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`).
+
+Le même workflow prévient l'équipe quand l'audit planifié des dépendances
+(« Dependency audit », le lundi) échoue.
+
+**À configurer par un administrateur du dépôt** (sans cela, seul l'échec du
+workflow est visible, et GitHub n'écrit qu'à la personne qui l'a modifié en
+dernier) :
+
+| Où | Nom | Valeur |
+| --- | --- | --- |
+| Variable de dépôt | `PRODUCTION_URL` | domaine public de production (déjà demandée par le déploiement) |
+| Secret de dépôt | `ALERT_WEBHOOK_URL` | URL de webhook entrant du canal d'équipe (Slack, Mattermost ou Discord : le message contient `text` et `content`) |
+
+**Limites connues.** Le contrôle ne voit que ce que la production répond : il ne
+remplace ni la collecte des erreurs serveur (aujourd'hui `console.error`,
+journaux Vercel d'une heure sur l'offre Hobby), ni Prometheus et Alertmanager,
+qui ne tournent qu'en local (`monitoring/`). Le cron GitHub peut prendre plusieurs
+minutes de retard.
+
 ## IP et limites
 
 Next accepte `x-real-ip` uniquement sur Vercel, où la plateforme l'écrase.
