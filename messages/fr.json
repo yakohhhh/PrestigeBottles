@@ -65,30 +65,32 @@
       "subscription": "Abonnement",
       "subscriptionNote": "La souscription en ligne n'est pas encore ouverte.",
       "plans": {
-        "gratuit": {
-          "name": "Gratuit",
+        "decouverte": {
+          "name": "Découverte",
           "price": "0 €",
           "features": [
-            "Import cave CSV",
-            "Estimation de base",
-            "Score de confiance"
+            "15 bouteilles",
+            "1 cave",
+            "Fourchette de prix"
           ]
         },
-        "premium": {
-          "name": "Premium",
-          "price": "29 €/mois",
+        "patrimoine": {
+          "name": "Patrimoine",
+          "price": "59 €/an",
           "features": [
-            "Historique des prix",
-            "Indice de liquidité",
-            "Support prioritaire"
+            "Bouteilles illimitées",
+            "Score de confiance",
+            "Recommandations"
           ]
         },
-        "pro": {
-          "name": "Professionnel",
-          "price": "89 €/mois",
+        "expert": {
+          "name": "Expert",
+          "price": "149 €/an",
           "features": [
-            "API & export",
-            "Multi-utilisateurs"
+            "Plusieurs caves",
+            "Historique de valeur",
+            "Alertes avancées",
+            "Export Excel / CSV"
           ]
         }
       },

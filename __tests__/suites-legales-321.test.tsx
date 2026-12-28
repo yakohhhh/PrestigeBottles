@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { render, screen, within } from "@testing-library/react";
 import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
@@ -167,9 +168,16 @@ describe("#321 suites de #315", () => {
     expect(es.valuation.methodNote).not.toMatch(/informe/i);
   });
 
-  it("l'offre Professionnel ne liste plus la Marketplace gelée, dans les deux catalogues", () => {
-    expect(fr.account.settings.plans.pro.features).not.toContain("Marketplace");
-    expect(es.account.settings.plans.pro.features).not.toContain("Marketplace");
+  it("les offres des paramètres sont celles de docs/offres.md, sans la Marketplace gelée", () => {
+    const reference = readFileSync("docs/offres.md", "utf8");
+    const plans = fr.account.settings.plans;
+    for (const plan of [plans.decouverte, plans.patrimoine, plans.expert]) {
+      expect(reference).toContain(`| **${plan.name}** | ${plan.price} |`);
+    }
+    const prix = (catalogue: typeof fr | typeof es) =>
+      Object.values(catalogue.account.settings.plans).map((plan) => plan.price.replace(/\/.*/, ""));
+    expect(prix(es)).toEqual(prix(fr));
+    expect(JSON.stringify([plans, es.account.settings.plans])).not.toMatch(/marketplace/i);
   });
 
   it("la grille des offres de la landing passe directement à 3 colonnes", () => {
