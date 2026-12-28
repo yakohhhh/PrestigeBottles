@@ -61,7 +61,7 @@ export function RealtimeIndicator({
         <span className={cn("relative inline-flex h-1.5 w-1.5 rounded-full", config.dot)} />
       </span>
       {t(`${status}.label`)}
-      {since && <span className="opacity-70">· {since}</span>}
+      {since && <span>· {since}</span>}
       <span className="sr-only">. {description}</span>
     </span>
   );

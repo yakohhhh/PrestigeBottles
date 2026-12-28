@@ -547,7 +547,7 @@ export default function ReportsPage() {
                         <div key={bottle.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                           <span className="truncate text-paper/80">
                             {bottle.nom} {bottle.millesime}
-                            {bottle.quantite > 1 && <span className="text-paper/45"> × {bottle.quantite}</span>}
+                            {bottle.quantite > 1 && <span className="text-paper/55"> × {bottle.quantite}</span>}
                           </span>
                           <span className="shrink-0 font-medium tabular-nums" title="Valeur déclarée">
                             {bottle.valeurUnitaire > 0 ? formatEur(bottle.valeurUnitaire * bottle.quantite) : PLACEHOLDER}
@@ -555,7 +555,7 @@ export default function ReportsPage() {
                         </div>
                       ))}
                       {preview.references > 3 && (
-                        <p className="label pt-3 text-paper/45">
+                        <p className="label pt-3 text-paper/55">
                           … et {preview.references - 3} autre{preview.references - 3 > 1 ? "s" : ""} référence
                           {preview.references - 3 > 1 ? "s" : ""}
                         </p>
@@ -564,8 +564,8 @@ export default function ReportsPage() {
                   ) : (
                     [0, 1, 2].map((i) => (
                       <div key={i} className="flex items-center justify-between py-2.5 text-sm">
-                        <span className="text-paper/40">{PLACEHOLDER}</span>
-                        <span className="tabular-nums text-paper/40">{PLACEHOLDER}</span>
+                        <span className="text-paper/55">{PLACEHOLDER}</span>
+                        <span className="tabular-nums text-paper/55">{PLACEHOLDER}</span>
                       </div>
                     ))
                   )}

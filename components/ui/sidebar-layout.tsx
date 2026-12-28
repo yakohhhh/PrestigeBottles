@@ -111,11 +111,11 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
           <div className="flex flex-1 flex-col overflow-y-auto overflow-x-hidden">
             <Logo />
             <nav aria-label={t("area")} className="mt-9 flex flex-col gap-0.5">
-              <p className="label mb-2 px-3 text-paper/40">{t("sectionCellar")}</p>
+              <p className="label mb-2 px-3 text-paper/55">{t("sectionCellar")}</p>
               {primary.map((link) => (
                 <SidebarLink key={link.href} link={link} />
               ))}
-              <p className="label mb-2 mt-7 px-3 text-paper/40">{t("sectionAccount")}</p>
+              <p className="label mb-2 mt-7 px-3 text-paper/55">{t("sectionAccount")}</p>
               {account.map((link) => (
                 <SidebarLink key={link.href} link={link} />
               ))}
@@ -131,7 +131,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
             />
             <LogoutButton />
             <LocaleSwitcher tone="dark" className="px-1.5 pt-2" />
-            <nav aria-label={t("legal")} className="flex flex-wrap gap-x-3 gap-y-1 px-3 pt-3 text-xs text-paper/45">
+            <nav aria-label={t("legal")} className="flex flex-wrap gap-x-3 gap-y-1 px-3 pt-3 text-xs text-paper/55">
               {LEGAL_PAGES.map(({ href, title }) => (
                 <Link key={href} href={href} className="rounded-sm transition-colors hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
                   {title[locale]}

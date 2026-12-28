@@ -410,11 +410,12 @@ export default function Dashboard() {
 
           {user ? (
             <Button asChild variant="ghost" className="hidden items-center gap-2 px-2 sm:flex">
-              <Link href="/dashboard/profil" aria-label={t("myProfile", { name: user.name || user.email })}>
-                <Avatar className="h-8 w-8">
+              <Link href="/dashboard/profil">
+                <span className="sr-only">{t("myProfile", { name: user.name || user.email })}</span>
+                <Avatar className="h-8 w-8" aria-hidden="true">
                   <AvatarFallback className="bg-ink text-xs font-medium text-paper-hi">{initials(user)}</AvatarFallback>
                 </Avatar>
-                <span className="max-w-40 truncate text-sm font-medium text-ink">{user.name || user.email}</span>
+                <span aria-hidden="true" className="max-w-40 truncate text-sm font-medium text-ink">{user.name || user.email}</span>
               </Link>
             </Button>
           ) : (

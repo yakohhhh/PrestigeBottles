@@ -31,7 +31,7 @@ export function AdminSidebarLayout({ children }: { children: React.ReactNode }) 
           <div className="flex flex-1 flex-col overflow-y-auto overflow-x-hidden">
             <Logo />
             <nav aria-label="Administration" className="mt-9 flex flex-col gap-0.5">
-              <p className="label mb-2 px-3 font-mono text-paper/40">Administration</p>
+              <p className="label mb-2 px-3 font-mono text-paper/55">Administration</p>
               {links.map((link) => (
                 <SidebarLink key={link.href} link={link} />
               ))}
