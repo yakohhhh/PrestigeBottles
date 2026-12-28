@@ -24,19 +24,6 @@ export type { Region };
 
 export type BottleStatus = 'en_cave' | 'en_vente' | 'vendue' | 'en_attente';
 
-export interface Report {
-  id: string;
-  reference: string;
-  type: ReportType;
-  date: string;
-  status: ReportStatus;
-  bottleCount: number;
-  totalValue: number;
-}
-
-export type ReportType = 'succession' | 'assurance' | 'patrimoine' | 'investissement';
-export type ReportStatus = 'genere' | 'en_cours' | 'expire';
-
 export interface MarketplaceItem {
   id: string;
   bottleId: string;
@@ -75,7 +62,7 @@ export interface UserProfile {
   siret?: string;
 }
 
-export type UserType = 'particulier' | 'notaire' | 'gestionnaire';
+export type UserType = 'particulier' | 'gestionnaire';
 export type PlanType = 'free' | 'premium' | 'professional';
 
 export interface MarketIndex {
@@ -83,13 +70,4 @@ export interface MarketIndex {
   value: number;
   change: number;
   trend: 'up' | 'down' | 'stable';
-}
-
-export interface NotaireClient {
-  id: string;
-  name: string;
-  bottleCount: number;
-  totalValue: number;
-  lastReport: string;
-  status: 'actif' | 'en_attente' | 'archive';
 }
