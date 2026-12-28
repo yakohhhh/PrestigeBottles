@@ -4,7 +4,7 @@ import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Feather } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, typography } from '../design-system/tokens';
 import {
   TAB_BAR_HEIGHT,
@@ -211,9 +211,12 @@ export function RootNavigator() {
         <Text style={styles.demoBannerText}>Démo — données fictives</Text>
       </View>
       <View style={styles.navigation}>
-        <NavigationContainer theme={navigationTheme}>
-          <MainTabs />
-        </NavigationContainer>
+        {/* Le bandeau couvre déjà la zone sûre du haut : les écrans ne l'ajoutent pas une seconde fois. */}
+        <SafeAreaInsetsContext.Provider value={{ ...insets, top: 0 }}>
+          <NavigationContainer theme={navigationTheme}>
+            <MainTabs />
+          </NavigationContainer>
+        </SafeAreaInsetsContext.Provider>
       </View>
     </View>
   );

@@ -41,3 +41,19 @@ test('les données fictives sont annoncées partout et le scan mobile n’est pl
   assert.doesNotMatch(offers, /Scan mobile/i);
   assert.match(offers, /Inventaire depuis le pilote web/);
 });
+
+test('aucun bouton ni ligne de réglage sans action, aucun rapport vendu', () => {
+  // `=>` contient un « > » : on le retire avant de chercher la fin de la balise.
+  const balises = mobileSource.replaceAll('=>', '').match(/<(?:Button|NavRow|LabelLink)\b[\s\S]*?\/>/g) ?? [];
+  assert.ok(balises.length > 0);
+  assert.deepEqual(balises.filter((balise) => !balise.includes('onPress')), []);
+  assert.doesNotMatch(mobileSource, /rapports? pdf|générer un rapport/i);
+});
+
+test('les offres affichées sont celles de docs/offres.md', () => {
+  const profile = readFileSync(join(mobileRoot, 'src/screens/profile/ProfileScreen.tsx'), 'utf8');
+  for (const [offre, prix] of [['Découverte', '0 €'], ['Patrimoine', '59 €/an'], ['Expert', '149 €/an']]) {
+    assert.ok(offers.includes(`| **${offre}** | ${prix} |`), `${offre} absent de docs/offres.md`);
+    assert.ok(profile.includes(`label: '${offre}',\n    price: '${prix.replace('/', ' / ')}'`), `${offre} absent du profil`);
+  }
+});

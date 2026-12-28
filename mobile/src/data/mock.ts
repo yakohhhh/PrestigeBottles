@@ -206,7 +206,7 @@ export const mockUser: UserProfile = {
   lastName: 'Deschamps',
   email: 'l.deschamps@patrimoine-conseil.fr',
   userType: 'particulier',
-  plan: 'premium',
+  plan: 'patrimoine',
   company: 'Patrimoine & Conseil',
 };
 
