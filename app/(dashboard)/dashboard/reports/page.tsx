@@ -486,6 +486,11 @@ export default function ReportsPage() {
                 <p className="figure mt-4 text-[clamp(3rem,7vw,5rem)] text-paper">
                   {cellarPending ? "…" : formatEur(marketValue)}
                 </p>
+                {marketValue !== null && (
+                  <p className="mt-2 text-xs text-paper/60">
+                    Prix payé par l&apos;acheteur, frais inclus ; pas le montant perçu par un vendeur.
+                  </p>
+                )}
                 <p className="mt-4 text-xs leading-relaxed text-paper/60">
                   {preview
                     ? `${formatNumber(preview.totalBottles)} bouteille${preview.totalBottles > 1 ? "s" : ""} · ${formatNumber(preview.references)} référence${preview.references > 1 ? "s" : ""} · ${formatNumber(preview.regions)} région${preview.regions > 1 ? "s" : ""} — montant définitif figé à la génération`

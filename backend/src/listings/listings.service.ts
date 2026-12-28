@@ -1,11 +1,5 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Inject,
-  Injectable,
-  NotFoundException,
-  Optional,
-} from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import { apiError } from '../common/api-errors';
 import { v4 as uuidv4 } from 'uuid';
 import { UserRole } from '../auth/constants';
 import { BottlesService } from '../bottles/bottles.service';
@@ -51,13 +45,11 @@ function isPublicStatus(status: ListingStatus): boolean {
  */
 export function assertListingEligible(listing: { title: string; priceEur: number; format: BottleFormatName }): void {
   if (looksLikeSpirit(listing.title)) {
-    throw new BadRequestException('Les spiritueux ne sont pas acceptés : les annonces sont réservées aux vins et aux champagnes.');
+    throw apiError('spiritueux-refuses');
   }
   const per75cl = pricePer75cl(listing.priceEur, listing.format);
   if (!(listing.priceEur >= MIN_BOTTLE_PRICE_EUR) || !isEligiblePrice(per75cl)) {
-    throw new BadRequestException(
-      `Prix trop bas : ${MIN_BOTTLE_PRICE_EUR} € minimum par bouteille (équivalent 75 cl), soit ${per75cl} € ici.`,
-    );
+    throw apiError('annonce-prix-trop-bas', { min: MIN_BOTTLE_PRICE_EUR, prix: per75cl });
   }
 }
 
@@ -84,7 +76,7 @@ export class ListingsService {
   async listPublic(query: ListListingsQueryDto): Promise<PaginatedListings<PublicListing>> {
     const status = query.status ?? 'active';
     if (!isPublicStatus(status)) {
-      throw new BadRequestException('status doit être active, reservee ou vendue pour la liste publique');
+      throw apiError('annonce-statut-public');
     }
     const page = await this.repository.list(this.resolve(query), { statuses: [status] });
     return { ...page, items: page.items.map(toPublicListing) };
@@ -120,9 +112,9 @@ export class ListingsService {
    */
   async getListing(id: string, viewer?: ListingViewer): Promise<PublicListing | MarketplaceListing> {
     const listing = await this.repository.findById(id);
-    if (!listing) throw new NotFoundException(`Listing ${id} not found`);
+    if (!listing) throw apiError('annonce-introuvable');
     if (viewer && (viewer.role === 'admin' || viewer.id === listing.sellerId)) return listing;
-    if (!isPublicStatus(listing.status)) throw new NotFoundException(`Listing ${id} not found`);
+    if (!isPublicStatus(listing.status)) throw apiError('annonce-introuvable');
     return toPublicListing(listing);
   }
 
@@ -147,7 +139,7 @@ export class ListingsService {
     if (input.cellarBottleId) listing.cellarBottleId = input.cellarBottleId.toLowerCase();
     if (input.wineVintageId) listing.wineVintageId = input.wineVintageId.toLowerCase();
     if (input.condition) listing.condition = { ...input.condition };
-    if (!listing.title) throw new BadRequestException('title ne peut pas être vide');
+    if (!listing.title) throw apiError('champ-vide', { champ: 'title' });
     assertListingEligible(listing);
     if (listing.cellarBottleId) await this.assertOwnBottle(listing.cellarBottleId, sellerId);
     return this.repository.insert(listing);
@@ -155,26 +147,26 @@ export class ListingsService {
 
   async updateListing(id: string, input: UpdateListingDto, sellerId: string): Promise<MarketplaceListing> {
     const current = await this.repository.findById(id);
-    if (!current || current.sellerId !== sellerId) throw new NotFoundException(`Listing ${id} not found`);
-    if (current.status === 'vendue') throw new ConflictException('Une annonce vendue ne peut plus être modifiée');
+    if (!current || current.sellerId !== sellerId) throw apiError('annonce-introuvable');
+    if (current.status === 'vendue') throw apiError('annonce-vendue');
 
     const { status, ...fields } = input;
     const patch: ListingPatch = {};
     for (const [key, value] of Object.entries(fields) as [keyof ListingPatch, unknown][]) {
       if (value === undefined) continue;
-      if (value === null && !CLEARABLE_FIELDS.has(key)) throw new BadRequestException(`${key} ne peut pas être vide`);
+      if (value === null && !CLEARABLE_FIELDS.has(key)) throw apiError('champ-vide', { champ: key });
       (patch as Record<string, unknown>)[key] = typeof value === 'string' && key.endsWith('Id') ? value.toLowerCase() : value;
     }
     if (typeof patch.title === 'string') {
       patch.title = patch.title.trim();
-      if (!patch.title) throw new BadRequestException('title ne peut pas être vide');
+      if (!patch.title) throw apiError('champ-vide', { champ: 'title' });
     }
     if (current.status === 'reservee' && Object.keys(patch).length > 0) {
-      throw new ConflictException('Annonce réservée : seul son statut peut changer (remettez-la en ligne ou retirez-la)');
+      throw apiError('annonce-reservee');
     }
     if (status !== undefined && status !== current.status) {
       if (!SELLER_TRANSITIONS[current.status].includes(status)) {
-        throw new ConflictException(`Transition impossible : ${current.status} → ${status}`);
+        throw apiError('annonce-transition', { de: current.status, vers: status });
       }
       patch.status = status;
     }
@@ -190,43 +182,43 @@ export class ListingsService {
     }
 
     const saved = await this.repository.update(id, patch, { sellerId, statuses: [current.status] });
-    if (!saved) throw new ConflictException('L’annonce a changé entre-temps : rechargez-la avant de la modifier');
+    if (!saved) throw apiError('annonce-modifiee');
     return saved;
   }
 
   async deleteListing(id: string, sellerId: string): Promise<void> {
     const current = await this.repository.findById(id);
-    if (!current || current.sellerId !== sellerId) throw new NotFoundException(`Listing ${id} not found`);
+    if (!current || current.sellerId !== sellerId) throw apiError('annonce-introuvable');
     if (!(DELETABLE_STATUSES as readonly ListingStatus[]).includes(current.status)) {
-      throw new ConflictException('Retirez l’annonce avant de la supprimer (seuls les brouillons et les annonces retirées peuvent l’être)');
+      throw apiError('annonce-a-retirer');
     }
     if (!(await this.repository.delete(id, { sellerId, statuses: DELETABLE_STATUSES }))) {
-      throw new ConflictException('L’annonce a changé entre-temps : rechargez-la');
+      throw apiError('annonce-modifiee');
     }
   }
 
   /** Vente conclue (administrateur) : statut `vendue`, prix et date de vente. */
   async markSold(id: string, soldPriceEur: number): Promise<MarketplaceListing> {
     const current = await this.repository.findById(id);
-    if (!current) throw new NotFoundException(`Listing ${id} not found`);
+    if (!current) throw apiError('annonce-introuvable');
     if (!(SELLABLE_STATUSES as readonly ListingStatus[]).includes(current.status)) {
-      throw new ConflictException(`Seule une annonce active ou réservée peut être vendue (statut actuel : ${current.status})`);
+      throw apiError('annonce-non-vendable', { statut: current.status });
     }
     if (!(soldPriceEur >= MIN_BOTTLE_PRICE_EUR)) {
-      throw new BadRequestException(`soldPriceEur doit être d'au moins ${MIN_BOTTLE_PRICE_EUR} €`);
+      throw apiError('annonce-prix-vente-trop-bas', { min: MIN_BOTTLE_PRICE_EUR });
     }
     const saved = await this.repository.update(
       id,
       { status: 'vendue', soldPriceEur, soldAt: new Date().toISOString() },
       { statuses: SELLABLE_STATUSES },
     );
-    if (!saved) throw new ConflictException('L’annonce a changé entre-temps : rechargez-la');
+    if (!saved) throw apiError('annonce-modifiee');
     return saved;
   }
 
   private resolve(query: ListListingsQueryDto): ListingListQuery {
     if (query.priceMin !== undefined && query.priceMax !== undefined && query.priceMin > query.priceMax) {
-      throw new BadRequestException('priceMin doit être inférieur ou égal à priceMax');
+      throw apiError('prix-min-max');
     }
     return {
       page: query.page ?? 1,
@@ -245,7 +237,7 @@ export class ListingsService {
 
   private async assertOwnBottle(bottleId: string, sellerId: string): Promise<void> {
     if (!(await this.bottlesService.getBottleById(bottleId, sellerId))) {
-      throw new BadRequestException('cellarBottleId : cette bouteille n’est pas dans votre cave');
+      throw apiError('annonce-bouteille-absente');
     }
   }
 }

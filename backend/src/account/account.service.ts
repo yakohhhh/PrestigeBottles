@@ -1,4 +1,5 @@
-import { Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { apiError } from '../common/api-errors';
 import { AuthenticatedUser } from '../auth/constants';
 import { supabaseAccountData, usesSupabaseAuth, verifySupabasePassword } from '../auth/supabase-auth';
 import { UsersService } from '../auth/users.service';
@@ -72,13 +73,13 @@ export class AccountService {
     if (usesSupabaseAuth()) {
       if (!databaseSecretKey()) {
         console.error('[account] SUPABASE_SECRET_KEY manquante : suppression de compte impossible');
-        throw new ServiceUnavailableException('La suppression du compte est temporairement indisponible.');
+        throw apiError('suppression-compte-indisponible');
       }
       await verifySupabasePassword(user.email, password);
       const { error } = await supabaseAdmin().auth.admin.deleteUser(user.id);
       if (error) {
         console.error('[account] suppression Supabase refusée :', error.code ?? error.status);
-        throw new ServiceUnavailableException('La suppression du compte est temporairement indisponible.');
+        throw apiError('suppression-compte-indisponible');
       }
     } else {
       await this.users.verifyPasswordById(user.id, password);

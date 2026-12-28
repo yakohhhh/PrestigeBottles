@@ -64,7 +64,9 @@ Réponse : `{ items, total, page, pageSize, totalPages }`, le même format que `
 
 ### Erreurs
 
-- **400** : paramètre ou corps invalide, champ inconnu, catégorie inconnue ou hors vins/champagnes, prix sous 50 €, degré ou contenance hors bornes, spiritueux, prix barré incohérent, identifiant qui n'est pas un UUID. Le message précise la règle en français.
+Chaque erreur a un `code` stable et un message dans la langue de la requête (voir [les erreurs d'API](erreurs-api.md)).
+
+- **400** : paramètre ou corps invalide, champ inconnu, catégorie inconnue ou hors vins/champagnes, prix sous 50 €, degré ou contenance hors bornes, spiritueux, prix barré incohérent, identifiant qui n'est pas un UUID. Le message précise la règle.
 - **401** : session absente sur une route d'écriture.
 - **403** : utilisateur non administrateur.
 - **404** : référence inexistante, ou inactive sur une route publique.

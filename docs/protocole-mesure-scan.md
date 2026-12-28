@@ -198,7 +198,7 @@ Gestion des échecs :
 | Empreinte différente de la vérité | Mesure arrêtée. |
 | Ligne de vérité invalide | Mesure arrêtée, ligne et motif affichés. |
 | Modèle Tesseract absent ou vide | Mesure arrêtée avant tout passage (code 1), aucun rapport. |
-| Modèle Tesseract présent mais corrompu | **Non détecté** : Tesseract signale « Failed loading language » et continue avec les autres langues. Les langues demandées sont consignées dans le rapport (`langues`) ; relire la console du passage. |
+| Modèle Tesseract présent mais corrompu | Dossier local (cas de la mesure) : **signalé, non bloquant**. Un modèle spa, fra ou eng dont l'empreinte diffère du modèle officiel 4.0.0 donne un avertissement (`tessdata-integrity.ts`), puis Tesseract signale « Failed loading language » et continue avec les autres langues. Les langues demandées sont consignées dans le rapport (`langues`) ; relire la console du passage. Depuis une URL, le modèle est refusé et l'OCR indisponible. |
 | `OCR_LANGS` différent des langues de l'application | Avertissement ; langues consignées dans le rapport et dans le tableau avant / après. |
 | OCR indisponible pendant le passage (`scanData.engine` nul, règle `ocr-indisponible`), ou aucun texte ni code-barres lu sur toutes les photos | Mesure arrêtée (code 1), aucun rapport. |
 | Base de données encore configurée malgré `PB_DISABLE_DATABASE=1` | Mesure arrêtée (code 1). |
@@ -209,9 +209,14 @@ Depuis #209 (fusionné par #225), l'application décide elle-même :
 `identifyWine` (`backend/src/ocr/scan-decision.ts`) applique des règles dont
 les seuils sont `DECISION_THRESHOLDS` : un libellé « fort » suffit à
 confirmer s'il a au moins 2 mots et 8 lettres, 8 cuvées proposées au plus ;
-version `synthetique-2026-11-12`, calibrée sur un corpus synthétique
+un texte d'au moins 8 mots dont moins de 38 % des caractères forment des
+mots lisibles est une photo peu lisible (abstention) ;
+version `synthetique-2026-12-21`, calibrée sur un corpus synthétique
 ([scan.md](scan.md), objectif ≤ 2 % de mauvais vins parmi les
-« confirmer »). Ces seuils portent sur le texte lu, **pas sur la
+« confirmer »). Le seuil de lisibilité a été réglé sur un essai
+exploratoire de 15 photos réelles hors corpus
+([rapport](mesures/scan-essai-moteurs-2026-12-21.md)) : à revérifier sur
+le corpus. Ces seuils portent sur le texte lu, **pas sur la
 confiance** : `calculateConfidence` est un repère d'affichage dérivé de la
 décision (0 pour s'abstenir, de 30 à 98 sinon). Fixer des seuils sur la
 confiance ne recalibrerait rien. La mesure ne recalcule donc pas la

@@ -218,7 +218,8 @@ chaque processus : `/api/auth/login` (Next) et Nest en mode backend distant
 tiennent des compteurs séparés. Les adresses IPv6 d'un même préfixe /64 (et les
 IPv4 encapsulées, dont NAT64) comptent comme un seul client, y compris pour la
 limitation globale de Nest.
-Toute réponse 429 porte un en-tête `Retry-After`. Hors Vercel, définir
+Toute réponse 429 porte un en-tête `Retry-After` et un `code` (`trop-de-requetes`,
+`compte-verrouille`…, voir [erreurs-api.md](erreurs-api.md)). Hors Vercel, définir
 `TRUST_PROXY_HEADERS=1` derrière un proxy qui pose `x-real-ip` : sinon tous les
 visiteurs partagent la même identité, et un avertissement est journalisé en
 production. Les appels à Supabase partent du serveur :

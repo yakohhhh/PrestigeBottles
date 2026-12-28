@@ -19,15 +19,46 @@ import type { ScanCandidate, ScanDecision, ScanEngine, ScanOutcome } from '../sh
  * (`testing/decision-corpus.ts`, mesure dans docs/scan.md) : objectif ≤ 2 %
  * de mauvais vins parmi les « confirmer ». Le calibrage sur photos réelles
  * attend le corpus #86 ; toute modification change `version`.
+ *
+ * 2026-12-21 : seuil de lisibilité ajouté après un essai sur 15 photos
+ * réelles (docs/mesures/scan-essai-moteurs-2026-12-21.md) ; les autres
+ * seuils sont inchangés.
  */
 export const DECISION_THRESHOLDS = {
-  version: 'synthetique-2026-11-12',
+  version: 'synthetique-2026-12-21',
   /** Un libellé « fort » se suffit : au moins 2 mots et 8 lettres (« Vega Sicilia Único »). */
   strongTermMinWords: 2,
   strongTermMinLetters: 8,
   /** Cuvées proposées au plus. */
   maxCandidates: 8,
+  /**
+   * Lisibilité : sous cette part de mots lisibles, un texte d'au moins
+   * `legibilityMinTokens` mots est du bruit de lecture, pas une étiquette.
+   * Mesuré : 0,00 à 0,31 pour les lectures Tesseract ratées de photos
+   * réelles, 0,45 au moins pour les textes du corpus synthétique de 8 mots
+   * ou plus ; le seuil est au milieu.
+   */
+  legibilityMinTokens: 8,
+  legibilityMinShare: 0.38,
 } as const;
+
+/**
+ * Part des caractères lus qui appartiennent à un mot lisible (4 lettres ou
+ * plus, ou une année) : une lecture ratée ne rend que des fragments d'une à
+ * trois lettres (« a Y v E 4 y a NS Um »).
+ */
+export function legibleShare(text: string): { tokens: number; share: number } {
+  const tokens = text.split(/\s+/).map((token) => token.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean);
+  const total = tokens.reduce((sum, token) => sum + token.length, 0);
+  const legible = tokens.filter((token) => /^\p{L}{4,}$/u.test(token) || /^(19|20)\d\d$/.test(token)).reduce((sum, token) => sum + token.length, 0);
+  return { tokens: tokens.length, share: total ? legible / total : 0 };
+}
+
+/** Texte trop bruité pour y lire un nom : aucun nom n'en est tiré. */
+export function isNoisyReading(text: string): boolean {
+  const { tokens, share } = legibleShare(text);
+  return tokens >= DECISION_THRESHOLDS.legibilityMinTokens && share < DECISION_THRESHOLDS.legibilityMinShare;
+}
 
 /** Vin identifié par le code-barres dans l'index local (référentiel ou données de marché). */
 export interface BarcodeWine {
@@ -164,7 +195,10 @@ function producerOf(wines: IndexedWine[]): string | null {
  *    sinon corriger ;
  * 6. plusieurs cuvées, producteur seul (multi-cuvées : choix explicite, aucune
  *    cote avant le choix), lecture approchée → corriger ;
- * 7. nom lu hors référentiel → corriger ; rien de fiable (mentions légales
+ * 7. texte trop bruité pour y lire un nom (photo floue, bouteille trop
+ *    loin), sans fiche de code-barres → s'abstenir, en demandant une photo
+ *    plus proche ; jamais un nom tiré du bruit ;
+ * 8. nom lu hors référentiel → corriger ; rien de fiable (mentions légales
  *    seules, « Contiene Sulfitos ») → s'abstenir.
  */
 export function identifyWine(input: IdentificationInput): Identification {
@@ -387,6 +421,17 @@ export function identifyWine(input: IdentificationInput): Identification {
       displayName: choices.length === 1 ? choices[0].name : producerOf(choices),
       outOfScope: false,
     };
+  }
+
+  if (!input.product && isNoisyReading(input.text)) {
+    return none(
+      "s'abstenir",
+      'photo-peu-lisible',
+      say(
+        "Étiquette peu lisible sur cette photo : rapprochez-vous de l'étiquette, de face et bien éclairée, ou saisissez la bouteille.",
+        'Etiqueta poco legible en esta foto: acércate a la etiqueta, de frente y con buena luz, o introduce la botella.',
+      ),
+    );
   }
 
   if (input.producerLine) {

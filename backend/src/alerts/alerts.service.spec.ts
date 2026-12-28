@@ -112,6 +112,21 @@ describe('AlertsService (#82)', () => {
     }
   });
 
+  it('bouteille suspecte : « faire vérifier » seul, jamais « vendre » à côté (#73, #79)', async () => {
+    const regular = Array.from({ length: 20 }, (_, i) => 10 + i * 30);
+    const bottles = new BottlesService();
+    // Petrus en Bourgogne : incohérent, donc suspecte ; ventes du vin en baisse et nombreuses.
+    const alerts = new AlertsService(bottles, new MarketValuationService([decliningSource('Petrus', regular)]));
+    const input = { nom: 'Petrus', appellation: 'Pomerol', millesime: '2018', quantite: 1, valeurUnitaire: 0, confiance: 0, liquidite: 0, tendance12m: 0 };
+    const suspect = await bottles.createBottle({ ...input, region: 'Bourgogne' }, TEST_OWNER_ID);
+    const sound = await bottles.createBottle({ ...input, region: 'Bordeaux' }, TEST_OWNER_ID);
+
+    const { items } = await alerts.getAlerts(TEST_OWNER_ID);
+    expect(items.filter((a) => a.bottleId === suspect.id).map((a) => [a.type, a.severity])).toEqual([['incoherence', 'critique']]);
+    // Même vin, bouteille cohérente : l'alerte de tendance reste.
+    expect(items.find((a) => a.bottleId === sound.id && a.type === 'tendance-baissiere')?.suggestedAction).toContain('Vendre');
+  });
+
   it('ignore la tendance saisie : aucune alerte sans ventes qui la montrent (#258)', async () => {
     const { alerts, bottles } = await makeService(true);
     await bottles.createBottle({

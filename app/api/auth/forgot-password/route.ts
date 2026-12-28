@@ -1,11 +1,15 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
 import { usesSupabaseAuth } from '@/backend/src/auth/supabase-auth';
 import { supabaseAuthRoute } from '@/lib/supabase/auth-routes';
+import { authFailure } from '@/lib/auth/failure';
+import { localized } from '@/lib/server/request-lang';
 
 /** Envoie un lien de réinitialisation (#24). Le mode démo n'envoie pas d'e-mail. */
-export async function POST(request: NextRequest) {
+async function handle(request: NextRequest) {
   if (!usesSupabaseAuth()) {
-    return NextResponse.json({ message: "La réinitialisation par e-mail n'est pas disponible dans ce mode." }, { status: 503 });
+    return authFailure('reinitialisation-indisponible');
   }
   return supabaseAuthRoute(request, 'forgot-password');
 }
+
+export const POST = localized(handle);

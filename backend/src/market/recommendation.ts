@@ -25,6 +25,8 @@ export interface RecommendationContext {
   trend12mPct?: number | null;
   /** Plage de dégustation publiée par une source citée (#79) ; absente = fenêtre inconnue. */
   drinkRange?: SourcedDrinkRange | null;
+  /** Bouteille jugée suspecte (#73) : aucun conseil avant vérification, quelles que soient les ventes du vin. */
+  suspect?: boolean;
 }
 
 /**
@@ -37,9 +39,11 @@ export interface RecommendationContext {
  * `null` : aucune recommandation. C'est le cas quand aucune règle de marché ne
  * s'applique et que la fenêtre de dégustation est inconnue (aucune source,
  * cuvée non millésimée comprise) : boire ou garder ne se conseille pas sans
- * fenêtre publiée (#79).
+ * fenêtre publiée (#79). C'est aussi le cas de toute bouteille suspecte (#73) :
+ * les ventes du vin ne disent rien d'une bouteille peut-être fausse.
  */
 export function recommend(bottle: Bottle, context: RecommendationContext = {}): Recommendation | null {
+  if (context.suspect) return null;
   const reasons: string[] = [];
   const drinkWindow = computeDrinkWindow(context.drinkRange, bottle.millesime) ?? undefined;
   const vintage = bottle.millesime !== 'NV' ? Number(bottle.millesime) : null;

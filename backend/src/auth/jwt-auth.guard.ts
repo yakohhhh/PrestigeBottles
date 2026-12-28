@@ -1,4 +1,5 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import { apiError } from '../common/api-errors';
 import { JwtService } from '@nestjs/jwt';
 import { Request } from 'express';
 import { AuthenticatedUser } from './constants';
@@ -40,7 +41,7 @@ export class JwtAuthGuard implements CanActivate {
     const token = extractToken(request);
 
     if (!token) {
-      throw new UnauthorizedException('Token manquant');
+      throw apiError('token-manquant');
     }
 
     try {
@@ -62,7 +63,7 @@ export class JwtAuthGuard implements CanActivate {
       };
       return true;
     } catch {
-      throw new UnauthorizedException('Token invalide ou expiré');
+      throw apiError('token-invalide');
     }
   }
 }

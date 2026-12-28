@@ -7,6 +7,7 @@ import { ErreurCollecte, indexerReferentiel } from './commun.mjs';
 import {
   LIEU,
   analyserDescriptionFr,
+  appellationsParVin,
   analyserPageVente,
   collecter,
   couleurCompatible,
@@ -103,6 +104,33 @@ test('analyserDescriptionFr : quantité, format, couleur, millésime, libellé ;
   assert.equal(analyserDescriptionFr('9 blles divers pays, divers millésimes').raison, 'lot mixte (plusieurs vins ou millésimes)');
   assert.equal(analyserDescriptionFr('6 verres à vin en cristal').raison, 'quantité ou format non publié en tête de description');
   assert.equal(analyserDescriptionFr('Une caisse de six magnums château la Mouline, 1999').format, 'magnum');
+});
+
+test('rapprocherFr : appellation du vin et classement accolés au nom, sans séparateur', () => {
+  const appellations = appellationsParVin(referentiel);
+  const options = { nomsAppellation, appellations };
+  const nom = (libelle, extra = {}) => rapprocherFr(index, libelle, { ...options, ...extra }).vin?.name ?? null;
+  assert.equal(appellations.get('Château Palmer'), 'margaux');
+  assert.equal(appellations.has('Domaine de la Grange des Pères Rouge'), false, 'vin sans appellation au référentiel');
+
+  assert.equal(nom('Château Palmer Margaux'), 'Château Palmer', 'appellation après le nom');
+  assert.equal(nom('Margaux GCC Château Palmer'), 'Château Palmer', 'appellation et classement avant le nom');
+  assert.equal(nom('Château Margaux GCC'), 'Château Margaux', 'classement seul');
+  assert.equal(nom('Château Margaux Premier grand cru classé'), 'Château Margaux');
+  assert.equal(nom('Château Cheval Blanc Saint-Emilion GCC'), 'Château Cheval Blanc', '« Saint-Emilion » pour « Saint-Émilion Grand Cru »');
+  assert.equal(nom('Saint-Emilion Grand Cru Château Cheval Blanc 1er GCC A'), 'Château Cheval Blanc');
+  assert.equal(nom('Cheval Blanc Saint Emilion GCC'), 'Château Cheval Blanc', 'par un alias');
+  assert.equal(nom('Châteauneuf-du-Pape Rayas rouge', { couleur: 'rouge' }), 'Château Rayas Châteauneuf-du-Pape', 'mot de couleur final retiré avant');
+  assert.deepEqual(rapprocherFr(index, 'Rayas Châteauneuf-du-Pape blanc', { ...options, couleur: 'blanc' }), { incompatible: 'couleur blanc' });
+
+  // Jamais approché : le reste doit être un nom du référentiel, l'appellation celle du vin.
+  assert.equal(nom('Alter Ego du château Palmer Margaux'), null, 'autre vin du même château');
+  assert.equal(nom('Château Palmer Pauillac'), null, 'appellation d’un autre vin');
+  assert.equal(nom('Château Palmer Cantenac'), null, 'mot qui n’est pas l’appellation');
+  assert.equal(nom('Château Margaux à Pomerol'), null);
+  assert.equal(nom('Pavillon Blanc du Château Margaux Margaux'), null);
+  assert.equal(nom('Château Latour Martillac, Grand cru classé de graves'), null, 'libellé à séparateur : règle non appliquée');
+  assert.equal(rapprocherFr(index, 'Château Palmer Margaux', { nomsAppellation }).vin, undefined, 'sans `appellations`, comportement inchangé');
 });
 
 test('rapprocherFr : exact, couleur compatible, appellation citée après un autre domaine refusée', () => {

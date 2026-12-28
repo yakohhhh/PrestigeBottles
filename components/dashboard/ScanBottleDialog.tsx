@@ -31,6 +31,7 @@ import {
   useRegionHint,
 } from "@/components/dashboard/bottle-fields";
 import { intlLocale, useFormat } from "@/components/dashboard/format";
+import { QuoteMeaning } from "@/components/dashboard/quote-meaning";
 import { isHeicFile, prepareScanImage } from "@/lib/scan/prepare-image";
 import {
   scanLabel,
@@ -870,6 +871,7 @@ export function ScanBottleDialog({ onClose, onBottleAdded }: Props) {
                       ? ` ${t("formatAssumed")}`
                       : ""}
                   </p>
+                  <QuoteMeaning />
                   {displayedValuation.decision === "indicatif" && (
                     <p className="text-xs font-medium text-status-amber">
                       {t("indicative")}

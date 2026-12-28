@@ -84,8 +84,8 @@ lisibles pour une relecture juridique que des clés de catalogue.
   (fiche bouteille, valorisation) est traduite.
 - Les données sources ne se traduisent pas : noms de ventes et de lieux tels que
   publiés (« Bonhams, Hong Kong (vente en ligne) »), noms de vins.
-- Les messages d'erreur génériques de l'API (exceptions Nest) restent en
-  français ; l'interface affiche ses propres messages traduits quand elle le peut.
+- L'administration n'est pas traduite. Les erreurs de l'API le sont toutes
+  (#204) : catalogue `backend/src/common/api-error-catalog.ts`, à relire aussi.
 - Les sujets des e-mails sont bilingues (« Confirma tu cuenta · Confirmez votre
   compte ») : le corps suit la langue du compte.
 
@@ -104,4 +104,4 @@ domaine, tutoiement, « cotización » pour la cote, « ventana de consumo ».
 
 | Relecteur | Date | Périmètre relu | Décision |
 | --- | --- | --- | --- |
-| _à compléter_ | | `messages/es.json`, `supabase/templates/`, phrases `say()` du serveur | _en attente_ |
+| _à compléter_ | | `messages/es.json`, `supabase/templates/`, phrases `say()` du serveur, `api-error-catalog.ts`, `lib/client-errors.ts` | _en attente_ |

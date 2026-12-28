@@ -7,7 +7,7 @@
 Vérifier, avec des comportements vécus plutôt que des opinions, trois hypothèses du produit (détail et critères dans [04-hypotheses-a-verifier.md](04-hypotheses-a-verifier.md)) :
 
 1. **H1 — seuil de 50 €** : les bouteilles pour lesquelles une estimation a de la valeur coûtent au moins 50 €.
-2. **H2 — France d'abord** : le besoin et les transactions observables sont suffisants en France pour un premier pilote.
+2. **H2 — Espagne d'abord** : le besoin d'estimation est réel en Espagne et suffit pour un premier pilote à Barcelone.
 3. **H3 — cotation transparente ou mécanisme d'offre** : l'utilisateur veut voir les preuves d'une estimation (ventes, dates, frais), ou préfère recevoir une offre ferme.
 
 ## Profils à interroger
@@ -24,7 +24,7 @@ Ces cibles (10 à 11 entretiens) sont un minimum pour voir des récurrences, pas
 
 ## Règles de conduite
 
-- **Consentement** : annoncer l'objet (« nous testons une idée, nous ne vendons rien »), l'usage des notes, leur durée de conservation, et demander un accord séparé pour un enregistrement audio. Ne collecter que les données nécessaires (pas d'adresse, pas de valeur précise de cave si la personne ne le souhaite pas). Référence : [CNIL, premières étapes RGPD](https://www.cnil.fr/fr/passer-laction/rgpd-les-premieres-etapes).
+- **Consentement** : annoncer l'objet (« nous testons une idée, nous ne vendons rien »), l'usage des notes, leur durée de conservation, et demander un accord séparé pour un enregistrement audio. Ne collecter que les données nécessaires (pas d'adresse, pas de valeur précise de cave si la personne ne le souhaite pas). Référence pour la France : [CNIL, premières étapes RGPD](https://www.cnil.fr/fr/passer-laction/rgpd-les-premieres-etapes). **À Barcelone**, le consentement suit la LOPDGDD (art. 11) et le guide de l'AEPD : voir [10-guia-entrevista-es.md](10-guia-entrevista-es.md), qui contient aussi le guide en castillan.
 - **Faits avant opinions** : demander « la dernière fois que… » plutôt que « est-ce que vous… ». Une intention (« je paierais ») vaut moins qu'un comportement (« j'ai payé 30 € une estimation en 2025 »).
 - **Ne pas montrer de chiffre fictif** : le prototype n'affiche que des données réelles ou la mention « données insuffisantes ». Ne pas laisser croire qu'une cote existe pour une bouteille qui n'en a pas.
 - **Un rôle par personne** : un intervieweur pose les questions, un preneur de notes sépare verbatims, faits et interprétations dans la grille, en direct.
@@ -37,6 +37,7 @@ Ces cibles (10 à 11 entretiens) sont un minimum pour voir des récurrences, pas
 1. « Racontez la dernière fois que vous avez voulu connaître la valeur d'une bouteille, ou la vendre. Qu'avez-vous fait, étape par étape ? » Relancer sur : date, bouteille concernée, outils ou personnes consultés, temps passé, résultat.
 2. « Quels prix avez-vous trouvés ? S'agissait-il d'offres affichées, de ventes conclues, d'une estimation d'expert ? Saviez-vous si les frais étaient inclus ? »
 3. « Combien de fois dans les 12 derniers mois avez-vous eu ce besoin ? »
+3 bis. « Où gardez-vous vos bouteilles, et dans quelles conditions ? (cave ou cellier propre, placard, local, chez un proche, entrepôt professionnel) Combien, à peu près, et depuis quand ? » Noter le lieu et les conditions de conservation : elles pèsent sur la valeur.
 
 ### 2. Problèmes (8 min)
 

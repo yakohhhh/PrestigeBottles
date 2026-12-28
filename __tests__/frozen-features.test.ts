@@ -46,7 +46,12 @@ describe('API des modules gelés en production', () => {
     for (const [path, method] of [['listings', 'GET'], ['listings', 'POST'], ['cart', 'PUT'], ['storage/warehouses', 'GET'], ['ai/query', 'POST'], ['reports', 'POST'], ['reports/r1', 'GET'], ['ai/reports/r1/succession-narrative', 'GET']]) {
       const response = await embedded(path, method);
       expect(response.status, `${method} ${path}`).toBe(404);
-      expect(await response.json()).toEqual({ statusCode: 404, message: `Cannot ${method} /api/${path}` });
+      expect(await response.json()).toEqual({
+        statusCode: 404,
+        code: 'route-introuvable',
+        params: { methode: method, chemin: `/api/${path}` },
+        message: `Cannot ${method} /api/${path}`,
+      });
     }
   });
 

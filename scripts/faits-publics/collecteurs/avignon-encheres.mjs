@@ -15,8 +15,9 @@
  *  3. description → quantité et format (« 2 Bouteilles de », « Un Magnum »,
  *     « 12 blles »), millésime, libellé ; lots mixtes (plusieurs vins ou
  *     millésimes, « 1x … et 1x … ») écartés ; rapprochement exact au
- *     référentiel, jamais approché ; cuvées espagnoles non rattachées →
- *     `horsReferentiel`.
+ *     référentiel, jamais approché (le nom peut être accompagné de la seule
+ *     appellation du vin et de son classement : « Château Palmer Margaux
+ *     GCC ») ; cuvées espagnoles non rattachées → `horsReferentiel`.
  *
  * Prix : « Résultat » = prix marteau (le PDF officiel des résultats est titré
  * « sans frais ») → `enchere_marteau`, `buyer_premium_pct` publié (TTC), frais
@@ -179,9 +180,55 @@ export function vinsNommesParAppellation(referentiel) {
   return noms;
 }
 
+/** Appellation normalisée de chaque vin du référentiel qui en a une (`nom → appellation`). */
+export function appellationsParVin(referentiel) {
+  const appellations = new Map();
+  for (const vin of referentiel) {
+    const appellation = normaliserNom(vin.appellation);
+    if (appellation) appellations.set(vin.name, appellation);
+  }
+  return appellations;
+}
+
+/** Mention de classement accolée au nom par les catalogues (« GCC », « 1er Grand Cru Classé A »), sur un libellé normalisé. */
+const CLASSEMENT = /\b(?:(?:1er|premier) )?(?:gcc|(?:grand )?cru classe)(?: [ab])?\b/g;
+
+/**
+ * Libellé sans séparateur où le catalogue accole au nom du vin sa propre
+ * appellation, avant ou après, et son classement (« Château Mouton Rothschild
+ * Pauillac », « Saint-Emilion GCC Château Figeac ») : le reste doit être
+ * exactement un nom du référentiel, et l'appellation retirée exactement celle
+ * de ce vin (« Grand Cru » final facultatif). « Château Latour à Pomerol » ou
+ * « Alter Ego du château Palmer Margaux » ne donnent donc rien.
+ */
+function rapprocherSansAppellation(index, libelle, appellations) {
+  const normalise = normaliserNom(libelle);
+  const mots = normalise.replace(CLASSEMENT, ' ').split(' ').filter(Boolean);
+  if (mots.length < normalise.split(' ').length) {
+    const vin = index.chercher(mots.join(' '));
+    if (vin) return { vin, premierSegment: true };
+  }
+  for (let k = 1; k <= 4 && k < mots.length; k += 1) {
+    for (const [reste, retire] of [
+      [mots.slice(k), mots.slice(0, k)],
+      [mots.slice(0, -k), mots.slice(-k)],
+    ]) {
+      const vin = index.chercher(reste.join(' '));
+      const appellation = vin ? appellations.get(vin.name) : null;
+      if (!appellation) continue;
+      const citee = retire.join(' ').replace(/^(?:aoc|aop|de) /, '');
+      // « Saint-Emilion GCC » pour un vin de l'appellation « Saint-Émilion Grand Cru ».
+      if (citee === appellation || citee === appellation.replace(/ grand cru$/, '')) return { vin, premierSegment: true };
+    }
+  }
+  return {};
+}
+
 /**
  * Rapprochement exact d'un libellé français : tel quel, puis sans mot de
- * couleur final (« Grange des Pères rouge »), puis sans « Champagne » en tête.
+ * couleur final (« Grange des Pères rouge »), puis sans « Champagne » en tête,
+ * enfin sans l'appellation du vin ni son classement (`options.appellations`,
+ * voir `rapprocherSansAppellation`).
  * `options.couleur` : couleur annoncée (le vin trouvé doit être compatible) ;
  * `options.nomsAppellation` : vins à n'accepter que dans la désignation principale.
  */
@@ -200,6 +247,14 @@ export function rapprocherFr(index, libelle, options = {}) {
     if (!couleurCompatible(r.vin, options.couleur ?? null)) return { incompatible: `couleur ${options.couleur}` };
     if (options.nomsAppellation?.has(r.vin.name) && !r.premierSegment) return { incompatible: 'appellation citée après un autre domaine' };
     return r;
+  }
+  if (options.appellations && !/[,;|]/.test(libelle)) {
+    for (const v of variantes) {
+      const r = rapprocherSansAppellation(index, v, options.appellations);
+      if (!r.vin) continue;
+      if (!couleurCompatible(r.vin, options.couleur ?? null)) return { incompatible: `couleur ${options.couleur}` };
+      return r;
+    }
   }
   return {};
 }
@@ -294,6 +349,7 @@ export async function collecter(ctx) {
   if (!http || typeof http.get !== 'function') throw new ErreurCollecte('client http absent');
   const index = indexerReferentiel(referentiel);
   const nomsAppellation = vinsNommesParAppellation(referentiel);
+  const appellations = appellationsParVin(referentiel);
   const nvAutorise = new Map(referentiel.map((v) => [v.name, Boolean(v.nvAllowed) || v.wineType === 'champagne' || v.wineType === 'vin_effervescent']));
   const { lire, etat } = creerLecteur(ctx);
   const lignes = [];
@@ -377,7 +433,7 @@ export async function collecter(ctx) {
         compter('écarté : lot judiciaire sans taux judiciaire publié');
         continue;
       }
-      const rapprochement = rapprocherFr(index, analyse.libelle, { couleur: analyse.couleur, nomsAppellation });
+      const rapprochement = rapprocherFr(index, analyse.libelle, { couleur: analyse.couleur, nomsAppellation, appellations });
       if (rapprochement.ambigu) {
         compter('écarté : plusieurs vins du référentiel possibles');
         continue;

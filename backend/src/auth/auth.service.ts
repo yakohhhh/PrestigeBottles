@@ -1,4 +1,5 @@
-import { Injectable, Optional, UnauthorizedException } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { apiError } from '../common/api-errors';
 import { JwtService } from '@nestjs/jwt';
 import { AuthenticatedUser } from './constants';
 import { User, UsersService } from './users.service';
@@ -59,7 +60,7 @@ export class AuthService {
 
       if (!user || !valid) {
         attempt.fail();
-        throw new UnauthorizedException('Email ou mot de passe incorrect');
+        throw apiError('identifiants-incorrects');
       }
 
       attempt.succeed();
@@ -73,7 +74,7 @@ export class AuthService {
   issueForUser(userId: string): AuthResult {
     const user = this.usersService.findById(userId);
     if (!user) {
-      throw new UnauthorizedException('Utilisateur introuvable');
+      throw apiError('utilisateur-introuvable', {}, { status: 401 });
     }
     return this.buildAuthResult(user);
   }

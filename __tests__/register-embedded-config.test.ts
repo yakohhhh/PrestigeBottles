@@ -43,7 +43,7 @@ async function request(endpoint: Endpoint) {
     : await import('@/app/api/auth/login/route');
   return POST(new NextRequest(`http://localhost/api/auth/${endpoint}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', 'accept-language': 'fr' },
     body: JSON.stringify(credentials),
   }));
 }
@@ -53,6 +53,7 @@ async function expectUnavailable(response: Response) {
   const body = await response.json();
   expect(body).toEqual({
     statusCode: 503,
+    code: 'service-indisponible',
     message: 'Le service est temporairement indisponible. Veuillez réessayer plus tard.',
   });
   expect(response.headers.get('set-cookie')).toBeNull();

@@ -6,15 +6,23 @@ import { proxyClientHeaders } from '@/backend/src/common/proxy-client-ip';
 import { readBoundedBody } from '@/lib/server/validation';
 import { requestAccessToken } from '@/lib/supabase/server';
 import { LANG_HEADER, withLang } from '@/backend/src/common/lang';
-import { LOCALE_COOKIE, resolveLocale } from '@/i18n/locale';
+import { requestLocale } from '@/lib/server/request-lang';
+import { apiErrorBody } from '@/backend/src/common/api-error-catalog';
+import type { Locale } from '@/i18n/locale';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
+
+function failure(code: 'introuvable' | 'trop-volumineux' | 'backend-indisponible', locale: Locale) {
+  const body = apiErrorBody(code, {}, { lang: locale });
+  return NextResponse.json(body, { status: body.statusCode });
+}
+
 type Context = { params: Promise<{ path: string[] }> };
+// Textes générés et erreurs du serveur dans la langue de l'interface (#203, #204).
 async function handle(request: NextRequest, context: Context) {
-  // Textes générés par le serveur dans la langue de l'interface (#203).
-  const locale = resolveLocale(request.cookies.get(LOCALE_COOKIE)?.value, request.headers.get('accept-language'));
+  const locale = requestLocale(request);
   if (isEmbeddedBackend()) {
     const embedded = await import('@/app/api/embedded/[...path]/route');
     return withLang(locale, () => embedded.GET(request, context));
@@ -22,7 +30,7 @@ async function handle(request: NextRequest, context: Context) {
   const { path } = await context.params;
   // `new URL` résoudrait `api/../metrics` en `/metrics` : seules les routes /api/* sont relayées.
   if (path.some((segment) => segment === '.' || segment === '..' || segment.includes('/') || segment.includes('\\'))) {
-    return NextResponse.json({ message: 'Not found' }, { status: 404 });
+    return failure('introuvable', locale);
   }
   const url = new URL(getServerApiBase() + '/' + path.map(encodeURIComponent).join('/'));
   url.search = request.nextUrl.search;
@@ -48,7 +56,7 @@ async function handle(request: NextRequest, context: Context) {
     return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
   } catch (error) {
     const tooLarge = error instanceof Error && 'getStatus' in error && (error as { getStatus(): number }).getStatus() === 413;
-    return NextResponse.json({ message: tooLarge ? 'Payload trop volumineux' : 'Backend indisponible' }, { status: tooLarge ? 413 : 502 });
+    return failure(tooLarge ? 'trop-volumineux' : 'backend-indisponible', locale);
   }
 }
 export { handle as GET, handle as POST, handle as PUT, handle as PATCH, handle as DELETE };

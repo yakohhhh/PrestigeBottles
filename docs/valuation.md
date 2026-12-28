@@ -158,7 +158,8 @@ valeur saisie par le propriétaire n'y entre.
   ajoute à la cote ce qui relève de la bouteille : confiance OCR, saisie de
   l'état, signaux d'incohérence. Son entrée `comparablesCount` compte des
   ventes distinctes (#194).
-- Niveaux : `eleve` ≥ 70, `moyen` ≥ 45, sinon `faible` ; raisons lisibles.
+- Niveaux : `eleve` ≥ 70, `moyen` ≥ 45, sinon `faible` ; raisons lisibles, chacune
+  avec son `code` et ses `params` (#204, [erreurs-api.md](erreurs-api.md)).
   Peu ou pas de ventes ⇒ score bas explicite.
 
 ## Base fiscale et repères de détail (#199)
@@ -245,6 +246,11 @@ compte ces références dans `summary.sansRecommandation`. La fiche grapeminds
 (#221, à la demande) reste la seule fenêtre affichée, avec sa source.
 `summary.vendre` (« à vendre ce trimestre ») ne compte que les ventes à
 l'horizon `ce-trimestre`. Aucun lien vers la marketplace (gelée, #210).
+
+Bouteille suspecte (#73) : aucun conseil, même si les ventes du vin baissent
+et qu'il est liquide. `recommend()` renvoie `null`, la vue cave la compte dans
+`summary.aVerifier` (à part de `sansRecommandation`), et les alertes ne gardent
+que « faire vérifier avant toute vente », sans alerte de tendance.
 
 ## Rapports & contre-signature expert (#78)
 

@@ -1,4 +1,4 @@
-import { HttpException } from '@nestjs/common';
+import { apiError } from '@/backend/src/common/api-errors';
 import { rateLimitKey } from '@/backend/src/common/client-key';
 
 /** Demandes de lien acceptées par heure pour une adresse depuis un même client (#24, #63). */
@@ -17,11 +17,7 @@ function recent(key: string, now: number): number[] {
 }
 
 function tooMany(times: number[], now: number): never {
-  throw new HttpException({
-    statusCode: 429,
-    message: 'Trop de demandes de réinitialisation. Réessayez plus tard.',
-    retryAfter: Math.ceil((times[0] + WINDOW_MS - now) / 1000),
-  }, 429);
+  throw apiError('trop-de-reinitialisations', {}, { retryAfter: Math.ceil((times[0] + WINDOW_MS - now) / 1000) });
 }
 
 /** Réinsère l'entrée : l'ordre d'insertion de la Map suit la dernière demande. */

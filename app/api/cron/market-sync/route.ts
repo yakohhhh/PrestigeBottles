@@ -8,7 +8,7 @@ import 'reflect-metadata';
 import { NextRequest } from 'next/server';
 import { authorizeCron } from '@/backend/src/market-data/cron-auth';
 import { getMarketDataServices } from '@/backend/src/market-data/create-services';
-import { apiError, apiJson } from '@/lib/server/market-routes';
+import { apiError, apiFailure, apiJson } from '@/lib/server/market-routes';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
     Reflect.get(process.env, 'CRON_SECRET') as string | undefined,
     process.env.NODE_ENV === 'production',
   );
-  if (!auth.ok) return apiJson({ statusCode: auth.status, message: auth.message }, auth.status);
+  if (!auth.ok) return apiFailure(auth.code);
   try {
     return apiJson(await getMarketDataServices().sync.runDue({ triggeredBy: 'cron' }));
   } catch (error) {
