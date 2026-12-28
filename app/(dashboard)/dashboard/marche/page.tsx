@@ -797,7 +797,12 @@ export default function MarchePage() {
               </div>
             )}
 
-            <div className="overflow-x-auto">
+            <div
+              className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              role="region"
+              aria-label={t("winesCaption")}
+              tabIndex={0}
+            >
               {/* Largeur minimale seulement avec des lignes : pas de barre de défilement sous un message vide. */}
               <table className={cn("w-full", wineItems.length > 0 && "min-w-[1040px]")}>
                 <caption className="sr-only">{t("winesCaption")}</caption>
@@ -943,7 +948,12 @@ export default function MarchePage() {
               </div>
             )}
 
-            <div className="overflow-x-auto">
+            <div
+              className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              role="region"
+              aria-label={t("auctionsCaption")}
+              tabIndex={0}
+            >
               <table className={cn("w-full", auctionItems.length > 0 && "min-w-[760px]")}>
                 <caption className="sr-only">{t("auctionsCaption")}</caption>
                 <thead>

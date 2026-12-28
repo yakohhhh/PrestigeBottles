@@ -148,7 +148,7 @@ function Swap({ known, unknown, children }: { known: MotionValue<number>; unknow
   const hidden = useTransform(known, [0, 1], [1, 0]);
   return (
     <span className="inline-grid">
-      <motion.span aria-hidden style={{ opacity: hidden }} className="col-start-1 row-start-1 text-paper/40">
+      <motion.span aria-hidden style={{ opacity: hidden }} className="col-start-1 row-start-1 text-paper/55">
         {unknown}
       </motion.span>
       <motion.span style={{ opacity: known }} className="col-start-1 row-start-1">
@@ -159,20 +159,19 @@ function Swap({ known, unknown, children }: { known: MotionValue<number>; unknow
 }
 
 function Score({ label, value, known }: { label: string; value: number; known: MotionValue<number> }) {
+  // dt et dd enfants directs du groupe : seule structure admise dans une liste de définitions.
   return (
-    <div>
-      <div className="flex items-baseline justify-between gap-3">
-        <dt className="label text-paper/55">{label}</dt>
-        <dd className="font-mono text-xs tabular-nums text-paper">
-          <Swap known={known} unknown="—">
-            {value}
-          </Swap>
-          <span className="text-paper/45">/100</span>
-        </dd>
-      </div>
-      <div className="mt-2 h-px bg-paper/15">
+    <div className="grid grid-cols-[1fr_auto] items-baseline gap-x-3">
+      <dt className="label text-paper/55">{label}</dt>
+      <dd className="font-mono text-xs tabular-nums text-paper">
+        <Swap known={known} unknown="—">
+          {value}
+        </Swap>
+        <span className="text-paper/55">/100</span>
+      </dd>
+      <dd aria-hidden className="col-span-2 mt-2 h-px bg-paper/15">
         <motion.div className="h-px origin-left bg-gold" style={{ width: `${value}%`, scaleX: known }} />
-      </div>
+      </dd>
     </div>
   );
 }
@@ -196,7 +195,7 @@ function Readout({ progress }: { progress?: MotionValue<number> }) {
     <div className="flex flex-col gap-5 lg:gap-8">
       <div>
         <p className="label grid text-gold">
-          <motion.span aria-hidden style={{ opacity: pending }} className="col-start-1 row-start-1 text-paper/45">
+          <motion.span aria-hidden style={{ opacity: pending }} className="col-start-1 row-start-1 text-paper/55">
             Non estimée
           </motion.span>
           <motion.span style={{ opacity: estimate }} className="col-start-1 row-start-1">
@@ -224,7 +223,7 @@ function Readout({ progress }: { progress?: MotionValue<number> }) {
           {comparables.map((sale) => (
             <li key={sale.source} className="flex items-baseline justify-between gap-2 border-b border-paper/15 py-2 font-mono text-[0.68rem] tabular-nums lg:py-2.5 lg:text-xs">
               <span className="text-paper/80">{sale.source}</span>
-              <span className="hidden text-paper/45 sm:inline">{sale.date}</span>
+              <span className="hidden text-paper/55 sm:inline">{sale.date}</span>
               <span className="text-paper">{sale.price}</span>
             </li>
           ))}
@@ -286,11 +285,11 @@ export function StorySection() {
         {/* Fil du récit : un filet or qui se remplit, et l'indication de ce que fait le pointeur. */}
         <div className={cn(shell, "pointer-events-none absolute inset-x-0 bottom-0 hidden pb-6 lg:block")}>
           <div className="flex items-center gap-6">
-            <span className="label text-paper/45">Pointeur — éclaire la bouteille</span>
+            <span className="label text-paper/55">Pointeur — éclaire la bouteille</span>
             <span className="relative h-px flex-1 bg-paper/12">
               <motion.span className="absolute inset-0 origin-left bg-gold" style={{ scaleX: rail }} />
             </span>
-            <span className="label text-paper/45">Défiler</span>
+            <span className="label text-paper/55">Défiler</span>
           </div>
         </div>
       </div>
@@ -782,7 +781,7 @@ export function NewsletterForm() {
           autoComplete="email"
           aria-label="Adresse email"
           placeholder="votre@email.com"
-          className="w-full rounded-none border-0 border-b border-paper/25 bg-transparent py-3 pl-7 pr-2 text-sm text-paper transition-colors placeholder:text-paper/40 focus:border-gold focus:outline-none"
+          className="w-full rounded-none border-0 border-b border-paper/25 bg-transparent py-3 pl-7 pr-2 text-sm text-paper transition-colors placeholder:text-paper/55 focus:border-gold focus:outline-none"
         />
       </div>
       <button
