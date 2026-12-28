@@ -42,6 +42,6 @@ test("the accessibility choice appears only once the age question is answered", 
   await page.getByRole("button", { name: "Sí, tengo 18 años o más" }).click();
   await expect(page.getByRole("dialog", { name: AGE_QUESTION })).toHaveCount(0);
 
-  await expect(page.getByRole("dialog", { name: /Choisissez votre/ })).toBeVisible({ timeout: 8_000 });
+  await expect(page.getByRole("dialog", { name: /Elige tu/ })).toBeVisible({ timeout: 8_000 });
   await expect(page.getByRole("dialog")).toHaveCount(1);
 });
