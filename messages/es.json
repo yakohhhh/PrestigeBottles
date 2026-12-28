@@ -65,30 +65,32 @@
       "subscription": "Suscripción",
       "subscriptionNote": "La suscripción en línea aún no está abierta.",
       "plans": {
-        "gratuit": {
-          "name": "Gratis",
+        "decouverte": {
+          "name": "Descubrimiento",
           "price": "0 €",
           "features": [
-            "Importación de bodega CSV",
-            "Estimación básica",
-            "Índice de confianza"
+            "15 botellas",
+            "1 bodega",
+            "Horquilla de precios"
           ]
         },
-        "premium": {
-          "name": "Premium",
-          "price": "29 €/mes",
+        "patrimoine": {
+          "name": "Patrimonio",
+          "price": "59 €/año",
           "features": [
-            "Historial de precios",
-            "Índice de liquidez",
-            "Soporte prioritario"
+            "Botellas ilimitadas",
+            "Índice de confianza",
+            "Recomendaciones"
           ]
         },
-        "pro": {
-          "name": "Profesional",
-          "price": "89 €/mes",
+        "expert": {
+          "name": "Experto",
+          "price": "149 €/año",
           "features": [
-            "API y exportación",
-            "Multiusuario"
+            "Varias bodegas",
+            "Historial de valor",
+            "Alertas avanzadas",
+            "Exportación Excel / CSV"
           ]
         }
       },

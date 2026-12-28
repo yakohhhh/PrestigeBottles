@@ -23,8 +23,8 @@ type SessionState =
   | { status: "ready"; user: SessionUser | null }
   | { status: "error" };
 
-/** Offres commerciales (aucune facturation en ligne pour l'instant) ; textes dans `account.settings.plans`. */
-const PLANS = ["gratuit", "premium", "pro"] as const;
+/** Offres de docs/offres.md (aucune facturation en ligne pour l'instant) ; textes dans `account.settings.plans`. */
+const PLANS = ["decouverte", "patrimoine", "expert"] as const;
 
 function ReadOnlyField({ id, label, value, icon: Icon }: { id: string; label: string; value: string; icon?: React.ComponentType<{ className?: string }> }) {
   return (
