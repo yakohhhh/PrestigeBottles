@@ -26,6 +26,10 @@ Objectif : **11 entretiens en 2 semaines**, couvrant les 5 profils, notés dans 
 
 > Madame, Monsieur, nous sommes une équipe d'étudiants (Epitech) qui conçoit un outil d'estimation de la valeur de revente des vins, fondé uniquement sur des ventes conclues et sourcées. Votre regard de professionnel nous serait précieux : frais, expertise, lots refusés, données de résultats. Accepteriez-vous un entretien de 30 minutes ?
 
+## Entretiens à Barcelone
+
+Pour les entretiens en Espagne (#216 : au moins 10 personnes, dont 3 professionnels), utiliser [10-guia-entrevista-es.md](10-guia-entrevista-es.md) : messages A, B et C en castillan, information sur la protection des données en deux couches (LOPDGDD art. 11, AEPD), texte de consentement et version courte pour les professionnels. Les messages ci-dessus restent ceux du terrain français.
+
 ## Texte à lire au début de chaque entretien
 
 > Merci de nous accorder ce temps. Nous testons une idée, nous ne vendons rien et vos réponses n'engagent à rien. Nous prenons des notes anonymisées, conservées par l'équipe jusqu'à la fin du projet, puis supprimées. Acceptez-vous la prise de notes ? Acceptez-vous un enregistrement audio, qui est facultatif ? Vous pouvez arrêter à tout moment.

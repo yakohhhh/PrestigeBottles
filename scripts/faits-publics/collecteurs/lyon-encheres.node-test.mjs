@@ -15,6 +15,7 @@ import {
   lieuDeVente,
   source,
   ventesDeListe,
+  villeDeLaVente,
 } from './lyon-encheres.mjs';
 
 const FIXTURES = resolve(dirname(fileURLToPath(import.meta.url)), '__fixtures__', 'lyon-encheres');
@@ -33,9 +34,9 @@ const referentiel = [
   { producer: 'Moët & Chandon', name: 'Dom Pérignon', appellation: 'Champagne', wineType: 'champagne', country: 'FR', aliases: ['Dom Perignon'] },
 ];
 
-function httpSimule() {
+function httpSimule({ encadre = '' } = {}) {
   const demandees = [];
-  const page = (nom, url) => ({ status: 200, texte: fixture(nom), url, enTetes: {} });
+  const page = (nom, url) => ({ status: 200, texte: nom.startsWith('auction-') ? fixture(nom) + encadre : fixture(nom), url, enTetes: {} });
   const absente = (url) => ({ status: 404, texte: '', url, enTetes: {} });
   return {
     demandees,
@@ -84,6 +85,19 @@ test('ventesDeListe : titres, dates (entités HTML), descriptifs ; filtre vins /
   assert.equal(lieuDeVente('ARTS DE LA TABLE - CORBAS'), 'Lyon Enchères (Hôtel des Ventes de Lyon), Corbas');
 });
 
+test('villeDeLaVente : ville de la salle lue dans l\'encadré d\'adresse de la page de la vente (#332)', () => {
+  // Vente 3932 (18/06/2025) : titre sans lieu, tenue à l'Annexe de Corbas d'après sa page.
+  const html = fixture('auction-3932-encadre.html');
+  assert.equal(analyserPageVente(html).titre, 'ARTS DE LA TABLE & VINS');
+  assert.equal(villeDeLaVente(html), 'Corbas');
+  assert.equal(lieuDeVente('ARTS DE LA TABLE & VINS', '', villeDeLaVente(html)), 'Lyon Enchères (Hôtel des Ventes de Lyon), Corbas');
+  // Encadré « Contact » des autres pages (bureaux du quai Jules Courmont) : pas une salle de vente.
+  assert.equal(villeDeLaVente('<div id="aside"><div><h1>Contact</h1><b>BUREAUX & SHOWROOM</b><br />4, quai Jules Courmont<br />69002 Lyon<br />Tél : 04</div></div>'), null);
+  assert.equal(villeDeLaVente(fixture('resultats-r1.html')), null);
+  assert.equal(villeDeLaVente('<div id="aside"><div><b>Salle</b><br />1, rue X<br />69007 LYON 7E<br />Téléphone : 04</div></div>'), 'Lyon', 'arrondissement non gardé');
+  assert.equal(villeDeLaVente('<div id="aside"><div><b>Salle</b><br />2, rue Y<br />69100 VILLEURBANNE<br />Téléphone : 04</div></div>'), 'Villeurbanne');
+});
+
 test('analyserPageVente : titre, date, frais, pagination, lots adjugés ou non, descriptions tronquées', () => {
   const page = analyserPageVente(fixture('auction-3864-r1.html'));
   assert.equal(page.titre, 'VENTE VINS - CLASSIQUE');
@@ -109,6 +123,15 @@ test('analyserPageVente : titre, date, frais, pagination, lots adjugés ou non, 
   assert.equal(p4001.pages, 4);
   assert.equal(p4001.lots.find((l) => l.numero === '6,1').adjuge.montant, 570);
   assert.equal(p4001.lots.find((l) => l.numero === '6').adjuge.montant, 120);
+});
+
+test('collecter : le lieu vient de l\'encadré de la page de la vente, pas du titre (#332)', async () => {
+  const encadre = fixture('auction-3932-encadre.html').match(/<div id="aside">.*?<\/div><\/div>/s)[0];
+  const { lignes } = await collecter(ctxDe(httpSimule({ encadre })));
+  const mouline97 = lignes.find((l) => l.lot_number === '17');
+  assert.equal(mouline97.sale_name, 'VENTE VINS - CLASSIQUE', 'titre sans lieu');
+  assert.equal(mouline97.venue, 'Lyon Enchères (Hôtel des Ventes de Lyon), Corbas');
+  assert.ok(lignes.every((l) => l.venue.endsWith(', Corbas')));
 });
 
 test('analyserPageLot : description complète et prix recoupé', () => {
