@@ -1,12 +1,10 @@
 import React from 'react';
 import { View, Text, FlatList, ScrollView, StyleSheet } from 'react-native';
-import { Feather } from '@expo/vector-icons';
 import { colors, typography, spacing } from '../../design-system/tokens';
 import { text, trendColor } from '../../design-system/helpers';
 import { Screen, ScreenHeader, SectionHeader } from '../../components/ui/Layout';
 import { KPICard, KPIRow } from '../../components/ui/KPICard';
 import { Badge } from '../../components/ui/Badge';
-import { Button } from '../../components/ui/Button';
 import { useAppStore } from '../../store';
 import { formatCurrency, formatNumber, formatPercentage } from '../../utils/format';
 import { MarketplaceItem, MarketplaceStatus, MarketIndex } from '../../types';
@@ -50,14 +48,6 @@ function MarketplaceRow({ item, first }: { item: MarketplaceItem; first: boolean
           Commission {item.commission} %
           {item.daysListed !== undefined ? ` · En ligne ${item.daysListed} j` : ''}
         </Text>
-        {item.status === 'disponible' && (
-          <Button
-            title="Mettre en vente"
-            variant="wine"
-            size="sm"
-            icon={<Feather name="tag" size={13} color={colors.paper} />}
-          />
-        )}
       </View>
     </View>
   );

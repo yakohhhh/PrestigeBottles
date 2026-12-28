@@ -63,7 +63,7 @@ export interface UserProfile {
 }
 
 export type UserType = 'particulier' | 'gestionnaire';
-export type PlanType = 'free' | 'premium' | 'professional';
+export type PlanType = 'decouverte' | 'patrimoine' | 'expert';
 
 export interface MarketIndex {
   region: string;

@@ -180,7 +180,7 @@ export function NavRow({
   icon?: keyof typeof Feather.glyphMap;
   label: string;
   detail?: string;
-  onPress?: () => void;
+  onPress: () => void;
   first?: boolean;
   large?: boolean;
 }) {

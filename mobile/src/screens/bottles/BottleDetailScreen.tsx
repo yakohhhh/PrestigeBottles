@@ -7,7 +7,6 @@ import { text, trendColor } from '../../design-system/helpers';
 import { Screen, BackButton, SectionHeader, DataRow, EmptyState } from '../../components/ui/Layout';
 import { KPICard, KPIRow } from '../../components/ui/KPICard';
 import { Badge } from '../../components/ui/Badge';
-import { Button } from '../../components/ui/Button';
 import { ScoreBar } from '../../components/ui/ScoreBar';
 import { useAppStore } from '../../store';
 import { formatCurrency, formatPercentage, formatDate, getConfidenceLabel, getLiquidityLabel } from '../../utils/format';
@@ -147,22 +146,6 @@ export function BottleDetailScreen({ route, navigation }: RouteNavProps) {
               </View>
             </>
           )}
-
-          <View style={styles.actions}>
-            <Button
-              title="Générer un rapport"
-              size={isSimplified ? 'lg' : 'md'}
-              fullWidth
-              icon={<Feather name="file-text" size={16} color={colors.paper} />}
-            />
-            <Button
-              title="Mettre en vente"
-              variant="outline"
-              size={isSimplified ? 'lg' : 'md'}
-              fullWidth
-              icon={<Feather name="tag" size={16} color={colors.ink} />}
-            />
-          </View>
         </View>
       </ScrollView>
     </Screen>
@@ -282,8 +265,5 @@ const styles = StyleSheet.create({
   },
   insufficientText: {
     flex: 1,
-  },
-  actions: {
-    gap: spacing.md,
   },
 });

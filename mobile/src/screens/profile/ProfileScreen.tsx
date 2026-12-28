@@ -3,42 +3,31 @@ import { View, Text, ScrollView, StyleSheet, Pressable, Alert } from 'react-nati
 import { Feather } from '@expo/vector-icons';
 import { colors, typography, spacing, radius } from '../../design-system/tokens';
 import { text } from '../../design-system/helpers';
-import { Screen, SectionHeader, NavRow } from '../../components/ui/Layout';
+import { Screen, SectionHeader } from '../../components/ui/Layout';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { useAppStore } from '../../store';
 import { useSimplifiedMode } from '../../hooks/useSimplifiedMode';
 
+// Source : docs/offres.md.
 const PLAN_OPTIONS = [
   {
-    key: 'free' as const,
-    label: 'Gratuit',
-    price: '0',
-    features: ['5 bouteilles max', 'Score de confiance', 'Vue marché'],
+    key: 'decouverte' as const,
+    label: 'Découverte',
+    price: '0 €',
+    features: ['15 bouteilles', '1 cave', 'Fourchette de prix'],
   },
   {
-    key: 'premium' as const,
-    label: 'Premium',
-    price: '29',
-    features: [
-      'Bouteilles illimitées',
-      'Rapports PDF',
-      'Score de liquidité',
-      'Marché',
-      'Support prioritaire',
-    ],
+    key: 'patrimoine' as const,
+    label: 'Patrimoine',
+    price: '59 € / an',
+    features: ['Bouteilles illimitées', '1 cave', 'Score de confiance', 'Recommandations'],
   },
   {
-    key: 'professional' as const,
-    label: 'Professional',
-    price: '89',
-    features: [
-      'Tout Premium',
-      'Gestion multi-utilisateurs',
-      'Multi-clients',
-      'Accès API',
-      'Interlocuteur dédié',
-    ],
+    key: 'expert' as const,
+    label: 'Expert',
+    price: '149 € / an',
+    features: ['Tout Patrimoine', 'Plusieurs caves', 'Historique de valeur', 'Alertes avancées', 'Export Excel / CSV'],
   },
 ];
 
@@ -47,7 +36,7 @@ const USER_TYPES = [
   { key: 'gestionnaire' as const, label: 'Gestionnaire', icon: 'bar-chart' as const },
 ];
 
-const PLAN_LABEL = { free: 'Gratuit', premium: 'Premium', professional: 'Professional' } as const;
+const PLAN_LABEL = { decouverte: 'Découverte', patrimoine: 'Patrimoine', expert: 'Expert' } as const;
 
 type NavProps = { navigation: { navigate: (screen: string, params?: Record<string, unknown>) => void; goBack: () => void } };
 
@@ -113,7 +102,7 @@ export function ProfileScreen({ navigation }: NavProps) {
         <Text style={[text.label, styles.eyebrow]}>Profil</Text>
         {identity(false)}
         <View style={styles.badgeRow}>
-          <Badge label={PLAN_LABEL[user.plan]} variant={user.plan === 'free' ? 'neutral' : 'wine'} />
+          <Badge label={PLAN_LABEL[user.plan]} variant={user.plan === 'decouverte' ? 'neutral' : 'wine'} />
           <Badge label={USER_TYPES.find((t) => t.key === user.userType)?.label ?? user.userType} />
           {user.company && <Text style={[text.label, styles.company]} numberOfLines={1}>{user.company}</Text>}
         </View>
@@ -144,7 +133,7 @@ export function ProfileScreen({ navigation }: NavProps) {
 
         {/* ---- Offres ---- */}
         <View style={styles.block}>
-          <SectionHeader title="Abonnement" subtitle="Par mois" />
+          <SectionHeader title="Abonnement" />
           {PLAN_OPTIONS.map((plan, index) => {
             const isActive = user.plan === plan.key;
             return (
@@ -154,14 +143,9 @@ export function ProfileScreen({ navigation }: NavProps) {
                     <Text style={text.rowTitle}>{plan.label}</Text>
                     {isActive && <Badge label="Actif" variant="success" />}
                   </View>
-                  <Text style={styles.planPrice}>
-                    {plan.price} €
-                  </Text>
+                  <Text style={styles.planPrice}>{plan.price}</Text>
                 </View>
                 <Text style={styles.planFeatures}>{plan.features.join(' · ')}</Text>
-                {!isActive && (
-                  <Button title={`Choisir ${plan.label}`} variant="outline" size="sm" style={styles.planButton} />
-                )}
               </View>
             );
           })}
@@ -186,15 +170,6 @@ export function ProfileScreen({ navigation }: NavProps) {
               }}
             />
           </View>
-        </View>
-
-        {/* ---- Réglages ---- */}
-        <View style={styles.block}>
-          <SectionHeader title="Réglages" />
-          <NavRow first icon="bell" label="Notifications" />
-          <NavRow icon="lock" label="Sécurité" />
-          <NavRow icon="file-text" label="Conditions d’utilisation" />
-          <NavRow icon="help-circle" label="Centre d’aide" />
         </View>
 
         <View style={styles.logout}>
@@ -352,10 +327,6 @@ const styles = StyleSheet.create({
     ...text.bodyMuted,
     fontSize: 13,
     lineHeight: 19,
-  },
-  planButton: {
-    alignSelf: 'flex-start',
-    marginTop: spacing.sm,
   },
 
   // Mode simplifié
