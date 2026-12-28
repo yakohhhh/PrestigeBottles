@@ -1,0 +1,59 @@
+name: Contrôle de la production
+
+# Toutes les heures : santé, stockage en base (pas en mémoire), observations, synchro de moins de
+# 48 h, sources en échec deux fois de suite, en-têtes de sécurité (scripts/production-check.mjs, #161).
+# Sans la variable de dépôt PRODUCTION_URL, le contrôle est ignoré. L'alerte part vers le webhook
+# du secret ALERT_WEBHOOK_URL s'il existe ; l'échec du workflow reste visible dans tous les cas.
+# Le même webhook reçoit l'échec de l'audit planifié des dépendances (job `audit-planifie`).
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  workflow_run:
+    workflows: ['Dependency audit']
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-check-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  production:
+    if: github.event_name != 'workflow_run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Contrôler la production
+        env:
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: node scripts/production-check.mjs
+
+  audit-planifie:
+    # Seul l'audit du lundi (planifié) alerte : un audit rouge sur une PR est déjà visible dans la PR.
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'schedule' && github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Prévenir l'équipe
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          node scripts/production-check.mjs --notify "Audit planifié des dépendances en échec : ${RUN_URL}"

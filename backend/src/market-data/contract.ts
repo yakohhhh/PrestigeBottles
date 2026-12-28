@@ -322,6 +322,8 @@ export interface MarketSourceStatus {
   lastSyncAt: string | null;
   lastStatus: SyncStatus | null;
   lastError: string | null;
+  /** Échecs d'affilée dans `sync_runs`, passages en cours et ignorés exclus (#161). Absent en stockage mémoire. */
+  consecutiveFailures?: number;
   observationsCount: number;
 }
 
