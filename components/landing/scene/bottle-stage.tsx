@@ -5,20 +5,12 @@ import type { MotionValue } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useStill } from "@/components/landing/use-still";
 import type { BottleScene } from "./bottle-scene";
+import { canRender3d } from "./webgl-support";
 
-function hasWebGL() {
-  try {
-    const canvas = document.createElement("canvas");
-    return Boolean(canvas.getContext("webgl2") || canvas.getContext("webgl"));
-  } catch {
-    return false;
-  }
-}
-
-/** Silhouette de repli : même bouteille, dessinée en SVG, quand WebGL n'est pas disponible. */
+/** Silhouette de repli : même bouteille, dessinée en SVG, sans WebGL ou sans carte graphique. */
 function BottleSilhouette() {
   return (
-    <svg viewBox="0 0 120 380" className="h-[82%] w-auto" aria-hidden>
+    <svg viewBox="0 0 120 380" className="absolute inset-0 m-auto h-[82%] max-w-full" aria-hidden>
       <defs>
         <linearGradient id="bottle-glass" x1="0" x2="1">
           <stop offset="0" stopColor="#c2a056" stopOpacity="0.5" />
@@ -64,7 +56,7 @@ export function BottleStage({ progress, className }: { progress: MotionValue<num
     let unsubscribe: (() => void) | undefined;
 
     const start = async () => {
-      if (!hasWebGL()) {
+      if (!canRender3d()) {
         setFallback(true);
         return;
       }
