@@ -1,4 +1,4 @@
-import { ConflictException } from '@nestjs/common';
+import { apiError } from '../common/api-errors';
 import { databaseConfigured } from '../database/supabase-admin';
 import { foldText, toPage } from '../database/postgrest';
 import { Region } from '../shared/types';
@@ -152,6 +152,6 @@ export class InMemoryProductsRepository implements ProductsRepository {
 
   private assertSlugFree(slug: string, exceptId: string): void {
     const taken = [...this.products.values()].some((product) => product.slug === slug && product.id !== exceptId);
-    if (taken) throw new ConflictException(`Le slug ${slug} est déjà utilisé`);
+    if (taken) throw apiError('slug-deja-utilise', { slug });
   }
 }

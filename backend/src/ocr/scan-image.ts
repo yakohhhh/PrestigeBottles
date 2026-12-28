@@ -1,4 +1,5 @@
 import decodeHeic from 'heic-decode';
+import { apiError } from '../common/api-errors';
 import sharp from 'sharp';
 
 /** Plus grand côté conservé : au-delà, l'OCR et le code-barres n'y gagnent rien. */
@@ -10,11 +11,16 @@ const MAX_INPUT_PIXELS = 40_000_000;
 /** Marques `ftyp` des fichiers HEIF/HEIC (photos iPhone « Haute efficacité »). */
 const HEIF_BRANDS = new Set(['heic', 'heix', 'heim', 'heis', 'hevc', 'hevx', 'hevm', 'hevs', 'mif1', 'msf1']);
 
-export const HEIC_UNREADABLE_MESSAGE =
-  "Photo iPhone (HEIC) illisible : réglez l'appareil photo sur «\u00a0Le plus compatible\u00a0» (Réglages > Appareil photo > Formats) ou envoyez la photo en JPEG.";
+/** Photo refusée pour une cause à expliquer à l'utilisateur (code d'erreur d'API, #204). */
+export class ScanImageError extends Error {
+  constructor(readonly code: 'image-heic-illisible' | 'image-trop-grande') {
+    super(code);
+  }
 
-/** Photo refusée, avec un message en français destiné à l'utilisateur. */
-export class ScanImageError extends Error {}
+  toApiError() {
+    return this.code === 'image-trop-grande' ? apiError(this.code, { maxMegapixels: MAX_INPUT_PIXELS / 1_000_000 }) : apiError(this.code);
+  }
+}
 
 /** Conteneur HEIF (HEIC d'iPhone compris), reconnu à sa signature et non à son type MIME. */
 export function isHeif(input: Buffer): boolean {
@@ -54,16 +60,16 @@ function normalize(image: ReturnType<typeof sharp>): Promise<Buffer> {
 /** Première image du fichier HEIF, taille vérifiée AVANT le décodage des pixels. */
 async function decodeHeif(input: Buffer): Promise<{ width: number; height: number; data: Uint8ClampedArray }> {
   const images = await decodeHeic.all({ buffer: input }).catch(() => {
-    throw new ScanImageError(HEIC_UNREADABLE_MESSAGE);
+    throw new ScanImageError('image-heic-illisible');
   });
   try {
     const [first] = images;
-    if (!first) throw new ScanImageError(HEIC_UNREADABLE_MESSAGE);
+    if (!first) throw new ScanImageError('image-heic-illisible');
     if (first.width * first.height > MAX_INPUT_PIXELS) {
-      throw new ScanImageError('Photo trop grande (plus de 40 millions de pixels) : envoyez-la en plus basse résolution.');
+      throw new ScanImageError('image-trop-grande');
     }
     return await first.decode().catch(() => {
-      throw new ScanImageError(HEIC_UNREADABLE_MESSAGE);
+      throw new ScanImageError('image-heic-illisible');
     });
   } finally {
     images.dispose();

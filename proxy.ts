@@ -7,6 +7,8 @@ import type { CookieOptions } from '@supabase/ssr';
 import type { SessionUser } from './lib/auth/session';
 import { RESET_PASSWORD_PATH } from "./lib/safe-callback-url";
 import { isFrozenPage } from "./lib/features";
+import { apiErrorBody } from '@/backend/src/common/api-error-catalog';
+import { requestLocale } from '@/lib/server/request-lang';
 
 // /reset-password : session de récupération ouverte par le lien reçu par e-mail (#24).
 const PROTECTED_PREFIXES = ["/dashboard", "/admin", RESET_PASSWORD_PATH];
@@ -82,7 +84,7 @@ export async function proxy(request: NextRequest) {
       // Both the current route and the browser must receive the rotated tokens.
       requestHeaders.set('cookie', request.cookies.toString());
     } catch {
-      return secure(NextResponse.json({ message: 'Authentification temporairement indisponible' }, { status: 503 }));
+      return secure(NextResponse.json(apiErrorBody('authentification-indisponible', {}, { lang: requestLocale(request) }), { status: 503 }));
     }
   }
 

@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { apiError } from '../common/api-errors';
 import { BottlesService } from '../bottles/bottles.service';
 import { Bottle, BottleCustody, CustodyType } from '../shared/types';
 import { WAREHOUSES, Warehouse } from './warehouses.data';
@@ -19,7 +20,7 @@ export class StorageService {
   getWarehouse(id: string): Warehouse {
     const warehouse = WAREHOUSES.find((w) => w.id === id);
     if (!warehouse) {
-      throw new NotFoundException(`Entrepôt ${id} inconnu`);
+      throw apiError('entrepot-inconnu', { entrepot: id });
     }
     return warehouse;
   }
@@ -32,13 +33,13 @@ export class StorageService {
   ): Promise<Bottle> {
     const bottle = await this.bottlesService.getBottleById(bottleId, ownerId);
     if (!bottle) {
-      throw new NotFoundException(`Bottle with id ${bottleId} not found`);
+      throw apiError('bouteille-introuvable');
     }
 
     let custody: BottleCustody;
     if (type === 'domicile') {
       if (warehouseId) {
-        throw new BadRequestException('warehouseId n\'a pas de sens pour une garde à domicile');
+        throw apiError('garde-domicile-avec-entrepot');
       }
       custody = {
         type,
@@ -48,13 +49,11 @@ export class StorageService {
       };
     } else {
       if (!warehouseId) {
-        throw new BadRequestException(`warehouseId est requis pour une garde "${type}"`);
+        throw apiError('garde-entrepot-requis', { type });
       }
       const warehouse = this.getWarehouse(warehouseId);
       if (warehouse.type !== type) {
-        throw new BadRequestException(
-          `L'entrepôt ${warehouse.name} est de type "${warehouse.type}", pas "${type}"`,
-        );
+        throw apiError('garde-type-different', { entrepot: warehouse.name, typeEntrepot: warehouse.type, type });
       }
       custody = {
         type,

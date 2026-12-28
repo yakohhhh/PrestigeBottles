@@ -78,6 +78,7 @@ PrestigeBottles/
 - [Fichiers versionnés, caches et modèles OCR](docs/repository.md)
 - [Tests et validation](docs/testing.md)
 - [API catalogue produits](docs/catalog-api.md)
+- [Erreurs d'API et raisons de la cote : codes et langue](docs/erreurs-api.md)
 - [Configuration des sessions](docs/auth-configuration.md)
 - [Monitoring serveur (métriques, dashboard, alertes)](docs/monitoring.md)
 - [Chaîne TypeScript](docs/typescript.md)

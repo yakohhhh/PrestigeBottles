@@ -10,7 +10,7 @@ Les contrôles applicatifs sont décrits dans [le guide de tests](testing.md). U
 
 Les modèles Tesseract (`spa`, `fra`, `eng` par défaut, voir `OCR_LANGS` dans [le scan](scan.md)) sont des données téléchargées et mises en cache, pas des sources à ajouter à Git : de 6 à 11 Mo chacun compressés, de 14 à 23 Mo décompressés. Les fichiers `*.traineddata` et `*.traineddata.gz` sont donc ignorés à tous les niveaux.
 
-Le service cherche les modèles dans `TESSDATA_PATH` (dossier ou URL, choix explicite), puis dans `backend/` et le répertoire courant. Hors production seulement, il les télécharge depuis `https://tessdata.projectnaptha.com/4.0.0` lors du premier scan (cache dans le répertoire courant). **En production, aucun téléchargement silencieux** : sans `TESSDATA_PATH` ni modèles déployés, Tesseract est déclaré indisponible et le scan revient sans texte. Pour accepter le téléchargement distant en production, le déclarer : `TESSDATA_PATH=https://tessdata.projectnaptha.com/4.0.0` (valeur de production sur Vercel) ; les modèles téléchargés sont alors mis en cache dans `os.tmpdir()` (`/tmp` sur Vercel, seul dossier inscriptible), une fois par instance. Le fonctionnement de `langPath` et du cache est décrit dans la [documentation Tesseract](https://github.com/naptha/tesseract.js/blob/master/docs/api.md).
+Le service cherche les modèles dans `TESSDATA_PATH` (dossier ou URL, choix explicite), puis dans `backend/` et le répertoire courant. Hors production seulement, il les télécharge depuis `https://tessdata.projectnaptha.com/4.0.0` lors du premier scan (modèles contrôlés puis mis en cache dans le dossier temporaire). **En production, aucun téléchargement silencieux** : sans `TESSDATA_PATH` ni modèles déployés, Tesseract est déclaré indisponible et le scan revient sans texte. Pour accepter le téléchargement distant en production, le déclarer : `TESSDATA_PATH=https://tessdata.projectnaptha.com/4.0.0` (valeur de production sur Vercel) ; les modèles téléchargés sont alors mis en cache dans `os.tmpdir()` (`/tmp` sur Vercel, seul dossier inscriptible), une fois par instance. Le fonctionnement de `langPath` et du cache est décrit dans la [documentation Tesseract](https://github.com/naptha/tesseract.js/blob/master/docs/api.md). Un modèle téléchargé par le service est comparé à l'empreinte SHA-256 du modèle officiel avant usage et refusé si elle diffère ([intégrité des modèles](scan.md#intégrité-des-modèles)).
 
 Pour précharger les modèles après `npm ci`, avant un usage hors ligne ou un déploiement :
 
@@ -19,7 +19,7 @@ cd backend
 node -e 'require("tesseract.js").createWorker("spa+fra+eng", 1, { langPath: "https://tessdata.projectnaptha.com/4.0.0" }).then(worker => worker.terminate()).catch(error => { console.error(error); process.exitCode = 1; })'
 ```
 
-Les trois fichiers de cache apparaissent dans `backend/` et restent ignorés.
+Les trois fichiers de cache apparaissent dans `backend/` et restent ignorés. Ce préchargement est fait par tesseract.js, sans contrôle d'empreinte ; au premier scan, le service signale par un avertissement un modèle local qui diffère du modèle officiel.
 
 ## Avant un commit
 

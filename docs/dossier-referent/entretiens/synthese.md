@@ -16,7 +16,7 @@ Règle : au moins 3 faits concordants venant d’au moins 2 profils différents.
 | Hypothèse | Faits pour | Faits contre | Neutres | Profils (pour) | Verdict |
 | --- | ---: | ---: | ---: | --- | --- |
 | H1 — Seuil de 50 € par bouteille | 0 | 0 | 0 | — | Non déterminée : moins de 3 faits concordants ou moins de 2 profils |
-| H2 — France d’abord | 0 | 0 | 0 | — | Non déterminée : moins de 3 faits concordants ou moins de 2 profils |
+| H2 — Espagne d’abord | 0 | 0 | 0 | — | Non déterminée : moins de 3 faits concordants ou moins de 2 profils |
 | H3 — Cotation transparente plutôt qu’offre ferme | 0 | 0 | 0 | — | Non déterminée : moins de 3 faits concordants ou moins de 2 profils |
 
 ## H1 — seuils cités spontanément

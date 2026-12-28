@@ -1,17 +1,5 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  HttpCode,
-  NotFoundException,
-  Param,
-  ParseUUIDPipe,
-  Post,
-  Put,
-  Query,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { apiError } from '../common/api-errors';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
@@ -38,7 +26,7 @@ export class ProductsController {
   @Get(':idOrSlug')
   async getProduct(@Param('idOrSlug') idOrSlug: string): Promise<Product> {
     const product = await this.productsService.getProduct(idOrSlug);
-    if (!product) throw new NotFoundException(`Product ${idOrSlug} not found`);
+    if (!product) throw apiError('produit-introuvable');
     return product;
   }
 

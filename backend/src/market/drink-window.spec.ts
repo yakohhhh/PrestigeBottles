@@ -1,52 +1,40 @@
 import { describe, expect, it } from 'vitest';
-import { computeDrinkWindow } from './drink-window';
+import { computeDrinkWindow, type SourcedDrinkRange } from './drink-window';
 
-const CURRENT_YEAR = new Date().getFullYear();
+const NOW = new Date('2026-12-18T12:00:00Z');
+const range = (fromYear: number, toYear: number, source = 'grapeminds, fiche du vin'): SourcedDrinkRange => ({ fromYear, toYear, source });
 
 describe('computeDrinkWindow (#79)', () => {
-  it('retourne null pour une cuvée non millésimée', () => {
-    expect(computeDrinkWindow('Champagne', 'NV')).toBeNull();
+  it('sans source, aucune fenêtre : jamais d\'estimation par région', () => {
+    expect(computeDrinkWindow(null, '2010', NOW)).toBeNull();
+    expect(computeDrinkWindow(undefined, '2010', NOW)).toBeNull();
+    expect(computeDrinkWindow(range(2015, 2030, '  '), '2010', NOW)).toBeNull();
   });
 
-  it('calcule la fenêtre par région à partir du millésime', () => {
-    const window = computeDrinkWindow('Bordeaux', '2015');
-    expect(window).toMatchObject({ from: 2023, to: 2050 });
+  it('La Rioja Alta Gran Reserva 904 2010 n\'est plus « dépassée » sans source', () => {
+    // Ancien barème « Autre » (3 à 15 ans) : 2013–2025, donc « dépassée » en 2026.
+    expect(computeDrinkWindow(null, '2010', NOW)).toBeNull();
   });
 
-  it('identifie une bouteille en phase de garde', () => {
-    const window = computeDrinkWindow('Bordeaux', String(CURRENT_YEAR - 2))!;
-    expect(window.status).toBe('en-garde');
-    expect(window.position).toBeLessThan(0);
-    expect(window.label).toContain('garde');
+  it('cite la source de la fenêtre', () => {
+    expect(computeDrinkWindow(range(2020, 2040), '2010', NOW)).toMatchObject({ from: 2020, to: 2040, source: 'grapeminds, fiche du vin' });
   });
 
-  it('identifie une bouteille à son apogée', () => {
-    // Bordeaux : fenêtre from = millésime + 8, to = millésime + 35.
-    const window = computeDrinkWindow('Bordeaux', String(CURRENT_YEAR - 10))!;
-    expect(window.status).toBe('apogee');
-    expect(window.position).toBeGreaterThanOrEqual(0);
-    expect(window.position).toBeLessThanOrEqual(0.5);
+  it('null pour une cuvée non millésimée ou une plage incohérente', () => {
+    expect(computeDrinkWindow(range(2020, 2040), 'NV', NOW)).toBeNull();
+    expect(computeDrinkWindow(range(2040, 2020), '2010', NOW)).toBeNull();
   });
 
-  it('identifie la seconde moitié de fenêtre (à boire)', () => {
-    const window = computeDrinkWindow('Bordeaux', String(CURRENT_YEAR - 30))!;
-    expect(window.status).toBe('a-boire');
-    expect(window.position).toBeGreaterThan(0.5);
-    expect(window.position).toBeLessThanOrEqual(1);
-  });
-
-  it('identifie une fenêtre dépassée', () => {
-    const window = computeDrinkWindow('Provence', String(CURRENT_YEAR - 11))!;
-    expect(window.status).toBe('depassee');
-    expect(window.position).toBeGreaterThan(1);
-  });
-
-  it('utilise la fenêtre générique pour une région inconnue', () => {
-    const window = computeDrinkWindow('Autre', '2020')!;
-    expect(window).toMatchObject({ from: 2023, to: 2035 });
+  it('statuts : en garde, apogée, à boire, dépassée', () => {
+    expect(computeDrinkWindow(range(2030, 2050), '2020', NOW)).toMatchObject({ status: 'en-garde' });
+    expect(computeDrinkWindow(range(2030, 2050), '2020', NOW)!.position).toBeLessThan(0);
+    expect(computeDrinkWindow(range(2020, 2040), '2015', NOW)).toMatchObject({ status: 'apogee' });
+    expect(computeDrinkWindow(range(2010, 2030), '2005', NOW)).toMatchObject({ status: 'a-boire' });
+    expect(computeDrinkWindow(range(2010, 2020), '2005', NOW)).toMatchObject({ status: 'depassee' });
+    expect(computeDrinkWindow(range(2010, 2020), '2005', NOW)!.position).toBeGreaterThan(1);
   });
 
   it('est déterministe', () => {
-    expect(computeDrinkWindow('Bourgogne', '2016')).toEqual(computeDrinkWindow('Bourgogne', '2016'));
+    expect(computeDrinkWindow(range(2020, 2040), '2016', NOW)).toEqual(computeDrinkWindow(range(2020, 2040), '2016', NOW));
   });
 });

@@ -1,4 +1,4 @@
-import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
+import { apiError } from '../../common/api-errors';
 import { looksLikeSpirit } from '../../shared/eligibility';
 import type { BarcodeLookupResult } from '../contract';
 import { envUrl, envValue } from '../env';
@@ -66,7 +66,7 @@ export class OpenFoodFactsClient {
 
   async lookupBarcode(rawCode: string): Promise<BarcodeLookupResult> {
     const code = rawCode.trim();
-    if (!isValidBarcode(code)) throw new BadRequestException('Code-barres invalide (8, 12, 13 ou 14 chiffres)');
+    if (!isValidBarcode(code)) throw apiError('code-barres-invalide');
     const base = envUrl('OPEN_FOOD_FACTS_API_URL', 'https://world.openfoodfacts.org/api/v2');
     const site = envValue('NEXT_PUBLIC_SITE_URL') ?? 'https://github.com/prestigebottles';
     try {
@@ -79,7 +79,7 @@ export class OpenFoodFactsClient {
       return mapOffProduct(code, payload);
     } catch (error) {
       if (error instanceof SourceHttpError && error.status === 404) return mapOffProduct(code, {});
-      throw new ServiceUnavailableException('Open Food Facts momentanément indisponible');
+      throw apiError('open-food-facts-indisponible');
     }
   }
 }

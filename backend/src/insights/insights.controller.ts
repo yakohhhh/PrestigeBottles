@@ -1,4 +1,5 @@
-import { BadRequestException, Body, Controller, Get, Param, Put, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Put, Query, Req, UseGuards } from '@nestjs/common';
+import { apiError } from '../common/api-errors';
 import { AuthenticatedRequest, JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { MarketMatchDecisionDto } from './dto/market-match-decision.dto';
 import { CellarInsightsQueryDto } from './dto/cellar-insights-query.dto';
@@ -34,10 +35,10 @@ export class InsightsController {
   async getValuationHistories(@Query('ids') ids: string | string[] | undefined, @Req() req: AuthenticatedRequest) {
     const list = (Array.isArray(ids) ? ids.join(',') : ids ?? '').split(',').map((id) => id.trim()).filter(Boolean);
     if (list.length > MAX_HISTORY_BOTTLES) {
-      throw new BadRequestException(`Au plus ${MAX_HISTORY_BOTTLES} bouteilles par requête`);
+      throw apiError('trop-de-bouteilles', { max: MAX_HISTORY_BOTTLES });
     }
     if (list.some((id) => !UUID.test(id))) {
-      throw new BadRequestException('ids doit être une liste d\'identifiants de bouteilles séparés par des virgules');
+      throw apiError('liste-bouteilles-invalide');
     }
     return this.insightsService.getValuationHistories(list, req.user.id);
   }

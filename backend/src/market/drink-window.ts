@@ -1,18 +1,17 @@
-import { Region } from '../shared/types';
 import { say } from '../common/lang';
 
-/** Fenêtres de dégustation indicatives (années après le millésime) par région. */
-export const DRINK_WINDOWS: Record<string, { from: number; to: number }> = {
-  Bordeaux: { from: 8, to: 35 },
-  Bourgogne: { from: 5, to: 25 },
-  Champagne: { from: 4, to: 20 },
-  Rhone: { from: 5, to: 25 },
-  Loire: { from: 3, to: 15 },
-  Alsace: { from: 3, to: 15 },
-  Languedoc: { from: 2, to: 10 },
-  Provence: { from: 1, to: 6 },
-  Autre: { from: 3, to: 15 },
-};
+/**
+ * Plage de dégustation publiée par une source citée (fiche du vin, règle de
+ * DO citée…), en années calendaires. Le barème générique par région, sans
+ * source, est retiré (#79) : un Gran Reserva de Rioja exige 5 ans de
+ * vieillissement, que « Autre : 3 à 15 ans » ignorait.
+ */
+export interface SourcedDrinkRange {
+  fromYear: number;
+  toYear: number;
+  /** Source citée avec la fenêtre (ex. « grapeminds, fiche du vin »). */
+  source: string;
+}
 
 export type DrinkWindowStatus = 'en-garde' | 'apogee' | 'a-boire' | 'depassee';
 
@@ -25,20 +24,22 @@ export interface DrinkWindow {
   position: number;
   /** Libellé lisible pour l'interface. */
   label: string;
+  /** Source de la fenêtre, toujours citée (#79). */
+  source: string;
 }
 
 /**
- * Fenêtre de dégustation par bouteille (#79). Déterministe ; null pour les
- * cuvées non millésimées (pas de garde longue).
+ * Fenêtre de dégustation d'une bouteille (#79), seulement à partir d'une plage
+ * sourcée : sans source, `null` (« fenêtre inconnue »), jamais une estimation
+ * par région. Aussi `null` pour les cuvées non millésimées et une plage
+ * incohérente.
  */
-export function computeDrinkWindow(region: Region | string, millesime: string): DrinkWindow | null {
-  if (!/^\d{4}$/.test(millesime)) return null;
+export function computeDrinkWindow(range: SourcedDrinkRange | null | undefined, millesime: string, now = new Date()): DrinkWindow | null {
+  if (!range || !/^\d{4}$/.test(millesime) || !range.source.trim()) return null;
+  const { fromYear: from, toYear: to, source } = range;
+  if (!Number.isInteger(from) || !Number.isInteger(to) || to <= from) return null;
 
-  const vintage = Number(millesime);
-  const window = DRINK_WINDOWS[region] ?? DRINK_WINDOWS.Autre;
-  const from = vintage + window.from;
-  const to = vintage + window.to;
-  const currentYear = new Date().getFullYear();
+  const currentYear = now.getFullYear();
   const position = Number(((currentYear - from) / (to - from)).toFixed(3));
 
   let status: DrinkWindowStatus;
@@ -57,5 +58,5 @@ export function computeDrinkWindow(region: Region | string, millesime: string): 
     label = say(`Seconde moitié de la fenêtre (${from}–${to}) : à boire dans les prochaines années`, `Segunda mitad de la ventana (${from}–${to}): para beber en los próximos años`);
   }
 
-  return { from, to, status, position, label };
+  return { from, to, status, position, label, source };
 }

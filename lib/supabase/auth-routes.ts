@@ -18,7 +18,11 @@ import { limitShared } from '@/backend/src/common/shared-rate-limit';
 import { rateLimitKey } from '@/backend/src/common/client-key';
 import { getTrustedClientIp } from '@/lib/auth/client-ip';
 import { RESET_PASSWORD_PATH, safeCallbackUrl } from '@/lib/safe-callback-url';
-import { isLocale, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, resolveLocale } from '@/i18n/locale';
+import { isLocale, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE } from '@/i18n/locale';
+import { apiErrorBody } from '@/backend/src/common/api-error-catalog';
+import { httpErrorBody } from '@/backend/src/common/api-errors';
+import { authFailure } from '@/lib/auth/failure';
+import { requestLocale } from '@/lib/server/request-lang';
 
 type Operation = 'login' | 'register' | 'logout' | 'profile' | 'password' | 'google' | 'forgot-password' | 'reset-password';
 
@@ -41,11 +45,6 @@ export function routeSupabase(request: NextRequest) {
   /** Oublie les cookies posés par le SDK pendant la requête (déconnexion). */
   const discard = () => pending.clear();
   return { client, finish, discard };
-}
-
-/** Langue de la requête (#203), enregistrée dans `user_metadata.locale` pour les e-mails. */
-export function requestLocale(request: NextRequest) {
-  return resolveLocale(request.cookies.get(LOCALE_COOKIE)?.value, request.headers.get('accept-language'));
 }
 
 /** Durée pendant laquelle une session ouverte par un lien de réinitialisation peut changer le mot de passe. */
@@ -91,7 +90,7 @@ export function clearAuthCookies(request: NextRequest, response: NextResponse): 
 }
 
 export async function supabaseAuthRoute(request: NextRequest, operation: Operation): Promise<NextResponse> {
-  if (!sameOrigin(request)) return NextResponse.json({ message: 'Origine non autorisée' }, { status: 403 });
+  if (!sameOrigin(request)) return authFailure('origine-refusee');
   let finish = (response: NextResponse) => response;
   try {
     limitEmbeddedRequest(getTrustedClientIp(request), `auth/${operation === 'password' ? 'change-password' : operation}`);
@@ -111,7 +110,7 @@ export async function supabaseAuthRoute(request: NextRequest, operation: Operati
     }
     const input = await readJsonBody(request);
     if (operation === 'google') {
-      if (!await googleAvailable()) return finish(NextResponse.json({ message: 'La connexion Google est temporairement indisponible.' }, { status: 503 }));
+      if (!await googleAvailable()) return finish(authFailure('google-indisponible'));
       const callback = new URL('/api/auth/callback', request.url);
       callback.searchParams.set('next', safeCallbackUrl(typeof input.callbackUrl === 'string' ? input.callbackUrl : undefined));
       const { data, error } = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: callback.toString(), skipBrowserRedirect: true } });
@@ -177,7 +176,7 @@ export async function supabaseAuthRoute(request: NextRequest, operation: Operati
         { requiresEmailConfirmation: true }, { status: 201 }));
     }
     const { data: identity, error: identityError } = await client.auth.getUser();
-    if (identityError || !identity.user) return finish(NextResponse.json({ message: 'Non authentifié' }, { status: 401 }));
+    if (identityError || !identity.user) return finish(authFailure('non-authentifie'));
     if (operation === 'profile') {
       const body = await validateDto(UpdateProfileDto, input);
       const { data, error } = await client.auth.updateUser({ data: { name: body.name.trim() } });
@@ -191,7 +190,7 @@ export async function supabaseAuthRoute(request: NextRequest, operation: Operati
       // e-mail, et depuis peu, peut définir un nouveau mot de passe. Les autres
       // sessions passent par le changement de mot de passe du profil.
       if (!isRecentRecoverySession(data.session?.access_token)) {
-        return finish(NextResponse.json({ message: 'Ouvrez le lien de réinitialisation reçu par e-mail pour choisir un nouveau mot de passe.' }, { status: 403 }));
+        return finish(authFailure('lien-reinitialisation-requis'));
       }
       const { error } = await client.auth.updateUser({ password: body.newPassword });
       assertSupabaseSuccess(error);
@@ -202,12 +201,9 @@ export async function supabaseAuthRoute(request: NextRequest, operation: Operati
     await changeSupabasePassword(data.session!.access_token, body.currentPassword, body.newPassword);
     return finish(NextResponse.json({ ok: true }));
   } catch (error) {
-    const failure = error as { getStatus?: () => number; getResponse?: () => unknown };
-    const status = failure?.getStatus?.() ?? 503;
-    const data = failure?.getResponse?.();
-    const response = NextResponse.json(typeof data === 'object' && data ? data :
-      { message: status === 503 ? 'Authentification temporairement indisponible' : 'Demande invalide' }, { status });
-    if (status === 429) response.headers.set('Retry-After', String((data as { retryAfter?: number })?.retryAfter ?? 60));
+    const body = httpErrorBody(error) ?? apiErrorBody('authentification-indisponible');
+    const response = NextResponse.json(body, { status: body.statusCode });
+    if (body.statusCode === 429) response.headers.set('Retry-After', String(body.retryAfter ?? 60));
     response.headers.set('Cache-Control', 'private, no-store');
     return finish(response);
   }

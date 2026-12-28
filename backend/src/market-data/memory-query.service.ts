@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { apiError } from '../common/api-errors';
 import {
   REALIZED_KINDS,
   type AuctionsPage,
@@ -230,9 +230,9 @@ export class MemoryMarketQueries implements MarketQueries {
   }
 
   async wineDetail(wineVintageId: string): Promise<MarketWineDetail> {
-    if (!UUID.test(wineVintageId)) throw new NotFoundException('Millésime introuvable');
+    if (!UUID.test(wineVintageId)) throw apiError('millesime-introuvable');
     const row = this.marketWineRows().find((r) => r.wine_vintage_id === wineVintageId);
-    if (!row) throw new NotFoundException('Millésime introuvable');
+    if (!row) throw apiError('millesime-introuvable');
     const valuationHistory = this.store.valuations
       .filter((v) => v.wine_vintage_id === wineVintageId)
       .sort((a, b) => a.as_of.localeCompare(b.as_of))

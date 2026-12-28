@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import sharp from 'sharp';
-import { EMBEDDED_CONFIG_ERROR, isEmbeddedBackend } from '@/lib/server/embedded-mode';
+import { embeddedConfigError, isEmbeddedBackend } from '@/lib/server/embedded-mode';
 import { readBoundedBody, readJsonBody, validateDto } from '@/lib/server/validation';
 import { limitEmbeddedRequest } from '@/lib/server/embedded-rate-limit';
 import { limitShared } from '@/backend/src/common/shared-rate-limit';
@@ -37,6 +37,8 @@ import { requestAccessToken } from '@/lib/supabase/server';
 import { handleMarketRoute } from '@/lib/server/market-routes';
 import { isFrozenApiPath } from '@/lib/features';
 import { usesSupabaseAuth, updateSupabaseProfile, changeSupabasePassword } from '@/backend/src/auth/supabase-auth';
+import { apiErrorBody, type ApiErrorArgs, type ApiErrorCode } from '@/backend/src/common/api-error-catalog';
+import { httpErrorBody } from '@/backend/src/common/api-errors';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -79,50 +81,40 @@ async function readImageUpload(request: NextRequest): Promise<{ buffer: Buffer }
   const form = await new Response(Buffer.from(bytes), { headers: request.headers }).formData().catch(() => null);
   const file = form?.get('image');
   if (!form || !(file instanceof File)) {
-    return json({ statusCode: 400, message: 'Un fichier image est requis (champ: image)' }, 400);
+    return fail('image-requise');
   }
   if (file.size > MAX_UPLOAD_BYTES) {
-    return json({ statusCode: 400, message: 'Image trop volumineuse (10 Mo max)' }, 400);
+    return fail('image-trop-volumineuse', { maxMo: MAX_UPLOAD_BYTES / (1024 * 1024) });
   }
   if (!ALLOWED_IMAGE_MIME.test(file.type)) {
-    return json({ statusCode: 400, message: `Type de fichier non supporté: ${file.type}` }, 400);
+    return fail('image-refusee');
   }
   const buffer = Buffer.from(await file.arrayBuffer());
   const metadata = await sharp(buffer, { limitInputPixels: 40_000_000 }).metadata().catch(() => null);
   if (!metadata?.format || !['jpeg', 'png', 'webp', 'heif'].includes(metadata.format)) {
-    return json({ statusCode: 400, message: 'Image invalide ou format non supporté' }, 400);
+    return fail('image-illisible');
   }
   return { buffer };
 }
 
-interface NestLikeException {
-  getStatus?: () => number;
-  getResponse?: () => unknown;
+/** Réponse d'une erreur du catalogue (#204). */
+function fail<C extends ApiErrorCode>(code: C, ...args: ApiErrorArgs<C>): NextResponse {
+  const body = apiErrorBody(code, ...args);
+  return json(body, body.statusCode);
 }
 
 function errorToResponse(error: unknown): NextResponse {
-  const nestError = error as NestLikeException;
-  if (typeof nestError?.getStatus === 'function' && typeof nestError?.getResponse === 'function') {
-    const status = nestError.getStatus();
-    const body = nestError.getResponse();
-    const payload =
-      typeof body === 'string' ? { statusCode: status, message: body } : (body as Record<string, unknown>);
-    const retryAfter = (payload as { retryAfter?: unknown }).retryAfter;
-    return json(
-      payload,
-      status,
-      typeof retryAfter === 'number' ? { 'Retry-After': String(retryAfter) } : undefined,
-    );
-  }
+  const body = httpErrorBody(error);
+  if (body) return json(body, body.statusCode, body.retryAfter === undefined ? undefined : { 'Retry-After': String(body.retryAfter) });
   console.error('[embedded-backend] unhandled error:', error);
-  return json({ statusCode: 500, message: 'Internal server error' }, 500);
+  return fail('erreur-interne');
 }
 
 async function dispatch(request: NextRequest, segments: string[]): Promise<NextResponse> {
   const method = request.method.toUpperCase();
   const path = segments.join('/');
   // Module gelé (#210) : même réponse qu'une route inexistante, sans charger le backend.
-  if (isFrozenApiPath(path)) return json({ statusCode: 404, message: `Cannot ${method} /api/${path}` }, 404);
+  if (isFrozenApiPath(path)) return fail('route-introuvable', { methode: method, chemin: `/api/${path}` });
 
   // Import dynamique : si la configuration est invalide (ex. AUTH_SECRET
   // manquant en production), on renvoie une indisponibilité explicite plutôt que de
@@ -133,16 +125,16 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
     backend = getEmbeddedBackend();
   } catch (error) {
     console.error('[embedded-backend] init failed:', error);
-    return json({ ...EMBEDDED_CONFIG_ERROR }, 503);
+    return json(embeddedConfigError(), 503);
   }
 
   const user = await getSessionUser(request);
 
   const requireUser = (): SessionUser | NextResponse =>
-    user ?? json({ statusCode: 401, message: 'Token manquant' }, 401);
+    user ?? fail('token-manquant');
   const requireAdmin = (): SessionUser | NextResponse => {
-    if (!user) return json({ statusCode: 401, message: 'Token manquant' }, 401);
-    if (user.role !== 'admin') return json({ statusCode: 403, message: 'Accès réservé' }, 403);
+    if (!user) return fail('token-manquant');
+    if (user.role !== 'admin') return fail('acces-reserve');
     return user;
   };
 
@@ -229,13 +221,13 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
     const productMatch = path.match(/^products\/([^/]+)$/);
     if (productMatch && method === 'GET') {
       const product = await backend.products.getProduct(productMatch[1]);
-      return product ? json(product) : json({ statusCode: 404, message: `Product ${productMatch[1]} not found` }, 404);
+      return product ? json(product) : fail('produit-introuvable');
     }
     if (productMatch && (method === 'PUT' || method === 'DELETE')) {
       const admin = requireAdmin();
       if (admin instanceof NextResponse) return admin;
       const id = productMatch[1];
-      if (!UUID_PATTERN.test(id)) return json({ statusCode: 400, message: 'Validation failed (uuid is expected)' }, 400);
+      if (!UUID_PATTERN.test(id)) return fail('identifiant-invalide');
       if (method === 'PUT') {
         const body = await validateDto(UpdateProductDto, await readJsonBody(request));
         return json(await backend.products.updateProduct(id, body));
@@ -271,14 +263,14 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
     if (listingSoldMatch && method === 'POST') {
       const admin = requireAdmin();
       if (admin instanceof NextResponse) return admin;
-      if (!UUID_PATTERN.test(listingSoldMatch[1])) return json({ statusCode: 400, message: 'Validation failed (uuid is expected)' }, 400);
+      if (!UUID_PATTERN.test(listingSoldMatch[1])) return fail('identifiant-invalide');
       const body = await validateDto(MarkSoldDto, await readJsonBody(request));
       return json(await backend.listings.markSold(listingSoldMatch[1], body.soldPriceEur));
     }
     const listingMatch = path.match(/^listings\/([^/]+)$/);
     if (listingMatch && ['GET', 'PATCH', 'DELETE'].includes(method)) {
       const id = listingMatch[1];
-      if (!UUID_PATTERN.test(id)) return json({ statusCode: 400, message: 'Validation failed (uuid is expected)' }, 400);
+      if (!UUID_PATTERN.test(id)) return fail('identifiant-invalide');
       // Lecture publique ; le vendeur (ou un admin) voit aussi ses brouillons.
       if (method === 'GET') return json(await backend.listings.getListing(id, user ?? undefined));
       const seller = requireUser();
@@ -335,18 +327,18 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
       const id = bottleMatch[1];
       if (method === 'GET') {
         const bottle = await backend.bottles.getBottleById(id, ownerId);
-        return bottle ? json(bottle) : json({ statusCode: 404, message: `Bottle with id ${id} not found` }, 404);
+        return bottle ? json(bottle) : fail('bouteille-introuvable');
       }
       if (method === 'PUT') {
         const body = await validateDto(UpdateBottleDto, await readJsonBody(request));
         const updated = await backend.bottles.updateBottle(id, body, ownerId);
-        return updated ? json(updated) : json({ statusCode: 404, message: `Bottle with id ${id} not found` }, 404);
+        return updated ? json(updated) : fail('bouteille-introuvable');
       }
       if (method === 'DELETE') {
         const deleted = await backend.bottles.deleteBottle(id, ownerId);
         return deleted
           ? json({ message: `Bottle ${id} deleted successfully` })
-          : json({ statusCode: 404, message: `Bottle with id ${id} not found` }, 404);
+          : fail('bouteille-introuvable');
       }
     }
 
@@ -362,10 +354,10 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
     if (path === 'insights/valuations' && method === 'GET') {
       const ids = (request.nextUrl.searchParams.get('ids') ?? '').split(',').map((id) => id.trim()).filter(Boolean);
       if (ids.length > MAX_HISTORY_BOTTLES) {
-        return json({ statusCode: 400, message: `Au plus ${MAX_HISTORY_BOTTLES} bouteilles par requête` }, 400);
+        return fail('trop-de-bouteilles', { max: MAX_HISTORY_BOTTLES });
       }
       if (ids.some((id) => !UUID_PATTERN.test(id))) {
-        return json({ statusCode: 400, message: "ids doit être une liste d'identifiants de bouteilles séparés par des virgules" }, 400);
+        return fail('liste-bouteilles-invalide');
       }
       return json(await backend.insights.getValuationHistories(ids, ownerId));
     }
@@ -482,7 +474,7 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
       return json(await backend.admin.getStats());
     }
 
-    return json({ statusCode: 404, message: `Cannot ${method} /api/${path}` }, 404);
+    return fail('route-introuvable', { methode: method, chemin: `/api/${path}` });
   } catch (error) {
     return errorToResponse(error);
   }
@@ -491,7 +483,7 @@ async function dispatch(request: NextRequest, segments: string[]): Promise<NextR
 type RouteContext = { params: Promise<{ path: string[] }> };
 
 async function handle(request: NextRequest, context: RouteContext): Promise<NextResponse> {
-  if (!isEmbeddedBackend()) return json({ statusCode: 404, message: 'Not found' }, 404);
+  if (!isEmbeddedBackend()) return fail('introuvable');
   const { path } = await context.params;
   try { return await dispatch(request, path ?? []); } catch (error) { return errorToResponse(error); }
 }

@@ -1,0 +1,105 @@
+{
+  "statut": "à signer",
+  "releve": "2026-12-21",
+  "consigne": "À remplir par un vérificateur qui n'a pas collecté : relire chaque ligne sur sa page (vin, millésime, prix ramené à la bouteille, devise, format, date, vente conclue), verdict « confirmé », « infirmé » ou « non vérifiable », puis statut « signé », nom et date.",
+  "verificateur": null,
+  "date": null,
+  "lignes": [
+    {
+      "external_ref": "hotel-des-ventes-d-avignon-avignon-encheres-avignon:2026-12-12:lot-14:chateau-rayas-chateauneuf-du-pape:2000:bouteille",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-10/",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "hotel-des-ventes-d-avignon-avignon-encheres-avignon:2026-12-12:lot-43:chateau-mouton-rothschild:1993:bouteille",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-10/",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "hotel-des-ventes-d-avignon-avignon-encheres-avignon:2026-12-12:lot-44:chateau-angelus:1993:bouteille",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-10/",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "hotel-des-ventes-d-avignon-avignon-encheres-avignon:2026-12-12:lot-38:chateau-margaux:1992:bouteille",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-10/",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "hotel-des-ventes-d-avignon-avignon-encheres-avignon:2026-12-12:lot-48:chateau-margaux:1995:bouteille",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-10/",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "hotel-des-ventes-d-avignon-avignon-encheres-avignon:2026-12-12:lot-35:chateau-lafite-rothschild:1992:bouteille",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-10/",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "hotel-des-ventes-d-avignon-avignon-encheres-avignon:2026-12-12:lot-47:chateau-cheval-blanc:1974:bouteille",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-10/",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "hotel-des-ventes-d-avignon-avignon-encheres-avignon:2026-12-12:lot-37:chateau-lafite-rothschild:1993:bouteille",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-10/",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "hotel-des-ventes-d-avignon-avignon-encheres-avignon:2026-12-12:lot-41:chateau-margaux:1993:bouteille",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-10/",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "hotel-des-ventes-d-avignon-avignon-encheres-avignon:2026-12-12:lot-39:chateau-margaux:1992:bouteille",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-10/",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "hotel-des-ventes-d-avignon-avignon-encheres-avignon:2026-12-12:lot-36:chateau-lafite-rothschild:1992:bouteille",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-10/",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "hotel-des-ventes-d-avignon-avignon-encheres-avignon:2026-12-12:lot-40:chateau-margaux:1993:bouteille",
+      "url": "https://www.avignon-encheres.com/ventes/grands-vins-alcools-10/",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-corbas:2026-03-04:lot-154-1:petrus:1986:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3975-arts_table_corbas?r=2",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-lyon:2025-06-18:lot-110-1:chateau-latour:1992:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3932-arts_table_vins?r=2",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-lyon:2024-12-05:lot-16-17:petrus:1986:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3905-collections_asie_militaria_jouets_vins",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "external_ref": "lyon-encheres-hotel-des-ventes-de-lyon-corbas:2026-06-02:lot-4:chateau-mouton-rothschild:1979:bouteille",
+      "url": "https://www.lyon-encheres.fr/fr/auction-3983-vente_arts_table_argenterie_vins_spiritueux",
+      "verdict": null,
+      "note": null
+    }
+  ]
+}

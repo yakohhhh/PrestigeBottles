@@ -1,4 +1,5 @@
-import { ConflictException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import { apiError } from '../common/api-errors';
 import { BottlesService } from '../bottles/bottles.service';
 import { say } from '../common/lang';
 import { Bottle } from '../shared/types';
@@ -61,7 +62,8 @@ export interface BottleInsight {
   marketMatch: BottleMarketMatch | null;
   confidence: ConfidenceResult;
   authenticity: AuthenticityResult;
-  recommendation: Recommendation;
+  /** null : aucune recommandation (bouteille suspecte, ou fenêtre de dégustation inconnue et aucune règle de marché, #79). */
+  recommendation: Recommendation | null;
 }
 
 export interface RecommendationItem {
@@ -77,9 +79,8 @@ export interface RecommendationItem {
   action: RecommendationAction;
   horizon: Recommendation['horizon'];
   reasons: string[];
-  /** Fenêtre de dégustation (#79), absente pour les cuvées NV. */
+  /** Fenêtre de dégustation sourcée (#79) ; absente quand aucune source ne la publie. */
   drinkWindow?: DrinkWindow;
-  marketplacePath?: string;
 }
 
 export interface CellarRecommendations {
@@ -92,6 +93,10 @@ export interface CellarRecommendations {
     produitVenteEstime: number | null;
     /** Ventes recommandées sans cote de marché (données insuffisantes). */
     ventesSansCote: number;
+    /** Références sans recommandation : fenêtre de dégustation inconnue et aucune règle de marché (#79). */
+    sansRecommandation: number;
+    /** Références suspectes (#73), à faire vérifier : aucun conseil, comptées à part de `sansRecommandation`. */
+    aVerifier: number;
   };
   items: RecommendationItem[];
 }
@@ -112,7 +117,7 @@ export class InsightsService {
   async getValuationHistory(id: string, ownerId: string) {
     const bottle = await this.bottlesService.getBottleById(id, ownerId);
     if (!bottle) {
-      throw new NotFoundException(`Bottle with id ${id} not found`);
+      throw apiError('bouteille-introuvable');
     }
     // Garantit au moins une version : la valorisation courante est archivée.
     const insight = await this.buildInsight(bottle);
@@ -165,18 +170,18 @@ export class InsightsService {
   async decideMarketMatch(id: string, ownerId: string, wineVintageId: string, decision: MarketMatchDecision): Promise<BottleInsight> {
     const bottle = await this.bottlesService.getBottleById(id, ownerId);
     if (!bottle) {
-      throw new NotFoundException(`Bottle with id ${id} not found`);
+      throw apiError('bouteille-introuvable');
     }
     const { match } = await this.assess(bottle);
     if (!match || match.wineVintageId !== wineVintageId) {
-      throw new ConflictException('Le rapprochement proposé pour cette bouteille a changé : rechargez la fiche');
+      throw apiError('rapprochement-change');
     }
     if (match.method !== 'trigram') {
-      throw new ConflictException('Ce rapprochement est certain : aucune confirmation n\'est nécessaire');
+      throw apiError('rapprochement-certain');
     }
     const updated = await this.bottlesService.recordMarketMatchDecision(id, matchDecisionRecord(match, decision), ownerId);
     if (!updated) {
-      throw new NotFoundException(`Bottle with id ${id} not found`);
+      throw apiError('bouteille-introuvable');
     }
     return this.buildInsight(updated);
   }
@@ -185,7 +190,7 @@ export class InsightsService {
   async getBottleInsight(id: string, ownerId: string): Promise<BottleInsight> {
     const bottle = await this.bottlesService.getBottleById(id, ownerId);
     if (!bottle) {
-      throw new NotFoundException(`Bottle with id ${id} not found`);
+      throw apiError('bouteille-introuvable');
     }
     return this.buildInsight(bottle);
   }
@@ -194,18 +199,30 @@ export class InsightsService {
   async getCellarRecommendations(ownerId: string): Promise<CellarRecommendations> {
     const bottles = await this.bottlesService.getAllBottles(ownerId);
     const items: RecommendationItem[] = [];
+    let withoutRecommendation = 0;
+    let toVerify = 0;
 
     for (const bottle of bottles) {
       const { valuation, attributable } = await this.assess(bottle);
-      const authenticity = checkAuthenticity(bottle, valuation.estimatedMid);
-      // Rapprochement à confirmer ou infirmé (#254) : la cote du vin proposé n'est pas celle de la bouteille.
-      const marketMidEur = authenticity.verdict === 'suspect' || !attributable ? null : valuation.estimatedMid;
+      // Rapprochement à confirmer ou infirmé (#254) : la cote du vin proposé n'est pas celle de la bouteille,
+      // ni pour le conseil, ni pour le contrôle d'authenticité (même règle que la fiche et les alertes).
+      const authenticity = checkAuthenticity(bottle, attributable ? valuation.estimatedMid : null);
+      // Suspecte (#73) : ni boire, ni garder, ni vendre avant vérification (#79).
+      if (authenticity.verdict === 'suspect') {
+        toVerify += 1;
+        continue;
+      }
+      const marketMidEur = attributable ? valuation.estimatedMid : null;
       // Liquidité et tendance des ventes du vin (#258) : seulement si le vin est bien celui de la bouteille.
       const recommendation = recommend(bottle, {
         marketMidEur,
         liquidityScore: attributable ? valuation.liquidity.score : null,
         trend12mPct: attributable ? valuation.trend12m.pct : null,
       });
+      if (!recommendation) {
+        withoutRecommendation += 1;
+        continue;
+      }
       items.push({
         bottleId: bottle.id,
         nom: bottle.nom,
@@ -218,7 +235,6 @@ export class InsightsService {
         horizon: recommendation.horizon,
         reasons: recommendation.reasons,
         drinkWindow: recommendation.drinkWindow,
-        marketplacePath: recommendation.marketplacePath,
       });
     }
 
@@ -229,7 +245,8 @@ export class InsightsService {
         b.valeurUnitaire - a.valeurUnitaire,
     );
 
-    const toSell = items.filter((i) => i.action === 'vendre');
+    // Synthèse « à vendre ce trimestre » : les seules ventes à cet horizon (#79), pas celles « sous 12 mois ».
+    const toSell = items.filter((i) => i.action === 'vendre' && i.horizon === 'ce-trimestre');
     const quoted = toSell.filter((i) => i.marketMidEur !== null);
     const summary = {
       vendre: toSell.length,
@@ -239,6 +256,8 @@ export class InsightsService {
         ? quoted.reduce((sum, i) => sum + (i.marketMidEur ?? 0) * i.quantite, 0)
         : null,
       ventesSansCote: toSell.length - quoted.length,
+      sansRecommandation: withoutRecommendation,
+      aVerifier: toVerify,
     };
 
     return { asOf: new Date().toISOString(), summary, items };
@@ -296,13 +315,15 @@ export class InsightsService {
         score: Math.min(confidence.score, 30),
         level: 'faible',
         reasons: [...confidence.reasons, say('Valorisation suspendue : confiance plafonnée', 'Valoración suspendida: confianza limitada')],
+        reasonCodes: [...confidence.reasonCodes, { code: 'bouteille.suspendue', params: {} }],
       };
     }
 
     const recommendation = recommend(bottle, {
-      marketMidEur: suspect ? null : marketValuation.estimatedMid,
+      marketMidEur: marketValuation.estimatedMid,
       liquidityScore: marketValuation.liquidity.score,
       trend12mPct: marketValuation.trend12m.pct,
+      suspect,
     });
 
     return { bottle, valuation, marketMatch, confidence, authenticity, recommendation };
@@ -344,7 +365,7 @@ export class InsightsService {
       authenticityRiskScore: authenticity.riskScore,
       hasCondition: !!bottle.condition,
     });
-    const recommendation = recommend(bottle, { marketMidEur: null });
+    const recommendation = recommend(bottle, { marketMidEur: null, suspect: authenticity.verdict === 'suspect' });
     return { bottle, valuation, marketMatch, confidence, authenticity, recommendation };
   }
 }

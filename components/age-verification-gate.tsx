@@ -52,7 +52,7 @@ export function AgeVerificationGate() {
   return (
     <Dialog.Root open>
       <Dialog.Portal>
-        {/* Au-dessus de toute autre fenêtre (accessibilité z-9999, cookies z-[9998]) : rien ne peut la recouvrir ni capter ses clics (#251). */}
+        {/* Au-dessus de toute autre fenêtre (accessibilité z-9999, fenêtres z-50, cookies z-40) : rien ne peut la recouvrir ni capter ses clics (#251). */}
         <Dialog.Overlay className="fixed inset-0 z-[10000] bg-night/85" />
         <Dialog.Content
           lang="es"

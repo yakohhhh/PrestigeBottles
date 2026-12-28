@@ -1,5 +1,5 @@
 export const COOKIE_CONSENT_NAME = "pb_cookie_consent";
-export const COOKIE_CONSENT_MAX_AGE_DAYS = 182; // ré-interrogation semestrielle (CNIL)
+export const COOKIE_CONSENT_MAX_AGE_DAYS = 182; // 6 mois (CNIL) ; l'AEPD admet 24 mois au plus
 
 /**
  * Seuls des cookies essentiels existent (politique cookies, #321) : le bandeau

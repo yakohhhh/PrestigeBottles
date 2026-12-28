@@ -61,19 +61,16 @@ describe('AlertsService (#82)', () => {
     expect(result.items.some((a) => /au marché|cote de marché/.test(a.message))).toBe(false);
   });
 
-  it('alerte sur une fenêtre de dégustation dépassée (#79)', async () => {
+  it('aucune alerte d\'apogée sans fenêtre de dégustation sourcée (#79)', async () => {
     const { alerts, bottles } = await makeService(true);
+    // Barème « Provence : 1 à 6 ans » retiré : la bouteille n'est plus « dépassée » faute de source.
     await bottles.createBottle({
       nom: 'Rosé de Provence', appellation: 'Provence', region: 'Provence', millesime: '2015',
       quantite: 3, valeurUnitaire: 15, confiance: 70, liquidite: 40, tendance12m: 0,
     }, TEST_OWNER_ID);
 
     const result = await alerts.getAlerts(TEST_OWNER_ID);
-    const alert = result.items.find((a) => a.type === 'apogee-depassee');
-    expect(alert).toBeDefined();
-    expect(alert!.severity).toBe('attention');
-    // Heuristique explicitée : la fenêtre est indicative (région × millésime).
-    expect(alert!.message).toContain('indicative');
+    expect(result.items.some((a) => /apogée|apogeo|fenêtre de dégustation/i.test(a.message))).toBe(false);
   });
 
   it('alerte sur une tendance baissière des ventes, la même que la fiche (#258)', async () => {
@@ -113,6 +110,21 @@ describe('AlertsService (#82)', () => {
       const alert = (await alerts.getAlerts(TEST_OWNER_ID)).items.find((a) => a.type === 'tendance-baissiere');
       expect(alert?.suggestedAction).toBe(action);
     }
+  });
+
+  it('bouteille suspecte : « faire vérifier » seul, jamais « vendre » à côté (#73, #79)', async () => {
+    const regular = Array.from({ length: 20 }, (_, i) => 10 + i * 30);
+    const bottles = new BottlesService();
+    // Petrus en Bourgogne : incohérent, donc suspecte ; ventes du vin en baisse et nombreuses.
+    const alerts = new AlertsService(bottles, new MarketValuationService([decliningSource('Petrus', regular)]));
+    const input = { nom: 'Petrus', appellation: 'Pomerol', millesime: '2018', quantite: 1, valeurUnitaire: 0, confiance: 0, liquidite: 0, tendance12m: 0 };
+    const suspect = await bottles.createBottle({ ...input, region: 'Bourgogne' }, TEST_OWNER_ID);
+    const sound = await bottles.createBottle({ ...input, region: 'Bordeaux' }, TEST_OWNER_ID);
+
+    const { items } = await alerts.getAlerts(TEST_OWNER_ID);
+    expect(items.filter((a) => a.bottleId === suspect.id).map((a) => [a.type, a.severity])).toEqual([['incoherence', 'critique']]);
+    // Même vin, bouteille cohérente : l'alerte de tendance reste.
+    expect(items.find((a) => a.bottleId === sound.id && a.type === 'tendance-baissiere')?.suggestedAction).toContain('Vendre');
   });
 
   it('ignore la tendance saisie : aucune alerte sans ventes qui la montrent (#258)', async () => {

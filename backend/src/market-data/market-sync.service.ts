@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { apiError } from '../common/api-errors';
 import { databaseConfigured } from '../database/supabase-admin';
 import { isImportableSource, MANUAL_IMPORT_SOURCE_ID, type ImportRequest, type ImportResult, type SyncRunSummary, type SyncStatus } from './contract';
 import { envInt } from './env';
@@ -145,18 +145,18 @@ export class MarketSyncService {
     const connector = this.connector(sourceId);
     if (!connector) {
       if (sourceId === 'grapeminds') {
-        throw new BadRequestException('La source grapeminds ne se synchronise pas : consultation à la demande uniquement (conditions grapeminds)');
+        throw apiError('source-a-la-demande', { source: 'grapeminds' });
       }
       if (sourceDefinition(sourceId)) {
         const reason = ON_DEMAND_SOURCE_IDS.includes(sourceId) ? 'recherche à la demande' : 'import ou recherche à la demande';
-        throw new BadRequestException(`La source ${sourceId} ne se synchronise pas (${reason})`);
+        throw apiError('source-non-synchronisable', { source: sourceId, raison: reason });
       }
-      throw new NotFoundException(`Source inconnue : ${sourceId}`);
+      throw apiError('source-inconnue', { source: sourceId });
     }
     if (!this.dbConfigured()) return [summary(sourceId, 'ignore', this.now().toISOString(), { error: 'Base de données non configurée' })];
     const deadline = Date.now() + envInt('MARKET_SYNC_BUDGET_MS', DEFAULT_SYNC_BUDGET_MS, 5_000, 800_000);
     const row = (await this.store.listSources()).find((r) => r.id === sourceId);
-    if (!row) throw new NotFoundException(`Source absente de market_sources : ${sourceId}`);
+    if (!row) throw apiError('source-inconnue', { source: sourceId });
     if (!connector.isConfigured()) return [await this.markIgnored(row, connector)];
     const result = await this.runSource(connector, row, triggeredBy, deadline, this.sharedContext());
     await this.recompute(result.affected, result.unchanged, deadline, false);
@@ -167,9 +167,9 @@ export class MarketSyncService {
   async importFile(request: ImportRequest): Promise<ImportResult> {
     const source = sourceDefinition(request.sourceId);
     if (!source || !isImportableSource(source)) {
-      throw new BadRequestException(`Import impossible dans la source ${request.sourceId}`);
+      throw apiError('import-source-refusee', { source: request.sourceId });
     }
-    if (!this.dbConfigured()) throw new ServiceUnavailableException('Base de données non configurée : import indisponible');
+    if (!this.dbConfigured()) throw apiError('import-indisponible');
 
     const now = this.now();
     // Étape « import » : lecture et contrôle de format du fichier.

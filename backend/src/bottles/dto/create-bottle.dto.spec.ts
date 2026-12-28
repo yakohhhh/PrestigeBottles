@@ -126,6 +126,7 @@ describe('trace du scan (#209)', () => {
   it('accepte les champs du scan à la création', async () => {
     expect(await validate(plainToInstance(CreateBottleDto, { ...VALID_PAYLOAD, ...SCAN }))).toHaveLength(0);
     expect(await validate(plainToInstance(CreateBottleDto, { ...VALID_PAYLOAD, scanEngine: 'tesseract', scanDecision: 'confirmer' }))).toHaveLength(0);
+    expect(await validate(plainToInstance(CreateBottleDto, { ...VALID_PAYLOAD, scanEngine: 'ppocr', scanDecision: 'confirmer' }))).toHaveLength(0);
   });
 
   it.each([

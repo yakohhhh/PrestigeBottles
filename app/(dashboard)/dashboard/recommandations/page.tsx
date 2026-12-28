@@ -12,6 +12,7 @@ import { useRecommendations } from "@/lib/realtime";
 import { RealtimeIndicator } from "@/components/realtime/realtime-indicator";
 import { DataNotice, EmptyState } from "@/components/dashboard/template-state";
 import { PLACEHOLDER, useFormat } from "@/components/dashboard/format";
+import { QuoteMeaning } from "@/components/dashboard/quote-meaning";
 import { isFeatureEnabled } from "@/lib/features";
 
 const ACTION_BADGES: Record<RecommendationAction, "sell" | "amber" | "stable"> = {
@@ -43,6 +44,7 @@ export default function RecommandationsPage() {
           <p className="label text-gold-ink">{t("eyebrow")}</p>
           <h1 className="display mt-3 text-4xl text-ink sm:text-5xl">{t("title")}</h1>
           <p className="mt-3 text-sm text-slate">{t("intro")}</p>
+          {items.some((item) => item.marketMidEur !== null) && <QuoteMeaning className="mt-2" />}
         </div>
         <RealtimeIndicator status={status} updatedAt={updatedAt} />
       </header>
@@ -59,7 +61,7 @@ export default function RecommandationsPage() {
         </div>
       ) : (
         <>
-          {/* Synthèse : le chiffre clé est ce qu'il y a à vendre ce trimestre */}
+          {/* Synthèse : le chiffre clé est ce qu'il y a à vendre ce trimestre (horizon « ce trimestre » seul, #79) */}
           <Card className={PANEL}>
             <div className="grid grid-cols-1 divide-y divide-line md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] md:divide-x md:divide-y-0">
               <div className="px-5 py-6 sm:px-8 sm:py-8">
@@ -109,12 +111,35 @@ export default function RecommandationsPage() {
             </div>
           </Card>
 
+          {/* Bouteilles sans conseil (#79) : dites, pas masquées. */}
+          {summary && summary.sansRecommandation > 0 && items.length > 0 && (
+            <p className="text-sm text-slate">{t("withoutRecommendation", { count: summary.sansRecommandation })}</p>
+          )}
+          {/* Bouteilles suspectes (#73) : aucun conseil avant vérification. */}
+          {summary && summary.aVerifier > 0 && (
+            <p className="text-sm text-status-sell">{t("toVerify", { count: summary.aVerifier })}</p>
+          )}
+
           {items.length === 0 ? (
             <Card className={PANEL}>
               <EmptyState
                 icon={IconBulb}
-                title={error ? t("unavailableTitle") : t("emptyTitle")}
-                description={error ? t("unavailableDescription") : t("emptyDescription")}
+                title={
+                  error
+                    ? t("unavailableTitle")
+                    : summary && summary.sansRecommandation + summary.aVerifier > 0
+                      ? t("noWindowTitle")
+                      : t("emptyTitle")
+                }
+                description={
+                  error
+                    ? t("unavailableDescription")
+                    : summary && summary.sansRecommandation > 0
+                      ? t("noWindowDescription")
+                      : summary && summary.aVerifier > 0
+                        ? t("toVerifyDescription")
+                        : t("emptyDescription")
+                }
                 action={{ label: t("manageCellar"), href: "/dashboard/cave" }}
               />
             </Card>
@@ -158,6 +183,8 @@ export default function RecommandationsPage() {
                           <p className="mt-2 flex items-center gap-1.5 text-xs text-slate">
                             <IconGlassFull className="h-3.5 w-3.5 shrink-0 text-wine" aria-hidden="true" />
                             {t(`drinkWindow.${item.drinkWindow.status}`, { from: item.drinkWindow.from, to: item.drinkWindow.to })}
+                            {" · "}
+                            {t("windowSource", { source: item.drinkWindow.source })}
                           </p>
                         )}
                       </div>
@@ -169,9 +196,10 @@ export default function RecommandationsPage() {
                           </li>
                         ))}
                       </ul>
+                      {/* Marketplace gelée jusqu'à H3 (#79, #210) : aucun lien tant que la fonctionnalité est désactivée. */}
                       {item.action === "vendre" && isFeatureEnabled("marketplace") && (
                         <Link
-                          href={item.marketplacePath ?? "/dashboard/marketplace"}
+                          href="/dashboard/marketplace"
                           className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-medium text-wine underline-offset-2 hover:underline lg:justify-self-end"
                         >
                           {t("sell")}

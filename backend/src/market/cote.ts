@@ -23,6 +23,7 @@
  * Chaque vente pèse 1 (× récence × format) : ses lots se partagent ce poids.
  */
 import type { ObservationKind, PriceTaxBasis } from '../market-data/contract';
+import type { CodedReason, ReasonCode, ReasonParamsByCode } from './reason-codes';
 
 export const COTE_METHOD_VERSION = 'cote-v2';
 /** Lots minimaux pour une cote. */
@@ -138,6 +139,8 @@ export interface CoteConfidence {
   score: number;
   level: CoteConfidenceLevel;
   reasons: string[];
+  /** Code et paramètres de chaque raison, même ordre que `reasons` (#204). */
+  reasonCodes: CodedReason[];
 }
 
 export interface CoteExclusions {
@@ -178,8 +181,11 @@ export interface CoteResult {
   decision: CoteDecision;
   /** Présent si données insuffisantes : pourquoi aucune cote n'est publiée. */
   insufficientReason: string | null;
+  insufficientReasonCode: CodedReason | null;
   /** Étapes du calcul, en clair, avec les chiffres. */
   explanation: string[];
+  /** Code et paramètres de chaque étape, même ordre que `explanation` (#204). */
+  explanationCodes: CodedReason[];
   asOf: string;
   rule: { minLots: number; minDistinctSales: number; lookbackDays: number; halfLifeDays: number };
   methodVersion: string;
@@ -213,6 +219,20 @@ export type CoteLang = 'fr' | 'es';
 
 function sayIn(lang: CoteLang) {
   return (fr: string, es: string) => (lang === 'es' ? es : fr);
+}
+
+/** Raisons en clair et leurs codes (#204), tenus dans le même ordre. */
+export function reasonList(lang: CoteLang) {
+  const texts: string[] = [];
+  const codes: CodedReason[] = [];
+  return {
+    texts,
+    codes,
+    add<C extends ReasonCode>(code: C, params: ReasonParamsByCode[C], fr: string, es: string): void {
+      texts.push(lang === 'es' ? es : fr);
+      codes.push({ code, params } as CodedReason);
+    },
+  };
 }
 
 // ─── Utilitaires ─────────────────────────────────────────────────────────────
@@ -549,81 +569,86 @@ export interface MarketConfidenceInputs {
  * suffisantes. Niveau : ≥ 70 élevée, ≥ 45 moyenne, sinon faible.
  */
 export function marketConfidence(input: MarketConfidenceInputs, lang: CoteLang = 'fr'): CoteConfidence {
-  const say = sayIn(lang);
-  const reasons: string[] = [];
+  const reasons = reasonList(lang);
   let score = 0;
   const sales = input.basis !== 'prix-de-detail';
 
   const n = input.count;
   const volume = n >= 10 ? 30 : n >= 5 ? 24 : n >= 3 ? 16 : n === 2 ? 8 : n === 1 ? 4 : 0;
   score += volume;
-  reasons.push(say(
+  reasons.add('confiance.volume', { nombre: n, unite: sales ? 'ventes' : 'observations', points: volume, max: 30 },
     `Volume : ${sales ? plural(n, 'vente distincte retenue', 'ventes distinctes retenues') : plural(n, 'observation retenue', 'observations retenues')} (+${volume}/30)`,
     `Volumen: ${sales ? plural(n, 'venta distinta seleccionada', 'ventas distintas seleccionadas') : plural(n, 'observación seleccionada', 'observaciones seleccionadas')} (+${volume}/30)`,
-  ));
+  );
 
   const sourcePoints = input.sources >= 3 ? 15 : input.sources === 2 ? 10 : input.sources === 1 ? 4 : 0;
   const venuePoints = input.venues >= 5 ? 10 : input.venues >= 3 ? 6 : input.venues === 2 ? 3 : 0;
   score += sourcePoints + venuePoints;
-  reasons.push(say(
+  reasons.add('confiance.independance', { sources: input.sources, lieux: input.venues, unite: sales ? 'maisons' : 'lieux', points: sourcePoints + venuePoints, max: 25 },
     `Indépendance : ${plural(input.sources, 'source')}, ${sales ? plural(input.venues, 'maison distincte', 'maisons distinctes') : plural(input.venues, 'lieu distinct', 'lieux distincts')} (+${sourcePoints + venuePoints}/25)` +
       (input.sources <= 1 ? ' — pas de recoupement entre sources' : ''),
     `Independencia: ${plural(input.sources, 'fuente', 'fuentes')}, ${sales ? plural(input.venues, 'casa distinta', 'casas distintas') : plural(input.venues, 'lugar distinto', 'lugares distintos')} (+${sourcePoints + venuePoints}/25)` +
       (input.sources <= 1 ? ' — sin contraste entre fuentes' : ''),
-  ));
+  );
 
   const age = input.medianAgeDays;
   const freshness = age === null ? 0 : age <= 90 ? 20 : age <= 180 ? 15 : age <= 365 ? 10 : age <= 730 ? 5 : 0;
   score += freshness;
-  reasons.push(
-    age === null
-      ? say('Fraîcheur : aucune observation datée (+0/20)', 'Actualidad: ninguna observación fechada (+0/20)')
-      : say(`Fraîcheur : âge médian ${Math.round(age)} j (+${freshness}/20)`, `Actualidad: antigüedad mediana ${Math.round(age)} días (+${freshness}/20)`),
+  reasons.add('confiance.fraicheur', { ageMedianJours: age === null ? null : Math.round(age), points: freshness, max: 20 },
+    age === null ? 'Fraîcheur : aucune observation datée (+0/20)' : `Fraîcheur : âge médian ${Math.round(age)} j (+${freshness}/20)`,
+    age === null ? 'Actualidad: ninguna observación fechada (+0/20)' : `Actualidad: antigüedad mediana ${Math.round(age)} días (+${freshness}/20)`,
   );
 
   const d = input.dispersion;
   const measurable = n >= 3 && input.venues >= 2 && d !== null;
   const dispersion = !measurable ? 0 : d <= 0.1 ? 15 : d <= 0.25 ? 10 : d <= 0.5 ? 5 : 0;
   score += dispersion;
-  reasons.push(
-    measurable
-      ? say(`Dispersion : (P75 − P25) / médiane = ${decimal(d * 100, 0)} % (+${dispersion}/15)`, `Dispersión: (P75 − P25) / mediana = ${decimal(d * 100, 0)} % (+${dispersion}/15)`)
-      : n < 3
-        ? say(`Dispersion : non mesurable sous 3 ${sales ? 'ventes distinctes' : 'observations'} (+0/15)`, `Dispersión: no medible con menos de 3 ${sales ? 'ventas distintas' : 'observaciones'} (+0/15)`)
-        : sales
-          ? say('Dispersion : non significative, une seule maison (+0/15)', 'Dispersión: no significativa, una sola casa (+0/15)')
-          : say('Dispersion : non significative, un seul lieu de relevé (+0/15)', 'Dispersión: no significativa, un solo lugar de observación (+0/15)'),
-  );
+  const dispersionParams = { ratio: measurable ? d : null, unite: sales ? 'ventes' : 'observations', points: dispersion, max: 15 } as const;
+  if (measurable) {
+    reasons.add('confiance.dispersion', { ...dispersionParams, motif: null },
+      `Dispersion : (P75 − P25) / médiane = ${decimal(d * 100, 0)} % (+${dispersion}/15)`,
+      `Dispersión: (P75 − P25) / mediana = ${decimal(d * 100, 0)} % (+${dispersion}/15)`,
+    );
+  } else if (n < 3) {
+    reasons.add('confiance.dispersion', { ...dispersionParams, motif: 'trop-peu' },
+      `Dispersion : non mesurable sous 3 ${sales ? 'ventes distinctes' : 'observations'} (+0/15)`,
+      `Dispersión: no medible con menos de 3 ${sales ? 'ventas distintas' : 'observaciones'} (+0/15)`,
+    );
+  } else {
+    reasons.add('confiance.dispersion', { ...dispersionParams, motif: 'lieu-unique' },
+      sales ? 'Dispersion : non significative, une seule maison (+0/15)' : 'Dispersion : non significative, un seul lieu de relevé (+0/15)',
+      sales ? 'Dispersión: no significativa, una sola casa (+0/15)' : 'Dispersión: no significativa, un solo lugar de observación (+0/15)',
+    );
+  }
 
   const nature = input.basis === 'ventes-conclues' ? 10 : 0;
   score += nature;
-  reasons.push(
-    input.basis === 'ventes-conclues'
-      ? say('Nature : ventes conclues, prix réellement payés (+10/10)', 'Naturaleza: ventas cerradas, precios realmente pagados (+10/10)')
-      : input.basis === 'prix-de-detail'
-        ? say('Nature : prix de détail en magasin, pas une valeur de revente (+0/10)', 'Naturaleza: precio minorista en tienda, no un valor de reventa (+0/10)')
-        : say('Nature : données insuffisantes (+0/10)', 'Naturaleza: datos insuficientes (+0/10)'),
-  );
+  const natureText = {
+    'ventes-conclues': ['Nature : ventes conclues, prix réellement payés (+10/10)', 'Naturaleza: ventas cerradas, precios realmente pagados (+10/10)'],
+    'prix-de-detail': ['Nature : prix de détail en magasin, pas une valeur de revente (+0/10)', 'Naturaleza: precio minorista en tienda, no un valor de reventa (+0/10)'],
+    'donnees-insuffisantes': ['Nature : données insuffisantes (+0/10)', 'Naturaleza: datos insuficientes (+0/10)'],
+  }[input.basis];
+  reasons.add('confiance.nature', { nature: input.basis, points: nature, max: 10 }, natureText[0], natureText[1]);
 
   if (input.unknownPremiums > 0) {
     score -= 5;
-    reasons.push(say(
+    reasons.add('confiance.frais-inconnus', { lots: input.unknownPremiums, points: -5 },
       `${plural(input.unknownPremiums, 'prix marteau')} sans frais acheteur connus : borne basse (−5)`,
       `${plural(input.unknownPremiums, 'precio de martillo', 'precios de martillo')} sin comisión del comprador conocida: límite inferior (−5)`,
-    ));
+    );
   }
 
   score = Math.max(0, Math.min(100, score));
   if (input.basis === 'prix-de-detail' && score > RETAIL_CONFIDENCE_CAP) {
     score = RETAIL_CONFIDENCE_CAP;
-    reasons.push(say(`Plafond ${RETAIL_CONFIDENCE_CAP}/100 : un prix de détail n'est jamais une cote`, `Tope ${RETAIL_CONFIDENCE_CAP}/100: un precio minorista nunca es una cotización`));
+    reasons.add('confiance.plafond', { plafond: RETAIL_CONFIDENCE_CAP, nature: input.basis }, `Plafond ${RETAIL_CONFIDENCE_CAP}/100 : un prix de détail n'est jamais une cote`, `Tope ${RETAIL_CONFIDENCE_CAP}/100: un precio minorista nunca es una cotización`);
   }
   if (input.basis === 'donnees-insuffisantes' && score > INSUFFICIENT_CONFIDENCE_CAP) {
     score = INSUFFICIENT_CONFIDENCE_CAP;
-    reasons.push(say(`Plafond ${INSUFFICIENT_CONFIDENCE_CAP}/100 : données insuffisantes`, `Tope ${INSUFFICIENT_CONFIDENCE_CAP}/100: datos insuficientes`));
+    reasons.add('confiance.plafond', { plafond: INSUFFICIENT_CONFIDENCE_CAP, nature: input.basis }, `Plafond ${INSUFFICIENT_CONFIDENCE_CAP}/100 : données insuffisantes`, `Tope ${INSUFFICIENT_CONFIDENCE_CAP}/100: datos insuficientes`);
   }
   const level: CoteConfidenceLevel = score >= 70 ? 'eleve' : score >= 45 ? 'moyen' : 'faible';
-  return { score, level, reasons };
+  return { score, level, reasons: reasons.texts, reasonCodes: reasons.codes };
 }
 
 export const CONFIDENCE_LABELS: Readonly<Record<CoteConfidenceLevel, string>> = { faible: 'faible', moyen: 'moyenne', eleve: 'élevée' };
@@ -808,13 +833,13 @@ export function computeCote(lots: readonly CoteLot[], options: CoteOptions): Cot
   const basis: CoteBasis = meetsCoteRule(lotsCount, salesCount, { minLots, minDistinctSales: minSales }) ? 'ventes-conclues' : 'donnees-insuffisantes';
   const unknownPremiums = kept.filter((k) => k.lot.buyerPremiumUnknown).length;
 
-  const explanation: string[] = [];
-  explanation.push(say(
+  const steps = reasonList(lang);
+  steps.add('cote.observations', { recues: lots.length, lotsRetenus: lotsCount, fenetreJours: lookbackDays },
     `${plural(lots.length, 'observation reçue', 'observations reçues')} ; ` +
       `${plural(lotsCount, 'lot vendu retenu', 'lots vendus retenus')} (vente conclue, prix net comparable connu, moins de ${years} ans).`,
     `${plural(lots.length, 'observación recibida', 'observaciones recibidas')}; ` +
       `${plural(lotsCount, 'lote vendido seleccionado', 'lotes vendidos seleccionados')} (venta cerrada, precio neto comparable conocido, menos de ${years} años).`,
-  ));
+  );
   const dropped = [
     excluded.notRealized ? say(`${excluded.notRealized} qui ne sont pas des ventes conclues`, `${excluded.notRealized} que no son ventas cerradas`) : '',
     excluded.licence ? say(`${excluded.licence} eBay (licence de l'API : pas de modélisation de prix)`, `${excluded.licence} de eBay (licencia de la API: sin modelización de precios)`) : '',
@@ -828,14 +853,19 @@ export function computeCote(lots: readonly CoteLot[], options: CoteOptions): Cot
     excluded.tooOld ? say(`${excluded.tooOld} de plus de ${years} ans`, `${excluded.tooOld} de más de ${years} años`) : '',
     excluded.future ? say(`${excluded.future} postérieure(s) à la date d'estimation`, `${excluded.future} posterior(es) a la fecha de estimación`) : '',
   ].filter(Boolean);
-  if (dropped.length) explanation.push(say(`Écartées : ${dropped.join(', ')}.`, `Descartadas: ${dropped.join(', ')}.`));
+  if (dropped.length) {
+    steps.add('cote.ecartees', {
+      nonConclues: excluded.notRealized, licence: excluded.licence, horsTaxes: excluded.untaxed,
+      sansPrix: excluded.withoutPrice, tropAnciennes: excluded.tooOld, futures: excluded.future, fenetreJours: lookbackDays,
+    }, `Écartées : ${dropped.join(', ')}.`, `Descartadas: ${dropped.join(', ')}.`);
+  }
   if (lotsCount > 0) {
-    explanation.push(say(
+    steps.add('cote.ventes-distinctes', { lots: lotsCount, ventes: salesCount, maisons: houses },
       `Ventes distinctes : ${plural(lotsCount, 'lot', 'lots')} issus de ${plural(salesCount, 'vente', 'ventes')} ` +
         `(maison + date + vacation ; bourse : place + jour ; plateforme : annonce), ${plural(houses, 'maison', 'maisons')}.`,
       `Ventas distintas: ${plural(lotsCount, 'lote', 'lotes')} procedentes de ${plural(salesCount, 'venta', 'ventas')} ` +
         `(casa + fecha + sesión; bolsa: plaza + día; plataforma: anuncio), ${plural(houses, 'casa', 'casas')}.`,
-    ));
+    );
   }
 
   let low: number | null = null;
@@ -843,11 +873,12 @@ export function computeCote(lots: readonly CoteLot[], options: CoteOptions): Cot
   let high: number | null = null;
   let dispersion: number | null = null;
   let insufficientReason: string | null = null;
+  let insufficientReasonCode: CodedReason | null = null;
   if (basis === 'ventes-conclues') {
-    explanation.push(say(
+    steps.add('cote.base', { ventes: salesCount, lots: lotsCount, minVentes: minSales, minLots },
       `Base : ${plural(salesCount, 'vente distincte', 'ventes distinctes')} (minimum ${minSales}) et ${plural(lotsCount, 'lot')} (minimum ${minLots}) — une cote fondée sur des prix réellement payés.`,
       `Base: ${plural(salesCount, 'venta distinta', 'ventas distintas')} (mínimo ${minSales}) y ${plural(lotsCount, 'lote', 'lotes')} (mínimo ${minLots}): una cotización basada en precios realmente pagados.`,
-    ));
+    );
     const entries = comparables.map((c) => ({ value: c.priceEur75cl, weight: c.weight }));
     low = weightedQuantile(entries, 0.25);
     mid = weightedQuantile(entries, 0.5);
@@ -857,41 +888,47 @@ export function computeCote(lots: readonly CoteLot[], options: CoteOptions): Cot
     const newest = comparables[0];
     const oldest = comparables[comparables.length - 1];
     const priceRange = `${formatEuro(Math.min(...values))} ${say('à', 'a')} ${formatEuro(Math.max(...values))}`;
-    explanation.push(say(
+    steps.add('cote.prix-nets', { minEur: Math.min(...values), maxEur: Math.max(...values) },
       `Prix nets comparables (€ TTC payés / 75 cl, frais acheteur inclus) : de ${priceRange}.`,
       `Precios netos comparables (€ con IVA pagados / 75 cl, comisión del comprador incluida): de ${priceRange}.`,
-    ));
-    explanation.push(say(
+    );
+    steps.add('cote.ponderation', {
+      demiVieJours: halfLifeDays, poidsAutreFormat: NON_STANDARD_FORMAT_WEIGHT, parVente: bySale,
+      plusRecente: newest.day, poidsPlusRecente: newest.weight, plusAncienne: oldest.day, poidsPlusAncienne: oldest.weight,
+    },
       `Pondération : chaque vente pèse 0,5^(âge en jours / ${halfLifeDays}) × (1 en 75 cl, ${decimal(NON_STANDARD_FORMAT_WEIGHT, 1)} pour un autre format)` +
         `${bySale ? ', partagé entre ses lots' : ' (règle « un lot = un poids »)'} ; ` +
         `plus récente le ${newest.day} (poids ${decimal(newest.weight, 3)}), plus ancienne le ${oldest.day} (poids ${decimal(oldest.weight, 3)}).`,
       `Ponderación: cada venta pesa 0,5^(antigüedad en días / ${halfLifeDays}) × (1 en 75 cl, ${decimal(NON_STANDARD_FORMAT_WEIGHT, 1)} para otro formato)` +
         `${bySale ? ', repartido entre sus lotes' : ' (regla «un lote = un peso»)'}; ` +
         `la más reciente el ${newest.day} (peso ${decimal(newest.weight, 3)}), la más antigua el ${oldest.day} (peso ${decimal(oldest.weight, 3)}).`,
-    ));
-    explanation.push(say(
+    );
+    steps.add('cote.fourchette', { basEur: low, medianeEur: mid, hautEur: high },
       `Fourchette = quantiles pondérés P25 / médiane / P75 : ${formatEuro(low)} / ${formatEuro(mid)} / ${formatEuro(high)}.`,
       `Horquilla = cuantiles ponderados P25 / mediana / P75: ${formatEuro(low)} / ${formatEuro(mid)} / ${formatEuro(high)}.`,
-    ));
+    );
     if (dispersion !== null) {
-      explanation.push(say(`Dispersion (P75 − P25) / médiane : ${decimal(dispersion * 100, 0)} %.`, `Dispersión (P75 − P25) / mediana: ${decimal(dispersion * 100, 0)} %.`));
+      steps.add('cote.dispersion', { ratio: dispersion }, `Dispersion (P75 − P25) / médiane : ${decimal(dispersion * 100, 0)} %.`, `Dispersión (P75 − P25) / mediana: ${decimal(dispersion * 100, 0)} %.`);
     }
     if (countries.length || currencies.length) {
-      explanation.push(say(
+      steps.add('cote.lieux', { pays: countries, devises: currencies },
         `Lieux de vente : ${countries.length ? countries.join(', ') : 'pays non publié'} ; devises publiées : ${currencies.length ? currencies.join(', ') : 'non précisées'}.`,
         `Lugares de venta: ${countries.length ? countries.join(', ') : 'país no publicado'}; divisas publicadas: ${currencies.length ? currencies.join(', ') : 'no indicadas'}.`,
-      ));
+      );
     }
   } else {
-    insufficientReason =
-      insufficientCoteReason(lotsCount, salesCount, { minLots, minDistinctSales: minSales, lookbackDays }, lang) + licenceNote(excluded.licence, lang);
-    explanation.push(insufficientReason);
+    const abstention = (l: CoteLang) =>
+      insufficientCoteReason(lotsCount, salesCount, { minLots, minDistinctSales: minSales, lookbackDays }, l) + licenceNote(excluded.licence, l);
+    insufficientReason = abstention(lang);
+    const params = { lots: lotsCount, ventes: salesCount, minLots, minVentes: minSales, fenetreJours: lookbackDays, prixEbayEcartes: excluded.licence };
+    insufficientReasonCode = { code: 'cote.insuffisante', params };
+    steps.add('cote.insuffisante', params, abstention('fr'), abstention('es'));
   }
   if (unknownPremiums > 0) {
-    explanation.push(say(
+    steps.add('cote.frais-inconnus', { lots: unknownPremiums },
       `${plural(unknownPremiums, 'prix marteau')} sans taux de frais acheteur connu : pris tels quels (borne basse).`,
       `${plural(unknownPremiums, 'precio de martillo', 'precios de martillo')} sin tasa de comisión del comprador conocida: se toman tal cual (límite inferior).`,
-    ));
+    );
   }
 
   const confidence = marketConfidence({
@@ -903,12 +940,12 @@ export function computeCote(lots: readonly CoteLot[], options: CoteOptions): Cot
     dispersion,
     unknownPremiums,
   }, lang);
-  explanation.push(say(
+  steps.add('cote.confiance', { score: confidence.score, niveau: confidence.level },
     `Confiance ${confidence.score}/100 (${CONFIDENCE_LABELS[confidence.level]}).`,
     `Confianza ${confidence.score}/100 (${CONFIDENCE_LABELS_ES[confidence.level]}).`,
-  ));
+  );
   const decision = coteDecision(basis, confidence, lang);
-  explanation.push(say(`Décision : ${decision.label}.`, `Decisión: ${decision.label}.`));
+  steps.add('cote.decision', { decision: decision.decision }, `Décision : ${decision.label}.`, `Decisión: ${decision.label}.`);
 
   return {
     basis,
@@ -929,7 +966,9 @@ export function computeCote(lots: readonly CoteLot[], options: CoteOptions): Cot
     confidence,
     decision: decision.decision,
     insufficientReason,
-    explanation,
+    insufficientReasonCode,
+    explanation: steps.texts,
+    explanationCodes: steps.codes,
     asOf,
     rule: { minLots, minDistinctSales: minSales, lookbackDays, halfLifeDays },
     methodVersion: COTE_METHOD_VERSION,

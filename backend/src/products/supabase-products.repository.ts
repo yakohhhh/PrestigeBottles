@@ -1,4 +1,4 @@
-import { ConflictException } from '@nestjs/common';
+import { apiError } from '../common/api-errors';
 import {
   accentInsensitivePattern,
   anyColumnMatches,
@@ -218,7 +218,7 @@ export class SupabaseProductsRepository implements ProductsRepository {
 
   /** Seule contrainte d'unicité métier de la table : le slug. */
   private unwrapWrite(result: DbResult<unknown>, slug: string, context: string): unknown {
-    if (result.error?.code === '23505') throw new ConflictException(`Le slug ${slug} est déjà utilisé`);
+    if (result.error?.code === '23505') throw apiError('slug-deja-utilise', { slug });
     return unwrap(result, context);
   }
 }

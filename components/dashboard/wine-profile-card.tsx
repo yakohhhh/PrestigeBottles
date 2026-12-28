@@ -10,7 +10,6 @@ import { useLiveQuery } from "@/lib/realtime";
 import {
   fetchWineProfile,
   type Bottle,
-  type DrinkWindow,
   type WineFlavorProfile,
   type WineProfile,
   type WineProfileCandidate,
@@ -127,11 +126,9 @@ function FlavorBars({ profile }: { profile: WineFlavorProfile }) {
 
 function DrinkWindowBlock({
   profile,
-  genericWindow,
   onRetry,
 }: {
   profile: WineProfile;
-  genericWindow?: DrinkWindow | null;
   onRetry: () => void;
 }) {
   const t = useTranslations("wineProfile");
@@ -165,22 +162,15 @@ function DrinkWindowBlock({
       ) : (
         <p className="text-xs text-slate">{profile.drinkWindowNote ?? t("noWindow")}</p>
       )}
-      {genericWindow && (
-        <p className="mt-3 border-t border-line pt-2 text-xs text-slate">
-          {t("genericWindow", { from: genericWindow.from, to: genericWindow.to })}
-        </p>
-      )}
     </div>
   );
 }
 
 export function WineProfileCard({
   bottle,
-  genericWindow,
   lang: langProp,
 }: {
   bottle: Bottle;
-  genericWindow?: DrinkWindow | null;
   /** Langue des textes grapeminds ; par défaut celle du document (`fr`). */
   lang?: WineProfileLanguage;
 }) {
@@ -357,7 +347,7 @@ export function WineProfileCard({
                 <p className="text-xs text-slate">{t("noFlavorProfile")}</p>
               )}
             </div>
-            <DrinkWindowBlock profile={profile} genericWindow={genericWindow} onRetry={() => void query.refresh()} />
+            <DrinkWindowBlock profile={profile} onRetry={() => void query.refresh()} />
           </div>
 
           {profile.pairings.length > 0 && (

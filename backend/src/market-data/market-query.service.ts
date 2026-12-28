@@ -1,4 +1,5 @@
-import { Logger, NotFoundException } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
+import { apiError } from '../common/api-errors';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { assertDb, databaseConfigured, supabaseAdmin } from '../database/supabase-admin';
 import { taxRegimeOf } from '../market/cote';
@@ -496,10 +497,10 @@ export class MarketQueryService implements MarketQueries {
   }
 
   async wineDetail(wineVintageId: string): Promise<MarketWineDetail> {
-    if (!UUID.test(wineVintageId)) throw new NotFoundException('Millésime introuvable');
+    if (!UUID.test(wineVintageId)) throw apiError('millesime-introuvable');
     if (!this.isConfigured()) {
       if (this.fallback) return this.fallback.wineDetail(wineVintageId);
-      throw new NotFoundException('Millésime introuvable (base de données non configurée)');
+      throw apiError('millesime-introuvable');
     }
     const [wine, history, observations] = await Promise.all([
       this.db.from('market_wines').select('*').eq('wine_vintage_id', wineVintageId).maybeSingle(),
@@ -518,7 +519,7 @@ export class MarketQueryService implements MarketQueries {
         .limit(500),
     ]);
     const wineRow = assertDb(wine, 'market_wines (détail)') as Row | null;
-    if (!wineRow) throw new NotFoundException('Millésime introuvable');
+    if (!wineRow) throw apiError('millesime-introuvable');
     const valuationHistory: ValuationPoint[] = ((assertDb(history, 'wine_valuations') ?? []) as Row[]).map((row) => ({
       asOf: String(row.as_of),
       basis: row.basis as ValuationBasis,

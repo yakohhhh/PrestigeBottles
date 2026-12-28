@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { usesSupabaseAuth } from '@/backend/src/auth/supabase-auth';
-import { requestLocale, routeSupabase } from '@/lib/supabase/auth-routes';
+import { routeSupabase } from '@/lib/supabase/auth-routes';
+import { requestLocale } from '@/lib/server/request-lang';
 import { isLocale } from '@/i18n/locale';
 import { RESET_PASSWORD_PATH, safeCallbackUrl } from '@/lib/safe-callback-url';
 

@@ -5,7 +5,6 @@ import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
 import { BadRequestException } from "@nestjs/common";
 import {
-  HEIC_UNREADABLE_MESSAGE,
   isHeif,
   normalizeScanImage,
   ScanImageError,
@@ -54,7 +53,7 @@ describe("photos HEIC (#255)", { timeout: 20_000 }, () => {
     const broken = HEIC.subarray(0, 400);
     expect(isHeif(broken)).toBe(true);
     await expect(normalizeScanImage(broken)).rejects.toThrow(ScanImageError);
-    await expect(normalizeScanImage(broken)).rejects.toThrow(HEIC_UNREADABLE_MESSAGE);
+    await expect(normalizeScanImage(broken)).rejects.toMatchObject({ code: "image-heic-illisible" });
     const { market } = stubMarket();
     const error = await ocrWithText(market, "").scanLabel(broken).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(BadRequestException);

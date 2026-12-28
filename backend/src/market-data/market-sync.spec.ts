@@ -243,13 +243,13 @@ describe('MarketSyncService', () => {
 describe('autorisation du cron', () => {
   it('exige le Bearer CRON_SECRET (comparaison à temps constant)', () => {
     expect(authorizeCron('Bearer s3cret', 's3cret', true)).toEqual({ ok: true });
-    expect(authorizeCron('Bearer wrong', 's3cret', true)).toMatchObject({ ok: false, status: 401 });
-    expect(authorizeCron(null, 's3cret', false)).toMatchObject({ ok: false, status: 401 });
-    expect(authorizeCron('s3cret', 's3cret', true)).toMatchObject({ ok: false, status: 401 });
+    expect(authorizeCron('Bearer wrong', 's3cret', true)).toEqual({ ok: false, code: 'cron-non-autorise' });
+    expect(authorizeCron(null, 's3cret', false)).toEqual({ ok: false, code: 'cron-non-autorise' });
+    expect(authorizeCron('s3cret', 's3cret', true)).toEqual({ ok: false, code: 'cron-non-autorise' });
   });
 
   it('503 en production sans secret, ouvert en développement', () => {
-    expect(authorizeCron('Bearer x', undefined, true)).toEqual({ ok: false, status: 503, message: 'CRON_SECRET non configuré' });
+    expect(authorizeCron('Bearer x', undefined, true)).toEqual({ ok: false, code: 'cron-non-configure' });
     expect(authorizeCron(null, '', false)).toEqual({ ok: true });
   });
 });

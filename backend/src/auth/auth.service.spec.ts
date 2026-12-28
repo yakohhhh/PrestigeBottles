@@ -1,5 +1,5 @@
 import { JwtService } from '@nestjs/jwt';
-import { BadRequestException, ConflictException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -37,9 +37,10 @@ describe('AuthService — register/login (#23)', () => {
     const { service } = makeService();
     await service.register('dup@user.fr', 'Password123!', 'Dup', { adultDeclaration: true });
     // Message neutre (#267) : ne pas confirmer qu’un compte existe.
-    await expect(service.register('dup@user.fr', 'Password123!', 'Dup 2', { adultDeclaration: true })).rejects.toEqual(
-      new ConflictException('Impossible de créer un compte avec cette adresse.'),
-    );
+    await expect(service.register('dup@user.fr', 'Password123!', 'Dup 2', { adultDeclaration: true })).rejects.toMatchObject({
+      status: 409,
+      response: { code: 'compte-impossible', message: 'Impossible de créer un compte avec cette adresse.' },
+    });
   });
 
   it('refuse l’inscription sans déclaration de majorité (#206)', async () => {

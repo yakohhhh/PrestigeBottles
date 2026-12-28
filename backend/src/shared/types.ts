@@ -1,4 +1,5 @@
 import { REGIONS, type Region } from './regions';
+import type { CodedReason } from '../market/reason-codes';
 
 export { REGIONS, type Region };
 
@@ -101,7 +102,7 @@ export type QualityTier =
  * Moteur qui a lu le texte de l'étiquette : Tesseract (local) ou un modèle
  * Ollama explicitement configuré (`ollama:<modèle>`).
  */
-export type ScanEngine = 'tesseract' | `ollama:${string}`;
+export type ScanEngine = 'tesseract' | 'ppocr' | `ollama:${string}`;
 
 /**
  * Mentions de vieillissement espagnoles lues sur l'étiquette (Ley 24/2003 de
@@ -224,6 +225,8 @@ export interface ScanValuation {
   sources: string[];
   asOf: string;
   insufficientReason?: string;
+  /** Code et paramètres de l'abstention (#204). */
+  insufficientReasonCode?: CodedReason;
   /**
    * Format auquel la cote s'applique (`bouteille` par défaut). Les ventes sont
    * ramenées à l'équivalent 75 cl par le moteur, puis multipliées par
