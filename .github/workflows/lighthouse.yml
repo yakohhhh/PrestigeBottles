@@ -36,7 +36,7 @@ jobs:
         run: node scripts/github/deployment-check.mjs
       - name: Audit public deployment performance and accessibility
         if: steps.deployment.outputs.accessible == 'true'
-        uses: treosh/lighthouse-ci-action@f7e634c1119b73c70851271c2182a2be93d762a1 # v13.8.0
+        uses: treosh/lighthouse-ci-action@f7fbad214a576787230bb9581f4137bc3cbef008 # v13.9.0
         with:
           urls: ${{ steps.deployment.outputs.url }}
           configPath: ./lighthouserc.json
