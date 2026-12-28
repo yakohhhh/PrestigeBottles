@@ -51,10 +51,9 @@ Aucune coordonnée des groupements de producteurs n'est reprise : les champs
 
 Fiches de légalité `eambrosia` et `mapa`
 (`backend/src/market-data/legalite/fiches.data.ts`, conditions lues le
-2026-11-23) : `autorisé`, mais **provisoires** comme toutes les fiches du
-registre, car relues par un agent seul. Elles ne valent que jusqu'au
-2026-12-31 sans relecture par une personne nommée (#69) et restent à valider
-par un juriste (#207). Tout affichage de ces données doit citer chacune des
+2026-11-23) : `autorisé`, relues par une personne nommée le 2026-11-27 (#69).
+Elles valent jusqu'au 2027-11-26 inclus et restent à valider par un juriste
+(#207). Tout affichage de ces données doit citer chacune des
 deux sources avec sa date, toutes deux stockées dans chaque ligne de
 `geographical_indications` :
 
