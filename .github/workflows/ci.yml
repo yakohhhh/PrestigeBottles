@@ -94,6 +94,11 @@ jobs:
     # Inclut le démarrage de Supabase local, qui peut être relancé une fois.
     timeout-minutes: 30
     steps:
+      # Les ports de Supabase local (supabase/config.toml, 54330 à 54334) sont dans la plage
+      # que Linux donne au hasard aux connexions sortantes (32768 à 60999) : un téléchargement
+      # pouvait occuper 54332 et faire échouer le démarrage (« address already in use »).
+      - name: Reserve local Supabase ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54339
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

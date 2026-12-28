@@ -51,7 +51,7 @@ L'API `/api/embedded/*` est désactivée quand un backend externe est configuré
 - `OCR_ENGINE` : optionnel. `ppocr` active la lecture par PP-OCR
   ([scan](scan.md#pp-ocr-ocr_engineppocr)), Tesseract restant le repli.
   **Ordre à respecter : appliquer d'abord la migration
-  `20261221000100_scan_moteur_ppocr.sql`** (`supabase db push`), puis définir
+  `20261222000802_scan_moteur_ppocr.sql`** (`supabase db push`), puis définir
   la variable. Sans la migration, la base refuse d'enregistrer une bouteille
   dont la trace de scan porte le moteur `ppocr`. Pour revenir en arrière :
   retirer la variable (la migration peut rester).
@@ -188,16 +188,18 @@ déjà les nouveaux. `SUMMARY_METHOD_VERSION` reste `v2` : il n'entre ni dans le
 choix des synthèses à recalculer ni à l'écran, et le changer créerait une ligne
 d'historique `wine_valuations` par millésime sans que la cote change.
 
-## Migration du 2026-12-07 (#260)
+## Migrations du 2026-12-07 (#260, #211)
 
-À appliquer avant le code (`supabase db push`) ; idempotente :
+À appliquer avant le code (`supabase db push`) ; idempotentes :
 
 | Migration | Effet | Si le code arrive avant |
 | --- | --- | --- |
 | `20261207000100_compteurs_encheres_regions.sql` | fonction `auction_region_counts()` : adjudications par région, compteurs des onglets « pays, puis région » de la page Marché | les enchères et leurs filtres fonctionnent, les onglets s'affichent sans compteur (avertissement `auction_region_counts indisponible` dans les journaux) |
+| `20261207000200_limites_debit_partagees.sql` | table `rate_limit_hits` et fonction `hit_rate_limit()` : limites de scan, de requête IA et de connexion partagées entre instances | les limites restent propres à chaque instance (« compteur partagé indisponible, repli en mémoire » dans les journaux) |
 
-Contrôle : `select * from public.auction_region_counts();` (une ligne par région
-ayant au moins une adjudication).
+Contrôles : `select * from public.auction_region_counts();` (une ligne par région
+ayant au moins une adjudication) ;
+`select to_regprocedure('public.hit_rate_limit(text,integer)');` (non nul).
 
 ## Migration du 2026-12-01 (#262)
 
@@ -258,7 +260,7 @@ production avant le déploiement du code** (`supabase db push`, voir
 | `20261123000200_dictionnaire_colonnes.sql` | commentaires de colonnes, notes de licence des sources (aucune colonne) | sans effet sur le code, mais le dictionnaire de la base ne correspond plus à la doc |
 | `20261123000300_cave_decision_scan.sql` | `cellar_bottles.scan_decision`, `scan_decision_reason`, `scan_wine_id`, `scan_engine`, `scan_corrected` et leurs contraintes | l'ajout d'une bouteille scannée à la cave échoue (colonnes inconnues) |
 | `20261123000400_historique_cotes_comparables_prive.sql` | aucune colonne : `wine_valuations.comparables` (copies des ventes retenues : source, prix, date, maison, référence) n'est plus lisible par `anon` ni `authenticated`, les autres colonnes le restent | sans effet sur le code (clé secrète) ; tant qu'elle n'est pas appliquée, le détail des comparables reste lisible avec la clé publique |
-| `20261221000100_scan_moteur_ppocr.sql` | aucune colonne : la contrainte de `cellar_bottles.scan_engine` accepte aussi `ppocr` | sans effet tant que `OCR_ENGINE=ppocr` n'est pas défini ; avec la variable et sans la migration, l'ajout d'une bouteille scannée par PP-OCR échoue |
+| `20261222000802_scan_moteur_ppocr.sql` | aucune colonne : la contrainte de `cellar_bottles.scan_engine` accepte aussi `ppocr` | sans effet tant que `OCR_ENGINE=ppocr` n'est pas défini ; avec la variable et sans la migration, l'ajout d'une bouteille scannée par PP-OCR échoue |
 
 Elles sont numérotées après `20261117000300_indice_espagne.sql`, dernière
 migration déjà appliquée en production : `supabase db push` refuse une
@@ -295,9 +297,11 @@ Ordre à suivre :
    jsonb_array_elements(v.comparables) c join public.market_observations o on
    o.id::text = c->>'observationId' where o.source_id = 'faits-publics' and
    o.exclusion_reason like 'retirée du jeu de données de la source%');`.
-5. Les fiches de légalité relues par l'agent seul sont provisoires jusqu'au
-   **2026-12-31** : sans relecture humaine nommée d'ici là (#69, #207), la
-   synchronisation suivante exclut toutes les observations `faits-publics`
+5. Surveiller la validité des fiches de légalité : une source dont la fiche
+   n'est plus valide sort des cotes à la synchronisation suivante. Les fiches
+   `autorisé` ont été relues par une personne et valent jusqu'au
+   **2027-11-26** inclus ; une nouvelle fiche relue par l'agent seul ne vaut
+   que jusqu'au 2026-12-31
    (voir [les faits publics](donnees-faits-publics.md#sources-et-légalité-69)).
 
 ## Erreur 503 au démarrage embarqué
