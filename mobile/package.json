@@ -7,6 +7,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
+    "test": "node --test test/*.test.mjs",
     "typecheck": "tsc --noEmit",
     "build:check": "expo export --platform ios --platform android",
     "check:dependencies": "expo install --check"
@@ -54,6 +55,9 @@
     "metro-symbolicate": "0.83.8",
     "metro-transform-plugins": "0.83.8",
     "metro-transform-worker": "0.83.8",
-    "postcss": "8.5.23"
+    "postcss": "8.5.23",
+    "react-native-svg": {
+      "css-select": "7.0.0"
+    }
   }
 }
