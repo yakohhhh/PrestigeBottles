@@ -4,6 +4,7 @@ import { BottlesService } from '../bottles/bottles.service';
 import { MarketValuationService } from '../market/market-valuation.service';
 import type { ComparableSale, MarketSource } from '../market/market-source.interface';
 import { LocalSnapshotSource } from '../market/sources/local-snapshot.source';
+import { withLang } from '../common/lang';
 import { AlertsService } from './alerts.service';
 
 async function makeService(emptyCellar = false) {
@@ -44,7 +45,21 @@ describe('AlertsService (#82)', () => {
     expect(peak!.severity).toBe('opportunite');
     expect(peak!.message).toContain('%');
     expect(peak!.message).toContain('ventes comparables');
-    expect(peak!.suggestedAction).toContain('marketplace');
+    expect(peak!.suggestedAction).toBe('Consulter les ventes comparables avant toute décision');
+  });
+
+  it.each(['fr', 'es'] as const)('ne renvoie jamais vers la marketplace gelée (#79, #210) — %s', async (language) => {
+    const { alerts, bottles } = await makeService(true);
+    await bottles.createBottle({
+      nom: 'Petrus', appellation: 'Pomerol', region: 'Bordeaux', millesime: '2010',
+      quantite: 1, valeurUnitaire: 2000, confiance: 95, liquidite: 90, tendance12m: 5,
+    }, TEST_OWNER_ID);
+
+    const { items } = await withLang(language, () => alerts.getAlerts(TEST_OWNER_ID));
+    const peak = items.find((a) => a.type === 'pic-de-valeur');
+    expect(peak).toBeDefined();
+    // Ni la marketplace, ni un conseil de vente : l'écart avec la valeur déclarée ne le justifie pas à lui seul.
+    expect(`${peak!.message} ${peak!.suggestedAction}`).not.toMatch(/marketplace|mise en vente|vendre|a la venta|vender/i);
   });
 
   it("n'émet aucune alerte d'opportunité sans cote de marché (données insuffisantes)", async () => {

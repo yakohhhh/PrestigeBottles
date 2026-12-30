@@ -110,7 +110,8 @@ export class AlertsService {
             `${label} : cote de marché ${valuation.estimatedMid} € (${sales} ventes comparables), +${gainPct}% vs valeur déclarée`,
             `${label}: cotización de mercado ${valuation.estimatedMid} € (${sales} ventas comparables), +${gainPct}% frente al valor declarado`,
           ),
-          suggestedAction: say('Envisager une mise en vente sur la marketplace', 'Plantearse ponerla a la venta en el marketplace'),
+          // Marketplace gelée jusqu'à H3 (#79, #210), et l'écart seul ne justifie pas de vendre : aucun renvoi, aucun conseil de vente.
+          suggestedAction: say('Consulter les ventes comparables avant toute décision', 'Consultar las ventas comparables antes de decidir'),
         });
       }
 

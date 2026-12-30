@@ -737,9 +737,6 @@ export default function BottleDetailPage() {
                   {bottle.valeurUnitaire > 0
                     ? t("declaredValue", { value: formatEur(bottle.valeurUnitaire) })
                     : t("declaredValueMissing")}
-                  {wine && (wine.drinkFrom || wine.drinkTo)
-                    ? t("drinkWindow", { from: wine.drinkFrom ?? "?", to: wine.drinkTo ?? "?" })
-                    : ""}
                 </p>
               )}
             </div>

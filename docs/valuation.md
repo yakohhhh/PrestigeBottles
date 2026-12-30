@@ -245,7 +245,10 @@ recommandation) si aucune règle de marché ne s'applique, et la vue cave
 compte ces références dans `summary.sansRecommandation`. La fiche grapeminds
 (#221, à la demande) reste la seule fenêtre affichée, avec sa source.
 `summary.vendre` (« à vendre ce trimestre ») ne compte que les ventes à
-l'horizon `ce-trimestre`. Aucun lien vers la marketplace (gelée, #210).
+l'horizon `ce-trimestre`. Aucun lien vers la marketplace (gelée, #210) :
+l'alerte « pic de valeur » renvoie aux ventes comparables, sans conseiller de
+vendre. Les colonnes `drink_from` / `drink_to` du référentiel n'ont pas de
+source associée : la fiche bouteille ne les affiche pas.
 
 Bouteille suspecte (#73) : aucun conseil, même si les ventes du vin baissent
 et qu'il est liquide. `recommend()` renvoie `null`, la vue cave la compte dans
@@ -270,7 +273,7 @@ que « faire vérifier avant toute vente », sans alerte de tendance.
 | GET | `/api/insights/bottles/:id/valuations` | JWT | historique versionné & auditable des valorisations (#72) |
 | GET | `/api/insights/recommendations` | JWT | actions recommandées au niveau cave |
 | GET | `/api/analytics/portfolio` | JWT | ROI, volatilité, liquidité, diversification (#80) |
-| GET | `/api/alerts` | JWT | alertes prix / pic de valeur / apogée / incohérences (#82) |
+| GET | `/api/alerts` | JWT | alertes pic de valeur / tendance baissière / incohérences (#82) |
 | GET | `/api/storage/warehouses` | JWT | entrepôts partenaires pro & sous douane (#85) |
 | PUT | `/api/storage/bottles/:id/custody` | JWT | affecter la garde d'une bouteille (#85) |
 | GET | `/api/storage/sellable` | JWT | bouteilles vendables sans déplacement (#85) |

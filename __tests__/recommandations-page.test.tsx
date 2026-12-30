@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CellarRecommendations } from "@/lib/api";
 
 const state: { data: CellarRecommendations | null } = { data: null };
@@ -11,7 +11,25 @@ const { default: RecommandationsPage } = await import("@/app/(dashboard)/dashboa
 
 const SUMMARY = { vendre: 0, boire: 0, garder: 0, produitVenteEstime: null, ventesSansCote: 0, sansRecommandation: 0, aVerifier: 0 };
 
+afterEach(() => vi.unstubAllEnvs());
+
 describe("page Recommandations (#79)", () => {
+  it("en production, un conseil de vente n'a aucun lien vers la marketplace gelée (#210)", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_ENABLE_FROZEN_FEATURES", "");
+    state.data = {
+      asOf: "2026-12-18T00:00:00.000Z",
+      summary: { ...SUMMARY, vendre: 1, produitVenteEstime: 900 },
+      items: [{
+        bottleId: "b1", nom: "Petrus", millesime: "2010", region: "Bordeaux", quantite: 1, valeurUnitaire: 0,
+        marketMidEur: 900, action: "vendre", horizon: "ce-trimestre", reasons: ["Tendance en baisse"],
+      }],
+    };
+    const { container } = render(<RecommandationsPage />);
+    expect(screen.getByText("Petrus 2010", { exact: false })).toBeInTheDocument();
+    expect(container.querySelector('a[href*="marketplace"]')).toBeNull();
+  });
+
   it("dit que les conseils sont indicatifs et cite la source de la fenêtre", () => {
     state.data = {
       asOf: "2026-12-18T00:00:00.000Z",
