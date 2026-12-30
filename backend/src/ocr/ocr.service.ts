@@ -17,6 +17,7 @@ import { decodeBarcode } from './barcode';
 import { EMPTY_BARCODE_INDEX, LocalBarcodeIndex, StoreBarcodeIndex } from './barcode-index';
 import { BarcodeWine, Identification, identifyWine } from './scan-decision';
 import { pendingScanValuation, toScanValuation } from './scan-valuation';
+import { recordPilotEvents, valuationEvent } from '../common/pilot-events';
 import {
   appellationInfo,
   detectAgingMention,
@@ -207,7 +208,9 @@ export class OcrService {
       outOfScope: identification.outOfScope,
     };
 
-    return { scanData, valuation: await this.scanValuation(scanData, identification, format) };
+    const valuation = await this.scanValuation(scanData, identification, format);
+    await recordPilotEvents(['scan', scanData.identifiedBy === 'code-barres' ? 'lecture_code_barres' : 'lecture_etiquette', valuationEvent(valuation)]);
+    return { scanData, valuation };
   }
 
   /**
@@ -270,7 +273,9 @@ export class OcrService {
     }
     const wine = referentielIndex().wines.get(wineId) ?? (await this.localBarcodeIndex().findWine(wineId));
     if (!wine) throw apiError('vin-absent-du-referentiel', { vin: wineId });
-    return this.valuationFor(wine, millesime, format && volumeMl !== null ? { format, volumeMl } : null);
+    const valuation = await this.valuationFor(wine, millesime, format && volumeMl !== null ? { format, volumeMl } : null);
+    await recordPilotEvents([valuationEvent(valuation)]);
+    return valuation;
   }
 
   /** Contenance : étiquette d'abord, sinon fiche Open Food Facts du code-barres. */

@@ -3,6 +3,7 @@ import { BottlesService } from '../bottles/bottles.service';
 import { UsersService } from '../auth/users.service';
 import { countProfiles } from '../database/profiles';
 import { userDataPersisted } from '../database/supabase-admin';
+import { PilotWeek, pilotWeekly } from '../common/pilot-events';
 
 export interface RevenuePoint {
   date: string; // ISO (jour)
@@ -22,6 +23,8 @@ export interface AdminStats {
   };
   revenueSeries: RevenuePoint[];
   criticalStock: { id: string; nom: string; millesime: string; quantite: number }[];
+  /** Indicateurs du pilote par semaine, 12 semaines au plus (#161). Vide sans base. */
+  pilotWeekly: PilotWeek[];
 }
 
 /** Seuil en dessous duquel une référence est considérée en stock critique. */
@@ -57,6 +60,7 @@ export class AdminService {
       },
       revenueSeries,
       criticalStock,
+      pilotWeekly: await pilotWeekly(),
     };
   }
 

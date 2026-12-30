@@ -10,6 +10,7 @@ import {
   PlatformCellarSummary,
 } from './bottles.repository';
 import { ListBottlesQueryDto } from './dto/list-bottles-query.dto';
+import { recordPilotEvents } from '../common/pilot-events';
 
 export type PaginatedBottles = Page<Bottle>;
 
@@ -148,7 +149,9 @@ export class BottlesService {
     if (typeof patch.emplacement === 'string') patch.emplacement = patch.emplacement.trim() || null;
     // 75 cl est le format par défaut : « bouteille » efface la colonne (absente = 75 cl).
     if (patch.format === 'bouteille') patch.format = null;
-    return this.repository.update(id, patch, ownerId);
+    const updated = await this.repository.update(id, patch, ownerId);
+    if (updated) await recordPilotEvents(['correction']);
+    return updated;
   }
 
   /**

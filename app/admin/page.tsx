@@ -18,7 +18,18 @@ interface AdminStats {
   };
   revenueSeries: RevenuePoint[];
   criticalStock: { id: string; nom: string; millesime: string; quantite: number }[];
+  pilotWeekly?: { week: string; counts: Record<string, number> }[];
 }
+
+const PILOT_COLUMNS: [string, string][] = [
+  ["scan", "Scans"],
+  ["lecture_code_barres", "Lus par code-barres"],
+  ["lecture_etiquette", "Lus à l'étiquette"],
+  ["cote", "Cotes"],
+  ["abstention", "Abstentions"],
+  ["a_valider", "À valider"],
+  ["correction", "Corrections"],
+];
 
 const euro = new Intl.NumberFormat("fr-FR", {
   style: "currency",
@@ -99,6 +110,7 @@ export default async function AdminOverviewPage() {
   }
 
   const { kpis, revenueSeries, criticalStock } = stats;
+  const pilotWeekly = stats.pilotWeekly ?? [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -137,6 +149,39 @@ export default async function AdminOverviewPage() {
           ) : null}
           {revenueSeries.length > 0 && <RevenueChart data={revenueSeries} />}
         </div>
+      </section>
+
+      <section className="rounded-md border border-line bg-card">
+        <header className="flex items-baseline justify-between gap-4 border-b border-line px-5 py-4">
+          <h2 className="text-[15px] font-semibold text-ink">Indicateurs du pilote, par semaine</h2>
+          <p className="label font-mono text-muted-foreground">Semaine du lundi, UTC</p>
+        </header>
+        {pilotWeekly.length === 0 ? (
+          <p className="px-5 py-8 text-sm text-muted-foreground">Aucun événement compté (base non configurée ou migration non appliquée).</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line text-left">
+                  <th scope="col" className="label px-5 py-3 font-mono font-normal text-muted-foreground">Semaine</th>
+                  {PILOT_COLUMNS.map(([key, label]) => (
+                    <th key={key} scope="col" className="label px-5 py-3 text-right font-mono font-normal text-muted-foreground">{label}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {pilotWeekly.map((row) => (
+                  <tr key={row.week} className="border-b border-line last:border-0">
+                    <td className="px-5 py-3 tabular-nums text-ink">{row.week}</td>
+                    {PILOT_COLUMNS.map(([key]) => (
+                      <td key={key} className="px-5 py-3 text-right tabular-nums text-muted-foreground">{row.counts[key] ?? 0}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       <section className="rounded-md border border-line bg-card">
