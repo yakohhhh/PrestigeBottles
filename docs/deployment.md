@@ -342,6 +342,31 @@ démarrage à froid, et sont identiques en mode embarqué et NestJS
 Les clés sont des empreintes HMAC, sans IP ni identifiant en clair. Sans base,
 ou si elle ne répond pas, ces quotas sont comptés en mémoire, par instance.
 
+## Indicateurs du pilote (#161)
+
+Le serveur compte, par jour et sans identifiant d'utilisateur ni traceur tiers,
+les événements suivants dans `pilot_event_counts` (migration
+`20261230000100_indicateurs_pilote.sql`, **à appliquer avant le code** : sans
+elle, rien n'est compté et l'écran l'indique) :
+
+| Événement | Compté quand |
+| --- | --- |
+| `scan` | une photo est analysée (`POST /ocr/scan`) |
+| `lecture_code_barres`, `lecture_etiquette` | le vin a été lu par son code-barres, sinon par l'étiquette (même si la lecture n'a pas abouti) |
+| `cote` | une cote est calculée, au scan ou après le choix de la cuvée (`GET /ocr/cote`) |
+| `abstention` | « données insuffisantes » : aucun chiffre n'est donné |
+| `a_valider` | le scan attend un choix (cuvée, millésime) : ni cote ni abstention définitive |
+| `correction` | une bouteille de la cave est modifiée (`PATCH /bottles/:id`) |
+
+Lecture : tableau « Indicateurs du pilote, par semaine » de `/admin`
+(12 semaines, semaine du lundi en UTC).
+
+**Limites connues.** `correction` compte toute modification d'une bouteille,
+pas seulement celles qui suivent un scan : le serveur ne sait pas de quel
+écran elle vient. Un événement perdu (base lente au-delà de 1,5 s ou
+indisponible) n'est pas rejoué. La recherche par code-barres hors scan
+(`/market/barcode/:code`) n'est pas comptée.
+
 ## Limites à connaître avant de stocker des données
 
 Avec Supabase complet (URL, clé publique **et** `SUPABASE_SECRET_KEY`, migrations
