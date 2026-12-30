@@ -309,7 +309,6 @@
     "inCellar": "{count, plural, one {# botella en la bodega} other {# botellas en la bodega}}",
     "declaredValue": "Valor declarado {value} / botella",
     "declaredValueMissing": "Valor declarado sin indicar",
-    "drinkWindow": " · Consumir entre {from} y {to}",
     "marketQuote": "Cotización de mercado (75 cl)",
     "asOf": "· A {date}",
     "estimateUnavailable": "Estimación no disponible",

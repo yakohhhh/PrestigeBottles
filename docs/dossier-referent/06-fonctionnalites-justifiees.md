@@ -18,7 +18,7 @@ Chaque fonctionnalité est rattachée à un besoin ou à un risque identifié. S
 | Garde en entrepôt, stockage sous douane | Revente sans déplacer la bouteille. | Aucun contrat avec un entrepôt. | **Gelé** ; **désactivé en production** (#210) |
 | Requêtes en langage naturel | Confort d'usage. | Aucun besoin exprimé. | **Gelé** ; `ai/query` **désactivé en production** (#210) |
 | Récit de succession | Confort d'usage. | Aucun besoin exprimé. | **Gelé** ; **désactivé en production** avec les rapports (#189) |
-| Recommandations boire / garder / vendre | Aide à la décision. | Repose sur des fenêtres de dégustation génériques. | Garder en indicatif ; à confirmer (question 12) |
+| Recommandations boire / garder / vendre | Aide à la décision. | Indicatives et justifiées ; « boire » et « garder » exigent une fenêtre de dégustation sourcée (#79), aucune n'est branchée tant que la licence grapeminds n'est pas confirmée (#221). | Garder en indicatif ; à confirmer (question 12) |
 | Application mobile | Scanner en cave. | Démonstration seulement. | Après le pilote web |
 | Monitoring (Prometheus, Grafana) | Détecter une source en échec. | Statut et erreur de chaque synchronisation visibles. | Garder |
 

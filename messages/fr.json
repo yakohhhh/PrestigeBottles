@@ -309,7 +309,6 @@
     "inCellar": "{count, plural, one {# bouteille en cave} other {# bouteilles en cave}}",
     "declaredValue": "Valeur déclarée {value} / bouteille",
     "declaredValueMissing": "Valeur déclarée non renseignée",
-    "drinkWindow": " · À boire {from}–{to}",
     "marketQuote": "Cote de marché (75 cl)",
     "asOf": "· Au {date}",
     "estimateUnavailable": "Estimation indisponible",
