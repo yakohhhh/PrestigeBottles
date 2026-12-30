@@ -105,6 +105,15 @@ conditions (conservation et suppression, usage interne ou affichage, signature
 sans société), en précisant que l'équipe doit d'abord décider du budget.
 Budget et suite à décider en équipe : environ 4 000 $ par an au minimum.
 
+**Troisième réponse, du 2026-12-07 :** elle répond à ces questions sans valoir
+accord (voir le registre). Le 2026-12-30, Paul Bast a précisé les données qui
+seraient affichées (prix moyen, minimum et maximum, en contexte, crédités,
+derrière une connexion, hors du calcul des fourchettes), demandé si l'usage
+interne est couvert et si la suppression de fin d'abonnement vise aussi les
+fourchettes calculées par nous, en répétant qu'il s'agit d'une demande
+d'information. Toujours : aucun essai ni clé d'API avant un accord écrit relu et
+la lecture des « Trade Terms of Use » par une personne.
+
 Ne demandez pas d'essai et ne configurez pas `WINE_SEARCHER_API_KEY` avant un
 accord écrit relu : le connecteur pourrait enregistrer les prix et
 l'application les afficher.
@@ -382,22 +391,23 @@ la fiche à jour **avant** toute collecte.
 
 **Suivi de #264** (au moins 5 demandes envoyées et suivies) : atteint, 6
 demandes envoyées le 2026-11-30 par Paul Bast (iDealwine, Wine-Searcher,
-Setdart, Lavinia, Decántalo, Vinissimus), toutes en attente de réponse, relance
-prévue le 2026-12-15. Restent à envoyer : Liv-ex, Interencheres / Drouot, les
+Setdart, Lavinia, Decántalo, Vinissimus). Relances envoyées le 2026-12-30 à
+iDealwine, Setdart, Lavinia, Decántalo et Vinissimus, sans réponse à cette date ;
+Wine-Searcher a répondu le 2026-12-07 (voir sa ligne). Restent à envoyer : Liv-ex, Interencheres / Drouot, les
 modèles 4 à 9 et les autres « à demander » de la collecte (dernière ligne du
 tableau).
 
 | Fournisseur | Envoyé le | Par | Réponse | Périmètre accordé | Référence de l'accord (champ `license`) |
 | --- | --- | --- | --- | --- | --- |
 | Dupont & Associés | — | — | — | — | — |
-| iDealwine (#195, modèle 2) | 2026-11-30 | Paul Bast | en attente (relance le 2026-12-15) | — | — |
+| iDealwine (#195, modèle 2) | 2026-11-30 | Paul Bast | en attente ; relancé le 2026-12-30 (dernière relance prévue) | — | — |
 | Interencheres / Drouot | — | — | — | — | — |
 | Liv-ex | — | — | — | — | — |
-| Wine-Searcher (#195, modèle 3, formulaire) | 2026-11-30 | Paul Bast | précisions demandées (réponse signalée le 2026-12-01), envoyées le 2026-12-01 ; tarifs reçus (signalés le 2026-12-02), sans réponse sur la licence ; conditions redemandées le 2026-12-02 ; ni accord ni devis (relance le 2026-12-17) | — | — |
-| Setdart (#195, modèle 10) | 2026-11-30 | Paul Bast | en attente (relance le 2026-12-15) | — | — |
-| Lavinia (#195, modèle 11 ; Awin si nécessaire) | 2026-11-30 | Paul Bast | en attente (relance le 2026-12-15) | — | — |
-| Decántalo (#195, modèle 12 ; Daisycon si nécessaire) | 2026-11-30 | Paul Bast | en attente (relance le 2026-12-15) | — | — |
-| Vinissimus (#195, modèle 13) | 2026-11-30 | Paul Bast | en attente (relance le 2026-12-15) | — | — |
+| Wine-Searcher (#195, modèle 3, formulaire) | 2026-11-30 | Paul Bast | précisions demandées (réponse signalée le 2026-12-01), envoyées le 2026-12-01 ; tarifs reçus (signalés le 2026-12-02), sans réponse sur la licence ; conditions redemandées le 2026-12-02 ; **réponse du 2026-12-07** de leur responsable Data & API : stockage permis pour éviter de redemander la même donnée (suppression de tout à la fin de l'abonnement), affichage possible de certaines données si elles sont créditées et derrière une connexion (à préciser selon les données montrées), inscription à l'API possible à titre individuel ; **ni accord écrit ni devis**, usage interne non traité ; précisions envoyées le 2026-12-30 | — | — |
+| Setdart (#195, modèle 10) | 2026-11-30 | Paul Bast | en attente ; relancé le 2026-12-30 (dernière relance prévue) | — | — |
+| Lavinia (#195, modèle 11 ; Awin si nécessaire) | 2026-11-30 | Paul Bast | en attente ; relancé le 2026-12-30 (dernière relance prévue) | — | — |
+| Decántalo (#195, modèle 12 ; Daisycon si nécessaire) | 2026-11-30 | Paul Bast | en attente ; relancé le 2026-12-30 (dernière relance prévue) | — | — |
+| Vinissimus (#195, modèle 13) | 2026-11-30 | Paul Bast | en attente ; relancé le 2026-12-30 (dernière relance prévue) | — | — |
 | Balclis (#264, modèle 4) | — | — | — | — | — |
 | Subastas Segre (#264, modèle 5) | — | — | — | — | — |
 | Todocoleccion (#264, modèle 6) | — | — | — | — | — |
