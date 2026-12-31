@@ -11,6 +11,8 @@ const testAuth = {
   ADMIN_EMAIL: E2E_ADMIN.email, ADMIN_PASSWORD: E2E_ADMIN.password,
   // Modules gelés (#210) activés pour Nest ; Next doit avoir été construit avec la même variable.
   NEXT_PUBLIC_ENABLE_FROZEN_FEATURES: "1",
+  // Scan et prix en magasin sans service tiers : le résultat ne dépend pas d'Open Food Facts ni d'Open Prices.
+  OCR_BARCODE_LOOKUP: "0", OPEN_PRICES_API_URL: "http://open-prices.invalid",
 };
 
 export default defineConfig({

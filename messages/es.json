@@ -829,6 +829,7 @@
     "status": "Estado"
   },
   "nav": {
+    "skipToContent": "Saltar al contenido",
     "overview": "Resumen",
     "cellar": "Mi bodega",
     "valuation": "Valoración",

@@ -18,6 +18,9 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "lcov", "html"],
       reportsDirectory: "./coverage",
+      // Seuil initial (#212), environ 2 points sous le relevé du 2026-12-31 (docs/testing.md) :
+      // il empêche une baisse. À relever quand la couverture progresse, jamais à baisser pour faire passer une PR.
+      thresholds: { statements: 76, branches: 69, functions: 73, lines: 77 },
       include: [
         "app/**/*.{ts,tsx}",
         "components/**/*.{ts,tsx}",

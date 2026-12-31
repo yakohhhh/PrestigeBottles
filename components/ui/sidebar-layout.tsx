@@ -22,6 +22,7 @@ import { toast } from 'sonner';
 import { notifyAuthChange } from "@/lib/auth/auth-events";
 import { isFeatureEnabled } from "@/lib/features";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { CONTENT_ID, SkipLink } from "@/components/ui/skip-link";
 import { LEGAL_PAGES } from "@/lib/legal";
 
 export function SidebarLayout({ children }: { children: React.ReactNode }) {
@@ -106,6 +107,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
   const account = links.slice(-2);
   return (
     <div lang={locale} className="flex h-dvh w-full flex-col overflow-hidden bg-paper text-ink md:flex-row">
+      <SkipLink label={t("skipToContent")} />
       <Sidebar open={open} setOpen={setOpen}>
         <SidebarBody className="justify-between gap-8">
           <div className="flex flex-1 flex-col overflow-y-auto overflow-x-hidden">
@@ -141,7 +143,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
           </div>
         </SidebarBody>
       </Sidebar>
-      <div className="relative min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-paper">
+      <div id={CONTENT_ID} tabIndex={-1} className="relative min-w-0 flex-1 overflow-y-auto overflow-x-hidden bg-paper focus:outline-none">
         <div className="mx-auto flex min-h-full w-full max-w-[1360px] flex-col gap-2 px-5 pb-16 pt-7 md:px-10 md:pb-20 md:pt-11">
           {children}
         </div>

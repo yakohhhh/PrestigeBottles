@@ -18,7 +18,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
+    "test:coverage": "vitest run --coverage --testTimeout=30000 --exclude \"**/scan-decision.corpus.spec.ts\"",
     "prepare": "husky",
     "typecheck": "next typegen && tsc --noEmit",
     "build:backend": "npm run build --workspace backend",

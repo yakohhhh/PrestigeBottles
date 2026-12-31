@@ -22,8 +22,11 @@ npm --prefix mobile run build:check
 
 Les smoke tests démarrent les builds de production et vérifient le web, le
 backend et le proxy `/backend-api/health`. Les ports 3000 et 3001 doivent être
-libres. Ils vérifient la disponibilité HTTP ; la reconnaissance OCR nécessite
-ses modèles/dépendances et n'est pas couverte par ce test.
+libres. Ils vérifient aussi le cœur du produit (#212), dans les deux modes
+backend : une cote pour un vin d'au moins 3 ventes, une abstention sans chiffre
+pour un vin sans vente. La reconnaissance OCR nécessite ses
+modèles/dépendances et n'est pas couverte par ce test ; la lecture d'un
+code-barres l'est par Playwright (`parcours-coeur.e2e.ts`).
 
 ## Intégration continue
 
@@ -32,8 +35,8 @@ l'exécution manuelle. Les jobs indépendants utilisent le cache des télécharg
 npm et font toujours `npm ci` : aucun cache de `node_modules` partagé entre jobs.
 
 - **Lint** : ESLint sur le dépôt.
-- **Test** : Vitest et tests Node des automatisations.
-- **Build** : types web, compilation NestJS et Next.js, smoke tests et Lighthouse local.
+- **Test** : Vitest avec seuils de couverture (voir [les tests](testing.md)) et tests Node des automatisations.
+- **Build** : types web, compilation NestJS et Next.js, smoke tests, parcours navigateur Playwright et Lighthouse local.
 - **Mobile** : types et export des bundles iOS/Android, sans publication store.
 - **Workflows** : actionlint, y compris les expressions et scripts shell.
 - **CI gate** : échoue si un contrôle applicable échoue, est annulé ou manque.

@@ -5,11 +5,26 @@
 ```bash
 npm test              # suite complète (frontend + backend) via Vitest
 npm run test:watch    # mode watch
-npm run test:coverage # suite + rapport de couverture (text, lcov, html dans ./coverage)
+npm run test:coverage # suite + rapport (text, lcov, html dans ./coverage), en échec sous le seuil
+npm run test:security # parcours navigateur Playwright (builds de production requis)
 ```
 
 La suite Vitest couvre à la fois le frontend (`__tests__/`) et le backend NestJS
-(`backend/src/**/*.spec.ts`). Elle tourne en CI dans le job `test` (`npm test`).
+(`backend/src/**/*.spec.ts`). Elle tourne en CI dans le job `test`
+(`npm run test:coverage`). `scan-decision.corpus.spec.ts` y est lancé à part,
+sans mesure : la mesure le ralentit au-delà de son délai de 60 s.
+
+## Parcours cœur (#212)
+
+| Niveau | Fichier | Ce qui est couvert |
+| --- | --- | --- |
+| Navigateur, fr et es | `tests/security/parcours-coeur.e2e.ts` | inscription ; vin de 3 ventes → fourchette affichée ; photo à code-barres → cave ; vin sans vente → « données insuffisantes » sans chiffre ; lien d'évitement |
+| HTTP, Nest et embarqué | `scripts/smoke.mjs` (`checkQuotes`) | une cote et une abstention sur `/insights` et `/market/lookup` |
+| Composant | `__tests__/scan-bottle-dialog.test.tsx` | décision du scan, choix de la cuvée, ajout |
+
+Le vin coté est choisi dans les données au moment du test : une vente sort du
+calcul après 36 mois, un vin écrit en dur finirait par perdre sa cote. Le
+code-barres est dessiné par le test et n'appartient à aucun produit.
 
 ## Périmètre actuel
 
@@ -26,6 +41,13 @@ La suite Vitest couvre à la fois le frontend (`__tests__/`) et le backend NestJ
 | Auth & anti brute-force | `backend/src/auth/auth.service.spec.ts` | register/login, verrouillage après 5 échecs, Retry-After, isolation IP+compte |
 
 ## Baseline de couverture
+
+Relevé du 2026-12-31 (`npm run test:coverage`, 3 893 tests dont 2 ignorés) :
+
+- **Global : 78,54 % statements**, 71,24 % branches, 75,5 % fonctions,
+  79,98 % lignes.
+- **Seuil en CI** (`coverage.thresholds` dans `vitest.config.ts`) : 76 %
+  statements, 69 % branches, 73 % fonctions, 77 % lignes.
 
 Relevé du 2026-12-12 (`npx vitest run --coverage`, 157 fichiers, 3 658 tests
 dont 2 ignorés) :
@@ -46,8 +68,8 @@ l'historique :
   - `backend/src/bottles` : 48 %
 
 Objectif : faire progresser la baseline à chaque PR qui touche de la logique
-métier, puis fixer un seuil minimal (`coverage.thresholds`) en CI quand le
-socle sera stabilisé.
+métier, et relever le seuil quand elle progresse. Ne pas le baisser pour faire
+passer une PR.
 
 ## Notes d'environnement
 

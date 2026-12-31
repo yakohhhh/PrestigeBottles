@@ -148,10 +148,61 @@ async function checkAuthFlows() {
   assert.equal(stillThere.status, 200, 'user A bottle must remain intact');
   console.log('OK isolation des caves entre utilisateurs');
 
+  await checkQuotes(demoCookie);
   await checkCatalog(demoCookie, adminCookie);
   await checkFrozenModules(demoCookie);
   // En dernier : épuise la limite de connexions de cette IP (#63).
   await checkLoginLimit();
+}
+
+/**
+ * Cœur du produit (#212), dans les deux modes backend : une cote quand le vin a
+ * au moins 3 ventes, une abstention sans chiffre sinon, et la recherche de
+ * marché qui les explique. Le vin coté est choisi dans les données du serveur :
+ * une vente sort du calcul après 36 mois, un vin écrit en dur perdrait sa cote.
+ */
+async function checkQuotes(cookie) {
+  const api = 'http://127.0.0.1:3000/backend-api';
+  const call = async (path, status, body) => {
+    const response = await fetch(`${api}/${path}`, {
+      method: body ? 'POST' : 'GET',
+      headers: { cookie, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(20_000),
+    });
+    assert.equal(response.status, status, `${path} should be ${status}`);
+    return response.json();
+  };
+  const inCellar = async (nom, appellation, region, millesime) => {
+    const bottle = await call('bottles', 201, {
+      nom, appellation, region, millesime, quantite: 1, valeurUnitaire: 0, confiance: 0, liquidite: 0, tendance12m: 0,
+    });
+    return (await call(`insights/bottles/${bottle.id}`, 200)).valuation;
+  };
+
+  // Serveur neuf : les ventes versionnées se chargent dans les secondes qui suivent le démarrage.
+  let wine;
+  for (let attempt = 0; attempt < 20 && !wine; attempt++) {
+    if (attempt > 0) await setTimeout(2000);
+    const { items } = await call('market/wines?pageSize=100', 200);
+    wine = items.find((item) => item.basis === 'ventes-comparables' && item.comparablesCount >= 3);
+  }
+  assert.ok(wine, 'no quoted wine in the versioned sales (faits-publics.data.ts)');
+
+  const quoted = await inCellar(wine.wineName, wine.appellationName ?? wine.wineName, wine.region, wine.vintage);
+  assert.equal(quoted.status, 'valide', `${wine.wineName} ${wine.vintage} should be quoted`);
+  assert.ok(quoted.stats.comparablesCount >= 3, 'a quote needs at least 3 comparable sales');
+  assert.ok(0 < quoted.estimatedLow && quoted.estimatedLow <= quoted.estimatedMid && quoted.estimatedMid <= quoted.estimatedHigh, 'a quote is an ordered range');
+  const found = await call('market/lookup', 200, { name: wine.wineName, vintage: wine.vintage });
+  assert.ok(found.salesCount >= 3, 'market lookup should list the sales behind the quote');
+  console.log(`OK cote : ${wine.wineName} ${wine.vintage}, ${quoted.stats.comparablesCount} ventes`);
+
+  const unsold = await inCellar('Cuvée Sans Vente', 'Chinon', 'Loire', '2018');
+  assert.equal(unsold.status, 'donnees-insuffisantes', 'a wine without sales must not be quoted');
+  assert.deepEqual([unsold.estimatedLow, unsold.estimatedMid, unsold.estimatedHigh], [null, null, null], 'an abstention shows no figure');
+  const missing = await call('market/lookup', 200, { name: 'Cuvée Sans Vente', vintage: '2018' });
+  assert.deepEqual([missing.salesCount, missing.match], [0, null], 'market lookup should find nothing for an unknown wine');
+  console.log('OK abstention : vin sans vente, aucun chiffre');
 }
 
 /**
