@@ -829,6 +829,7 @@
     "status": "Statut"
   },
   "nav": {
+    "skipToContent": "Aller au contenu",
     "overview": "Vue d'ensemble",
     "cellar": "Ma cave",
     "valuation": "Valorisation",

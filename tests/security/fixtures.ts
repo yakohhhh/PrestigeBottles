@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext } from "@playwright/test";
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 // Références de test : le catalogue ne contient plus aucune donnée de
 // démonstration, chaque parcours crée donc ce qu'il lit. Prix ≥ 50 €, vins et
@@ -61,6 +61,40 @@ export async function register(request: APIRequestContext, credentials: { email:
     const body = (await response.json().catch(() => ({}))) as { retryAfter?: number };
     const seconds = Number(response.headers()["retry-after"] ?? body.retryAfter ?? 60);
     await new Promise((resolve) => setTimeout(resolve, (Math.min(seconds, 65) + 1) * 1_000));
+  }
+  throw new Error("Inscription refusée : limite de débit toujours atteinte");
+}
+
+interface AuthTexts {
+  emailLabel: string;
+  passwordLabel: string;
+  confirmPasswordLabel: string;
+  register: { nameLabel: string; adultDeclaration: string; submit: string };
+}
+
+/** Inscription par le formulaire, jusqu'à la cave ; attend si la limite d'inscriptions est atteinte. */
+export async function registerInBrowser(page: Page, texts: AuthTexts) {
+  await page.goto("/register?callbackUrl=%2Fdashboard%2Fcave");
+  // Laisse la page s'hydrater avant d'agir (piste évoquée dans #374).
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel(texts.register.nameLabel, { exact: true }).fill("Parcours test");
+  await page.getByLabel(texts.emailLabel, { exact: true }).fill(`parcours-${crypto.randomUUID()}@example.test`);
+  await page.getByLabel(texts.passwordLabel, { exact: true }).fill("BrowserTest123!");
+  await page.getByLabel(texts.confirmPasswordLabel, { exact: true }).fill("BrowserTest123!");
+  // Conditions d'utilisation : première case, son libellé contient des liens.
+  await page.getByRole("checkbox").first().check();
+  await page.getByRole("checkbox", { name: texts.register.adultDeclaration }).check();
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const answer = page.waitForResponse("**/api/auth/register");
+    await page.getByRole("button", { name: texts.register.submit, exact: true }).click();
+    const response = await answer;
+    if (response.status() !== 429) {
+      expect(response.status()).toBe(201);
+      await expect(page).toHaveURL(/\/dashboard\/cave$/, { timeout: 15_000 });
+      return;
+    }
+    const seconds = Number(response.headers()["retry-after"] ?? 60);
+    await page.waitForTimeout((Math.min(seconds, 65) + 1) * 1_000);
   }
   throw new Error("Inscription refusée : limite de débit toujours atteinte");
 }

@@ -74,7 +74,10 @@ jobs:
       - run: npm ci --no-audit --no-fund
         env:
           HUSKY: '0'
-      - run: npm test
+      # Toute la suite, en échec sous le seuil de couverture (vitest.config.ts, #212).
+      - run: npm run test:coverage
+      # Seul test exclu de la mesure, qui le ralentit au-delà de son délai.
+      - run: npx vitest run backend/src/ocr/scan-decision.corpus.spec.ts
       - run: npm run test:automation
       # Toujours bloquant ; exécuté après les tests pour que leur résultat reste
       # visible quand un nouvel avis de sécurité apparaît. Exceptions justifiées
